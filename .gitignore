@@ -1,0 +1,65 @@
+# Dependensi & hasil build
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Log & cache
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+.eslintcache
+.cache/
+
+# Environment & konfigurasi lokal sensitif
+.env
+.env.*
+!.env.example
+.npmrc
+.yarnrc.yml
+
+# Kunci privat, sertifikat, & kredensial
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*.ppk
+.secrets/
+secrets/
+*credentials*.json
+*service-account*.json
+*.secret
+*.secret.*
+
+# File save ekspor pemain
+korslet-kenangan-save*.json
+saves/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+*.tmp
+*.bak

@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-indigo: #0F1423;
+  --amber-glow: #F5A623;
+  --cutting-mat: #1A3B3A;
+  --emerald-pcb: #1E5631;
+  --crt-cyan: #4EF0D0;
+  --coral-warn: #E05A47;
+  --paper-cream: #EAE4D3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 1280px;
+  background-color: var(--bg-indigo);
+  color: var(--paper-cream);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@keyframes microShake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-3px, 2px); }
+  50% { transform: translate(3px, -2px); }
+  75% { transform: translate(-2px, -1px); }
+}
+
+.animate-micro-shake {
+  animation: microShake 140ms ease-in-out;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.95); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-pop-in {
+  animation: popIn 130ms ease-out;
+}
+
+.high-contrast {
+  --paper-cream: #FFFFFF;
+}
+
+.high-contrast body,
+.high-contrast .text-cream-muted {
+  color: #FFFFFF !important;
+}

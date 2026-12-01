@@ -1,0 +1,330 @@
+import { GameSettings } from '../types/game';
+
+/**
+ * SoundEngine prosedural berbasis Web Audio API (tanpa aset eksternal).
+ * Audio dimulai setelah interaksi pertama pengguna (autoplay policy).
+ */
+class SoundEngineClass {
+  private ctx: AudioContext | null = null;
+  private isUnlocked = false;
+  private rainNode: AudioNode | null = null;
+  private rainGain: GainNode | null = null;
+  private humOsc: OscillatorNode | null = null;
+  private humGain: GainNode | null = null;
+  private sfxMasterGain: GainNode | null = null;
+
+  private settings: Pick<GameSettings, 'volumeMusic' | 'volumeAmbience' | 'volumeSfx'> = {
+    volumeMusic: 0.35,
+    volumeAmbience: 0.55,
+    volumeSfx: 0.7,
+  };
+
+  public unlock(): void {
+    if (typeof window === 'undefined') return;
+    if (!this.ctx) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.setupBuses();
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+    if (!this.isUnlocked) {
+      this.isUnlocked = true;
+      this.startAmbience();
+    }
+  }
+
+  private setupBuses(): void {
+    if (!this.ctx) return;
+    this.rainGain = this.ctx.createGain();
+    this.rainGain.gain.value = this.settings.volumeAmbience * 0.25;
+    this.rainGain.connect(this.ctx.destination);
+
+    this.humGain = this.ctx.createGain();
+    this.humGain.gain.value = this.settings.volumeMusic * 0.035;
+    this.humGain.connect(this.ctx.destination);
+
+    this.sfxMasterGain = this.ctx.createGain();
+    this.sfxMasterGain.gain.value = this.settings.volumeSfx;
+    this.sfxMasterGain.connect(this.ctx.destination);
+  }
+
+  public updateVolumes(
+    volumes: Pick<GameSettings, 'volumeMusic' | 'volumeAmbience' | 'volumeSfx'>
+  ): void {
+    this.settings = { ...volumes };
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (this.rainGain) {
+      this.rainGain.gain.setTargetAtTime(volumes.volumeAmbience * 0.25, now, 0.08);
+    }
+    if (this.humGain) {
+      this.humGain.gain.setTargetAtTime(volumes.volumeMusic * 0.035, now, 0.08);
+    }
+    if (this.sfxMasterGain) {
+      this.sfxMasterGain.gain.setTargetAtTime(volumes.volumeSfx, now, 0.05);
+    }
+  }
+
+  private startAmbience(): void {
+    if (!this.ctx || !this.rainGain || !this.humGain || this.rainNode) return;
+
+    // Pink noise buffer 2 detik untuk suara hujan lembut
+    const sampleRate = this.ctx.sampleRate;
+    const length = sampleRate * 2;
+    const buffer = this.ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+      b6 = white * 0.115926;
+    }
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1100;
+
+    noise.connect(filter);
+    filter.connect(this.rainGain);
+    noise.start();
+    this.rainNode = noise;
+
+    // Dengung neon 60 Hz sangat pelan pada bus musik/atmosfer
+    const hum = this.ctx.createOscillator();
+    hum.type = 'sine';
+    hum.frequency.value = 60;
+    hum.connect(this.humGain);
+    hum.start();
+    this.humOsc = hum;
+  }
+
+  private canPlaySfx(): boolean {
+    if (!this.ctx || !this.sfxMasterGain) return false;
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+    return this.settings.volumeSfx > 0.001;
+  }
+
+  public playDoorBell(): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    // FM bell 2 nada: E5 (659.25 Hz) -> C5 (523.25 Hz)
+    const notes = [659.25, 523.25];
+    notes.forEach((freq, idx) => {
+      if (!this.ctx || !this.sfxMasterGain) return;
+      const start = now + idx * 0.16;
+      const osc = this.ctx.createOscillator();
+      const mod = this.ctx.createOscillator();
+      const modGain = this.ctx.createGain();
+      const env = this.ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      mod.type = 'sine';
+      mod.frequency.setValueAtTime(freq * 2.5, start);
+      modGain.gain.setValueAtTime(120, start);
+      modGain.gain.exponentialRampToValueAtTime(1, start + 0.35);
+
+      env.gain.setValueAtTime(0.001, start);
+      env.gain.linearRampToValueAtTime(0.24, start + 0.015);
+      env.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+
+      mod.connect(modGain);
+      modGain.connect(osc.frequency);
+      osc.connect(env);
+      env.connect(this.sfxMasterGain);
+
+      osc.start(start);
+      mod.start(start);
+      osc.stop(start + 0.6);
+      mod.stop(start + 0.6);
+    });
+  }
+
+  public playScrewClick(): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.045);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1800;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.35;
+
+    src.connect(hp);
+    hp.connect(gain);
+    gain.connect(this.sfxMasterGain);
+    src.start(now);
+  }
+
+  public playBrushSwish(): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.09);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / bufferSize);
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1400;
+    bp.Q.value = 1.2;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.16;
+
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(this.sfxMasterGain);
+    src.start(now);
+  }
+
+  public playMultimeterBeep(isHealthy: boolean): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const env = this.ctx.createGain();
+    osc.type = isHealthy ? 'sine' : 'sawtooth';
+    osc.frequency.setValueAtTime(isHealthy ? 2400 : 320, now);
+
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(isHealthy ? 0.14 : 0.11, now + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.001, now + (isHealthy ? 0.14 : 0.22));
+
+    osc.connect(env);
+    env.connect(this.sfxMasterGain);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+
+  public playSolderSizzle(): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.18);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 3200;
+    bp.Q.value = 1.6;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.22;
+
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(this.sfxMasterGain);
+    src.start(now);
+  }
+
+  public playSuccessTing(): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const env = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.setValueAtTime(1174.66, now + 0.08);
+
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.2, now + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+    osc.connect(env);
+    env.connect(this.sfxMasterGain);
+    osc.start(now);
+    osc.stop(now + 0.35);
+  }
+
+  public playErrorBuzz(): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const env = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.linearRampToValueAtTime(110, now + 0.18);
+
+    env.gain.setValueAtTime(0.18, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+    osc.connect(env);
+    env.connect(this.sfxMasterGain);
+    osc.start(now);
+    osc.stop(now + 0.22);
+  }
+
+  public playSwitchClick(): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const env = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.04);
+
+    env.gain.setValueAtTime(0.12, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+    osc.connect(env);
+    env.connect(this.sfxMasterGain);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  public dispose(): void {
+    if (this.humOsc) {
+      try {
+        this.humOsc.stop();
+      } catch {
+        // ignore
+      }
+      this.humOsc = null;
+    }
+    if (this.ctx) {
+      void this.ctx.close();
+      this.ctx = null;
+      this.isUnlocked = false;
+      this.rainNode = null;
+    }
+  }
+}
+
+export const SoundEngine = new SoundEngineClass();

@@ -1,0 +1,224 @@
+import { CheckCircle2, Clock, Percent, Wrench, XCircle } from 'lucide-react';
+import { ECONOMY_BALANCE } from '../../data/balance';
+import { COMPONENT_CATALOG } from '../../data/components';
+import { getCustomerProfile } from '../../data/customers';
+import { DEVICES } from '../../data/devices';
+import { ID_STRINGS } from '../../i18n/id';
+import { useGameStore } from '../../store/useGameStore';
+import { formatRupiah } from '../../utils/format';
+import { DialogueBox } from '../counter/DialogueBox';
+
+export function InspectionOverlay() {
+  const nightSubState = useGameStore((s) => s.nightSubState);
+  const activeQueueCustomerId = useGameStore((s) => s.activeQueueCustomerId);
+  const queue = useGameStore((s) => s.queue);
+  const inventory = useGameStore((s) => s.inventory);
+  const activeOrders = useGameStore((s) => s.activeOrders);
+  const selectedOrderId = useGameStore((s) => s.selectedOrderId);
+  const lastPayoutPreview = useGameStore((s) => s.lastPayoutPreview);
+
+  const acceptCustomerOrder = useGameStore((s) => s.acceptCustomerOrder);
+  const rejectCustomerOrder = useGameStore((s) => s.rejectCustomerOrder);
+  const cancelCustomerInteraction = useGameStore((s) => s.cancelCustomerInteraction);
+  const completeHandover = useGameStore((s) => s.completeHandover);
+
+  if (nightSubState !== 'INSPECTION' && nightSubState !== 'HANDOVER') {
+    return null;
+  }
+
+  const qc = queue.find((q) => q.queueId === activeQueueCustomerId);
+
+  if (nightSubState === 'HANDOVER' && lastPayoutPreview) {
+    const order = activeOrders.find((o) => o.orderId === selectedOrderId);
+    if (!order) return null;
+    const profile = getCustomerProfile(order.customerId);
+    const tierColor =
+      lastPayoutPreview.resultTier === 'MASTERWORK'
+        ? 'text-[#4EF0D0] border-[#4EF0D0]'
+        : lastPayoutPreview.resultTier === 'FUNCTIONAL'
+          ? 'text-[#F5A623] border-[#F5A623]'
+          : lastPayoutPreview.resultTier === 'SHODDY'
+            ? 'text-[#EAE4D3] border-[#EAE4D3]/50'
+            : 'text-[#E05A47] border-[#E05A47]';
+
+    return (
+      <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="w-full max-w-lg rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-bold text-[#F5A623]">
+              {ID_STRINGS.counter.handover.title} — {order.deviceName}
+            </h3>
+            <span className={`px-2.5 py-0.5 rounded border text-xs font-mono font-bold ${tierColor}`}>
+              {ID_STRINGS.qualityTiers[lastPayoutPreview.resultTier]}
+            </span>
+          </div>
+
+          <DialogueBox
+            speaker={profile.name}
+            role={profile.role}
+            text={profile.handoverLines[lastPayoutPreview.resultTier]}
+          />
+
+          <div className="rounded-lg bg-[#1A3B3A]/60 border border-[#EAE4D3]/15 p-3.5 space-y-2 text-sm font-mono">
+            <div className="flex justify-between">
+              <span className="text-[#EAE4D3]/75">{ID_STRINGS.counter.handover.qualityLabel}</span>
+              <span className="font-bold text-[#4EF0D0]">{lastPayoutPreview.qualityScore} / 100</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#EAE4D3]/75">{ID_STRINGS.counter.handover.billLabel}</span>
+              <span>{formatRupiah(lastPayoutPreview.collectedServicePay)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#EAE4D3]/75">{ID_STRINGS.counter.handover.tipLabel}</span>
+              <span className="text-[#4EF0D0]">+{formatRupiah(lastPayoutPreview.tip)}</span>
+            </div>
+            {lastPayoutPreview.penaltyRefund > 0 && (
+              <div className="flex justify-between text-[#E05A47]">
+                <span>{ID_STRINGS.counter.handover.penaltyLabel}</span>
+                <span>-{formatRupiah(lastPayoutPreview.penaltyRefund)}</span>
+              </div>
+            )}
+            <div className="flex justify-between border-t border-[#EAE4D3]/15 pt-2">
+              <span className="text-[#EAE4D3]/75">{ID_STRINGS.counter.handover.repLabel}</span>
+              <span
+                className={
+                  lastPayoutPreview.reputationDelta >= 0 ? 'text-[#4EF0D0]' : 'text-[#E05A47]'
+                }
+              >
+                {lastPayoutPreview.reputationDelta >= 0
+                  ? `+${lastPayoutPreview.reputationDelta}`
+                  : lastPayoutPreview.reputationDelta}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={completeHandover}
+            className="w-full py-2.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm hover:brightness-110 flex items-center justify-center gap-2"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            {ID_STRINGS.counter.handover.collectButton} (
+            {lastPayoutPreview.netDelta >= 0 ? '+' : ''}
+            {formatRupiah(lastPayoutPreview.netDelta)})
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!qc) return null;
+  const blueprint = DEVICES[qc.deviceId] ?? Object.values(DEVICES)[0];
+  const profile = getCustomerProfile(qc.customerId);
+  const negoPay = Math.round(
+    blueprint.basePay * (1 - ECONOMY_BALANCE.negotiationDiscountRate)
+  );
+
+  return (
+    <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-xl rounded-xl border-2 border-[#4EF0D0]/70 bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
+        <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-2.5">
+          <div>
+            <div className="text-xs font-mono text-[#4EF0D0] uppercase">
+              {ID_STRINGS.counter.inspection.title}
+            </div>
+            <h3 className="text-lg font-bold text-[#F5A623]">{blueprint.name}</h3>
+          </div>
+          <span className="px-2.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/40 text-xs font-mono">
+            {ID_STRINGS.counter.inspection.tierLabel} {blueprint.tier}
+          </span>
+        </div>
+
+        <DialogueBox speaker={profile.name} role={profile.role} text={qc.greetingLine} />
+
+        <div className="rounded-lg bg-[#1A3B3A]/55 border border-[#EAE4D3]/15 p-3.5 space-y-2.5 text-sm">
+          <div>
+            <div className="text-xs font-mono text-[#EAE4D3]/65">
+              {ID_STRINGS.counter.inspection.symptomLabel}
+            </div>
+            <div className="text-[#EAE4D3]">{blueprint.symptomText}</div>
+          </div>
+
+          <div>
+            <div className="text-xs font-mono text-[#EAE4D3]/65 mb-1">
+              {ID_STRINGS.counter.inspection.partsLabel}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {blueprint.estimatedParts.map((partKey) => {
+                const meta = COMPONENT_CATALOG[partKey];
+                const stock = inventory[partKey];
+                return (
+                  <span
+                    key={partKey}
+                    className={`px-2 py-0.5 rounded text-xs font-mono border ${
+                      stock > 0
+                        ? 'bg-[#1E5631]/50 border-[#4EF0D0]/40 text-[#EAE4D3]'
+                        : 'bg-[#E05A47]/20 border-[#E05A47] text-[#E05A47]'
+                    }`}
+                  >
+                    {meta.shortName} (Stok: {stock})
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-1 border-t border-[#EAE4D3]/10 font-mono text-xs">
+            <span className="text-[#EAE4D3]/70">{ID_STRINGS.counter.inspection.payLabel}</span>
+            <span className="text-[#F5A623] font-bold">
+              {formatRupiah(blueprint.basePay)} + komponen
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => acceptCustomerOrder('NOW')}
+            className="px-3 py-2.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm hover:brightness-110 flex items-center justify-center gap-1.5"
+          >
+            <Wrench className="w-4 h-4" />
+            {ID_STRINGS.counter.inspection.acceptNow}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => acceptCustomerOrder('CARRY_OVER')}
+            className="px-3 py-2.5 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/50 text-[#EAE4D3] font-semibold text-sm hover:bg-[#1E5631] flex items-center justify-center gap-1.5"
+          >
+            <Clock className="w-4 h-4 text-[#4EF0D0]" />
+            {ID_STRINGS.counter.inspection.acceptCarryOver}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => acceptCustomerOrder('NEGO')}
+            className="px-3 py-2 rounded-lg bg-[#1A3B3A]/70 border border-[#F5A623]/40 text-[#EAE4D3] text-xs font-semibold hover:border-[#F5A623] flex items-center justify-center gap-1.5"
+          >
+            <Percent className="w-3.5 h-3.5 text-[#F5A623]" />
+            {ID_STRINGS.counter.inspection.negotiate} ({formatRupiah(negoPay)})
+          </button>
+
+          <button
+            type="button"
+            onClick={rejectCustomerOrder}
+            className="px-3 py-2 rounded-lg bg-[#E05A47]/15 border border-[#E05A47]/50 text-[#E05A47] text-xs font-semibold hover:bg-[#E05A47]/25 flex items-center justify-center gap-1.5"
+          >
+            <XCircle className="w-3.5 h-3.5" />
+            {ID_STRINGS.counter.inspection.reject}
+          </button>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={cancelCustomerInteraction}
+            className="text-xs text-[#EAE4D3]/65 hover:text-[#EAE4D3] underline"
+          >
+            {ID_STRINGS.counter.inspection.close}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

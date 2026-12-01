@@ -1,0 +1,136 @@
+import { CloudRain, Pause, Play, Settings, Sparkles, Star, Wallet, Wrench } from 'lucide-react';
+import { ID_STRINGS } from '../../i18n/id';
+import { useGameStore } from '../../store/useGameStore';
+import { formatRupiah } from '../../utils/format';
+import { ClockWidget } from './ClockWidget';
+
+interface TopBarHUDProps {
+  onOpenSettings: () => void;
+}
+
+export function TopBarHUD({ onOpenSettings }: TopBarHUDProps) {
+  const day = useGameStore((s) => s.day);
+  const phase = useGameStore((s) => s.phase);
+  const viewMode = useGameStore((s) => s.viewMode);
+  const clockMinutes = useGameStore((s) => s.clockMinutes);
+  const isPaused = useGameStore((s) => s.isPaused);
+  const weather = useGameStore((s) => s.weather);
+  const money = useGameStore((s) => s.money);
+  const reputation = useGameStore((s) => s.reputation);
+  const settings = useGameStore((s) => s.settings);
+  const queueCount = useGameStore((s) => s.queue.length);
+  const readyCount = useGameStore(
+    (s) => s.activeOrders.filter((o) => o.status === 'READY').length
+  );
+
+  const toggleViewMode = useGameStore((s) => s.toggleViewMode);
+  const togglePause = useGameStore((s) => s.togglePause);
+  const updateSettings = useGameStore((s) => s.updateSettings);
+
+  return (
+    <header className="h-16 px-5 border-b border-[#EAE4D3]/15 bg-[#0F1423]/95 flex items-center justify-between gap-4 shrink-0">
+      <div className="flex items-center gap-5">
+        <div>
+          <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
+            {ID_STRINGS.hud.dayLabel} {day}
+          </div>
+          <div className="text-sm font-bold text-[#F5A623] flex items-center gap-1.5">
+            <CloudRain className="w-4 h-4 text-[#4EF0D0]" />
+            <span>{ID_STRINGS.weather[weather]}</span>
+          </div>
+        </div>
+
+        <div className="h-8 w-px bg-[#EAE4D3]/15" />
+
+        <div className="flex items-center gap-2 text-sm">
+          <Wallet className="w-4 h-4 text-[#F5A623]" />
+          <span className="text-[#EAE4D3]/70">{ID_STRINGS.hud.moneyLabel}:</span>
+          <span className="font-mono font-bold text-[#F5A623]">{formatRupiah(money)}</span>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-sm">
+          <Star className="w-4 h-4 text-[#4EF0D0]" />
+          <span className="text-[#EAE4D3]/70">{ID_STRINGS.hud.reputationLabel}:</span>
+          <span className="font-mono font-bold text-[#4EF0D0]">{reputation}</span>
+        </div>
+
+        {phase === 'NIGHT_SHIFT' && (
+          <>
+            <div className="h-8 w-px bg-[#EAE4D3]/15" />
+            <div className="text-xs font-mono flex items-center gap-3">
+              <span className="px-2 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/30">
+                {ID_STRINGS.hud.queueLabel}: {queueCount}/3
+              </span>
+              {readyCount > 0 && (
+                <span className="px-2 py-0.5 rounded bg-[#1E5631] border border-[#4EF0D0]/60 text-[#4EF0D0]">
+                  {ID_STRINGS.hud.ordersReadyLabel}: {readyCount}
+                </span>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3">
+        {phase === 'NIGHT_SHIFT' && (
+          <>
+            <ClockWidget
+              clockMinutes={clockMinutes}
+              viewMode={viewMode}
+              zenMode={settings.zenMode}
+              isPaused={isPaused}
+            />
+
+            <button
+              type="button"
+              onClick={togglePause}
+              className={`px-2.5 py-1.5 rounded border text-xs font-mono inline-flex items-center gap-1.5 transition-colors ${
+                isPaused
+                  ? 'bg-[#E05A47]/25 border-[#E05A47] text-[#E05A47]'
+                  : 'bg-[#1A3B3A]/70 border-[#EAE4D3]/20 hover:border-[#F5A623]'
+              }`}
+              title={ID_STRINGS.hud.pauseHint}
+            >
+              {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+              <span>Space</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleViewMode}
+              className="px-3.5 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-sm inline-flex items-center gap-1.5 hover:brightness-110 transition-transform active:scale-95"
+            >
+              <Wrench className="w-4 h-4" />
+              <span>
+                {viewMode === 'COUNTER' ? ID_STRINGS.hud.toWorkbench : ID_STRINGS.hud.toCounter}
+              </span>
+            </button>
+          </>
+        )}
+
+        <button
+          type="button"
+          onClick={() => updateSettings({ zenMode: !settings.zenMode })}
+          title={ID_STRINGS.hud.zenTooltip}
+          className={`px-2.5 py-1.5 rounded border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+            settings.zenMode
+              ? 'bg-[#4EF0D0]/20 border-[#4EF0D0] text-[#4EF0D0]'
+              : 'bg-transparent border-[#EAE4D3]/25 text-[#EAE4D3]/75 hover:border-[#4EF0D0]/60'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{ID_STRINGS.hud.zenActive}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="px-2.5 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1.5 hover:border-[#F5A623] transition-colors"
+        >
+          <Settings className="w-4 h-4 text-[#F5A623]" />
+          <span>{ID_STRINGS.hud.settingsButton}</span>
+        </button>
+      </div>
+    </header>
+  );
+}
