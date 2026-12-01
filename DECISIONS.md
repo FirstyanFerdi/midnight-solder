@@ -29,3 +29,24 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 
 8. **Lingkungan Package Manager**
    - Pada lingkungan pengembangan Windows dengan Node `v24.22.1`, `npm` bawaan mengalami error internal (`minipass-flush`), sehingga instalasi dependensi dan eksekusi script dilakukan lewat `corepack pnpm` (menghasilkan `node_modules` standar dan file `.npmrc` lokal dengan `verify-deps-before-run=false`).
+
+---
+
+## Keputusan Tambahan Fase 2 (v0.5)
+
+9. **Slot Alat ke-6 menjadi `CABLE` (Kabel Jumper)**
+   - Mengikuti PRD Bab 7.1, tombol `6` pada Tray Alat diubah dari `POWER_PROBE` (placeholder Fase 1) menjadi **`CABLE` (Kabel Jumper)** untuk membuka mini-game *PCB Trace Routing*. Uji nyala tetap berjalan melalui tombol `TEKAN TOMBOL POWER` di bagian bawah Meja Kerja, sedangkan *Signal Calibration (Oscilloscope)* dibuka menggunakan `MULTIMETER` (`3`) setelah modul terdiagnosis.
+
+10. **Definisi Alat Berdaya Tinggi & Listrik Harian**
+    - Pada `src/data/balance.ts` (`HIGH_POWER_CONFIG`), aktivitas berdaya tinggi didefinisikan sebagai mengoperasikan instrumen **Osiloskop (`OSCILLOSCOPE`)** pada hari tersebut atau memiliki upgrade peralatan listrik tinggi (`solder_digital`, `blower_kompresor`, `kaca_pembesar`, `mesin_kopi`).
+    - Tanpa `lampu_amber`, pemakaian daya tinggi mengenakan tarif listrik Rp30.000/hari (dari Rp20.000/hari). Jika `lampu_amber` dimiliki, denda daya tinggi tidak berlaku dan biaya listrik turun Rp7.000/hari menjadi Rp13.000/hari.
+
+11. **Satuan Stok Kabel Tembaga (`copperWire`) & Komponen Langka (`rareParts`)**
+    - Membeli 1 unit `copperWire` (Rp10.000) menambah `+5` petak ke `inventory.copperWire` (`COMPONENT_PACK_SIZE.copperWire = 5`), sehingga `EconomyEngine.getUnitComponentValue('copperWire')` bernilai Rp2.000 per petak terpakai. Jika `copperWire` tidak mencukupi saat menyelesaikan routing, pemain otomatis boleh menambal memakai `scrapPart` (`K = 75`) agar tidak buntu.
+    - Komponen langka hasil kanibalisasi Junk Bin disimpan pada field `GameState.rareParts` (bukan mengubah skema `ComponentStock`) agar kompatibel penuh dengan struktur save v1.
+
+12. **Migrasi Save v1 → v2 & Kunci Penyimpanan**
+    - `SAVE_VERSION` dinaikkan ke `2`, dengan tetap mempertahankan `STORAGE_KEY = 'korslet_kenangan_save_v1'` agar save v1 yang sudah tersimpan di `localStorage` browser pengguna langsung terbaca dan termigrasi otomatis lewat `SaveManager.migrateSave` tanpa kehilangan progres.
+
+13. **Retur Garansi Order `SHODDY`**
+    - Sesuai rumus PRD Bab 3.4, hasil *Shoddy* (`40 <= Q < 65`) memiliki peluang 35% (deterministik via RNG seeded) membuat pelanggan kembali `2` hari kemudian untuk servis ulang gratis (`isWarrantyReturn: true`, `basePay = 0`).

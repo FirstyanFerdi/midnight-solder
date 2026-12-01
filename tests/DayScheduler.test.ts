@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { DEVICES } from '../src/data/devices';
 import {
   canEnqueueCustomer,
   createOrderFromDevice,
   generateDailyArrivals,
   getGameMinutesPerRealSecond,
+  selectDeviceTierForDay,
   tickPatienceQueue,
 } from '../src/engine/DayScheduler';
 import { calculateDailyElectricity, calculateRepairPayout } from '../src/engine/EconomyEngine';
 import { QueueCustomer } from '../src/types/game';
+import { createSeededRng } from '../src/utils/rng';
 
 describe('DayScheduler', () => {
   it('spawns 3-4 deterministic arrivals per night for the same day and seed', () => {
@@ -21,6 +24,35 @@ describe('DayScheduler', () => {
     expect(day2.length).toBeGreaterThanOrEqual(3);
     expect(day2.length).toBeLessThanOrEqual(4);
     expect(runA).not.toEqual(day2);
+  });
+
+  it('progresses device tiers across Day 1-3, Day 4-7, and Day 8+', () => {
+    const rng1 = createSeededRng(100);
+    const tiersDay1 = Array.from({ length: 40 }, () => selectDeviceTierForDay(1, rng1));
+    expect(tiersDay1.every((t) => t === 1)).toBe(true);
+
+    const rng3 = createSeededRng(200);
+    const tiersDay3 = Array.from({ length: 100 }, () => selectDeviceTierForDay(3, rng3));
+    const t1CountDay3 = tiersDay3.filter((t) => t === 1).length;
+    expect(t1CountDay3).toBeGreaterThan(65);
+    expect(tiersDay3.includes(3)).toBe(false);
+
+    const rng5 = createSeededRng(300);
+    const tiersDay5 = Array.from({ length: 100 }, () => selectDeviceTierForDay(5, rng5));
+    expect(tiersDay5.includes(1)).toBe(true);
+    expect(tiersDay5.includes(2)).toBe(true);
+    expect(tiersDay5.includes(3)).toBe(false);
+
+    const rng9 = createSeededRng(400);
+    const tiersDay9 = Array.from({ length: 100 }, () => selectDeviceTierForDay(9, rng9));
+    expect(tiersDay9.includes(1)).toBe(true);
+    expect(tiersDay9.includes(2)).toBe(true);
+    expect(tiersDay9.includes(3)).toBe(true);
+
+    // Pastikan generateDailyArrivals hari ke-9 memunculkan perangkat Tier 3 di suatu seed
+    const day9Arrivals = [1, 2, 3, 4, 5].flatMap((s) => generateDailyArrivals(9, s * 77));
+    const hasTier3Device = day9Arrivals.some((a) => DEVICES[a.deviceId]?.tier === 3);
+    expect(hasTier3Device).toBe(true);
   });
 
   it('scales time correctly between Counter, Workbench, and Zen Mode', () => {
@@ -49,12 +81,10 @@ describe('DayScheduler', () => {
     expect(canEnqueueCustomer([sample, sample, sample])).toBe(false);
     expect(canEnqueueCustomer([sample, sample])).toBe(true);
 
-    // Zen mode preserves patience completely
     const zenRes = tickPatienceQueue([sample], 20, 'COUNTER', true);
     expect(zenRes.timedOutCount).toBe(0);
     expect(zenRes.nextQueue[0].patience).toBe(10);
 
-    // Normal mode expires patience
     const normalRes = tickPatienceQueue([sample], 12, 'COUNTER', false);
     expect(normalRes.timedOutCount).toBe(1);
     expect(normalRes.nextQueue.length).toBe(0);

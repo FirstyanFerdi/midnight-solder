@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Flame, X } from 'lucide-react';
 import { WORKBENCH_BALANCE } from '../../data/balance';
 import { SoundEngine } from '../../engine/SoundEngine';
+import {
+  getEffectiveStats,
+  getSolderFocusGoldZoneBonus,
+  getSolderJitterAmplitude,
+} from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { RepairModule } from '../../types/game';
@@ -24,10 +29,26 @@ interface SmokeParticle {
 export function SolderingGame({ module, onClose }: SolderingGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const solderTin = useGameStore((s) => s.inventory.solderTin);
+  const focus = useGameStore((s) => s.focus);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const zenMode = useGameStore((s) => s.settings.zenMode);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const consumeSolderTin = useGameStore((s) => s.consumeSolderTin);
   const recordSolderOverheat = useGameStore((s) => s.recordSolderOverheat);
   const completeSolderingModule = useGameStore((s) => s.completeSolderingModule);
+
+  const effectiveStats = getEffectiveStats(ownedUpgrades);
+  const jitterAmplitude = getSolderJitterAmplitude(focus, zenMode);
+  const focusGoldBonus = getSolderFocusGoldZoneBonus(focus, zenMode);
+  const goldWidthScale = effectiveStats.solderGoldZoneMultiplier + focusGoldBonus;
+
+  const baseCenter =
+    (WORKBENCH_BALANCE.solder.goldZoneBaseMin + WORKBENCH_BALANCE.solder.goldZoneBaseMax) / 2;
+  const baseHalf =
+    (WORKBENCH_BALANCE.solder.goldZoneBaseMax - WORKBENCH_BALANCE.solder.goldZoneBaseMin) / 2;
+  const scaledHalf = Math.min(20, baseHalf * goldWidthScale);
+  const goldMin = Math.round(baseCenter - scaledHalf);
+  const goldMax = Math.round(baseCenter + scaledHalf);
 
   const [statusText, setStatusText] = useState<string>(ID_STRINGS.minigames.soldering.instruction);
   const [statusTone, setStatusTone] = useState<'normal' | 'good' | 'warn' | 'bad'>('normal');
@@ -44,10 +65,14 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
     finished: false,
     solderTinCount: solderTin,
     reduceMotion,
+    jitterAmplitude,
+    jitterX: 0,
+    jitterY: 0,
   });
 
   stateRef.current.solderTinCount = solderTin;
   stateRef.current.reduceMotion = reduceMotion;
+  stateRef.current.jitterAmplitude = jitterAmplitude;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -61,8 +86,6 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
     const pinY = height * 0.44;
     const pinHitRadius = 46;
 
-    const goldMin = WORKBENCH_BALANCE.solder.goldZoneBaseMin;
-    const goldMax = WORKBENCH_BALANCE.solder.goldZoneBaseMax;
     const heatSpeed =
       WORKBENCH_BALANCE.solder.heatRatePerSec * (1 + (module.difficulty - 1) * 0.16);
     const coolSpeed = WORKBENCH_BALANCE.solder.coolRatePerSec;
@@ -157,7 +180,22 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       lastTime = now;
       const st = stateRef.current;
 
-      const distToPin = Math.hypot(st.pointerX - pinX, st.pointerY - pinY);
+      // Getaran kursor solder saat Fokus < 40 (maks 6 px)
+      if (st.jitterAmplitude > 0 && !st.finished) {
+        st.jitterX =
+          Math.sin(now * 0.028) * st.jitterAmplitude +
+          (Math.random() - 0.5) * st.jitterAmplitude * 0.5;
+        st.jitterY =
+          Math.cos(now * 0.034) * st.jitterAmplitude +
+          (Math.random() - 0.5) * st.jitterAmplitude * 0.5;
+      } else {
+        st.jitterX = 0;
+        st.jitterY = 0;
+      }
+
+      const tipX = st.pointerX + st.jitterX;
+      const tipY = st.pointerY + st.jitterY;
+      const distToPin = Math.hypot(tipX - pinX, tipY - pinY);
       const onPin = distToPin <= pinHitRadius;
 
       if (!st.finished) {
@@ -267,9 +305,9 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         ctx.fill();
       }
 
-      // Ujung solder mengikuti kursor
+      // Ujung solder mengikuti kursor + getaran Fokus
       ctx.save();
-      ctx.translate(st.pointerX, st.pointerY);
+      ctx.translate(tipX, tipY);
       ctx.rotate(-0.45);
       ctx.fillStyle = '#2C353D';
       ctx.fillRect(8, -6, 48, 12);
@@ -336,6 +374,8 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
   }, [
     module.id,
     module.difficulty,
+    goldMin,
+    goldMax,
     consumeSolderTin,
     recordSolderOverheat,
     completeSolderingModule,
@@ -378,7 +418,19 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
           </div>
         </div>
 
-        <p className={`text-xs font-mono min-h-[20px] ${statusColor}`}>{statusText}</p>
+        <p className={`text-xs font-mono min-h-[20px] ${statusColor}`}>
+          {statusText}
+          {jitterAmplitude > 0 && (
+            <span className="ml-2 text-[#E05A47]">
+              ({ID_STRINGS.focus.lowWarning})
+            </span>
+          )}
+          {focusGoldBonus > 0 && (
+            <span className="ml-2 text-[#4EF0D0]">
+              ({ID_STRINGS.focus.highBonus})
+            </span>
+          )}
+        </p>
 
         <canvas
           ref={canvasRef}

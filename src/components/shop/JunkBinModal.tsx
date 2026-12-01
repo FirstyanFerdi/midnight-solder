@@ -1,0 +1,176 @@
+import { Clock, Package, Recycle, Sparkles, X } from 'lucide-react';
+import { COMPONENT_CATALOG } from '../../data/components';
+import { ID_STRINGS } from '../../i18n/id';
+import { useGameStore } from '../../store/useGameStore';
+import { formatRupiah } from '../../utils/format';
+
+interface JunkBinModalProps {
+  isOpen: boolean;
+  mode: 'SHOP' | 'WORKBENCH';
+  onClose: () => void;
+}
+
+export function JunkBinModal({ isOpen, mode, onClose }: JunkBinModalProps) {
+  const money = useGameStore((s) => s.money);
+  const junkBinItems = useGameStore((s) => s.junkBinItems);
+  const ownedJunkItems = useGameStore((s) => s.ownedJunkItems);
+  const queueCount = useGameStore((s) => s.queue.length);
+  const buyJunkItem = useGameStore((s) => s.buyJunkItem);
+  const disassembleOwnedJunk = useGameStore((s) => s.disassembleOwnedJunk);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-2xl rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
+        <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3">
+          <div>
+            <h3 className="text-lg font-bold text-[#F5A623] flex items-center gap-2">
+              <Recycle className="w-5 h-5 text-[#4EF0D0]" />
+              {ID_STRINGS.junk.title}
+            </h3>
+            <p className="text-xs text-[#EAE4D3]/75 mt-0.5">{ID_STRINGS.junk.subtitle}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded hover:bg-[#EAE4D3]/10 text-[#EAE4D3]"
+            aria-label={ID_STRINGS.junk.close}
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {mode === 'SHOP' && (
+          <div className="space-y-3">
+            <div className="flex justify-between items-center text-xs font-mono">
+              <span className="text-[#4EF0D0] uppercase">Stok Pasar Loak Hari Ini</span>
+              <span className="text-[#F5A623] font-bold">
+                {ID_STRINGS.hud.moneyLabel}: {formatRupiah(money)}
+              </span>
+            </div>
+
+            {junkBinItems.length === 0 ? (
+              <p className="text-xs font-mono text-[#EAE4D3]/60 py-4 text-center">
+                {ID_STRINGS.junk.emptyShop}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5">
+                {junkBinItems.map((item) => {
+                  const canAfford = money >= item.price;
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-lg border border-[#EAE4D3]/15 bg-[#1A3B3A]/60 p-3 flex items-center justify-between gap-4"
+                    >
+                      <div>
+                        <div className="font-semibold text-sm text-[#EAE4D3]">
+                          {item.name}{' '}
+                          <span className="text-[11px] font-mono text-[#4EF0D0]">
+                            (Tier {item.tier})
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#EAE4D3]/70">{item.description}</p>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="font-mono font-bold text-sm text-[#F5A623]">
+                          {formatRupiah(item.price)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => buyJunkItem(item.id)}
+                          className={`px-3 py-1.5 rounded font-bold text-xs ${
+                            canAfford
+                              ? 'bg-[#F5A623] text-[#0F1423] hover:brightness-110'
+                              : 'bg-[#2C353D] text-[#EAE4D3]/40 cursor-not-allowed'
+                          }`}
+                        >
+                          {ID_STRINGS.junk.buyJunk}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">
+          <div className="flex items-center justify-between text-xs font-mono">
+            <span className="text-[#F5A623] uppercase flex items-center gap-1.5">
+              <Package className="w-3.5 h-3.5" />
+              {ID_STRINGS.junk.ownedTitle} ({ownedJunkItems.length})
+            </span>
+            {mode === 'WORKBENCH' && queueCount > 0 && (
+              <span className="text-[#E05A47]">{ID_STRINGS.junk.blockedByQueue}</span>
+            )}
+          </div>
+
+          {ownedJunkItems.length === 0 ? (
+            <p className="text-xs text-[#EAE4D3]/55">{ID_STRINGS.junk.emptyOwned}</p>
+          ) : (
+            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+              {ownedJunkItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3 flex items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="font-semibold text-sm text-[#EAE4D3]">{item.name}</div>
+                    <div className="text-[11px] font-mono text-[#4EF0D0]/80 flex items-center gap-1 mt-0.5">
+                      <Sparkles className="w-3 h-3" />
+                      <span>Potensi 2–4 komponen bekas + peluang komponen langka</span>
+                    </div>
+                  </div>
+
+                  {mode === 'WORKBENCH' ? (
+                    <button
+                      type="button"
+                      disabled={queueCount > 0}
+                      onClick={() => {
+                        const res = disassembleOwnedJunk(item.id);
+                        if (res) {
+                          const names = res.parts
+                            .map((k) => COMPONENT_CATALOG[k].shortName)
+                            .join(', ');
+                          // Feedback ditangani oleh store
+                          void names;
+                        }
+                      }}
+                      className={`px-3 py-1.5 rounded font-bold text-xs inline-flex items-center gap-1.5 shrink-0 ${
+                        queueCount === 0
+                          ? 'bg-[#4EF0D0] text-[#0F1423] hover:brightness-110'
+                          : 'bg-[#2C353D] text-[#EAE4D3]/40 cursor-not-allowed'
+                      }`}
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>{ID_STRINGS.junk.disassembleButton}</span>
+                    </button>
+                  ) : (
+                    <span className="text-[11px] font-mono text-[#EAE4D3]/65">
+                      Bongkar di Meja Kerja
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-sm"
+          >
+            {ID_STRINGS.junk.close}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

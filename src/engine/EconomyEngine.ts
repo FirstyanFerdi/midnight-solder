@@ -10,6 +10,7 @@ import {
 } from '../data/balance';
 import { ComponentKey, DailyStats, QualityTier, RepairOrder } from '../types/game';
 import { clamp, lerp } from '../utils/math';
+import { getEffectiveStats } from './UpgradeEngine';
 
 export interface QualityCalculationInput {
   cleanliness: number; // 0..100 (100 - dustLevel)
@@ -174,8 +175,17 @@ export function calculateRepairPayout(
   };
 }
 
-export function calculateDailyElectricity(_ownedUpgrades: readonly string[] = []): number {
-  return ECONOMY_BALANCE.dailyElectricityBase;
+export function calculateDailyElectricity(
+  ownedUpgrades: readonly string[] = [],
+  highPowerUsedToday = false
+): number {
+  const stats = getEffectiveStats(ownedUpgrades);
+  const usesHighPower = highPowerUsedToday || stats.usesHighPowerUpgrade;
+  const base =
+    usesHighPower && !stats.hasPowerSavingLamp
+      ? ECONOMY_BALANCE.dailyElectricityHighPower
+      : ECONOMY_BALANCE.dailyElectricityBase;
+  return Math.max(0, base - stats.electricityDiscount);
 }
 
 export function calculateDailyNetProfit(stats: DailyStats): number {

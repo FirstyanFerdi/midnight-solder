@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   ArrowLeft,
+  Cable,
   CheckCircle2,
   Flame,
   Power,
@@ -10,10 +12,13 @@ import {
   Wrench,
 } from 'lucide-react';
 import { WORKBENCH_BALANCE } from '../../data/balance';
+import { getEffectiveStats } from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { RepairModule, RepairOrder } from '../../types/game';
+import { CircuitGridGame } from '../minigames/CircuitGridGame';
 import { ComponentSwapGame } from '../minigames/ComponentSwapGame';
+import { OscilloscopeGame } from '../minigames/OscilloscopeGame';
 import { SolderingGame } from '../minigames/SolderingGame';
 import { ComponentDrawer } from './ComponentDrawer';
 import { ToolRack } from './ToolRack';
@@ -29,10 +34,30 @@ const SCREW_COORDS: Record<number, { x: number; y: number }[]> = {
     { x: 12, y: 18 },
     { x: 88, y: 82 },
   ],
+  3: [
+    { x: 12, y: 18 },
+    { x: 88, y: 18 },
+    { x: 50, y: 85 },
+  ],
   4: [
     { x: 12, y: 18 },
     { x: 88, y: 18 },
     { x: 12, y: 82 },
+    { x: 88, y: 82 },
+  ],
+  5: [
+    { x: 12, y: 18 },
+    { x: 88, y: 18 },
+    { x: 12, y: 82 },
+    { x: 88, y: 82 },
+    { x: 50, y: 14 },
+  ],
+  6: [
+    { x: 12, y: 18 },
+    { x: 50, y: 14 },
+    { x: 88, y: 18 },
+    { x: 12, y: 82 },
+    { x: 50, y: 86 },
     { x: 88, y: 82 },
   ],
 };
@@ -57,7 +82,9 @@ export function WorkbenchView() {
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
   const selectedTool = useGameStore((s) => s.selectedTool);
   const inventory = useGameStore((s) => s.inventory);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
   const settings = useGameStore((s) => s.settings);
+  const effectiveStats = getEffectiveStats(ownedUpgrades);
 
   const setViewMode = useGameStore((s) => s.setViewMode);
   const removeScrewOnSelected = useGameStore((s) => s.removeScrewOnSelected);
@@ -100,7 +127,8 @@ export function WorkbenchView() {
     setHoldingScrewIdx(idx);
     setHoldProgress(0);
     const start = performance.now();
-    const durationMs = WORKBENCH_BALANCE.screwHoldSeconds * 1000;
+    const durationMs =
+      (WORKBENCH_BALANCE.screwHoldSeconds / effectiveStats.screwSpeedMultiplier) * 1000;
 
     const step = (now: number) => {
       const ratio = Math.min(1, (now - start) / durationMs);
@@ -162,17 +190,21 @@ export function WorkbenchView() {
       return;
     }
 
+    if (mod.isCompleted) {
+      pushFeedback(ID_STRINGS.workbench.moduleAlreadyDone, 'info');
+      return;
+    }
+
     if (selectedTool === 'MULTIMETER') {
       if (mod.isDiagnosed) {
+        if (mod.type === 'OSCILLOSCOPE') {
+          setActiveMiniGameModule(mod);
+          return;
+        }
         pushFeedback('Modul ini sudah terdiagnosis rusak.', 'info');
         return;
       }
       diagnoseModuleOnSelected(mod.id);
-      return;
-    }
-
-    if (mod.isCompleted) {
-      pushFeedback(ID_STRINGS.workbench.moduleAlreadyDone, 'info');
       return;
     }
 
@@ -200,6 +232,20 @@ export function WorkbenchView() {
         return;
       }
       setActiveMiniGameModule(mod);
+      return;
+    }
+
+    if (mod.type === 'CIRCUIT_ROUTE') {
+      if (selectedTool !== 'CABLE') {
+        pushFeedback(ID_STRINGS.workbench.wrongToolForModule, 'warn', true);
+        return;
+      }
+      setActiveMiniGameModule(mod);
+      return;
+    }
+
+    if (mod.type === 'OSCILLOSCOPE') {
+      pushFeedback(ID_STRINGS.workbench.wrongToolForModule, 'warn', true);
     }
   };
 
@@ -446,8 +492,12 @@ export function WorkbenchView() {
                           <CheckCircle2 className="w-4 h-4" />
                         ) : mod.type === 'SOLDERING' ? (
                           <Flame className="w-4 h-4" />
-                        ) : (
+                        ) : mod.type === 'COMPONENT_SWAP' ? (
                           <Syringe className="w-4 h-4" />
+                        ) : mod.type === 'CIRCUIT_ROUTE' ? (
+                          <Cable className="w-4 h-4" />
+                        ) : (
+                          <Activity className="w-4 h-4" />
                         )}
                         <div className="text-left leading-tight">
                           <div>{mod.label}</div>
@@ -457,7 +507,11 @@ export function WorkbenchView() {
                               : mod.isDiagnosed
                                 ? mod.type === 'SOLDERING'
                                   ? 'Rusak · Solder (4)'
-                                  : 'Rusak · Sedot Timah (5)'
+                                  : mod.type === 'COMPONENT_SWAP'
+                                    ? 'Rusak · Sedot Timah (5)'
+                                    : mod.type === 'CIRCUIT_ROUTE'
+                                      ? 'Rusak · Kabel (6)'
+                                      : 'Rusak · Multimeter (3)'
                                 : 'Cek Multimeter (3)'}
                           </div>
                         </div>
@@ -529,6 +583,20 @@ export function WorkbenchView() {
       {activeMiniGameModule?.type === 'COMPONENT_SWAP' && (
         <ComponentSwapGame
           module={activeMiniGameModule}
+          onClose={() => setActiveMiniGameModule(null)}
+        />
+      )}
+      {activeMiniGameModule?.type === 'CIRCUIT_ROUTE' && order && (
+        <CircuitGridGame
+          module={activeMiniGameModule}
+          orderSeedOffset={order.orderId.length * 17 + order.tier * 101}
+          onClose={() => setActiveMiniGameModule(null)}
+        />
+      )}
+      {activeMiniGameModule?.type === 'OSCILLOSCOPE' && order && (
+        <OscilloscopeGame
+          module={activeMiniGameModule}
+          orderSeedOffset={order.orderId.length * 31 + order.tier * 211}
           onClose={() => setActiveMiniGameModule(null)}
         />
       )}

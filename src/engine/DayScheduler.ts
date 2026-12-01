@@ -1,16 +1,55 @@
 import { TIME_BALANCE } from '../data/balance';
 import { GENERIC_CUSTOMERS, getCustomerProfile } from '../data/customers';
-import { DEVICES, TIER_1_DEVICE_IDS } from '../data/devices';
+import {
+  DEVICES,
+  TIER_1_DEVICE_IDS,
+  TIER_2_DEVICE_IDS,
+  TIER_3_DEVICE_IDS,
+} from '../data/devices';
 import {
   QueueCustomer,
   RepairModule,
   RepairOrder,
   ScheduledArrival,
+  ShoddyReturnEntry,
+  Tier,
   ViewMode,
 } from '../types/game';
 import { createSeededRng, pickRandom, randomInt } from '../utils/rng';
 
-export function generateDailyArrivals(day: number, seed: number): ScheduledArrival[] {
+/**
+ * Menentukan tier perangkat secara deterministik sesuai progresi hari:
+ * - Hari 1–3: mayoritas Tier 1 (Hari 1 = 100% T1, Hari 2–3 = 85% T1 / 15% T2)
+ * - Hari 4–7: campuran Tier 1–2 (40% T1, 60% T2)
+ * - Hari 8+: muncul Tier 3 (20% T1, 45% T2, 35% T3)
+ */
+export function selectDeviceTierForDay(day: number, rng: () => number): Tier {
+  const roll = rng();
+  if (day <= 1) {
+    return 1;
+  }
+  if (day <= 3) {
+    return roll < 0.85 ? 1 : 2;
+  }
+  if (day <= 7) {
+    return roll < 0.4 ? 1 : 2;
+  }
+  if (roll < 0.2) return 1;
+  if (roll < 0.65) return 2;
+  return 3;
+}
+
+export function pickDeviceIdByTier(tier: Tier, rng: () => number): string {
+  if (tier === 1) return pickRandom(rng, TIER_1_DEVICE_IDS);
+  if (tier === 2) return pickRandom(rng, TIER_2_DEVICE_IDS);
+  return pickRandom(rng, TIER_3_DEVICE_IDS);
+}
+
+export function generateDailyArrivals(
+  day: number,
+  seed: number,
+  shoddyReturns: readonly ShoddyReturnEntry[] = []
+): ScheduledArrival[] {
   const rng = createSeededRng(seed + day * 7919);
   const count = randomInt(
     rng,
@@ -19,6 +58,19 @@ export function generateDailyArrivals(day: number, seed: number): ScheduledArriv
   );
 
   const arrivals: ScheduledArrival[] = [];
+  const dueReturns = shoddyReturns.filter((r) => r.returnDay === day);
+
+  for (let idx = 0; idx < dueReturns.length; idx++) {
+    const ret = dueReturns[idx];
+    arrivals.push({
+      minute: 12 + idx * 18,
+      customerId: ret.customerId,
+      deviceId: ret.deviceId,
+      spawned: false,
+      isWarrantyReturn: true,
+    });
+  }
+
   const slotWindow = Math.floor(300 / count); // rentang 0..300 menit (21:00..02:00)
 
   for (let i = 0; i < count; i++) {
@@ -26,13 +78,15 @@ export function generateDailyArrivals(day: number, seed: number): ScheduledArriv
     const slotEnd = Math.min(315, slotStart + slotWindow - 12);
     const minute = randomInt(rng, slotStart, Math.max(slotStart, slotEnd));
     const customer = pickRandom(rng, GENERIC_CUSTOMERS);
-    const deviceId = pickRandom(rng, TIER_1_DEVICE_IDS);
+    const tier = selectDeviceTierForDay(day, rng);
+    const deviceId = pickDeviceIdByTier(tier, rng);
 
     arrivals.push({
       minute,
       customerId: customer.id,
       deviceId,
       spawned: false,
+      isWarrantyReturn: false,
     });
   }
 
@@ -44,25 +98,36 @@ export function createQueueCustomer(
   day: number,
   seed: number,
   index: number,
-  carryOverOrder?: RepairOrder
+  carryOverOrder?: RepairOrder,
+  patienceMultiplier = 1
 ): QueueCustomer {
   const rng = createSeededRng(seed + day * 101 + index * 37);
   const profile = getCustomerProfile(arrival.customerId);
-  const greetingLine = carryOverOrder
-    ? pickRandom(rng, profile.pickupLines)
-    : pickRandom(rng, profile.greetings);
+
+  let greetingLine: string;
+  if (carryOverOrder) {
+    greetingLine = pickRandom(rng, profile.pickupLines);
+  } else if (arrival.isWarrantyReturn) {
+    greetingLine =
+      'Maaf mampir lagi, barang kemarin agak kumat lagi nih. Boleh servis ulang garansi?';
+  } else {
+    greetingLine = pickRandom(rng, profile.greetings);
+  }
+
+  const maxPatience = Math.round(TIME_BALANCE.defaultPatienceSeconds * patienceMultiplier);
 
   return {
     queueId: `q_d${day}_${index}_${arrival.customerId}`,
     customerId: profile.id,
     customerName: profile.name,
     deviceId: carryOverOrder ? carryOverOrder.deviceId : arrival.deviceId,
-    patience: TIME_BALANCE.defaultPatienceSeconds,
-    maxPatience: TIME_BALANCE.defaultPatienceSeconds,
+    patience: maxPatience,
+    maxPatience,
     arrivalMinute: arrival.minute,
     greetingLine,
     isPickup: Boolean(carryOverOrder),
     carryOverOrderId: carryOverOrder?.orderId,
+    isWarrantyReturn: Boolean(arrival.isWarrantyReturn),
   };
 }
 
@@ -74,6 +139,7 @@ export function createOrderFromDevice(params: {
   dueDay: number;
   isDiscounted?: boolean;
   isCarryOver?: boolean;
+  isWarrantyReturn?: boolean;
 }): RepairOrder {
   const blueprint = DEVICES[params.deviceId] ?? Object.values(DEVICES)[0];
 
@@ -96,7 +162,7 @@ export function createOrderFromDevice(params: {
     deviceId: blueprint.id,
     deviceName: blueprint.name,
     tier: blueprint.tier,
-    basePay: blueprint.basePay,
+    basePay: params.isWarrantyReturn ? 0 : blueprint.basePay,
     dueDay: params.dueDay,
     screwsTotal: blueprint.screwsTotal,
     screwsRemoved: 0,
@@ -109,6 +175,7 @@ export function createOrderFromDevice(params: {
     partsUsed: [],
     isDiscounted: Boolean(params.isDiscounted),
     isCarryOver: Boolean(params.isCarryOver),
+    isWarrantyReturn: Boolean(params.isWarrantyReturn),
     powerTested: false,
   };
 }

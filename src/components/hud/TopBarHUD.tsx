@@ -3,6 +3,7 @@ import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
 import { ClockWidget } from './ClockWidget';
+import { FocusCoffeeWidget } from './FocusCoffeeWidget';
 
 interface TopBarHUDProps {
   onOpenSettings: () => void;
@@ -74,6 +75,8 @@ export function TopBarHUD({ onOpenSettings }: TopBarHUDProps) {
       <div className="flex items-center gap-3">
         {phase === 'NIGHT_SHIFT' && (
           <>
+            <FocusCoffeeWidget />
+
             <ClockWidget
               clockMinutes={clockMinutes}
               viewMode={viewMode}

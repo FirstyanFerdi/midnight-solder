@@ -2,6 +2,7 @@ import { Bell, BookOpenCheck, Check, Eye, Wrench } from 'lucide-react';
 import { TIME_BALANCE } from '../../data/balance';
 import { getCustomerProfile } from '../../data/customers';
 import { DEVICES } from '../../data/devices';
+import { getEffectiveStats } from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { ClockWidget } from '../hud/ClockWidget';
@@ -18,7 +19,9 @@ export function CounterView() {
   const queue = useGameStore((s) => s.queue);
   const scheduledArrivals = useGameStore((s) => s.scheduledArrivals);
   const activeOrders = useGameStore((s) => s.activeOrders);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
   const lastHandoverMessage = useGameStore((s) => s.lastHandoverMessage);
+  const effectiveStats = getEffectiveStats(ownedUpgrades);
 
   const openCustomerInspection = useGameStore((s) => s.openCustomerInspection);
   const setViewMode = useGameStore((s) => s.setViewMode);
@@ -54,14 +57,36 @@ export function CounterView() {
             </div>
 
             {/* Jam dinding analog kios */}
-            <div className="rounded-xl border border-[#F5A623]/40 bg-[#0F1423]/80 px-4 py-2.5 backdrop-blur-sm">
-              <ClockWidget
-                clockMinutes={clockMinutes}
-                viewMode={viewMode}
-                zenMode={settings.zenMode}
-                isPaused={isPaused}
-                size="lg"
-              />
+            <div className="flex items-center gap-3">
+              {effectiveStats.hasCatBaut && (
+                <div
+                  className="rounded-xl border border-[#F5A623]/40 bg-[#0F1423]/85 px-3 py-2 flex items-center gap-2"
+                  title="Kucing Kampung 'Baut' — Kesabaran pelanggan +25%"
+                >
+                  <svg width="32" height="32" viewBox="0 0 36 36" aria-label="Kucing Baut">
+                    <ellipse cx="18" cy="24" rx="11" ry="8" fill="#D98A3C" />
+                    <circle cx="14" cy="14" r="7" fill="#D98A3C" />
+                    <polygon points="8,11 10,4 14,9" fill="#D98A3C" />
+                    <polygon points="15,9 19,4 20,11" fill="#D98A3C" />
+                    <path d="M10 14 Q12 16 14 14" stroke="#0F1423" strokeWidth="1.5" fill="none" />
+                    <path d="M16 14 Q18 16 20 14" stroke="#0F1423" strokeWidth="1.5" fill="none" />
+                  </svg>
+                  <div className="text-[10px] font-mono leading-tight">
+                    <div className="text-[#F5A623] font-bold">Baut</div>
+                    <div className="text-[#4EF0D0]">Zzz (+25%)</div>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-xl border border-[#F5A623]/40 bg-[#0F1423]/80 px-4 py-2.5 backdrop-blur-sm">
+                <ClockWidget
+                  clockMinutes={clockMinutes}
+                  viewMode={viewMode}
+                  zenMode={settings.zenMode}
+                  isPaused={isPaused}
+                  size="lg"
+                />
+              </div>
             </div>
           </div>
 

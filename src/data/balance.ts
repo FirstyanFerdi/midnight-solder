@@ -1,6 +1,6 @@
-import { ComponentKey, ComponentStock, QualityTier, Tier } from '../types/game';
+import { ComponentKey, ComponentStock, MiniGameType, QualityTier, Tier, UpgradeId } from '../types/game';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const STORAGE_KEY = 'korslet_kenangan_save_v1';
 
 export const ECONOMY_BALANCE = {
@@ -12,6 +12,8 @@ export const ECONOMY_BALANCE = {
   partsMarkupMultiplier: 1.4,
   negotiationDiscountRate: 0.15,
   shoddyPayMultiplier: 0.8,
+  shoddyReturnChance: 0.35,
+  shoddyReturnDelayDays: 2,
   botchedRefundRate: 0.5,
   startingReputation: 50,
   startingFocus: 80,
@@ -22,11 +24,22 @@ export const ECONOMY_BALANCE = {
   } as Record<Tier, number>,
 } as const;
 
+export const HIGH_POWER_CONFIG = {
+  // Alat/modul dan upgrade yang menarik daya listrik tinggi saat dioperasikan
+  highPowerModuleTypes: ['OSCILLOSCOPE'] as readonly MiniGameType[],
+  highPowerUpgrades: [
+    'solder_digital',
+    'blower_kompresor',
+    'kaca_pembesar',
+    'mesin_kopi',
+  ] as readonly UpgradeId[],
+} as const;
+
 export const COMPONENT_PRICES: Record<ComponentKey, number> = {
   solderTin: 15_000, // per roll (10 pakai)
   resistor: 8_000,
   capacitor: 14_000,
-  copperWire: 10_000,
+  copperWire: 10_000, // per roll (5 petak)
   icChip: 35_000,
   batteryBelt: 12_000,
   scrapPart: 0,
@@ -36,7 +49,7 @@ export const COMPONENT_PACK_SIZE: Record<ComponentKey, number> = {
   solderTin: 10, // 1 roll = 10 titik solder
   resistor: 1,
   capacitor: 1,
-  copperWire: 5,
+  copperWire: 5, // 1 unit = 5 petak jalur PCB
   icChip: 1,
   batteryBelt: 1,
   scrapPart: 1,
@@ -46,8 +59,8 @@ export const INITIAL_STOCK: ComponentStock = {
   solderTin: 10,
   resistor: 3,
   capacitor: 2,
-  copperWire: 0,
-  icChip: 0,
+  copperWire: 5,
+  icChip: 1,
   batteryBelt: 2,
   scrapPart: 1,
 };
@@ -136,6 +149,73 @@ export const WORKBENCH_BALANCE = {
     wrongAttemptPenalty: 20,
     minAccuracy: 20,
   },
+  circuitRouting: {
+    minAccuracy: 40,
+    maxAccuracy: 100,
+  },
+  oscilloscope: {
+    lockThresholdPercent: 95,
+    lockHoldSeconds: 1.5,
+    graceSeconds: 10,
+    penaltyPerExtraSecond: 2,
+    minAccuracy: 60,
+    maxAccuracy: 100,
+  },
+} as const;
+
+export const FOCUS_BALANCE = {
+  maxFocus: 100,
+  minFocus: 0,
+  startingNightFocus: 80,
+  decayPerRealSecond: 0.25, // -1 tiap 4 detik nyata di Workbench
+  jitterThreshold: 40,
+  maxJitterPx: 6,
+  highFocusThreshold: 80,
+  highFocusGoldZoneBonus: 0.1, // +10% lebar zona emas solder
+  teaCost: 12_000,
+  teaRestore: 30,
+  coffeeCost: 20_000,
+  coffeeRestore: 50,
+} as const;
+
+export const JUNK_BIN_BALANCE = {
+  minItems: 2,
+  maxItems: 3,
+  minPrice: 15_000,
+  maxPrice: 40_000,
+  disassembleGameMinutes: 20,
+  minYield: 2,
+  maxYield: 4,
+  rarePartChance: 0.2,
+} as const;
+
+export const MARKET_BALANCE = {
+  fluctuationIntervalDays: 2, // berubah tiap 2 hari
+  minMultiplier: 0.8, // -20%
+  maxMultiplier: 1.2, // +20%
+  icChipDailyLimit: 3,
+} as const;
+
+export const UPGRADE_COSTS = {
+  solder_digital: 120_000,
+  obeng_elektrik: 95_000,
+  kaca_pembesar: 150_000,
+  blower_kompresor: 110_000,
+  kucing_baut: 60_000,
+  pemutar_lofi: 80_000,
+  lampu_amber: 100_000,
+  mesin_kopi: 130_000,
+} as const;
+
+export const UPGRADE_EFFECTS = {
+  solderDigitalGoldBonus: 0.3, // +30%
+  electricScrewdriverSpeed: 2.0, // 2x lebih cepat
+  ledMagnifierAutoDiagnose: 1, // tandai 1 komponen rusak otomatis
+  blowerRadiusMultiplier: 1.5, // +50% bersih
+  catPatienceMultiplier: 1.25, // +25% kesabaran
+  lofiFocusDecayMultiplier: 0.7, // -30% decay Fokus
+  amberLampElectricitySavings: 7_000, // listrik -Rp7.000/hari
+  tubrukFreeCoffeesPerNight: 1, // 1 kopi gratis/malam Fokus -> 100
 } as const;
 
 export const DEFAULT_SETTINGS = {

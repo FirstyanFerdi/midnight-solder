@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { PersistStorage, StorageValue, persist } from 'zustand/middleware';
 import {
+  ECONOMY_BALANCE,
+  FOCUS_BALANCE,
+  JUNK_BIN_BALANCE,
+  MARKET_BALANCE,
   PART_QUALITY_SCORES,
   SAVE_VERSION,
   STORAGE_KEY,
@@ -9,6 +13,7 @@ import {
 } from '../data/balance';
 import { COMPONENT_CATALOG } from '../data/components';
 import { getCustomerProfile } from '../data/customers';
+import { UPGRADES } from '../data/upgrades';
 import {
   canEnqueueCustomer,
   createOrderFromDevice,
@@ -23,6 +28,11 @@ import {
   RepairPayoutResult,
 } from '../engine/EconomyEngine';
 import {
+  disassembleJunkItem,
+  generateDailyJunkBin,
+  generateDailyMarketPrices,
+} from '../engine/MarketEngine';
+import {
   clearLocalStorageSave,
   createInitialGameState,
   parseAndValidateSave,
@@ -30,12 +40,14 @@ import {
   serializeSave,
 } from '../engine/SaveManager';
 import { SoundEngine } from '../engine/SoundEngine';
+import { getEffectiveStats } from '../engine/UpgradeEngine';
 import {
   ComponentKey,
   GameSettings,
   GameState,
   QueueCustomer,
   RepairOrder,
+  UpgradeId,
   ViewMode,
   WorkbenchTool,
 } from '../types/game';
@@ -64,6 +76,12 @@ export interface GameActions {
   selectOrder: (orderId: string | null) => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
   buyComponent: (key: ComponentKey) => boolean;
+  buyUpgrade: (upgradeId: UpgradeId) => boolean;
+  buyJunkItem: (junkId: string) => boolean;
+  disassembleOwnedJunk: (
+    junkId: string
+  ) => { parts: ComponentKey[]; rareFound: boolean } | null;
+  drinkBeverage: (kind: 'TEA' | 'COFFEE' | 'FREE_TUBRUK') => boolean;
   openShopNightShift: () => void;
   tickNightShift: (deltaRealSeconds: number) => void;
   openCustomerInspection: (queueId: string) => void;
@@ -86,8 +104,16 @@ export interface GameActions {
     moduleId: string,
     accuracyScore: number,
     usedPartKey: ComponentKey,
-    isScrap: boolean
+    isScrap: boolean,
+    isRare?: boolean
   ) => void;
+  completeCircuitRouteModule: (
+    moduleId: string,
+    accuracyScore: number,
+    cellsUsed: number,
+    useScrapFallback: boolean
+  ) => void;
+  completeOscilloscopeModule: (moduleId: string, accuracyScore: number) => void;
   runPowerTestOnSelected: () => void;
   closeShopToLedger: () => void;
   proceedToNextDay: () => void;
@@ -113,8 +139,16 @@ function extractGameState(store: GameStore): GameState {
     reputation: store.reputation,
     focus: store.focus,
     inventory: store.inventory,
+    rareParts: store.rareParts,
     marketPriceMultiplier: store.marketPriceMultiplier,
+    marketRumor: store.marketRumor,
     ownedUpgrades: store.ownedUpgrades,
+    junkBinItems: store.junkBinItems,
+    ownedJunkItems: store.ownedJunkItems,
+    freeCoffeeUsedTonight: store.freeCoffeeUsedTonight,
+    highPowerToolUsedToday: store.highPowerToolUsedToday,
+    icChipBoughtToday: store.icChipBoughtToday,
+    shoddyReturnQueue: store.shoddyReturnQueue,
     activeOrders: store.activeOrders,
     selectedOrderId: store.selectedOrderId,
     queue: store.queue,
@@ -192,7 +226,11 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.playSwitchClick();
         clearLocalStorageSave();
         const fresh = createInitialGameState(Date.now() & 0x7fffffff);
+        const forecast = generateDailyMarketPrices(1, fresh.seed);
         fresh.phase = 'MORNING_PREP';
+        fresh.marketPriceMultiplier = forecast.multipliers;
+        fresh.marketRumor = forecast.rumor;
+        fresh.junkBinItems = generateDailyJunkBin(1, fresh.seed);
         set({
           ...fresh,
           selectedTool: 'SCREWDRIVER',
@@ -208,8 +246,24 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.playSwitchClick();
         const state = get();
         SoundEngine.updateVolumes(state.settings);
-        if (state.phase === 'TITLE') {
-          set({ phase: 'MORNING_PREP' });
+        const needMarketInit = Object.keys(state.marketPriceMultiplier).length === 0;
+        const needJunkInit =
+          state.phase === 'MORNING_PREP' &&
+          state.junkBinItems.length === 0 &&
+          state.ownedJunkItems.length === 0;
+
+        if (state.phase === 'TITLE' || needMarketInit || needJunkInit) {
+          const forecast = needMarketInit
+            ? generateDailyMarketPrices(state.day, state.seed)
+            : { multipliers: state.marketPriceMultiplier, rumor: state.marketRumor };
+          set({
+            phase: state.phase === 'TITLE' ? 'MORNING_PREP' : state.phase,
+            marketPriceMultiplier: forecast.multipliers,
+            marketRumor: forecast.rumor,
+            junkBinItems: needJunkInit
+              ? generateDailyJunkBin(state.day, state.seed)
+              : state.junkBinItems,
+          });
         }
       },
 
@@ -255,23 +309,178 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         const item = COMPONENT_CATALOG[key];
         const state = get();
-        if (!item || state.money < item.price) {
+        if (!item) return false;
+
+        if (key === 'icChip' && state.icChipBoughtToday >= MARKET_BALANCE.icChipDailyLimit) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Batas pembelian IC Chip harian (maks 3/hari) tercapai.', 'warn', true);
+          return false;
+        }
+
+        const mult = state.marketPriceMultiplier[key] ?? 1;
+        const effectivePrice = Math.round(item.price * mult);
+        if (state.money < effectivePrice) {
           SoundEngine.playErrorBuzz();
           get().pushFeedback('Uang kas tidak cukup untuk membeli komponen ini.', 'error', true);
           return false;
         }
         SoundEngine.playSuccessTing();
         set((s) => ({
-          money: s.money - item.price,
+          money: s.money - effectivePrice,
+          icChipBoughtToday:
+            key === 'icChip' ? s.icChipBoughtToday + 1 : s.icChipBoughtToday,
           inventory: {
             ...s.inventory,
             [key]: s.inventory[key] + item.packSize,
           },
           dailyStats: {
             ...s.dailyStats,
+            expenses: s.dailyStats.expenses + effectivePrice,
+          },
+        }));
+        return true;
+      },
+
+      buyUpgrade: (upgradeId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (state.ownedUpgrades.includes(upgradeId)) return false;
+        const blueprint = UPGRADES.find((u) => u.id === upgradeId);
+        if (!blueprint) return false;
+        if (state.money < blueprint.cost) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Uang kas tidak cukup untuk membeli upgrade ini.', 'error', true);
+          return false;
+        }
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          money: s.money - blueprint.cost,
+          ownedUpgrades: [...s.ownedUpgrades, upgradeId],
+          dailyStats: {
+            ...s.dailyStats,
+            expenses: s.dailyStats.expenses + blueprint.cost,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(`Upgrade aktif: ${blueprint.name}!`, 'success');
+        return true;
+      },
+
+      buyJunkItem: (junkId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const item = state.junkBinItems.find((j) => j.id === junkId);
+        if (!item) return false;
+        if (state.money < item.price) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Uang kas tidak cukup untuk membeli rongsokan ini.', 'error', true);
+          return false;
+        }
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          money: s.money - item.price,
+          junkBinItems: s.junkBinItems.filter((j) => j.id !== junkId),
+          ownedJunkItems: [...s.ownedJunkItems, item],
+          dailyStats: {
+            ...s.dailyStats,
             expenses: s.dailyStats.expenses + item.price,
           },
         }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(`${item.name} masuk keranjang bengkel.`, 'info');
+        return true;
+      },
+
+      disassembleOwnedJunk: (junkId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (state.phase !== 'NIGHT_SHIFT' || state.queue.length > 0) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback(
+            'Bongkar rongsokan hanya bisa dilakukan saat tidak ada pelanggan di konter.',
+            'warn',
+            true
+          );
+          return null;
+        }
+        const item = state.ownedJunkItems.find((j) => j.id === junkId);
+        if (!item) return null;
+
+        const res = disassembleJunkItem(
+          item,
+          state.seed + state.day * 71,
+          state.ownedJunkItems.length + state.dailyStats.repairsCompleted
+        );
+
+        SoundEngine.playScrewClick();
+        SoundEngine.playSuccessTing();
+
+        set((s) => {
+          const nextInventory = { ...s.inventory };
+          for (const key of res.parts) {
+            nextInventory[key] = (nextInventory[key] ?? 0) + 1;
+          }
+          return {
+            clockMinutes: Math.min(
+              TIME_BALANCE.nightDurationMinutes,
+              s.clockMinutes + JUNK_BIN_BALANCE.disassembleGameMinutes
+            ),
+            inventory: nextInventory,
+            rareParts: s.rareParts + (res.rareFound ? 1 : 0),
+            ownedJunkItems: s.ownedJunkItems.filter((j) => j.id !== junkId),
+          };
+        });
+
+        const partLabels = res.parts.map((k) => COMPONENT_CATALOG[k].shortName).join(', ');
+        get().pushFeedback(
+          res.rareFound
+            ? `Dapat: ${partLabels} + 1 Komponen Langka (K=100)!`
+            : `Berhasil dikanibal: ${partLabels}.`,
+          'success'
+        );
+        saveStateToLocalStorage(extractGameState(get()));
+        return res;
+      },
+
+      drinkBeverage: (kind) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (state.settings.zenMode) return false;
+        const stats = getEffectiveStats(state.ownedUpgrades);
+
+        if (kind === 'FREE_TUBRUK') {
+          if (stats.freeCoffeesPerNight <= 0 || state.freeCoffeeUsedTonight) return false;
+          SoundEngine.playSuccessTing();
+          set({
+            focus: FOCUS_BALANCE.maxFocus,
+            freeCoffeeUsedTonight: true,
+          });
+          get().pushFeedback('Kopi Tubruk gratis diteguk — Fokus pulih 100%!', 'success');
+          return true;
+        }
+
+        const cost = kind === 'TEA' ? FOCUS_BALANCE.teaCost : FOCUS_BALANCE.coffeeCost;
+        const gain = kind === 'TEA' ? FOCUS_BALANCE.teaRestore : FOCUS_BALANCE.coffeeRestore;
+        if (state.money < cost) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Kas tidak cukup untuk menyeduh minuman.', 'error', true);
+          return false;
+        }
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          money: s.money - cost,
+          focus: clamp(s.focus + gain, FOCUS_BALANCE.minFocus, FOCUS_BALANCE.maxFocus),
+          dailyStats: {
+            ...s.dailyStats,
+            expenses: s.dailyStats.expenses + cost,
+          },
+        }));
+        get().pushFeedback(
+          kind === 'TEA' ? 'Teh hangat (+30 Fokus).' : 'Kopi hitam (+50 Fokus).',
+          'info'
+        );
         return true;
       },
 
@@ -279,7 +488,12 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         SoundEngine.playDoorBell();
         const state = get();
-        const arrivals = generateDailyArrivals(state.day, state.seed);
+        const stats = getEffectiveStats(state.ownedUpgrades);
+        const arrivals = generateDailyArrivals(
+          state.day,
+          state.seed,
+          state.shoddyReturnQueue
+        );
 
         // Pelanggan dengan order titipan READY dijadwalkan menjemput lebih awal malam ini
         const readyCarryOvers = state.activeOrders.filter(
@@ -296,7 +510,8 @@ export const useGameStore = create<GameStore>()(
             state.day,
             state.seed,
             90 + idx,
-            order
+            order,
+            stats.customerPatienceMultiplier
           )
         );
 
@@ -306,6 +521,9 @@ export const useGameStore = create<GameStore>()(
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
           isPaused: false,
+          focus: FOCUS_BALANCE.startingNightFocus,
+          freeCoffeeUsedTonight: false,
+          highPowerToolUsedToday: false,
           scheduledArrivals: arrivals,
           queue: carryOverQueue.slice(0, TIME_BALANCE.maxQueueSize),
           activeQueueCustomerId: null,
@@ -318,6 +536,7 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         if (state.phase !== 'NIGHT_SHIFT' || state.isPaused) return;
         const clampedDelta = Math.min(deltaRealSeconds, 0.25);
+        const stats = getEffectiveStats(state.ownedUpgrades);
 
         const minuteRate = getGameMinutesPerRealSecond(
           state.viewMode,
@@ -328,6 +547,19 @@ export const useGameStore = create<GameStore>()(
           state.clockMinutes + clampedDelta * minuteRate
         );
 
+        // Fokus berkurang di Workbench (nonaktif di Zen Mode)
+        const nextFocus =
+          state.viewMode === 'WORKBENCH' && !state.settings.zenMode
+            ? clamp(
+                state.focus -
+                  clampedDelta *
+                    FOCUS_BALANCE.decayPerRealSecond *
+                    stats.focusDecayMultiplier,
+                FOCUS_BALANCE.minFocus,
+                FOCUS_BALANCE.maxFocus
+              )
+            : state.focus;
+
         let nextArrivals = state.scheduledArrivals;
         let nextQueue = state.queue;
         let spawnedAny = false;
@@ -337,7 +569,14 @@ export const useGameStore = create<GameStore>()(
           nextArrivals = state.scheduledArrivals.map((arr, idx) => {
             if (!arr.spawned && nextMinutes >= arr.minute) {
               if (canEnqueueCustomer(nextQueue)) {
-                const qc = createQueueCustomer(arr, state.day, state.seed, idx);
+                const qc = createQueueCustomer(
+                  arr,
+                  state.day,
+                  state.seed,
+                  idx,
+                  undefined,
+                  stats.customerPatienceMultiplier
+                );
                 nextQueue = [...nextQueue, qc];
                 spawnedAny = true;
               } else {
@@ -384,6 +623,7 @@ export const useGameStore = create<GameStore>()(
 
         set({
           clockMinutes: nextMinutes,
+          focus: nextFocus,
           scheduledArrivals: nextArrivals,
           queue: patienceTick.nextQueue,
           reputation: nextRep,
@@ -452,6 +692,7 @@ export const useGameStore = create<GameStore>()(
           dueDay: isCarryOver ? state.day + 1 : state.day,
           isDiscounted,
           isCarryOver,
+          isWarrantyReturn: qc.isWarrantyReturn,
         });
 
         SoundEngine.playSuccessTing();
@@ -527,9 +768,28 @@ export const useGameStore = create<GameStore>()(
 
         const remainingReady = updatedOrders.find((o) => o.status === 'IN_PROGRESS');
 
+        // Peluang 35% pelanggan balik 2 hari kemudian bila hasil SHODDY
+        let nextShoddyQueue = state.shoddyReturnQueue;
+        if (payout.resultTier === 'SHODDY' && !order.isWarrantyReturn) {
+          const returnRng = createSeededRng(
+            state.seed + state.day * 251 + state.dailyStats.repairsCompleted * 13
+          );
+          if (returnRng() < ECONOMY_BALANCE.shoddyReturnChance) {
+            nextShoddyQueue = [
+              ...nextShoddyQueue,
+              {
+                customerId: order.customerId,
+                deviceId: order.deviceId,
+                returnDay: state.day + ECONOMY_BALANCE.shoddyReturnDelayDays,
+              },
+            ];
+          }
+        }
+
         set((s) => ({
           money: Math.max(0, s.money + payout.netDelta),
           reputation: clamp(s.reputation + payout.reputationDelta, 0, 100),
+          shoddyReturnQueue: nextShoddyQueue,
           activeOrders: updatedOrders,
           selectedOrderId: remainingReady ? remainingReady.orderId : null,
           queue: qc ? s.queue.filter((q) => q.queueId !== qc.queueId) : s.queue,
@@ -553,24 +813,47 @@ export const useGameStore = create<GameStore>()(
         const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
         if (!order || order.screwsRemoved >= order.screwsTotal) return;
         SoundEngine.playScrewClick();
+
+        const nextRemoved = Math.min(order.screwsTotal, order.screwsRemoved + 1);
+        const justOpened = nextRemoved >= order.screwsTotal;
+        const stats = getEffectiveStats(state.ownedUpgrades);
+        let autoMarked = false;
+
         set((s) => ({
-          activeOrders: s.activeOrders.map((o) =>
-            o.orderId === order.orderId
-              ? { ...o, screwsRemoved: Math.min(o.screwsTotal, o.screwsRemoved + 1) }
-              : o
-          ),
+          activeOrders: s.activeOrders.map((o) => {
+            if (o.orderId !== order.orderId) return o;
+            let nextModules = o.modules;
+            if (justOpened && stats.autoDiagnoseCount > 0) {
+              let remaining = stats.autoDiagnoseCount;
+              nextModules = o.modules.map((m) => {
+                if (!m.isDiagnosed && remaining > 0) {
+                  remaining -= 1;
+                  autoMarked = true;
+                  return { ...m, isDiagnosed: true };
+                }
+                return m;
+              });
+            }
+            return { ...o, screwsRemoved: nextRemoved, modules: nextModules };
+          }),
         }));
+
+        if (autoMarked) {
+          get().pushFeedback('Kaca Pembesar LED menandai 1 komponen rusak otomatis!', 'info');
+        }
       },
 
       cleanDustOnSelected: (amount = WORKBENCH_BALANCE.brushCleanPerSwipe) => {
         const state = get();
         const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
         if (!order || order.dustLevel <= 0) return;
+        const stats = getEffectiveStats(state.ownedUpgrades);
+        const effectiveAmount = Math.round(amount * stats.brushCleanMultiplier);
         SoundEngine.playBrushSwish();
         set((s) => ({
           activeOrders: s.activeOrders.map((o) =>
             o.orderId === order.orderId
-              ? { ...o, dustLevel: Math.max(0, o.dustLevel - amount) }
+              ? { ...o, dustLevel: Math.max(0, o.dustLevel - effectiveAmount) }
               : o
           ),
         }));
@@ -677,10 +960,41 @@ export const useGameStore = create<GameStore>()(
         }));
       },
 
-      completeComponentSwapModule: (moduleId, accuracyScore, usedPartKey, isScrap) => {
+      completeComponentSwapModule: (moduleId, accuracyScore, usedPartKey, isScrap, isRare = false) => {
         const state = get();
         const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
         if (!order) return;
+
+        if (isRare) {
+          if (state.rareParts <= 0) {
+            SoundEngine.playErrorBuzz();
+            return;
+          }
+          SoundEngine.playSuccessTing();
+          set((s) => ({
+            rareParts: Math.max(0, s.rareParts - 1),
+            activeOrders: s.activeOrders.map((o) =>
+              o.orderId === order.orderId
+                ? {
+                    ...o,
+                    modules: o.modules.map((m) =>
+                      m.id === moduleId
+                        ? {
+                            ...m,
+                            isDiagnosed: true,
+                            isCompleted: true,
+                            accuracyScore: clamp(Math.round(accuracyScore), 0, 100),
+                            partQuality: PART_QUALITY_SCORES.rare,
+                            usedPartKey: 'rarePart',
+                          }
+                        : m
+                    ),
+                  }
+                : o
+            ),
+          }));
+          return;
+        }
 
         const actualKey: ComponentKey = isScrap ? 'scrapPart' : usedPartKey;
         if (state.inventory[actualKey] <= 0) {
@@ -710,6 +1024,79 @@ export const useGameStore = create<GameStore>()(
                             ? PART_QUALITY_SCORES.scrap
                             : PART_QUALITY_SCORES.original,
                           usedPartKey: actualKey,
+                        }
+                      : m
+                  ),
+                }
+              : o
+          ),
+        }));
+      },
+
+      completeCircuitRouteModule: (moduleId, accuracyScore, cellsUsed, useScrapFallback) => {
+        const state = get();
+        const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
+        if (!order) return;
+
+        const wireUsed = Math.min(state.inventory.copperWire, Math.max(1, cellsUsed));
+        const scrapUsed = useScrapFallback && state.inventory.scrapPart > 0 ? 1 : 0;
+        const addedParts: ComponentKey[] = [
+          ...Array.from({ length: wireUsed }, () => 'copperWire' as const),
+          ...(scrapUsed > 0 ? ['scrapPart' as const] : []),
+        ];
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          inventory: {
+            ...s.inventory,
+            copperWire: Math.max(0, s.inventory.copperWire - wireUsed),
+            scrapPart: Math.max(0, s.inventory.scrapPart - scrapUsed),
+          },
+          activeOrders: s.activeOrders.map((o) =>
+            o.orderId === order.orderId
+              ? {
+                  ...o,
+                  partsUsed: [...o.partsUsed, ...addedParts],
+                  modules: o.modules.map((m) =>
+                    m.id === moduleId
+                      ? {
+                          ...m,
+                          isDiagnosed: true,
+                          isCompleted: true,
+                          accuracyScore: clamp(Math.round(accuracyScore), 0, 100),
+                          partQuality:
+                            scrapUsed > 0
+                              ? PART_QUALITY_SCORES.scrap
+                              : PART_QUALITY_SCORES.original,
+                        }
+                      : m
+                  ),
+                }
+              : o
+          ),
+        }));
+      },
+
+      completeOscilloscopeModule: (moduleId, accuracyScore) => {
+        const state = get();
+        const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
+        if (!order) return;
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          highPowerToolUsedToday: true,
+          activeOrders: s.activeOrders.map((o) =>
+            o.orderId === order.orderId
+              ? {
+                  ...o,
+                  modules: o.modules.map((m) =>
+                    m.id === moduleId
+                      ? {
+                          ...m,
+                          isDiagnosed: true,
+                          isCompleted: true,
+                          accuracyScore: clamp(Math.round(accuracyScore), 0, 100),
+                          partQuality: PART_QUALITY_SCORES.original,
                         }
                       : m
                   ),
@@ -757,7 +1144,10 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         SoundEngine.playSwitchClick();
         const state = get();
-        const electricityCost = calculateDailyElectricity(state.ownedUpgrades);
+        const electricityCost = calculateDailyElectricity(
+          state.ownedUpgrades,
+          state.highPowerToolUsedToday
+        );
 
         set((s) => ({
           phase: 'DAILY_LEDGER',
@@ -778,13 +1168,25 @@ export const useGameStore = create<GameStore>()(
       proceedToNextDay: () => {
         SoundEngine.unlock();
         SoundEngine.playSwitchClick();
+        const state = get();
+        const nextDay = state.day + 1;
+        const forecast = generateDailyMarketPrices(nextDay, state.seed);
+        const nextJunk = generateDailyJunkBin(nextDay, state.seed);
+
         set((s) => ({
-          day: s.day + 1,
+          day: nextDay,
           phase: 'MORNING_PREP',
           viewMode: 'COUNTER',
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
           isPaused: false,
+          marketPriceMultiplier: forecast.multipliers,
+          marketRumor: forecast.rumor,
+          junkBinItems: nextJunk,
+          freeCoffeeUsedTonight: false,
+          highPowerToolUsedToday: false,
+          icChipBoughtToday: 0,
+          shoddyReturnQueue: s.shoddyReturnQueue.filter((r) => r.returnDay > s.day),
           queue: [],
           scheduledArrivals: [],
           activeQueueCustomerId: null,

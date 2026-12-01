@@ -6,13 +6,23 @@ export type EndingId = 'A_LIGHTS_ON' | 'B_PROFESSIONAL' | 'C_MOVE_ALLEY';
 export type Tier = 1 | 2 | 3;
 export type QualityTier = 'MASTERWORK' | 'FUNCTIONAL' | 'SHODDY' | 'BOTCHED';
 
+export type UpgradeId =
+  | 'solder_digital'
+  | 'obeng_elektrik'
+  | 'kaca_pembesar'
+  | 'blower_kompresor'
+  | 'kucing_baut'
+  | 'pemutar_lofi'
+  | 'lampu_amber'
+  | 'mesin_kopi';
+
 export type WorkbenchTool =
   | 'SCREWDRIVER'
   | 'BRUSH'
   | 'MULTIMETER'
   | 'SOLDER'
   | 'DESOLDER_PUMP'
-  | 'POWER_PROBE';
+  | 'CABLE';
 
 export type NightSubState =
   | 'COUNTER_IDLE'
@@ -45,7 +55,7 @@ export interface RepairModule {
   isCompleted: boolean;
   accuracyScore: number; // 0-100
   partQuality?: number; // 0-100
-  usedPartKey?: ComponentKey;
+  usedPartKey?: ComponentKey | 'rarePart';
 }
 
 export interface RepairOrder {
@@ -68,9 +78,24 @@ export interface RepairOrder {
   partsUsed: ComponentKey[];
   isDiscounted: boolean;
   isCarryOver: boolean;
+  isWarrantyReturn?: boolean;
   powerTested: boolean;
   finalQuality?: number;
   resultTier?: QualityTier;
+}
+
+export interface JunkItem {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  tier: Tier;
+}
+
+export interface ShoddyReturnEntry {
+  customerId: string;
+  deviceId: string;
+  returnDay: number;
 }
 
 export interface QueueCustomer {
@@ -84,6 +109,7 @@ export interface QueueCustomer {
   greetingLine: string;
   isPickup: boolean;
   carryOverOrderId?: string;
+  isWarrantyReturn?: boolean;
 }
 
 export interface ScheduledArrival {
@@ -91,6 +117,7 @@ export interface ScheduledArrival {
   customerId: string;
   deviceId: string;
   spawned: boolean;
+  isWarrantyReturn?: boolean;
 }
 
 export interface CustomerState {
@@ -132,8 +159,16 @@ export interface GameState {
   reputation: number; // 0..100
   focus: number; // 0..100
   inventory: ComponentStock;
+  rareParts: number; // komponen langka dari Junk Bin (K = 100)
   marketPriceMultiplier: Record<string, number>;
+  marketRumor: string;
   ownedUpgrades: string[];
+  junkBinItems: JunkItem[];
+  ownedJunkItems: JunkItem[];
+  freeCoffeeUsedTonight: boolean;
+  highPowerToolUsedToday: boolean;
+  icChipBoughtToday: number;
+  shoddyReturnQueue: ShoddyReturnEntry[];
   activeOrders: RepairOrder[];
   selectedOrderId: string | null;
   queue: QueueCustomer[];

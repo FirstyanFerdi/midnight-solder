@@ -1,4 +1,4 @@
-# Korslet Kenangan — Bengkel Setrum Tengah Malam (MVP v0.1)
+# Korslet Kenangan — Bengkel Setrum Tengah Malam (v0.5)
 
 Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal.
 
@@ -26,25 +26,29 @@ npm run build
 # Menjalankan unit test
 npm test
 # atau: corepack pnpm test
+
+# Pemeriksaan keamanan sebelum commit
+npm run check:secrets
 ```
 
 ## Kontrol & Shortcut
 
-- **Mouse / Trackpad**: seluruh permainan dan mini-game dapat dimainkan dengan klik, klik-tahan, seret, dan klik kanan (putar polaritas pada Component Swapping).
+- **Mouse / Trackpad**: seluruh permainan dan 4 mini-game dapat dimainkan dengan klik, klik-tahan, seret, scroll wheel (knob osiloskop), dan klik kanan (putar polaritas pada Component Swapping).
 - **`TAB`**: berpindah antara **Konter Depan** (`COUNTER`) dan **Meja Kerja** (`WORKBENCH`).
 - **`1`–`6`** (di Meja Kerja):
   - `1`: Obeng (klik & tahan sekrup hingga masuk mangkuk magnet)
   - `2`: Kuas / Blower (tahan klik & usap PCB untuk membersihkan debu)
-  - `3`: Multimeter (klik modul pada PCB untuk diagnosis)
-  - `4`: Solder (klik modul solder terdiagnosis untuk membuka mini-game Precision Soldering)
-  - `5`: Sedot Timah (klik modul komponen terdiagnosis untuk membuka mini-game Component Swapping)
-  - `6`: Uji Nyala (tekan tombol POWER setelah semua modul selesai)
+  - `3`: Multimeter (diagnosis semua modul & buka kalibrasi **Osiloskop** setelah terdiagnosis)
+  - `4`: Solder (buka **Precision Soldering** untuk modul solder terdiagnosis)
+  - `5`: Sedot Timah (buka **Component Swapping** untuk modul tukar komponen terdiagnosis)
+  - `6`: Kabel Jumper (buka **PCB Trace Routing** untuk modul jalur PCB terdiagnosis)
 - **`Space`**: Jeda / lanjutkan waktu saat Shift Malam.
 - **`Esc`**: Buka / tutup menu Pengaturan, Audio, Zen Mode, dan Ekspor/Impor Save JSON.
 
-## Struktur Proyek (Fase 1)
+## Struktur Proyek (v0.5)
 
 ```text
+├── dev.bat
 ├── index.html
 ├── package.json
 ├── tsconfig.json
@@ -52,7 +56,10 @@ npm test
 ├── tailwind.config.js
 ├── README.md
 ├── DECISIONS.md
+├── CHANGELOG.md
+├── SECURITY.md
 ├── proses.md
+├── scripts/check-secrets.mjs
 ├── src/
 │   ├── i18n/id.ts
 │   ├── types/game.ts
@@ -64,21 +71,30 @@ npm test
 │   │   ├── balance.ts
 │   │   ├── components.ts
 │   │   ├── customers.ts
-│   │   └── devices.ts
+│   │   ├── devices.ts
+│   │   └── upgrades.ts
 │   ├── engine/
+│   │   ├── CircuitRoutingEngine.ts
 │   │   ├── DayScheduler.ts
 │   │   ├── EconomyEngine.ts
+│   │   ├── MarketEngine.ts
+│   │   ├── OscilloscopeEngine.ts
 │   │   ├── SaveManager.ts
-│   │   └── SoundEngine.ts
+│   │   ├── SoundEngine.ts
+│   │   └── UpgradeEngine.ts
 │   ├── store/useGameStore.ts
 │   └── components/
 │       ├── counter/ (CounterView, RainCanvas, CustomerSprite, DialogueBox)
 │       ├── workbench/ (WorkbenchView, ToolRack, ComponentDrawer, InspectionOverlay)
-│       ├── minigames/ (SolderingGame, ComponentSwapGame)
-│       ├── shop/ (MorningPrepModal, SupplierCatalog, LedgerModal)
-│       └── hud/ (TopBarHUD, ClockWidget, AudioControls)
+│       ├── minigames/ (SolderingGame, ComponentSwapGame, CircuitGridGame, OscilloscopeGame)
+│       ├── shop/ (MorningPrepModal, SupplierCatalog, JunkBinModal, LedgerModal)
+│       └── hud/ (TopBarHUD, ClockWidget, FocusCoffeeWidget, AudioControls)
 └── tests/
+    ├── CircuitRoutingEngine.test.ts
     ├── DayScheduler.test.ts
     ├── EconomyEngine.test.ts
-    └── SaveManager.test.ts
+    ├── MarketEngine.test.ts
+    ├── OscilloscopeEngine.test.ts
+    ├── SaveManager.test.ts
+    └── UpgradeEngine.test.ts
 ```

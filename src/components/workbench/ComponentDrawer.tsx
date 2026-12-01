@@ -1,12 +1,17 @@
+import { useState } from 'react';
+import { Recycle } from 'lucide-react';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { ComponentKey } from '../../types/game';
+import { JunkBinModal } from '../shop/JunkBinModal';
 
 const DISPLAY_KEYS: ComponentKey[] = [
   'solderTin',
   'resistor',
   'capacitor',
+  'copperWire',
+  'icChip',
   'batteryBelt',
   'scrapPart',
 ];
@@ -39,9 +44,12 @@ function ShapeGlyph({
 
 export function ComponentDrawer() {
   const inventory = useGameStore((s) => s.inventory);
+  const rareParts = useGameStore((s) => s.rareParts);
+  const ownedJunkCount = useGameStore((s) => s.ownedJunkItems.length);
   const activeOrders = useGameStore((s) => s.activeOrders);
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
   const selectOrder = useGameStore((s) => s.selectOrder);
+  const [junkOpen, setJunkOpen] = useState(false);
 
   const workableOrders = activeOrders.filter(
     (o) => o.status === 'IN_PROGRESS' || o.status === 'READY'
@@ -80,6 +88,28 @@ export function ComponentDrawer() {
               </div>
             );
           })}
+          <div
+            className={`px-3 py-2 rounded-lg border flex items-center justify-between text-xs ${
+              rareParts > 0
+                ? 'bg-[#1E5631]/60 border-[#F5A623]/60'
+                : 'bg-[#1A3B3A]/35 border-[#EAE4D3]/10 opacity-70'
+            }`}
+          >
+            <span className="font-medium text-[#F5A623]">Komponen Langka (K=100)</span>
+            <span className="font-mono font-bold text-[#F5A623]">{rareParts}x</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setJunkOpen(true)}
+            className="w-full px-3 py-2 rounded-lg border border-[#4EF0D0]/45 bg-[#1A3B3A]/75 hover:bg-[#1E5631] text-xs font-semibold flex items-center justify-between transition-colors"
+          >
+            <span className="inline-flex items-center gap-1.5 text-[#4EF0D0]">
+              <Recycle className="w-3.5 h-3.5" />
+              <span>Bongkar Rongsokan</span>
+            </span>
+            <span className="font-mono text-[#F5A623]">{ownedJunkCount}</span>
+          </button>
         </div>
       </div>
 
@@ -129,6 +159,8 @@ export function ComponentDrawer() {
           </div>
         )}
       </div>
+
+      <JunkBinModal isOpen={junkOpen} mode="WORKBENCH" onClose={() => setJunkOpen(false)} />
     </aside>
   );
 }

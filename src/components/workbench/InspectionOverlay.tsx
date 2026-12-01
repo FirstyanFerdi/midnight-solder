@@ -121,6 +121,7 @@ export function InspectionOverlay() {
           <div>
             <div className="text-xs font-mono text-[#4EF0D0] uppercase">
               {ID_STRINGS.counter.inspection.title}
+              {qc.isWarrantyReturn ? ' · GARANSI ULANG (GRATIS)' : ''}
             </div>
             <h3 className="text-lg font-bold text-[#F5A623]">{blueprint.name}</h3>
           </div>

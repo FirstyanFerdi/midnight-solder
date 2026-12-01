@@ -1,8 +1,8 @@
 import {
   Activity,
+  Cable,
   Flame,
   Paintbrush,
-  Power,
   Syringe,
   Wrench,
 } from 'lucide-react';
@@ -23,7 +23,7 @@ const TOOL_LIST: ToolDefinition[] = [
   { id: 'MULTIMETER', hotkey: '3', icon: <Activity className="w-5 h-5" /> },
   { id: 'SOLDER', hotkey: '4', icon: <Flame className="w-5 h-5" /> },
   { id: 'DESOLDER_PUMP', hotkey: '5', icon: <Syringe className="w-5 h-5" /> },
-  { id: 'POWER_PROBE', hotkey: '6', icon: <Power className="w-5 h-5" /> },
+  { id: 'CABLE', hotkey: '6', icon: <Cable className="w-5 h-5" /> },
 ];
 
 export function ToolRack() {

@@ -19,12 +19,13 @@ const TOOL_HOTKEYS: Record<string, WorkbenchTool> = {
   '3': 'MULTIMETER',
   '4': 'SOLDER',
   '5': 'DESOLDER_PUMP',
-  '6': 'POWER_PROBE',
+  '6': 'CABLE',
 };
 
 export function App() {
   const phase = useGameStore((s) => s.phase);
   const viewMode = useGameStore((s) => s.viewMode);
+  const weather = useGameStore((s) => s.weather);
   const isPaused = useGameStore((s) => s.isPaused);
   const settings = useGameStore((s) => s.settings);
   const feedback = useGameStore((s) => s.feedback);
@@ -56,6 +57,11 @@ export function App() {
       window.removeEventListener('keydown', unlockOnce);
     };
   }, []);
+
+  // Sinkronkan intensitas hujan SoundEngine dengan cuaca aktif
+  useEffect(() => {
+    SoundEngine.setWeatherIntensity(weather);
+  }, [weather]);
 
   // Night shift timer loop (requestAnimationFrame)
   useEffect(() => {

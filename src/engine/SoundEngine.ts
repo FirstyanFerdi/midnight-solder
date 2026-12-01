@@ -1,23 +1,37 @@
-import { GameSettings } from '../types/game';
+import { GameSettings, WeatherType } from '../types/game';
 
 /**
- * SoundEngine prosedural berbasis Web Audio API (tanpa aset eksternal).
+ * SoundEngine prosedural penuh berbasis Web Audio API (tanpa aset eksternal).
  * Audio dimulai setelah interaksi pertama pengguna (autoplay policy).
  */
 class SoundEngineClass {
   private ctx: AudioContext | null = null;
   private isUnlocked = false;
-  private rainNode: AudioNode | null = null;
+  private rainNode: AudioBufferSourceNode | null = null;
+  private rainFilter: BiquadFilterNode | null = null;
   private rainGain: GainNode | null = null;
   private humOsc: OscillatorNode | null = null;
   private humGain: GainNode | null = null;
   private sfxMasterGain: GainNode | null = null;
+  private oscStaticSrc: AudioBufferSourceNode | null = null;
+  private oscStaticGain: GainNode | null = null;
+  private oscStaticFilter: BiquadFilterNode | null = null;
 
+  private weather: WeatherType = 'DRIZZLE';
   private settings: Pick<GameSettings, 'volumeMusic' | 'volumeAmbience' | 'volumeSfx'> = {
     volumeMusic: 0.35,
     volumeAmbience: 0.55,
     volumeSfx: 0.7,
   };
+
+  private getWeatherParams(weather: WeatherType): {
+    cutoffHz: number;
+    gainScale: number;
+  } {
+    if (weather === 'THUNDERSTORM') return { cutoffHz: 2300, gainScale: 0.48 };
+    if (weather === 'HEAVY_RAIN') return { cutoffHz: 1550, gainScale: 0.36 };
+    return { cutoffHz: 950, gainScale: 0.22 };
+  }
 
   public unlock(): void {
     if (typeof window === 'undefined') return;
@@ -40,8 +54,10 @@ class SoundEngineClass {
 
   private setupBuses(): void {
     if (!this.ctx) return;
+    const wp = this.getWeatherParams(this.weather);
+
     this.rainGain = this.ctx.createGain();
-    this.rainGain.gain.value = this.settings.volumeAmbience * 0.25;
+    this.rainGain.gain.value = this.settings.volumeAmbience * wp.gainScale;
     this.rainGain.connect(this.ctx.destination);
 
     this.humGain = this.ctx.createGain();
@@ -53,14 +69,32 @@ class SoundEngineClass {
     this.sfxMasterGain.connect(this.ctx.destination);
   }
 
+  public setWeatherIntensity(weather: WeatherType): void {
+    this.weather = weather;
+    if (!this.ctx) return;
+    const wp = this.getWeatherParams(weather);
+    const now = this.ctx.currentTime;
+    if (this.rainFilter) {
+      this.rainFilter.frequency.setTargetAtTime(wp.cutoffHz, now, 0.35);
+    }
+    if (this.rainGain) {
+      this.rainGain.gain.setTargetAtTime(
+        this.settings.volumeAmbience * wp.gainScale,
+        now,
+        0.35
+      );
+    }
+  }
+
   public updateVolumes(
     volumes: Pick<GameSettings, 'volumeMusic' | 'volumeAmbience' | 'volumeSfx'>
   ): void {
     this.settings = { ...volumes };
     if (!this.ctx) return;
+    const wp = this.getWeatherParams(this.weather);
     const now = this.ctx.currentTime;
     if (this.rainGain) {
-      this.rainGain.gain.setTargetAtTime(volumes.volumeAmbience * 0.25, now, 0.08);
+      this.rainGain.gain.setTargetAtTime(volumes.volumeAmbience * wp.gainScale, now, 0.08);
     }
     if (this.humGain) {
       this.humGain.gain.setTargetAtTime(volumes.volumeMusic * 0.035, now, 0.08);
@@ -73,7 +107,7 @@ class SoundEngineClass {
   private startAmbience(): void {
     if (!this.ctx || !this.rainGain || !this.humGain || this.rainNode) return;
 
-    // Pink noise buffer 2 detik untuk suara hujan lembut
+    // Filtered pink noise buffer 2 detik untuk hujan dinamis
     const sampleRate = this.ctx.sampleRate;
     const length = sampleRate * 2;
     const buffer = this.ctx.createBuffer(1, length, sampleRate);
@@ -97,12 +131,13 @@ class SoundEngineClass {
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 1100;
+    filter.frequency.value = this.getWeatherParams(this.weather).cutoffHz;
 
     noise.connect(filter);
     filter.connect(this.rainGain);
     noise.start();
     this.rainNode = noise;
+    this.rainFilter = filter;
 
     // Dengung neon 60 Hz sangat pelan pada bus musik/atmosfer
     const hum = this.ctx.createOscillator();
@@ -150,6 +185,13 @@ class SoundEngineClass {
       osc.connect(env);
       env.connect(this.sfxMasterGain);
 
+      osc.onended = () => {
+        osc.disconnect();
+        mod.disconnect();
+        modGain.disconnect();
+        env.disconnect();
+      };
+
       osc.start(start);
       mod.start(start);
       osc.stop(start + 0.6);
@@ -180,6 +222,11 @@ class SoundEngineClass {
     src.connect(hp);
     hp.connect(gain);
     gain.connect(this.sfxMasterGain);
+    src.onended = () => {
+      src.disconnect();
+      hp.disconnect();
+      gain.disconnect();
+    };
     src.start(now);
   }
 
@@ -206,6 +253,11 @@ class SoundEngineClass {
     src.connect(bp);
     bp.connect(gain);
     gain.connect(this.sfxMasterGain);
+    src.onended = () => {
+      src.disconnect();
+      bp.disconnect();
+      gain.disconnect();
+    };
     src.start(now);
   }
 
@@ -223,6 +275,10 @@ class SoundEngineClass {
 
     osc.connect(env);
     env.connect(this.sfxMasterGain);
+    osc.onended = () => {
+      osc.disconnect();
+      env.disconnect();
+    };
     osc.start(now);
     osc.stop(now + 0.24);
   }
@@ -251,7 +307,44 @@ class SoundEngineClass {
     src.connect(bp);
     bp.connect(gain);
     gain.connect(this.sfxMasterGain);
+    src.onended = () => {
+      src.disconnect();
+      bp.disconnect();
+      gain.disconnect();
+    };
     src.start(now);
+  }
+
+  public playSparkError(): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.14);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2600;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.42;
+
+    src.connect(hp);
+    hp.connect(gain);
+    gain.connect(this.sfxMasterGain);
+    src.onended = () => {
+      src.disconnect();
+      hp.disconnect();
+      gain.disconnect();
+    };
+    src.start(now);
+    this.playErrorBuzz();
   }
 
   public playSuccessTing(): void {
@@ -269,6 +362,10 @@ class SoundEngineClass {
 
     osc.connect(env);
     env.connect(this.sfxMasterGain);
+    osc.onended = () => {
+      osc.disconnect();
+      env.disconnect();
+    };
     osc.start(now);
     osc.stop(now + 0.35);
   }
@@ -287,6 +384,10 @@ class SoundEngineClass {
 
     osc.connect(env);
     env.connect(this.sfxMasterGain);
+    osc.onended = () => {
+      osc.disconnect();
+      env.disconnect();
+    };
     osc.start(now);
     osc.stop(now + 0.22);
   }
@@ -305,24 +406,114 @@ class SoundEngineClass {
 
     osc.connect(env);
     env.connect(this.sfxMasterGain);
+    osc.onended = () => {
+      osc.disconnect();
+      env.disconnect();
+    };
     osc.start(now);
     osc.stop(now + 0.06);
   }
 
+  public startOscilloscopeStatic(): void {
+    this.unlock();
+    if (!this.ctx || !this.sfxMasterGain || this.oscStaticSrc) return;
+
+    const sampleRate = this.ctx.sampleRate;
+    const buffer = this.ctx.createBuffer(1, sampleRate, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < sampleRate; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1800;
+    bp.Q.value = 0.8;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.08;
+
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(this.sfxMasterGain);
+    src.start();
+
+    this.oscStaticSrc = src;
+    this.oscStaticFilter = bp;
+    this.oscStaticGain = gain;
+  }
+
+  public updateOscilloscopeStatic(alignmentPercent: number): void {
+    if (!this.ctx || !this.oscStaticGain) return;
+    const closeness = Math.max(0, Math.min(1, alignmentPercent / 100));
+    const targetGain = Math.max(0.002, (1 - closeness) * 0.14);
+    this.oscStaticGain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.05);
+  }
+
+  public stopOscilloscopeStatic(): void {
+    if (this.oscStaticSrc) {
+      try {
+        this.oscStaticSrc.stop();
+        this.oscStaticSrc.disconnect();
+      } catch {
+        // ignore
+      }
+      this.oscStaticSrc = null;
+    }
+    if (this.oscStaticFilter) {
+      this.oscStaticFilter.disconnect();
+      this.oscStaticFilter = null;
+    }
+    if (this.oscStaticGain) {
+      this.oscStaticGain.disconnect();
+      this.oscStaticGain = null;
+    }
+  }
+
   public dispose(): void {
+    this.stopOscilloscopeStatic();
+    if (this.rainNode) {
+      try {
+        this.rainNode.stop();
+        this.rainNode.disconnect();
+      } catch {
+        // ignore
+      }
+      this.rainNode = null;
+    }
+    if (this.rainFilter) {
+      this.rainFilter.disconnect();
+      this.rainFilter = null;
+    }
+    if (this.rainGain) {
+      this.rainGain.disconnect();
+      this.rainGain = null;
+    }
     if (this.humOsc) {
       try {
         this.humOsc.stop();
+        this.humOsc.disconnect();
       } catch {
         // ignore
       }
       this.humOsc = null;
     }
+    if (this.humGain) {
+      this.humGain.disconnect();
+      this.humGain = null;
+    }
+    if (this.sfxMasterGain) {
+      this.sfxMasterGain.disconnect();
+      this.sfxMasterGain = null;
+    }
     if (this.ctx) {
       void this.ctx.close();
       this.ctx = null;
       this.isUnlocked = false;
-      this.rainNode = null;
     }
   }
 }

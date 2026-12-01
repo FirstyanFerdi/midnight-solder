@@ -149,8 +149,13 @@ describe('EconomyEngine', () => {
     expect(botched.reputationDelta).toBe(-3);
   });
 
-  it('computes daily electricity and net profit', () => {
-    expect(calculateDailyElectricity()).toBe(20000);
+  it('computes daily electricity with high-power usage and Lampu Amber savings', () => {
+    expect(calculateDailyElectricity([], false)).toBe(20000);
+    expect(calculateDailyElectricity([], true)).toBe(30000);
+    expect(calculateDailyElectricity(['solder_digital'], false)).toBe(30000);
+    // Dengan Lampu Amber Hemat Daya: tidak kena denda daya tinggi + diskon Rp7.000
+    expect(calculateDailyElectricity(['solder_digital', 'lampu_amber'], true)).toBe(13000);
+    expect(calculateDailyElectricity(['lampu_amber'], false)).toBe(13000);
     expect(
       calculateDailyNetProfit({
         revenue: 140000,
@@ -160,5 +165,78 @@ describe('EconomyEngine', () => {
         electricityCost: 20000,
       })
     ).toBe(115000);
+  });
+
+  it('computes Q accurately across a 4-module mixed Tier 2/3 order', () => {
+    const mixedOrder: RepairOrder = {
+      orderId: 'ord_mix',
+      customerId: 'cust_darma',
+      customerName: 'Pak Darma',
+      deviceId: 'walkman',
+      deviceName: 'Walkman Kaset',
+      tier: 2,
+      basePay: 65000,
+      dueDay: 4,
+      screwsTotal: 4,
+      screwsRemoved: 4,
+      dustLevel: 10, // C = 90
+      overheatCount: 1, // P = 12
+      modules: [
+        {
+          id: 'm_solder',
+          label: 'Pin',
+          type: 'SOLDERING',
+          position: { x: 20, y: 20 },
+          difficulty: 2,
+          isDiagnosed: true,
+          isCompleted: true,
+          accuracyScore: 80,
+        },
+        {
+          id: 'm_swap',
+          label: 'Cap',
+          type: 'COMPONENT_SWAP',
+          position: { x: 40, y: 40 },
+          difficulty: 2,
+          isDiagnosed: true,
+          isCompleted: true,
+          accuracyScore: 100,
+          partQuality: 75, // scrap
+        },
+        {
+          id: 'm_route',
+          label: 'Route',
+          type: 'CIRCUIT_ROUTE',
+          position: { x: 60, y: 60 },
+          difficulty: 2,
+          isDiagnosed: true,
+          isCompleted: true,
+          accuracyScore: 90,
+        },
+        {
+          id: 'm_osc',
+          label: 'Osc',
+          type: 'OSCILLOSCOPE',
+          position: { x: 80, y: 80 },
+          difficulty: 2,
+          isDiagnosed: true,
+          isCompleted: true,
+          accuracyScore: 90,
+        },
+      ],
+      status: 'READY',
+      symptomText: 'Serak',
+      estimatedParts: ['capacitor'],
+      partsUsed: ['scrapPart'],
+      isDiscounted: false,
+      isCarryOver: false,
+      powerTested: true,
+    };
+
+    // C = 90 (0.2*90=18), A = (80+100+90+90)/4 = 90 (0.5*90=45), K = 75 (0.3*75=22.5), P = 12
+    // Q = 18 + 45 + 22.5 - 12 = 73.5 -> FUNCTIONAL
+    const res = calculateRepairPayout(mixedOrder, 0.5);
+    expect(res.qualityScore).toBe(73.5);
+    expect(res.resultTier).toBe('FUNCTIONAL');
   });
 });

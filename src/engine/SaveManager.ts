@@ -43,8 +43,16 @@ export function createInitialGameState(seed = 20261201): GameState {
     reputation: ECONOMY_BALANCE.startingReputation,
     focus: ECONOMY_BALANCE.startingFocus,
     inventory: { ...INITIAL_STOCK },
+    rareParts: 0,
     marketPriceMultiplier: {},
+    marketRumor: 'Harga komponen hari ini masih normal seperti semalam.',
     ownedUpgrades: [],
+    junkBinItems: [],
+    ownedJunkItems: [],
+    freeCoffeeUsedTonight: false,
+    highPowerToolUsedToday: false,
+    icChipBoughtToday: 0,
+    shoddyReturnQueue: [],
     activeOrders: [],
     selectedOrderId: null,
     queue: [],
@@ -68,38 +76,79 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Migrasi bertingkat agar save lama tetap kompatibel.
+ * Migrasi bertingkat v1 -> v2 agar save Fase 1 tetap kompatibel penuh.
  */
 export function migrateSave(raw: SaveFile): SaveFile {
+  const sourceVersion = typeof raw.version === 'number' ? raw.version : 1;
   const base = createInitialGameState(
     typeof raw.state?.seed === 'number' ? raw.state.seed : 20261201
   );
 
+  let state = { ...raw.state } as Partial<GameState>;
+
+  // Langkah migrasi v1 -> v2
+  if (sourceVersion < 2) {
+    state = {
+      ...state,
+      focus:
+        typeof state.focus === 'number' && !Number.isNaN(state.focus)
+          ? state.focus
+          : ECONOMY_BALANCE.startingFocus,
+      rareParts: typeof state.rareParts === 'number' ? state.rareParts : 0,
+      marketPriceMultiplier: isPlainObject(state.marketPriceMultiplier)
+        ? state.marketPriceMultiplier
+        : {},
+      marketRumor:
+        typeof state.marketRumor === 'string'
+          ? state.marketRumor
+          : base.marketRumor,
+      ownedUpgrades: Array.isArray(state.ownedUpgrades) ? state.ownedUpgrades : [],
+      junkBinItems: Array.isArray(state.junkBinItems) ? state.junkBinItems : [],
+      ownedJunkItems: Array.isArray(state.ownedJunkItems) ? state.ownedJunkItems : [],
+      freeCoffeeUsedTonight: Boolean(state.freeCoffeeUsedTonight),
+      highPowerToolUsedToday: Boolean(state.highPowerToolUsedToday),
+      icChipBoughtToday:
+        typeof state.icChipBoughtToday === 'number' ? state.icChipBoughtToday : 0,
+      shoddyReturnQueue: Array.isArray(state.shoddyReturnQueue)
+        ? state.shoddyReturnQueue
+        : [],
+    };
+  }
+
   const mergedState: GameState = {
     ...base,
-    ...raw.state,
+    ...state,
     inventory: {
       ...base.inventory,
-      ...(raw.state.inventory ?? {}),
+      ...(state.inventory ?? {}),
     },
     settings: {
       ...base.settings,
-      ...(raw.state.settings ?? {}),
+      ...(state.settings ?? {}),
     },
     dailyStats: {
       ...base.dailyStats,
-      ...(raw.state.dailyStats ?? {}),
+      ...(state.dailyStats ?? {}),
     },
     customers: {
       ...base.customers,
-      ...(raw.state.customers ?? {}),
+      ...(state.customers ?? {}),
     },
-    activeOrders: Array.isArray(raw.state.activeOrders) ? raw.state.activeOrders : [],
-    queue: Array.isArray(raw.state.queue) ? raw.state.queue : [],
-    scheduledArrivals: Array.isArray(raw.state.scheduledArrivals)
-      ? raw.state.scheduledArrivals
+    marketPriceMultiplier: {
+      ...base.marketPriceMultiplier,
+      ...(state.marketPriceMultiplier ?? {}),
+    },
+    activeOrders: Array.isArray(state.activeOrders) ? state.activeOrders : [],
+    queue: Array.isArray(state.queue) ? state.queue : [],
+    scheduledArrivals: Array.isArray(state.scheduledArrivals)
+      ? state.scheduledArrivals
       : [],
-    ownedUpgrades: Array.isArray(raw.state.ownedUpgrades) ? raw.state.ownedUpgrades : [],
+    ownedUpgrades: Array.isArray(state.ownedUpgrades) ? state.ownedUpgrades : [],
+    junkBinItems: Array.isArray(state.junkBinItems) ? state.junkBinItems : [],
+    ownedJunkItems: Array.isArray(state.ownedJunkItems) ? state.ownedJunkItems : [],
+    shoddyReturnQueue: Array.isArray(state.shoddyReturnQueue)
+      ? state.shoddyReturnQueue
+      : [],
   };
 
   return {

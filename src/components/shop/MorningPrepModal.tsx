@@ -1,12 +1,19 @@
-import { ClipboardList, Newspaper, Power } from 'lucide-react';
+import { useState } from 'react';
+import { ClipboardList, Newspaper, Power, Recycle } from 'lucide-react';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
+import { JunkBinModal } from './JunkBinModal';
 import { SupplierCatalog } from './SupplierCatalog';
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
+  const marketRumor = useGameStore((s) => s.marketRumor);
+  const junkBinCount = useGameStore((s) => s.junkBinItems.length);
+  const ownedJunkCount = useGameStore((s) => s.ownedJunkItems.length);
   const activeOrders = useGameStore((s) => s.activeOrders);
   const openShopNightShift = useGameStore((s) => s.openShopNightShift);
+
+  const [junkOpen, setJunkOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -18,20 +25,37 @@ export function MorningPrepModal() {
   return (
     <div className="flex-1 bg-[#0F1423] px-8 py-6 flex items-center justify-center">
       <div className="w-full max-w-5xl grid grid-cols-[340px_1fr] gap-6 items-start">
-        {/* Kiri: Koran/Catatan Tempel + Order Titipan + Sakelar Buka */}
+        {/* Kiri: Koran/Catatan Tempel + Pasar Loak + Order Titipan + Sakelar Buka */}
         <div className="space-y-4">
           <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-5 space-y-3">
             <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
               {ID_STRINGS.prep.heading}
             </div>
 
-            <div className="rounded-lg bg-[#F5D67B] text-[#1D1B16] p-3.5 shadow border-l-4 border-[#B88218]">
+            <div className="rounded-lg bg-[#F5D67B] text-[#1D1B16] p-3.5 shadow border-l-4 border-[#B88218] space-y-2">
               <div className="font-bold text-xs flex items-center gap-1.5 uppercase tracking-wide">
                 <Newspaper className="w-4 h-4" />
                 {ID_STRINGS.prep.bulletinTitle}
               </div>
-              <p className="mt-1.5 text-sm leading-snug">{bulletinText}</p>
+              <p className="text-xs leading-snug">{bulletinText}</p>
+              <div className="border-t border-[#1D1B16]/20 pt-1.5 text-xs font-semibold">
+                {marketRumor}
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setJunkOpen(true)}
+              className="w-full py-2.5 px-3 rounded-lg bg-[#1A3B3A] border border-[#F5A623]/60 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex items-center justify-between transition-colors"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Recycle className="w-4 h-4 text-[#4EF0D0]" />
+                <span>{ID_STRINGS.prep.junkBinButton}</span>
+              </span>
+              <span className="font-mono text-[11px] text-[#F5A623]">
+                {junkBinCount} jual · {ownedJunkCount} tas
+              </span>
+            </button>
 
             <div className="pt-2 border-t border-[#EAE4D3]/15">
               <div className="text-xs font-mono text-[#EAE4D3]/80 flex items-center gap-1.5 mb-2">
@@ -76,6 +100,8 @@ export function MorningPrepModal() {
         {/* Kanan: Katalog Supplier */}
         <SupplierCatalog />
       </div>
+
+      <JunkBinModal isOpen={junkOpen} mode="SHOP" onClose={() => setJunkOpen(false)} />
     </div>
   );
 }

@@ -15,6 +15,7 @@ interface ComponentSwapGameProps {
 export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inventory = useGameStore((s) => s.inventory);
+  const rareParts = useGameStore((s) => s.rareParts);
   const completeComponentSwapModule = useGameStore((s) => s.completeComponentSwapModule);
   const pushFeedback = useGameStore((s) => s.pushFeedback);
 
@@ -29,8 +30,8 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
   }, [module.id]);
 
   const [extracted, setExtracted] = useState(false);
-  const [selectedSource, setSelectedSource] = useState<'ORIGINAL' | 'SCRAP'>(
-    originalStock > 0 ? 'ORIGINAL' : 'SCRAP'
+  const [selectedSource, setSelectedSource] = useState<'ORIGINAL' | 'SCRAP' | 'RARE'>(
+    originalStock > 0 ? 'ORIGINAL' : rareParts > 0 ? 'RARE' : 'SCRAP'
   );
   const [polarity, setPolarity] = useState<'LEFT_PLUS' | 'RIGHT_PLUS'>(
     targetPolarity === 'LEFT_PLUS' ? 'RIGHT_PLUS' : 'LEFT_PLUS'
@@ -51,6 +52,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
     sparkTimer: 0,
     originalStock,
     scrapStock,
+    rareParts,
   });
 
   refState.current.extracted = extracted;
@@ -60,6 +62,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
   refState.current.done = done;
   refState.current.originalStock = originalStock;
   refState.current.scrapStock = scrapStock;
+  refState.current.rareParts = rareParts;
 
   const togglePolarity = () => {
     SoundEngine.playSwitchClick();
@@ -124,7 +127,11 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
       }
 
       const hasStock =
-        st.selectedSource === 'ORIGINAL' ? st.originalStock > 0 : st.scrapStock > 0;
+        st.selectedSource === 'ORIGINAL'
+          ? st.originalStock > 0
+          : st.selectedSource === 'RARE'
+            ? st.rareParts > 0
+            : st.scrapStock > 0;
       if (!hasStock) {
         SoundEngine.playErrorBuzz();
         setStatusTone('bad');
@@ -133,7 +140,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
       }
 
       if (st.polarity !== targetPolarity) {
-        SoundEngine.playErrorBuzz();
+        SoundEngine.playSparkError();
         st.sparkTimer = 0.45;
         setWrongAttempts((w) => w + 1);
         setStatusTone('bad');
@@ -154,7 +161,8 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
         module.id,
         accuracy,
         requiredPart,
-        st.selectedSource === 'SCRAP'
+        st.selectedSource === 'SCRAP',
+        st.selectedSource === 'RARE'
       );
       window.setTimeout(() => onClose(), 520);
     };
@@ -330,6 +338,19 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
               }`}
             >
               Rongsokan K=75 ({scrapStock})
+            </button>
+
+            <button
+              type="button"
+              disabled={rareParts <= 0 || done}
+              onClick={() => setSelectedSource('RARE')}
+              className={`px-2.5 py-1 rounded border ${
+                selectedSource === 'RARE' && rareParts > 0
+                  ? 'bg-[#1E5631] border-[#4EF0D0] text-[#4EF0D0]'
+                  : 'bg-[#1A3B3A]/60 border-[#EAE4D3]/20 text-[#EAE4D3]/70 disabled:opacity-40'
+              }`}
+            >
+              Langka K=100 ({rareParts})
             </button>
           </div>
 
