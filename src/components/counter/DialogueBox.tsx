@@ -1,10 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { SpriteFactory } from '../../art/SpriteFactory';
+import {
+  CustomerExpression,
+  getMainPortraitSprite,
+} from '../../art/sprites/characterSprites';
 import { DialogueChoice } from '../../types/game';
 
 interface DialogueBoxProps {
   speaker: string;
   role?: string;
+  portraitCustomerId?: string;
+  expression?: CustomerExpression;
   text?: string;
   lines?: string[];
   choices?: DialogueChoice[];
@@ -13,9 +20,71 @@ interface DialogueBoxProps {
   onContinue?: () => void;
 }
 
+function PortraitFrame({
+  customerId,
+  expression,
+  isTalking,
+  reduceMotion,
+}: {
+  customerId: string;
+  expression: CustomerExpression;
+  isTalking: boolean;
+  reduceMotion: boolean;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [mouthOpen, setMouthOpen] = useState(false);
+
+  const portrait = useMemo(
+    () => getMainPortraitSprite(customerId, expression),
+    [customerId, expression]
+  );
+
+  useEffect(() => {
+    if (!portrait || !isTalking || reduceMotion) {
+      setMouthOpen(false);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setMouthOpen((m) => !m);
+    }, 180);
+    return () => window.clearInterval(id);
+  }, [isTalking, portrait, reduceMotion]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !portrait) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    canvas.width = 64;
+    canvas.height = 64;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 64, 64);
+    SpriteFactory.drawSprite(ctx, portrait, 0, 0, {
+      scale: 1,
+      frame: mouthOpen ? 1 : 0,
+    });
+  }, [mouthOpen, portrait]);
+
+  if (!portrait) return null;
+
+  return (
+    <div className="shrink-0 rounded-lg border-2 border-[#F5A623]/70 bg-[#080B14] p-1 shadow-inner">
+      <canvas
+        ref={canvasRef}
+        style={{ width: '64px', height: '64px', imageRendering: 'pixelated' }}
+        className="block rounded-sm"
+        aria-label={`Potret ${customerId}`}
+      />
+    </div>
+  );
+}
+
 export function DialogueBox({
   speaker,
   role,
+  portraitCustomerId,
+  expression = 'neutral',
   text,
   lines,
   choices,
@@ -88,17 +157,29 @@ export function DialogueBox({
       }}
       className="rounded-lg border-2 border-[#F5A623] bg-[#0F1423]/95 px-4 py-3 shadow-lg animate-pop-in space-y-2.5"
     >
-      <div className="flex items-baseline gap-2">
-        <span className="font-mono font-bold text-sm text-[#F5A623]">{speaker}</span>
-        {role && <span className="text-xs text-[#4EF0D0]/80">· {role}</span>}
-      </div>
+      <div className="flex items-start gap-3">
+        {portraitCustomerId && (
+          <PortraitFrame
+            customerId={portraitCustomerId}
+            expression={expression}
+            isTalking={isTyping}
+            reduceMotion={reduceMotion}
+          />
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline gap-2">
+            <span className="font-mono font-bold text-sm text-[#F5A623]">{speaker}</span>
+            {role && <span className="text-xs text-[#4EF0D0]/80">· {role}</span>}
+          </div>
 
-      <div className="space-y-1 min-h-[3.2rem]">
-        {shownLines.map((line, i) => (
-          <p key={i} className="text-sm leading-snug text-[#EAE4D3]">
-            {line}
-          </p>
-        ))}
+          <div className="mt-1 space-y-1 min-h-[3.2rem]">
+            {shownLines.map((line, i) => (
+              <p key={i} className="text-sm leading-snug text-[#EAE4D3]">
+                {line}
+              </p>
+            ))}
+          </div>
+        </div>
       </div>
 
       {!isTyping && hasChoices && choices && onSelectChoice && (

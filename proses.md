@@ -215,3 +215,12 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
   - Parallax 3 lapis (langit/kota jauh + kendaraan lewat ber-lampu, jalan/neon `"WARUNG SARI"` dengan huruf berkedip teratur, serta kaca jendela berembun yang bisa diusap kursor + jalur aliran tetesan & percikan ambang).
   - Interior konter kayu bergoresan, lampu meja amber + cone cahaya via `LightingCompositor`, rak berlabel `R`/`C`/`IC` & toples komponen, tumpukan kotak titipan mengikuti jumlah order titipan aktif, jam dinding analog piksel sinkron `clockMinutes`, kalender/sticky note (`H{day}` + badge Malam Minggu/cuaca), mug kopi beruap, serta genangan air di lantai dekat pintu saat pelanggan basah masuk.
 - Memasang `CounterSceneCanvas` di `CounterView.tsx` serta memperbarui `AssetGallery.tsx` dan `tests/SpriteFactory.test.ts` ke `ALL_SPRITES`.
+- Hasil M2: `tsc -b && vite build` lulus (~500.2 kB), `vitest run` lulus 60/60 test (13 file test), `check-secrets` aman, di-commit ke `22137c2`.
+
+## M3: Karakter Utama 5 (`48x64` & Potret `64x64`) + 12 Pelanggan Generik Modular
+- Membuat `src/art/sprites/pixelBuilder.ts` (`PixelGridBuilder` dengan metode raster primitif & `applyOutline` konsisten 1 px).
+- Membuat `src/art/sprites/characterSprites.ts`:
+  - Sprite `48x64` untuk `char_sari`, `char_hendra`, `char_mira`, `char_raka`, dan `char_k` dalam 3 ekspresi (`neutral`, `happy`, `anxious`) beserta 4 frame animasi (idle, napas, kedip, bicara).
+  - Potret dialog `64x64` untuk kelima karakter utama dalam 3 ekspresi dan 2 frame bicara.
+- Membuat `src/art/sprites/genericCustomerSprites.ts` menggunakan `composeSpriteLayers` (lapisan pakaian, badan/kulit, rambut, dan aksesori seeded + frame bicara) sehingga seluruh 12 pelanggan generik (`cust_darma`–`cust_wati`) + `cust_galih` tampil unik.
+- Memperbarui `CustomerSprite.tsx`, `DialogueBox.tsx`, `StorySceneOverlay.tsx`, `CounterView.tsx`, `src/art/sprites/index.ts`, dan menambahkan test validasi 5 karakter utama + 12 pelanggan generik unik di `tests/SpriteFactory.test.ts`.

@@ -1,68 +1,118 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { SpriteFactory } from '../../art/SpriteFactory';
+import {
+  CustomerExpression,
+  getMainCharacterSprite,
+} from '../../art/sprites/characterSprites';
+import { getGenericCustomerSprite } from '../../art/sprites/genericCustomerSprites';
 import { getCustomerProfile } from '../../data/customers';
+import { useGameStore } from '../../store/useGameStore';
 
 interface CustomerSpriteProps {
   customerId: string;
   isActive?: boolean;
   size?: 'sm' | 'md';
+  expression?: CustomerExpression;
+  isTalking?: boolean;
 }
+
+const IDLE_SEQUENCE = [0, 1, 0, 2];
 
 export function CustomerSprite({
   customerId,
   isActive = false,
   size = 'md',
+  expression = 'neutral',
+  isTalking = false,
 }: CustomerSpriteProps) {
+  const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const profile = getCustomerProfile(customerId);
-  const w = size === 'sm' ? 68 : 112;
-  const h = size === 'sm' ? 84 : 136;
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [tick, setTick] = useState(0);
+
+  const sprite = useMemo(
+    () =>
+      getMainCharacterSprite(customerId, expression) ??
+      getGenericCustomerSprite(customerId),
+    [customerId, expression]
+  );
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setTick(0);
+      return;
+    }
+    const intervalMs = isTalking ? 210 : 520;
+    const id = window.setInterval(() => {
+      setTick((t) => t + 1);
+    }, intervalMs);
+    return () => window.clearInterval(id);
+  }, [isTalking, reduceMotion]);
+
+  const frameIndex = useMemo(() => {
+    if (reduceMotion) return 0;
+    if (sprite.frames.length >= 4) {
+      return isTalking
+        ? tick % 2 === 0
+          ? 0
+          : 3
+        : IDLE_SEQUENCE[tick % IDLE_SEQUENCE.length];
+    }
+    if (sprite.frames.length >= 2) {
+      return isTalking ? tick % 2 : 0;
+    }
+    return 0;
+  }, [isTalking, reduceMotion, sprite.frames.length, tick]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const scale = 2;
+    canvas.width = sprite.width * scale;
+    canvas.height = sprite.height * scale;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Aura lembut di belakang sprite
+    ctx.fillStyle = profile.accentColor;
+    ctx.globalAlpha = isActive ? 0.16 : 0.07;
+    ctx.beginPath();
+    ctx.ellipse(
+      canvas.width / 2,
+      canvas.height * 0.56,
+      canvas.width * 0.4,
+      canvas.height * 0.42,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    SpriteFactory.drawSprite(ctx, sprite, 0, 0, {
+      scale,
+      frame: frameIndex,
+    });
+  }, [frameIndex, isActive, profile.accentColor, sprite]);
+
+  const cssWidth = size === 'sm' ? 72 : 96;
+  const cssHeight = size === 'sm' ? 96 : 128;
 
   return (
-    <svg
-      width={w}
-      height={h}
-      viewBox="0 0 112 136"
-      className={`transition-transform duration-150 ${isActive ? 'scale-105' : 'opacity-85'}`}
-      aria-label={profile.name}
-    >
-      {/* Aura hangat di belakang siluet */}
-      <ellipse
-        cx="56"
-        cy="72"
-        rx="44"
-        ry="52"
-        fill={profile.accentColor}
-        fillOpacity={isActive ? 0.18 : 0.08}
-      />
-      {/* Bahu & jas hujan / jaket */}
-      <path
-        d="M20 134 C20 92, 34 80, 56 80 C78 80, 92 92, 92 134 Z"
-        fill={profile.coatColor}
-        stroke={profile.accentColor}
-        strokeOpacity="0.6"
-        strokeWidth="2"
-      />
-      {/* Kerah */}
-      <path d="M44 80 L56 96 L68 80" fill="none" stroke="#EAE4D3" strokeOpacity="0.55" strokeWidth="2" />
-      {/* Kepala */}
-      <circle
-        cx="56"
-        cy="50"
-        r="21"
-        fill="#1F2433"
-        stroke={profile.accentColor}
-        strokeWidth="2"
-      />
-      {/* Mata lembut */}
-      <circle cx="49" cy="49" r="2.2" fill="#EAE4D3" />
-      <circle cx="63" cy="49" r="2.2" fill="#EAE4D3" />
-      {/* Senyum kecil */}
-      <path
-        d="M50 58 Q56 62 62 58"
-        fill="none"
-        stroke="#EAE4D3"
-        strokeOpacity="0.7"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
+    <canvas
+      ref={canvasRef}
+      style={{
+        width: `${cssWidth}px`,
+        height: `${cssHeight}px`,
+        imageRendering: 'pixelated',
+      }}
+      className={`transition-transform duration-150 block ${
+        isActive && !reduceMotion ? 'scale-105' : isActive ? '' : 'opacity-85'
+      }`}
+      aria-label={`${profile.name} (${expression})`}
+    />
   );
 }

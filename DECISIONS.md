@@ -97,3 +97,8 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - `CounterSceneCanvas.tsx` menggantikan `RainCanvas.tsx` di dalam `CounterView` (sedangkan `RainCanvas.tsx` tetap dipertahankan sementara untuk layar latar sebelum M5).
     - Kanvas logis `480×270` dirender dengan `imageSmoothingEnabled = false` dan diperbesar via `computePixelViewport` (`letterbox` `#080B14`); seluruh pool partikel (140 rintik hujan, 16 aliran kaca, 18 percikan ambang, 14 partikel uap, 48×24 `Uint8Array` grid embun usap, 1 kendaraan lewat) dialokasikan sekali agar bebas GC di loop 60 FPS.
     - Tumpukan kotak titipan pada rak kiri konter dirender hingga `min(6, carryOverCount)` kotak agar memberi umpan balik visual langsung atas order titipan aktif tanpa memadati komposisi piksel.
+
+24. **Pipeline Karakter Piksel 48×64, Potret 64×64 & Generator Modular Generik (Fase 4 — M3)**
+    - `PixelGridBuilder` (`src/art/sprites/pixelBuilder.ts`) memproduksi array string `SpriteDefinition` persis sesuai dimensi (`48×64` dan `64×64`) saat inisialisasi modul, sehingga tetap mematuhi format teks piksel `SpriteFactory`, di-cache `OffscreenCanvas`, dan lolos validasi Vitest otomatis tanpa rawan kesalahan lebar baris manual.
+    - Bu Sari memakai celemek warung & kerudung sederhana netral; Pak Hendra memakai kemeja kotak-kotak + headphone radio; Mira memakai hoodie + tas gitar; Raka memakai helm kurir + jas hujan basah bertetesan air; "K" memakai jas hujan gelap bertudung yang menutupi wajah dalam bayangan.
+    - `StorySceneOverlay` menafsirkan ekspresi potret (`neutral`/`happy`/`anxious`) secara deterministik dari ID node dialog atau `lastResultTier` tanpa perlu menambah skema field baru pada seluruh file data dialog.

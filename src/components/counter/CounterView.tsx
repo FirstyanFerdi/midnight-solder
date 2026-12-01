@@ -157,7 +157,18 @@ export function CounterView() {
                     key={qc.queueId}
                     className="pointer-events-auto flex flex-col items-center gap-2 animate-pop-in bg-[#0F1423]/80 px-4 py-2.5 rounded-xl border border-[#EAE4D3]/20 backdrop-blur-sm"
                   >
-                    <CustomerSprite customerId={qc.customerId} isActive={idx === 0} />
+                    <CustomerSprite
+                      customerId={qc.customerId}
+                      isActive={idx === 0}
+                      expression={
+                        patienceRatio < 0.35
+                          ? 'anxious'
+                          : readyOrder || qc.isPickup
+                            ? 'happy'
+                            : 'neutral'
+                      }
+                      isTalking={idx === 0}
+                    />
 
                     <div className="text-center">
                       <div className="text-sm font-bold text-[#EAE4D3]">{qc.customerName}</div>
@@ -230,6 +241,14 @@ export function CounterView() {
             <DialogueBox
               speaker={frontProfile.name}
               role={frontProfile.role}
+              portraitCustomerId={frontProfile.id}
+              expression={
+                frontCustomer.patience / frontCustomer.maxPatience < 0.35
+                  ? 'anxious'
+                  : frontCustomer.isPickup
+                    ? 'happy'
+                    : 'neutral'
+              }
               text={frontCustomer.greetingLine}
               reduceMotion={settings.reduceMotion}
             />

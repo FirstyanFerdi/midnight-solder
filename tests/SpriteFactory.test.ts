@@ -7,11 +7,48 @@ import {
   validateSpriteRegistry,
 } from '../src/art/SpriteFactory';
 import { ALL_SPRITES } from '../src/art/sprites';
+import {
+  getMainCharacterSprite,
+  getMainPortraitSprite,
+} from '../src/art/sprites/characterSprites';
+import { getGenericCustomerSprite } from '../src/art/sprites/genericCustomerSprites';
+import { GENERIC_CUSTOMERS } from '../src/data/customers';
 
 describe('SpriteFactory & Palette', () => {
-  it('all foundation & counter sprites pass strict dimension, palette, and uniqueness validation', () => {
+  it('all foundation, counter, character, portrait & generic sprites pass validation', () => {
     const issues = validateSpriteRegistry(ALL_SPRITES);
     expect(issues).toEqual([]);
+  });
+
+  it('all 5 main characters have 48x64 sprites across 3 expressions and 64x64 portraits', () => {
+    const mainIds = ['char_sari', 'char_hendra', 'char_mira', 'char_raka', 'char_k'] as const;
+    const exprs = ['neutral', 'happy', 'anxious'] as const;
+
+    for (const id of mainIds) {
+      for (const expr of exprs) {
+        const sprite = getMainCharacterSprite(id, expr);
+        const portrait = getMainPortraitSprite(id, expr);
+        expect(sprite).not.toBeNull();
+        expect(sprite?.width).toBe(48);
+        expect(sprite?.height).toBe(64);
+        expect(sprite?.frames.length).toBeGreaterThanOrEqual(4);
+        expect(portrait).not.toBeNull();
+        expect(portrait?.width).toBe(64);
+        expect(portrait?.height).toBe(64);
+      }
+    }
+  });
+
+  it('all 12 generic customers produce distinct 48x64 modular appearances', () => {
+    const signatures = new Set<string>();
+    for (const cust of GENERIC_CUSTOMERS) {
+      const sprite = getGenericCustomerSprite(cust.id);
+      expect(sprite.width).toBe(48);
+      expect(sprite.height).toBe(64);
+      const signature = `${JSON.stringify(sprite.paletteMap)}|${sprite.frames[0].join('\n')}`;
+      signatures.add(signature);
+    }
+    expect(signatures.size).toBe(GENERIC_CUSTOMERS.length);
   });
 
   it('rejects malformed sprites (row width mismatch, height mismatch, unknown palette char, duplicate id)', () => {

@@ -37,8 +37,11 @@ const TRANSPARENT_CHARS = new Set(['.', ' ']);
 
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
-function isValidColorString(color: string): boolean {
-  return HEX_COLOR_RE.test(color) || color.startsWith('rgba(') || color.startsWith('rgb(');
+function isValidColorString(color: unknown): boolean {
+  return (
+    typeof color === 'string' &&
+    (HEX_COLOR_RE.test(color) || color.startsWith('rgba(') || color.startsWith('rgb('))
+  );
 }
 
 /**
@@ -199,7 +202,7 @@ export function composeSpriteLayers(
 
     const layerCharRemap = new Map<string, string>();
     for (const [ch, color] of Object.entries(layer.paletteMap)) {
-      if (mergedPalette[ch] === color) {
+      if (ch in mergedPalette && mergedPalette[ch] === color) {
         layerCharRemap.set(ch, ch);
       } else if (!(ch in mergedPalette)) {
         mergedPalette[ch] = color;
