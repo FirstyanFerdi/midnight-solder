@@ -194,3 +194,16 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Meningkatkan layer `BlackoutOverlay.tsx` ke `z-[60]` agar selalu menutup seluruh modal mini-game, menyinkronkan inisialisasi cuaca/weekend pada `continueSavedGame`, dan menghapus komponen lama `EndingStubModal.tsx`.
 - Menambahkan unit test bonus badai +20% Tier 2–3 serta simulasi ekonomi 14 hari (cuaca + Malam Minggu + listrik harian) di `tests/EconomyEngine.test.ts` yang memverifikasi kecukupan kas sewa Hari 7 (Rp1.200.000) & Hari 14 (Rp2.600.000).
 - Memperbarui `README.md` (v0.9), `DECISIONS.md`, `CHANGELOG.md`, dan `proses.md`.
+
+---
+
+# Fase 4 — Peningkatan Visual, Kucing Baut, Tutorial & Aksesibilitas (v0.95)
+
+## M1: Fondasi Seni (`palette`, `SpriteFactory`, `Lighting`, `QualityEngine`, Asset Gallery) & Migrasi Save v5
+- Membuat `src/art/palette.ts` (7 ramp warna resmi 5-tingkat + ramp kayu/metal/kulit dengan aturan shadow indigo & highlight amber/krem, serta konstanta viewport logis `480x270` + `computePixelViewport`).
+- Menulis panduan gaya visual di `docs/ART_GUIDE.md` (resolusi logis, hue-shifting, arah cahaya, ukuran sprite, penamaan).
+- Membuat `src/art/SpriteFactory.ts` (format sprite array string + peta karakter->warna, cache `OffscreenCanvas`/`HTMLCanvasElement` berdasar id/varian/frame/skala/flipX, `composeSpriteLayers`, dan validator murni `validateSpriteDefinition` & `validateSpriteRegistry`) serta sprite fondasi awal di `src/art/sprites/foundationSprites.ts`.
+- Membuat `src/art/Lighting.ts` (`LightingCompositor` offscreen `multiply`/`lighter`/`screen`, bloom downscale 1/4, adaptasi cuaca/blackout/kilat, vignette, dan tile film grain pre-generated).
+- Membuat `src/engine/QualityEngine.ts` (`LOW`/`MEDIUM`/`HIGH`, penurunan otomatis bila rata-rata FPS < 45 selama 5 detik) dan menghubungkan monitor FPS di `App.tsx` + selector kualitas & grain di `AudioControls.tsx` & `i18n/id.ts`.
+- Membuat `src/components/dev/AssetGallery.tsx` (dibuka lewat `?gallery=1`) untuk memeriksa palet, zoom `1x–8x`, Flip X, animasi frame, dan toggle varian sprite.
+- Menaikkan `SAVE_VERSION = 5` di `src/data/balance.ts`, memperluas `src/types/game.ts`, dan menambahkan migrasi `v4 -> v5` di `src/engine/SaveManager.ts` beserta unit test di `tests/SaveManager.test.ts`, `tests/SpriteFactory.test.ts`, dan `tests/QualityEngine.test.ts`.

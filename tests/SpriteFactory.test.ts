@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { PALETTE, computePixelViewport } from '../src/art/palette';
+import {
+  SpriteDefinition,
+  composeSpriteLayers,
+  validateSpriteDefinition,
+  validateSpriteRegistry,
+} from '../src/art/SpriteFactory';
+import { FOUNDATION_SPRITES } from '../src/art/sprites/foundationSprites';
+
+describe('SpriteFactory & Palette', () => {
+  it('all foundation sprites pass strict dimension, palette, and uniqueness validation', () => {
+    const issues = validateSpriteRegistry(FOUNDATION_SPRITES);
+    expect(issues).toEqual([]);
+  });
+
+  it('rejects malformed sprites (row width mismatch, height mismatch, unknown palette char, duplicate id)', () => {
+    const badSprite: SpriteDefinition = {
+      id: 'bad_test',
+      category: 'ui',
+      width: 4,
+      height: 3,
+      paletteMap: { a: PALETTE.amber3 },
+      frames: [
+        [
+          'aaaa',
+          'aaX', // bad width AND unknown char X
+        ], // only 2 rows instead of 3
+      ],
+    };
+
+    const issues = validateSpriteDefinition(badSprite);
+    expect(issues.length).toBeGreaterThanOrEqual(3);
+    expect(issues.some((i) => i.message.includes('baris'))).toBe(true);
+    expect(issues.some((i) => i.message.includes('panjangnya'))).toBe(true);
+    expect(issues.some((i) => i.message.includes('"X"'))).toBe(true);
+
+    const dupIssues = validateSpriteRegistry([FOUNDATION_SPRITES[0], FOUNDATION_SPRITES[0]]);
+    expect(dupIssues.some((i) => i.message.includes('Duplikasi'))).toBe(true);
+  });
+
+  it('composes modular sprite layers cleanly without symbol collisions', () => {
+    const baseLayer: SpriteDefinition = {
+      id: 'layer_body',
+      category: 'character',
+      width: 4,
+      height: 4,
+      paletteMap: { a: PALETTE.skin3 },
+      frames: [['.aa.', '.aa.', 'aaaa', '.aa.']],
+    };
+    const topLayer: SpriteDefinition = {
+      id: 'layer_coat',
+      category: 'character',
+      width: 4,
+      height: 4,
+      // Intentionally reuse 'a' with a different color to test remapping
+      paletteMap: { a: PALETTE.teal3 },
+      frames: [['....', '....', 'aaaa', 'a..a']],
+    };
+
+    const composed = composeSpriteLayers('char_composed_test', 'character', [
+      baseLayer,
+      topLayer,
+    ]);
+    expect(validateSpriteDefinition(composed)).toEqual([]);
+    expect(Object.values(composed.paletteMap)).toContain(PALETTE.skin3);
+    expect(Object.values(composed.paletteMap)).toContain(PALETTE.teal3);
+  });
+
+  it('computes integer viewport scale for standard desktop resolutions and safe letterbox', () => {
+    const vp1080 = computePixelViewport(1920, 1080);
+    expect(vp1080.scale).toBe(4);
+    expect(vp1080.drawWidth).toBe(1920);
+    expect(vp1080.drawHeight).toBe(1080);
+    expect(vp1080.isIntegerScale).toBe(true);
+
+    const vp960 = computePixelViewport(1024, 600);
+    expect(vp960.scale).toBe(2);
+    expect(vp960.drawWidth).toBe(960);
+    expect(vp960.drawHeight).toBe(540);
+    expect(vp960.offsetX).toBe(32);
+    expect(vp960.offsetY).toBe(30);
+  });
+});

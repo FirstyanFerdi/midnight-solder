@@ -85,3 +85,10 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 21. **Migrasi Save v3 → v4 & Layar Ending Sinematik**
     - `SAVE_VERSION` dinaikkan ke `4` dengan migrasi berantai `v1 -> v2 -> v3 -> v4` untuk field cuaca, status blackout, Malam Minggu, `pendingKStoryId`, `seenEndings`, dan `runStats`.
     - `EndingScene` menyajikan 4–5 adegan prosedural Canvas (`requestAnimationFrame` + delta time, transisi fade lembut saat `Reduce Motion`), keheningan total kota di Ending B (`SoundEngine.setEndingSilence`), epilog personal `composeEpilogue`, statistik penuh, serta aksi *Mode Santai*, *Ekspor Save*, dan *Main dari Awal*.
+
+22. **Fondasi Pixel Art, Kualitas Grafis & Migrasi Save v4 → v5 (Fase 4 — M1)**
+    - Resolusi logis piksel ditetapkan `480×270` (`computePixelViewport` mengutamakan skala bilangan bulat saat layar memadai dan *letterbox* `#080B14` pada rasio lain) agar aset tetap tajam tanpa mengaburkan UI DOM/Tailwind di atasnya.
+    - `SpriteFactory` memakai format teks grid karakter per baris agar 100% prosedural, mudah divalidasi oleh Vitest (`validateSpriteRegistry`), serta di-cache di `OffscreenCanvas` (dengan fallback `HTMLCanvasElement` untuk lingkungan tanpa `OffscreenCanvas`).
+    - Penurunan kualitas otomatis `QualityEngine` memantau sampel FPS tiap jendela 5 detik saat `NIGHT_SHIFT` tidak dijeda; bila rata-rata `< 45 FPS`, level turun satu tingkat (`HIGH -> MEDIUM -> LOW`) dan menampilkan notifikasi kecil.
+    - `SAVE_VERSION` dinaikkan ke `5` dengan migrasi berantai `v1 -> v2 -> v3 -> v4 -> v5` di `SaveManager.ts`; save lama yang memiliki `settings.highContrast = true` otomatis diarahkan ke `colorMode = 'HIGH_CONTRAST'`, sementara `keyBindings`, `tutorialProgress`, `hintsSeen`, dan `catState` diisi default aman.
+    - Asset Gallery (`?gallery=1`) dirender di `App.tsx` memakai `URLSearchParams` agar dapat dibuka langsung saat dev maupun preview tanpa memengaruhi bundle produksi utama secara signifikan.

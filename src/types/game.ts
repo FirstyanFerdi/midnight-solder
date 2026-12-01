@@ -7,6 +7,18 @@ export type MiniGameType = 'SOLDERING' | 'COMPONENT_SWAP' | 'CIRCUIT_ROUTE' | 'O
 export type EndingId = 'A_LIGHTS_ON' | 'B_PROFESSIONAL' | 'C_MOVE_ALLEY';
 export type Tier = 1 | 2 | 3;
 export type QualityTier = 'MASTERWORK' | 'FUNCTIONAL' | 'SHODDY' | 'BOTCHED';
+export type GraphicsQuality = 'LOW' | 'MEDIUM' | 'HIGH';
+export type ColorBlindMode = 'NORMAL' | 'PROTAN_DEUTAN' | 'TRITAN' | 'HIGH_CONTRAST';
+export type FontMode = 'PIXEL' | 'SIMPLE';
+export type CatState =
+  | 'SLEEP'
+  | 'IDLE_SIT'
+  | 'STRETCH'
+  | 'GROOM'
+  | 'WATCH_RAIN'
+  | 'STARTLED'
+  | 'PURR'
+  | 'WALK';
 
 export type StoryCharacterId =
   | 'char_sari'
@@ -241,6 +253,27 @@ export interface StorySceneReturnState {
   activeQueueCustomerId: string | null;
 }
 
+export interface KeyBindings {
+  toggleView: string;
+  pause: string;
+  menu: string;
+  tools: [string, string, string, string, string, string];
+}
+
+export interface TutorialProgress {
+  completed: boolean;
+  skipped: boolean;
+  currentStepIndex: number;
+  completedSteps: string[];
+}
+
+export interface CatRuntimeState {
+  state: CatState;
+  location: 'COUNTER' | 'WORKBENCH';
+  lastPetNight: number;
+  linesShownTonight: number;
+}
+
 export interface GameSettings {
   zenMode: boolean;
   volumeMusic: number;
@@ -248,6 +281,17 @@ export interface GameSettings {
   volumeSfx: number;
   reduceMotion: boolean;
   highContrast: boolean;
+  qualityLevel: GraphicsQuality;
+  filmGrain: boolean;
+  toggleHoldMode: boolean;
+  assistMode: boolean;
+  snapRouting: boolean;
+  colorMode: ColorBlindMode;
+  fontMode: FontMode;
+  dialogScale: number;
+  captionsEnabled: boolean;
+  monoAudio: boolean;
+  hintsEnabled: boolean;
 }
 
 export interface DailyStats {
@@ -309,6 +353,10 @@ export interface GameState {
   storySceneReturnState: StorySceneReturnState | null;
   ending?: EndingId;
   settings: GameSettings;
+  keyBindings: KeyBindings;
+  tutorialProgress: TutorialProgress;
+  hintsSeen: string[];
+  catState: CatRuntimeState;
   seed: number;
   dailyStats: DailyStats;
   lastHandoverMessage: string | null;

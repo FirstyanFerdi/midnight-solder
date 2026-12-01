@@ -1,4 +1,5 @@
 import {
+  DEFAULT_KEYBINDINGS,
   DEFAULT_SETTINGS,
   ECONOMY_BALANCE,
   INITIAL_STOCK,
@@ -100,6 +101,25 @@ export function createInitialGameState(seed = 20261201): GameState {
     activeStoryNodeId: null,
     storySceneReturnState: null,
     settings: { ...DEFAULT_SETTINGS },
+    keyBindings: {
+      toggleView: DEFAULT_KEYBINDINGS.toggleView,
+      pause: DEFAULT_KEYBINDINGS.pause,
+      menu: DEFAULT_KEYBINDINGS.menu,
+      tools: [...DEFAULT_KEYBINDINGS.tools],
+    },
+    tutorialProgress: {
+      completed: false,
+      skipped: false,
+      currentStepIndex: 0,
+      completedSteps: [],
+    },
+    hintsSeen: [],
+    catState: {
+      state: 'SLEEP',
+      location: 'COUNTER',
+      lastPetNight: 0,
+      linesShownTonight: 0,
+    },
     seed,
     dailyStats: {
       revenue: 0,
@@ -206,6 +226,56 @@ export function migrateSave(raw: SaveFile): SaveFile {
     };
   }
 
+  // Langkah migrasi v4 -> v5
+  if (sourceVersion < 5) {
+    const prevSettings: Record<string, unknown> = isPlainObject(state.settings)
+      ? state.settings
+      : {};
+    const prevKeyBindings: Record<string, unknown> = isPlainObject(state.keyBindings)
+      ? state.keyBindings
+      : {};
+    const prevTutorial: Record<string, unknown> = isPlainObject(state.tutorialProgress)
+      ? state.tutorialProgress
+      : {};
+    const prevHighContrast = Boolean(prevSettings.highContrast);
+    state = {
+      ...state,
+      settings: {
+        ...base.settings,
+        ...(prevSettings as Partial<GameState['settings']>),
+        colorMode:
+          typeof prevSettings.colorMode === 'string'
+            ? (prevSettings.colorMode as GameState['settings']['colorMode'])
+            : prevHighContrast
+              ? 'HIGH_CONTRAST'
+              : base.settings.colorMode,
+      },
+      keyBindings: isPlainObject(state.keyBindings)
+        ? {
+            ...base.keyBindings,
+            ...(prevKeyBindings as Partial<GameState['keyBindings']>),
+            tools:
+              Array.isArray(prevKeyBindings.tools) && prevKeyBindings.tools.length === 6
+                ? (prevKeyBindings.tools as GameState['keyBindings']['tools'])
+                : [...base.keyBindings.tools],
+          }
+        : { ...base.keyBindings, tools: [...base.keyBindings.tools] },
+      tutorialProgress: isPlainObject(state.tutorialProgress)
+        ? {
+            ...base.tutorialProgress,
+            ...(prevTutorial as Partial<GameState['tutorialProgress']>),
+            completedSteps: Array.isArray(prevTutorial.completedSteps)
+              ? (prevTutorial.completedSteps as string[])
+              : [],
+          }
+        : { ...base.tutorialProgress, completedSteps: [] },
+      hintsSeen: Array.isArray(state.hintsSeen) ? state.hintsSeen : [],
+      catState: isPlainObject(state.catState)
+        ? { ...base.catState, ...state.catState }
+        : { ...base.catState },
+    };
+  }
+
   const mergedState: GameState = {
     ...base,
     ...state,
@@ -216,6 +286,26 @@ export function migrateSave(raw: SaveFile): SaveFile {
     settings: {
       ...base.settings,
       ...(state.settings ?? {}),
+    },
+    keyBindings: {
+      ...base.keyBindings,
+      ...(state.keyBindings ?? {}),
+      tools:
+        Array.isArray(state.keyBindings?.tools) && state.keyBindings.tools.length === 6
+          ? state.keyBindings.tools
+          : [...base.keyBindings.tools],
+    },
+    tutorialProgress: {
+      ...base.tutorialProgress,
+      ...(state.tutorialProgress ?? {}),
+      completedSteps: Array.isArray(state.tutorialProgress?.completedSteps)
+        ? state.tutorialProgress.completedSteps
+        : [],
+    },
+    hintsSeen: Array.isArray(state.hintsSeen) ? state.hintsSeen : [],
+    catState: {
+      ...base.catState,
+      ...(state.catState ?? {}),
     },
     dailyStats: {
       ...base.dailyStats,

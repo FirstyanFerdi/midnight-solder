@@ -2,6 +2,7 @@ import { ChangeEvent, useRef, useState } from 'react';
 import { Download, Upload, Volume2, X } from 'lucide-react';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
+import { GraphicsQuality } from '../../types/game';
 
 interface AudioControlsProps {
   isOpen: boolean;
@@ -126,6 +127,47 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
               className="mt-1 h-4 w-4 accent-[#F5A623]"
             />
           </label>
+
+          <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="font-semibold text-sm text-[#EAE4D3]">
+                  {ID_STRINGS.settings.qualityLabel}
+                </div>
+                <div className="text-xs text-[#EAE4D3]/70">
+                  {ID_STRINGS.settings.qualityDesc}
+                </div>
+              </div>
+              <div className="flex gap-1.5">
+                {(['LOW', 'MEDIUM', 'HIGH'] as GraphicsQuality[]).map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => updateSettings({ qualityLevel: lvl })}
+                    className={`px-2.5 py-1 rounded text-xs font-mono border ${
+                      settings.qualityLevel === lvl
+                        ? 'border-[#4EF0D0] bg-[#4EF0D0]/20 text-[#4EF0D0] font-bold'
+                        : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75 hover:border-[#EAE4D3]/45'
+                    }`}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {settings.qualityLevel === 'HIGH' && (
+              <label className="flex items-center justify-between gap-4 cursor-pointer text-xs text-[#EAE4D3]/85 pt-1">
+                <span>{ID_STRINGS.settings.filmGrainLabel}</span>
+                <input
+                  type="checkbox"
+                  checked={settings.filmGrain}
+                  onChange={(e) => updateSettings({ filmGrain: e.target.checked })}
+                  className="h-4 w-4 accent-[#4EF0D0]"
+                />
+              </label>
+            )}
+          </div>
 
           <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">
             <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">

@@ -1,6 +1,15 @@
-import { ComponentKey, ComponentStock, MiniGameType, QualityTier, Tier, UpgradeId, WeatherType } from '../types/game';
+import {
+  ComponentKey,
+  ComponentStock,
+  KeyBindings,
+  MiniGameType,
+  QualityTier,
+  Tier,
+  UpgradeId,
+  WeatherType,
+} from '../types/game';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const STORAGE_KEY = 'korslet_kenangan_save_v1';
 
 export const ECONOMY_BALANCE = {
@@ -273,6 +282,18 @@ export const UPGRADE_EFFECTS = {
   tubrukFreeCoffeesPerNight: 1, // 1 kopi gratis/malam Fokus -> 100
 } as const;
 
+export const CAT_BALANCE = {
+  petFocusReward: 3,
+  maxLinesPerNight: 2,
+} as const;
+
+export const DEFAULT_KEYBINDINGS: KeyBindings = {
+  toggleView: 'Tab',
+  pause: ' ',
+  menu: 'Escape',
+  tools: ['1', '2', '3', '4', '5', '6'],
+};
+
 export const DEFAULT_SETTINGS = {
   zenMode: false,
   volumeMusic: 0.35,
@@ -280,4 +301,15 @@ export const DEFAULT_SETTINGS = {
   volumeSfx: 0.7,
   reduceMotion: false,
   highContrast: false,
+  qualityLevel: 'MEDIUM' as const,
+  filmGrain: false,
+  toggleHoldMode: false,
+  assistMode: false,
+  snapRouting: false,
+  colorMode: 'NORMAL' as const,
+  fontMode: 'PIXEL' as const,
+  dialogScale: 1,
+  captionsEnabled: false,
+  monoAudio: false,
+  hintsEnabled: true,
 } as const;

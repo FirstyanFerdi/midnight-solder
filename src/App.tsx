@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CloudRain, Play, RotateCcw } from 'lucide-react';
 import { CounterView } from './components/counter/CounterView';
 import { StorySceneOverlay } from './components/counter/StorySceneOverlay';
+import { AssetGallery } from './components/dev/AssetGallery';
 import { AudioControls } from './components/hud/AudioControls';
 import { BlackoutOverlay } from './components/hud/BlackoutOverlay';
 import { TopBarHUD } from './components/hud/TopBarHUD';
@@ -12,6 +13,7 @@ import { MorningPrepModal } from './components/shop/MorningPrepModal';
 import { InspectionOverlay } from './components/workbench/InspectionOverlay';
 import { WorkbenchView } from './components/workbench/WorkbenchView';
 import { STORAGE_KEY } from './data/balance';
+import { createFpsMonitorState, recordFrameAndCheckDowngrade } from './engine/QualityEngine';
 import { SoundEngine } from './engine/SoundEngine';
 import { ID_STRINGS } from './i18n/id';
 import { useGameStore } from './store/useGameStore';
@@ -43,9 +45,16 @@ export function App() {
   const togglePause = useGameStore((s) => s.togglePause);
   const setSelectedTool = useGameStore((s) => s.setSelectedTool);
   const clearFeedback = useGameStore((s) => s.clearFeedback);
+  const updateSettings = useGameStore((s) => s.updateSettings);
+  const pushFeedback = useGameStore((s) => s.pushFeedback);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [galleryMode, setGalleryMode] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('gallery') === '1'
+  );
 
   const hasSavedGame =
     typeof localStorage !== 'undefined' && Boolean(localStorage.getItem(STORAGE_KEY));
@@ -74,11 +83,12 @@ export function App() {
     SoundEngine.setEndingSilence(false);
   }, [phase, isWeekendRush]);
 
-  // Night shift timer loop (requestAnimationFrame)
+  // Night shift timer loop + monitor FPS otomatis (turun 1 tingkat bila < 45 FPS selama 5 detik)
   useEffect(() => {
-    if (phase !== 'NIGHT_SHIFT') return;
+    if (phase !== 'NIGHT_SHIFT' || galleryMode) return;
     let rafId = 0;
     let last = performance.now();
+    let fpsMonitor = createFpsMonitorState();
 
     const loop = (now: number) => {
       rafId = window.requestAnimationFrame(loop);
@@ -86,14 +96,32 @@ export function App() {
         last = now;
         return;
       }
-      const dt = Math.min((now - last) / 1000, 0.1);
+      const rawDt = (now - last) / 1000;
+      const dt = Math.min(rawDt, 0.1);
       last = now;
       tickNightShift(dt);
+
+      const storeState = useGameStore.getState();
+      if (!storeState.isPaused) {
+        const res = recordFrameAndCheckDowngrade(
+          fpsMonitor,
+          rawDt,
+          storeState.settings.qualityLevel
+        );
+        fpsMonitor = res.nextMonitor;
+        if (res.downgradedTo) {
+          updateSettings({ qualityLevel: res.downgradedTo });
+          pushFeedback(
+            `FPS rata-rata ${res.averageFps} — kualitas grafis diturunkan otomatis ke ${res.downgradedTo}.`,
+            'info'
+          );
+        }
+      }
     };
 
     rafId = window.requestAnimationFrame(loop);
     return () => window.cancelAnimationFrame(rafId);
-  }, [phase, tickNightShift]);
+  }, [phase, galleryMode, tickNightShift, updateSettings, pushFeedback]);
 
   // Global keyboard shortcuts (TAB, Space, 1-6, Esc)
   useEffect(() => {
@@ -134,6 +162,21 @@ export function App() {
         : feedback?.tone === 'error'
           ? 'bg-[#3E1B18] border-[#E05A47] text-[#E05A47]'
           : 'bg-[#161B2C] border-[#4EF0D0]/60 text-[#EAE4D3]';
+
+  if (galleryMode) {
+    return (
+      <AssetGallery
+        onExit={() => {
+          if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('gallery');
+            window.history.replaceState({}, '', url.toString());
+          }
+          setGalleryMode(false);
+        }}
+      />
+    );
+  }
 
   return (
     <div

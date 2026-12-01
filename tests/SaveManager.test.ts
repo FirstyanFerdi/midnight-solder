@@ -81,17 +81,20 @@ describe('SaveManager', () => {
 
     const result = parseAndValidateSave(v1Payload);
     expect(result.ok).toBe(true);
-    expect(result.save?.version).toBe(4);
+    expect(result.save?.version).toBe(5);
     expect(result.save?.state.day).toBe(3);
     expect(result.save?.state.money).toBe(480000);
     expect(result.save?.state.reputation).toBe(64);
     expect(result.save?.state.settings.zenMode).toBe(true);
+    expect(result.save?.state.settings.qualityLevel).toBe('MEDIUM');
     expect(result.save?.state.focus).toBe(ECONOMY_BALANCE.startingFocus);
     expect(result.save?.state.rareParts).toBe(0);
     expect(result.save?.state.storyFlags).toEqual({});
     expect(result.save?.state.endlessMode).toBe(false);
     expect(result.save?.state.blackoutState.active).toBe(false);
     expect(result.save?.state.seenEndings).toEqual([]);
+    expect(result.save?.state.keyBindings.toggleView).toBe('Tab');
+    expect(result.save?.state.catState.state).toBe('SLEEP');
     expect(result.save?.state.customers.char_sari?.isMainCast).toBe(true);
     expect(result.save?.state.customers.cust_darma).toBeDefined();
   });
@@ -158,7 +161,7 @@ describe('SaveManager', () => {
 
     const result = parseAndValidateSave(v2Payload);
     expect(result.ok).toBe(true);
-    expect(result.save?.version).toBe(4);
+    expect(result.save?.version).toBe(5);
     expect(result.save?.state.day).toBe(5);
     expect(result.save?.state.money).toBe(720000);
     expect(result.save?.state.rareParts).toBe(1);
@@ -190,10 +193,59 @@ describe('SaveManager', () => {
     });
     const res = parseAndValidateSave(v3Payload);
     expect(res.ok).toBe(true);
-    expect(res.save?.version).toBe(4);
+    expect(res.save?.version).toBe(5);
     expect(res.save?.state.storyFlags.Sari_Aware).toBe(true);
     expect(res.save?.state.weatherByDay[10]).toBe('DRIZZLE');
     expect(res.save?.state.pendingKStoryId).toBeNull();
+  });
+
+  it('migrates a v4 save file to v5 preserving progress and filling accessibility/cat/tutorial defaults', () => {
+    const v5Template = createInitialGameState(999);
+    const {
+      keyBindings: _kb,
+      tutorialProgress: _tp,
+      hintsSeen: _hs,
+      catState: _cs,
+      ...v4Rest
+    } = v5Template;
+
+    const v4State = {
+      ...v4Rest,
+      day: 12,
+      money: 1_550_000,
+      weather: 'THUNDERSTORM' as const,
+      isWeekendRush: true,
+      settings: {
+        zenMode: false,
+        volumeMusic: 0.4,
+        volumeAmbience: 0.6,
+        volumeSfx: 0.8,
+        reduceMotion: true,
+        highContrast: true,
+      },
+    };
+
+    const res = parseAndValidateSave(
+      JSON.stringify({
+        version: 4,
+        savedAt: '2026-12-01T15:00:00Z',
+        state: v4State,
+      })
+    );
+
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(5);
+    expect(res.save?.state.day).toBe(12);
+    expect(res.save?.state.money).toBe(1_550_000);
+    expect(res.save?.state.isWeekendRush).toBe(true);
+    expect(res.save?.state.settings.reduceMotion).toBe(true);
+    expect(res.save?.state.settings.colorMode).toBe('HIGH_CONTRAST');
+    expect(res.save?.state.settings.qualityLevel).toBe('MEDIUM');
+    expect(res.save?.state.settings.fontMode).toBe('PIXEL');
+    expect(res.save?.state.keyBindings.tools).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(res.save?.state.tutorialProgress.completed).toBe(false);
+    expect(res.save?.state.hintsSeen).toEqual([]);
+    expect(res.save?.state.catState.lastPetNight).toBe(0);
   });
 
   it('rejects malformed JSON strings', () => {
