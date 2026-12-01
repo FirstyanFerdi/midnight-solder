@@ -90,10 +90,26 @@ export interface RepairOrder {
   discountRate?: number; // opsional untuk diskon cerita (mis. Mira 30%)
   isCarryOver: boolean;
   isWarrantyReturn?: boolean;
+  isStormPayBonus?: boolean;
   storyEventId?: string;
   powerTested: boolean;
   finalQuality?: number;
   resultTier?: QualityTier;
+}
+
+export interface BlackoutState {
+  active: boolean;
+  triggeredTonight: boolean;
+  scheduledMinute: number | null;
+  remainingSeconds: number;
+  resolved: 'NONE' | 'RESTORED' | 'TIMEOUT';
+}
+
+export interface RunStats {
+  totalRevenue: number;
+  totalTips: number;
+  masterworkCount: number;
+  totalRepairs: number;
 }
 
 export interface JunkItem {
@@ -123,6 +139,7 @@ export interface QueueCustomer {
   carryOverOrderId?: string;
   isWarrantyReturn?: boolean;
   isStoryCustomer?: boolean;
+  requiresSameNight?: boolean;
   storyEventId?: string;
   introNodeId?: string;
   handoverNodePrefix?: string;
@@ -135,6 +152,7 @@ export interface ScheduledArrival {
   spawned: boolean;
   isWarrantyReturn?: boolean;
   isStoryCustomer?: boolean;
+  requiresSameNight?: boolean;
   storyEventId?: string;
   introNodeId?: string;
   handoverNodePrefix?: string;
@@ -248,6 +266,13 @@ export interface GameState {
   clockMinutes: number; // 0 (21:00) .. 360 (03:00)
   isPaused: boolean;
   weather: WeatherType;
+  weatherByDay: Record<number, WeatherType>;
+  blackoutState: BlackoutState;
+  isWeekendRush: boolean;
+  weekendSnackReceived: boolean;
+  pendingKStoryId: string | null;
+  seenEndings: EndingId[];
+  runStats: RunStats;
   money: number;
   debt: number;
   reputation: number; // 0..100

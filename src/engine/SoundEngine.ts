@@ -18,6 +18,9 @@ class SoundEngineClass {
   private oscStaticFilter: BiquadFilterNode | null = null;
 
   private weather: WeatherType = 'DRIZZLE';
+  private isWeekendBusy = false;
+  private isEndingSilent = false;
+  private pendingTimeouts: Set<number> = new Set();
   private settings: Pick<GameSettings, 'volumeMusic' | 'volumeAmbience' | 'volumeSfx'> = {
     volumeMusic: 0.35,
     volumeAmbience: 0.55,
@@ -93,15 +96,73 @@ class SoundEngineClass {
     if (!this.ctx) return;
     const wp = this.getWeatherParams(this.weather);
     const now = this.ctx.currentTime;
+    const rainTarget = this.isEndingSilent ? 0 : volumes.volumeAmbience * wp.gainScale;
+    const musicBoost = this.isWeekendBusy ? 0.055 : 0.035;
+    const humTarget = this.isEndingSilent ? 0 : volumes.volumeMusic * musicBoost;
+
     if (this.rainGain) {
-      this.rainGain.gain.setTargetAtTime(volumes.volumeAmbience * wp.gainScale, now, 0.08);
+      this.rainGain.gain.setTargetAtTime(rainTarget, now, 0.08);
     }
     if (this.humGain) {
-      this.humGain.gain.setTargetAtTime(volumes.volumeMusic * 0.035, now, 0.08);
+      this.humGain.gain.setTargetAtTime(humTarget, now, 0.08);
     }
     if (this.sfxMasterGain) {
       this.sfxMasterGain.gain.setTargetAtTime(volumes.volumeSfx, now, 0.05);
     }
+  }
+
+  public setWeekendBusyMode(active: boolean): void {
+    this.isWeekendBusy = active;
+    this.updateVolumes(this.settings);
+  }
+
+  public setEndingSilence(silent: boolean): void {
+    this.isEndingSilent = silent;
+    this.updateVolumes(this.settings);
+  }
+
+  public playThunder(delayMs?: number): void {
+    if (typeof window === 'undefined') return;
+    const actualDelay = delayMs ?? 450 + Math.floor(Math.random() * 950);
+    const timerId = window.setTimeout(() => {
+      this.pendingTimeouts.delete(timerId);
+      if (!this.ctx || !this.rainGain || this.settings.volumeAmbience <= 0.001) return;
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      const now = this.ctx.currentTime;
+      const dur = 1.5;
+      const sampleRate = this.ctx.sampleRate;
+      const buffer = this.ctx.createBuffer(1, Math.floor(sampleRate * dur), sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        const t = i / data.length;
+        const env = Math.min(1, t * 8) * Math.exp(-t * 3.2);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(210, now);
+      lp.frequency.exponentialRampToValueAtTime(55, now + dur);
+
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0.65;
+
+      src.connect(lp);
+      lp.connect(gain);
+      gain.connect(this.rainGain);
+      src.onended = () => {
+        src.disconnect();
+        lp.disconnect();
+        gain.disconnect();
+      };
+      src.start(now);
+    }, actualDelay);
+    this.pendingTimeouts.add(timerId);
   }
 
   private startAmbience(): void {
@@ -475,6 +536,10 @@ class SoundEngineClass {
   }
 
   public dispose(): void {
+    for (const id of this.pendingTimeouts) {
+      window.clearTimeout(id);
+    }
+    this.pendingTimeouts.clear();
     this.stopOscilloscopeStatic();
     if (this.rainNode) {
       try {

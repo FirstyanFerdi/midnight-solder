@@ -133,6 +133,7 @@ export function OscilloscopeGame({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const seed = useGameStore((s) => s.seed);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
+  const isBlackout = useGameStore((s) => s.blackoutState.active);
   const completeOscilloscopeModule = useGameStore(
     (s) => s.completeOscilloscopeModule
   );
@@ -157,10 +158,12 @@ export function OscilloscopeGame({
     lockTimer: 0,
     done: false,
     reduceMotion,
+    isBlackout,
   });
 
   stateRef.current.playerWave = playerWave;
   stateRef.current.reduceMotion = reduceMotion;
+  stateRef.current.isBlackout = isBlackout;
 
   useEffect(() => {
     SoundEngine.startOscilloscopeStatic();
@@ -215,7 +218,7 @@ export function OscilloscopeGame({
 
     const draw = (now: number) => {
       rafId = window.requestAnimationFrame(draw);
-      if (document.hidden) {
+      if (document.hidden || stateRef.current.isBlackout) {
         lastTime = now;
         return;
       }

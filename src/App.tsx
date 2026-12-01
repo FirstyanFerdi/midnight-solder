@@ -3,8 +3,9 @@ import { CloudRain, Play, RotateCcw } from 'lucide-react';
 import { CounterView } from './components/counter/CounterView';
 import { StorySceneOverlay } from './components/counter/StorySceneOverlay';
 import { AudioControls } from './components/hud/AudioControls';
+import { BlackoutOverlay } from './components/hud/BlackoutOverlay';
 import { TopBarHUD } from './components/hud/TopBarHUD';
-import { EndingStubModal } from './components/shop/EndingStubModal';
+import { EndingScene } from './components/shop/EndingScene';
 import { JournalModal } from './components/shop/JournalModal';
 import { LedgerModal } from './components/shop/LedgerModal';
 import { MorningPrepModal } from './components/shop/MorningPrepModal';
@@ -29,6 +30,7 @@ export function App() {
   const phase = useGameStore((s) => s.phase);
   const viewMode = useGameStore((s) => s.viewMode);
   const weather = useGameStore((s) => s.weather);
+  const isWeekendRush = useGameStore((s) => s.isWeekendRush);
   const isPaused = useGameStore((s) => s.isPaused);
   const settings = useGameStore((s) => s.settings);
   const feedback = useGameStore((s) => s.feedback);
@@ -62,10 +64,15 @@ export function App() {
     };
   }, []);
 
-  // Sinkronkan intensitas hujan SoundEngine dengan cuaca aktif
+  // Sinkronkan intensitas hujan & mode Malam Minggu SoundEngine
   useEffect(() => {
     SoundEngine.setWeatherIntensity(weather);
   }, [weather]);
+
+  useEffect(() => {
+    SoundEngine.setWeekendBusyMode(phase === 'NIGHT_SHIFT' && isWeekendRush);
+    SoundEngine.setEndingSilence(false);
+  }, [phase, isWeekendRush]);
 
   // Night shift timer loop (requestAnimationFrame)
   useEffect(() => {
@@ -194,6 +201,7 @@ export function App() {
           {viewMode === 'COUNTER' ? <CounterView /> : <WorkbenchView />}
           <InspectionOverlay />
           <StorySceneOverlay />
+          <BlackoutOverlay />
           {isPaused && (
             <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full border border-[#F5A623] bg-[#0F1423]/95 text-xs font-mono text-[#F5A623] shadow-lg animate-pop-in">
               {ID_STRINGS.hud.paused} · {ID_STRINGS.hud.pauseHint}
@@ -204,7 +212,7 @@ export function App() {
 
       {phase === 'DAILY_LEDGER' && <LedgerModal />}
 
-      {phase === 'ENDING' && <EndingStubModal />}
+      {phase === 'ENDING' && <EndingScene />}
 
       {feedback && (
         <div className="fixed bottom-5 right-5 z-50 pointer-events-none">

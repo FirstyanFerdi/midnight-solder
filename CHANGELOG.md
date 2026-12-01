@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0] — Fase 3b: Cuaca, Event Malam Spesial & Layar Ending
+
+### Ditambahkan
+- **WeatherEngine Murni** (`src/engine/WeatherEngine.ts`): tiga kondisi cuaca (`DRIZZLE`, `HEAVY_RAIN`, `THUNDERSTORM`), badai tetap cerita di Hari 4, 9, 13, cuaca acak seeded Endless Mode (batas badai maks 1 dalam 4 hari), prakiraan akurat 100% di koran pagi `MorningPrepModal`, serta dukungan camilan Bu Sari di Malam Minggu.
+- **K `requiresWeather` & Fallback Arc**: "K" kini hanya muncul saat cuaca `>= HEAVY_RAIN` dan jam `>= 01:00`, dengan penjadwalan ulang otomatis via `pendingKStoryId` (batas Hari 13) jika terlewat.
+- **Visual Hujan & Guntur** (`RainCanvas.tsx`, `SoundEngine.ts`): kepadatan & kecepatan hujan/embun per cuaca, kilat petir seeded tiap 8–15 detik (aman fotosensitif, alternatif redup lembut pada `Reduce Motion`), serta suara guntur prosedural `playThunder()`.
+- **Event Blackout 20 Detik** (`BlackoutEngine.ts`, `BlackoutOverlay.tsx`): peluang 35% saat `THUNDERSTORM` (22:30–02:00), menunda saat dialog K, menjeda waktu/kesabaran/Fokus/mini-game, overlay cahaya senter mengikuti kursor, sakelar aki cadangan di pojok ruangan (+10 Fokus / -15 Fokus tanpa penalti reputasi, tanpa penalti di Zen Mode), dan panah petunjuk lembut setelah 8 detik.
+- **Malam Minggu & Same-Night** (`DayScheduler.ts`, `InspectionOverlay.tsx`, `CounterView.tsx`): Hari 6 & 12 (+ siklus mingguan Endless), 6–8 pelanggan, kesabaran `-10%`, penonaktifan *Titip* dengan alasan UI untuk order `requiresSameNight`, serta neon & ambience lebih ramai.
+- **Layar Ending Sinematik Lengkap** (`EndingEngine.ts`, `src/data/endings.ts`, `EndingScene.tsx`): menggantikan stub ending dengan 4–5 adegan Canvas prosedural per ending (`A_LIGHTS_ON`, `B_PROFESSIONAL`, `C_MOVE_ALLEY`), epilog dinamis `composeEpilogue`, keheningan kota untuk Ending B, ringkasan statistik penuh (`totalRevenue`, `totalTips`, `masterworkCount`, `seenEndings`), dan tombol *Mode Santai*, *Ekspor Save JSON*, serta *Main dari Awal*.
+- **Migrasi Save v4** (`SaveManager`): migrasi berantai `v1 -> v2 -> v3 -> v4` beserta unit test lengkap dan simulasi ekonomi 14 hari.
+
+---
+
 ## [0.8.0] — Fase 3a: Mesin Narasi & 5 Pelanggan Utama
 
 ### Ditambahkan

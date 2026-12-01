@@ -1,4 +1,4 @@
-# Korslet Kenangan — Bengkel Setrum Tengah Malam (v0.8)
+# Korslet Kenangan — Bengkel Setrum Tengah Malam (v0.9)
 
 Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal.
 
@@ -46,7 +46,7 @@ npm run check:secrets
 - **`Space`**: Jeda / lanjutkan waktu saat Shift Malam.
 - **`Esc`**: Buka / tutup menu Pengaturan, Audio, Zen Mode, dan Ekspor/Impor Save JSON.
 
-## Struktur Proyek (v0.8)
+## Struktur Proyek (v0.9)
 
 ```text
 ├── dev.bat
@@ -70,34 +70,41 @@ npm run check:secrets
 │   │   ├── components.ts
 │   │   ├── customers.ts
 │   │   ├── devices.ts
+│   │   ├── endings.ts
 │   │   ├── storyCalendar.ts
 │   │   ├── storyFlags.ts
 │   │   ├── upgrades.ts
 │   │   └── dialogue/ (sari, hendra, mira, raka, k, epilogues, index)
 │   ├── engine/
+│   │   ├── BlackoutEngine.ts
 │   │   ├── CircuitRoutingEngine.ts
 │   │   ├── DayScheduler.ts
 │   │   ├── EconomyEngine.ts
+│   │   ├── EndingEngine.ts
 │   │   ├── MarketEngine.ts
 │   │   ├── OscilloscopeEngine.ts
 │   │   ├── SaveManager.ts
 │   │   ├── SoundEngine.ts
 │   │   ├── StoryEngine.ts
-│   │   └── UpgradeEngine.ts
+│   │   ├── UpgradeEngine.ts
+│   │   └── WeatherEngine.ts
 │   ├── store/useGameStore.ts
 │   └── components/
 │       ├── counter/ (CounterView, RainCanvas, CustomerSprite, DialogueBox, StorySceneOverlay)
 │       ├── workbench/ (WorkbenchView, ToolRack, ComponentDrawer, InspectionOverlay)
 │       ├── minigames/ (SolderingGame, ComponentSwapGame, CircuitGridGame, OscilloscopeGame)
-│       ├── shop/ (MorningPrepModal, SupplierCatalog, JunkBinModal, LedgerModal, JournalModal, EndingStubModal)
-│       └── hud/ (TopBarHUD, ClockWidget, FocusCoffeeWidget, AudioControls)
+│       ├── shop/ (MorningPrepModal, SupplierCatalog, JunkBinModal, LedgerModal, JournalModal, EndingScene)
+│       └── hud/ (TopBarHUD, ClockWidget, FocusCoffeeWidget, AudioControls, BlackoutOverlay)
 └── tests/
+    ├── BlackoutEngine.test.ts
     ├── CircuitRoutingEngine.test.ts
     ├── DayScheduler.test.ts
     ├── EconomyEngine.test.ts
+    ├── EndingEngine.test.ts
     ├── MarketEngine.test.ts
     ├── OscilloscopeEngine.test.ts
     ├── SaveManager.test.ts
     ├── StoryEngine.test.ts
-    └── UpgradeEngine.test.ts
+    ├── UpgradeEngine.test.ts
+    └── WeatherEngine.test.ts
 ```

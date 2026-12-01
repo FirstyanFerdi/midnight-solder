@@ -1,4 +1,4 @@
-import { STORY_BALANCE, TIME_BALANCE } from '../data/balance';
+import { STORY_BALANCE, TIME_BALANCE, WEEKEND_BALANCE } from '../data/balance';
 import {
   GENERIC_CUSTOMERS,
   getCustomerProfile,
@@ -22,26 +22,43 @@ import {
   StoryCalendarEntry,
   Tier,
   ViewMode,
+  WeatherType,
 } from '../types/game';
 import { createSeededRng, pickRandom, randomInt } from '../utils/rng';
 import { getScheduledStoryOrders } from './StoryEngine';
+import { getCustomerCountRange, isWeekendNight } from './WeatherEngine';
 
 /**
- * Menentukan tier perangkat secara deterministik sesuai progresi hari:
- * - Hari 1–3: mayoritas Tier 1 (Hari 1 = 100% T1, Hari 2–3 = 85% T1 / 15% T2)
- * - Hari 4–7: campuran Tier 1–2 (40% T1, 60% T2)
- * - Hari 8+: muncul Tier 3 (20% T1, 45% T2, 35% T3)
+ * Menentukan tier perangkat secara deterministik sesuai progresi hari dan cuaca.
+ * Pada THUNDERSTORM, peluang barang korsleting Tier 2–3 meningkat.
  */
-export function selectDeviceTierForDay(day: number, rng: () => number): Tier {
+export function selectDeviceTierForDay(
+  day: number,
+  rng: () => number,
+  weather: WeatherType = 'DRIZZLE'
+): Tier {
   const roll = rng();
+  const isStorm = weather === 'THUNDERSTORM';
+
   if (day <= 1) {
     return 1;
   }
   if (day <= 3) {
-    return roll < 0.85 ? 1 : 2;
+    return roll < (isStorm ? 0.65 : 0.85) ? 1 : 2;
   }
   if (day <= 7) {
+    if (isStorm) {
+      if (roll < 0.2) return 1;
+      if (roll < 0.85) return 2;
+      return 3;
+    }
     return roll < 0.4 ? 1 : 2;
+  }
+
+  if (isStorm) {
+    if (roll < 0.1) return 1;
+    if (roll < 0.45) return 2;
+    return 3;
   }
   if (roll < 0.2) return 1;
   if (roll < 0.65) return 2;
@@ -68,12 +85,11 @@ export function generateDailyArrivals(
   const rng = createSeededRng(seed + day * 7919);
   const state = options?.state;
   const calendar = options?.calendar ?? STORY_CALENDAR;
+  const weather: WeatherType = state?.weather ?? 'DRIZZLE';
+  const weekend = state ? isWeekendNight(day, state.endlessMode) : false;
 
-  let totalTargetCount = randomInt(
-    rng,
-    TIME_BALANCE.customersMinPerNight,
-    TIME_BALANCE.customersMaxPerNight
-  );
+  const [minCust, maxCust] = getCustomerCountRange(weather, weekend);
+  let totalTargetCount = randomInt(rng, minCust, maxCust);
 
   // Buff Bu Sari (Sari_ShopThriving): arus pelanggan +15% peluang tambahan
   if (state?.storyFlags?.[STORY_FLAGS.SARI_SHOP_THRIVING]) {
@@ -109,6 +125,7 @@ export function generateDailyArrivals(
       deviceId: entry.deviceId,
       spawned: false,
       isStoryCustomer: true,
+      requiresSameNight: weekend && entry.customerId !== 'char_k',
       storyEventId: entry.id,
       introNodeId: entry.introNodeId,
       handoverNodePrefix: entry.handoverNodePrefix,
@@ -121,14 +138,15 @@ export function generateDailyArrivals(
     : GENERIC_CUSTOMERS;
 
   if (genericSlots > 0) {
-    const slotWindow = Math.floor(290 / genericSlots);
+    const slotWindow = Math.floor(300 / genericSlots);
     for (let i = 0; i < genericSlots; i++) {
-      const slotStart = 10 + i * slotWindow;
-      const slotEnd = Math.min(310, slotStart + slotWindow - 10);
+      const slotStart = 8 + i * slotWindow;
+      const slotEnd = Math.min(318, slotStart + Math.max(6, slotWindow - 6));
       const minute = randomInt(rng, slotStart, Math.max(slotStart, slotEnd));
       const customer = pickRandom(rng, genericPool);
-      const tier = selectDeviceTierForDay(day, rng);
+      const tier = selectDeviceTierForDay(day, rng, weather);
       const deviceId = pickDeviceIdByTier(tier, rng);
+      const requiresSameNight = weekend && rng() < WEEKEND_BALANCE.sameNightProbability;
 
       arrivals.push({
         minute,
@@ -136,6 +154,7 @@ export function generateDailyArrivals(
         deviceId,
         spawned: false,
         isWarrantyReturn: false,
+        requiresSameNight,
       });
     }
   }
@@ -149,7 +168,8 @@ export function createQueueCustomer(
   seed: number,
   index: number,
   carryOverOrder?: RepairOrder,
-  patienceMultiplier = 1
+  patienceMultiplier = 1,
+  isWeekend = false
 ): QueueCustomer {
   const rng = createSeededRng(seed + day * 101 + index * 37);
   const profile = getCustomerProfile(arrival.customerId);
@@ -164,7 +184,10 @@ export function createQueueCustomer(
     greetingLine = pickRandom(rng, profile.greetings);
   }
 
-  const maxPatience = Math.round(TIME_BALANCE.defaultPatienceSeconds * patienceMultiplier);
+  const weekendPatienceFactor = isWeekend ? WEEKEND_BALANCE.patienceMultiplier : 1;
+  const maxPatience = Math.round(
+    TIME_BALANCE.defaultPatienceSeconds * patienceMultiplier * weekendPatienceFactor
+  );
 
   return {
     queueId: `q_d${day}_${index}_${arrival.customerId}`,
@@ -179,6 +202,7 @@ export function createQueueCustomer(
     carryOverOrderId: carryOverOrder?.orderId,
     isWarrantyReturn: Boolean(arrival.isWarrantyReturn),
     isStoryCustomer: Boolean(arrival.isStoryCustomer),
+    requiresSameNight: Boolean(arrival.requiresSameNight),
     storyEventId: arrival.storyEventId,
     introNodeId: arrival.introNodeId,
     handoverNodePrefix: arrival.handoverNodePrefix,
@@ -195,6 +219,7 @@ export function createOrderFromDevice(params: {
   discountRate?: number;
   isCarryOver?: boolean;
   isWarrantyReturn?: boolean;
+  isStormPayBonus?: boolean;
   storyEventId?: string;
 }): RepairOrder {
   const blueprint = DEVICES[params.deviceId] ?? Object.values(DEVICES)[0];
@@ -233,6 +258,7 @@ export function createOrderFromDevice(params: {
     discountRate: params.discountRate,
     isCarryOver: Boolean(params.isCarryOver),
     isWarrantyReturn: Boolean(params.isWarrantyReturn),
+    isStormPayBonus: Boolean(params.isStormPayBonus),
     storyEventId: params.storyEventId,
     powerTested: false,
   };

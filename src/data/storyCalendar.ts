@@ -58,7 +58,7 @@ export const STORY_CALENDAR: StoryCalendarEntry[] = [
     arcStage: 1,
     minMinute: STORY_BALANCE.kArrivalMinMinute, // > 01:00
     maxMinute: 300,
-    requiresWeather: 'THUNDERSTORM',
+    requiresWeather: 'HEAVY_RAIN',
     introNodeId: 'k_arc1_intro_1',
     handoverNodePrefix: 'k_arc1_handover',
   },
@@ -125,7 +125,7 @@ export const STORY_CALENDAR: StoryCalendarEntry[] = [
     arcStage: 2,
     minMinute: STORY_BALANCE.kArrivalMinMinute, // > 01:00
     maxMinute: 300,
-    requiresWeather: 'THUNDERSTORM',
+    requiresWeather: 'HEAVY_RAIN',
     introNodeId: 'k_arc2_intro_1',
     handoverNodePrefix: 'k_arc2_handover',
   },
@@ -181,7 +181,7 @@ export const STORY_CALENDAR: StoryCalendarEntry[] = [
     arcStage: 3,
     minMinute: STORY_BALANCE.kArrivalMinMinute, // > 01:00
     maxMinute: 300,
-    requiresWeather: 'THUNDERSTORM',
+    requiresWeather: 'HEAVY_RAIN',
     introNodeId: 'k_arc3_intro_1',
     handoverNodePrefix: 'k_arc3_handover',
   },

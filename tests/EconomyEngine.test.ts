@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { ECONOMY_BALANCE } from '../src/data/balance';
+import { TIER_2_DEVICE_IDS, TIER_3_DEVICE_IDS } from '../src/data/devices';
+import { createOrderFromDevice, generateDailyArrivals } from '../src/engine/DayScheduler';
 import {
   calculateDailyElectricity,
   calculateDailyNetProfit,
@@ -10,6 +13,7 @@ import {
   findAdvanceHelpCandidate,
 } from '../src/engine/EconomyEngine';
 import { createInitialGameState } from '../src/engine/SaveManager';
+import { getWeatherForDay } from '../src/engine/WeatherEngine';
 import { RepairOrder } from '../src/types/game';
 
 describe('EconomyEngine', () => {
@@ -263,5 +267,120 @@ describe('EconomyEngine', () => {
     state.customers.char_sari.affinity = 8;
     expect(findAdvanceHelpCandidate(state.customers, false)?.id).toBe('char_sari');
     expect(findAdvanceHelpCandidate(state.customers, true)).toBeNull();
+  });
+
+  it('applies +20% thunderstorm pay bonus only to Tier 2 and Tier 3 orders', () => {
+    const t2Normal = createOrderFromDevice({
+      orderId: 'o_t2_n',
+      customerId: 'cust_1',
+      customerName: 'A',
+      deviceId: TIER_2_DEVICE_IDS[0],
+      dueDay: 4,
+      isStormPayBonus: false,
+    });
+    const t2Storm = { ...t2Normal, orderId: 'o_t2_s', isStormPayBonus: true };
+    t2Normal.dustLevel = 0;
+    t2Storm.dustLevel = 0;
+    for (const m of t2Normal.modules) {
+      m.isCompleted = true;
+      m.accuracyScore = 85;
+    }
+    for (const m of t2Storm.modules) {
+      m.isCompleted = true;
+      m.accuracyScore = 85;
+    }
+
+    const normalPay = calculateRepairPayout(t2Normal, 0.5);
+    const stormPay = calculateRepairPayout(t2Storm, 0.5);
+    expect(t2Storm.tier).toBe(2);
+    expect(stormPay.collectedServicePay).toBe(
+      Math.round(t2Storm.basePay * 1.2)
+    );
+    expect(stormPay.collectedServicePay).toBeGreaterThan(normalPay.collectedServicePay);
+
+    const t3Storm = createOrderFromDevice({
+      orderId: 'o_t3_s',
+      customerId: 'cust_1',
+      customerName: 'A',
+      deviceId: TIER_3_DEVICE_IDS[0],
+      dueDay: 4,
+      isStormPayBonus: true,
+    });
+    t3Storm.dustLevel = 0;
+    for (const m of t3Storm.modules) {
+      m.isCompleted = true;
+      m.accuracyScore = 85;
+    }
+    const t3Pay = calculateRepairPayout(t3Storm, 0.5);
+    expect(t3Storm.tier).toBe(3);
+    expect(t3Pay.collectedServicePay).toBe(Math.round(t3Storm.basePay * 1.2));
+
+    const t1Storm = createOrderFromDevice({
+      orderId: 'o_t1_s',
+      customerId: 'cust_1',
+      customerName: 'A',
+      deviceId: 'senter_jadul',
+      dueDay: 4,
+      isStormPayBonus: true,
+    });
+    t1Storm.dustLevel = 0;
+    for (const m of t1Storm.modules) {
+      m.isCompleted = true;
+      m.accuracyScore = 85;
+    }
+    const t1Pay = calculateRepairPayout(t1Storm, 0.5);
+    expect(t1Pay.collectedServicePay).toBe(t1Storm.basePay);
+  });
+
+  it('14-day economy with weather storms & Malam Minggu clears Day 7 (1.2M) and Day 14 (2.6M) rent', () => {
+    const state = createInitialGameState(4242);
+    let money = ECONOMY_BALANCE.startingMoney;
+    const weatherByDay = { ...state.weatherByDay };
+    let paidDay7 = false;
+
+    for (let day = 1; day <= 14; day += 1) {
+      const weather = getWeatherForDay(day, state.seed, false, weatherByDay);
+      weatherByDay[day] = weather;
+      state.day = day;
+      state.weather = weather;
+      state.weatherByDay = weatherByDay;
+
+      const arrivals = generateDailyArrivals(day, state.seed, [], { state });
+      for (let i = 0; i < arrivals.length; i += 1) {
+        const arr = arrivals[i];
+        const order = createOrderFromDevice({
+          orderId: `sim_d${day}_${i}`,
+          customerId: arr.customerId,
+          customerName: arr.customerId,
+          deviceId: arr.deviceId,
+          dueDay: day,
+          isStormPayBonus: weather === 'THUNDERSTORM',
+          storyEventId: arr.storyEventId,
+        });
+        order.dustLevel = 5;
+        order.partsUsed = [...order.estimatedParts];
+        for (const m of order.modules) {
+          m.isCompleted = true;
+          m.accuracyScore = 86;
+          m.partQuality = 100;
+        }
+        const payout = calculateRepairPayout(order, 0.5);
+        // Kurangi biaya estimasi pembelian stok ekuivalen komponen
+        money += payout.netDelta - payout.usedPartsValue;
+      }
+
+      money -= calculateDailyElectricity([], false);
+
+      if (day === 7) {
+        expect(money).toBeGreaterThanOrEqual(ECONOMY_BALANCE.rentDay7);
+        money -= ECONOMY_BALANCE.rentDay7;
+        paidDay7 = true;
+      }
+      if (day === 14) {
+        expect(money).toBeGreaterThanOrEqual(ECONOMY_BALANCE.rentDay14);
+      }
+    }
+
+    expect(paidDay7).toBe(true);
   });
 });

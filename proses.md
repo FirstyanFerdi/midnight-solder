@@ -149,3 +149,48 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Menambahkan test simulasi 3 jalur skenario menuju Ending A, B, dan C di `tests/StoryEngine.test.ts`.
 - Membuat `src/components/shop/EndingStubModal.tsx` (layar stub ending A/B/C + tombol Endless Cozy Mode) dan `src/components/shop/JournalModal.tsx` (ringkasan progres 5 karakter tanpa spoiler).
 - Memperbarui `LedgerModal.tsx`, `TopBarHUD.tsx`, `useGameStore.ts`, `App.tsx`, `i18n/id.ts`, `README.md`, `DECISIONS.md`, dan `CHANGELOG.md` (v0.8).
+
+---
+
+# Fase 3b — Cuaca, Event Malam Spesial & Layar Ending (v0.9)
+
+## Milestone 1: Tipe Data, Balance Cuaca/Blackout/Malam Minggu & Migrasi Save v3 -> v4
+- Menambahkan `BlackoutState`, `RunStats`, `weatherByDay`, `isWeekendRush`, `weekendSnackReceived`, `pendingKStoryId`, `seenEndings`, dan `requiresSameNight` di `src/types/game.ts`.
+- Menambahkan konstanta `WEATHER_BALANCE`, `BLACKOUT_BALANCE`, `WEEKEND_BALANCE`, dan menaikkan `SAVE_VERSION = 4` di `src/data/balance.ts`.
+- Memperbarui `src/engine/SaveManager.ts` dengan migrasi berantai `v1 -> v2 -> v3 -> v4` beserta unit test di `tests/SaveManager.test.ts`.
+- Hasil M1: `tsc -b && vite build` sukses, `vitest run` lulus 38/38 test (migrasi save v1/v2/v3 -> v4).
+
+## Milestone 2: `WeatherEngine`, Prakiraan Cuaca Koran, `DayScheduler` & `requiresWeather` K
+- Membuat `src/engine/WeatherEngine.ts` (penentuan cuaca cerita & Endless Mode dengan batas badai maks 1 dari 4 hari, `isWeekendNight`, `getCustomerCountRange`, `getWeatherForecastText`, dan `shouldTriggerWeekendSnack`).
+- Mengaktifkan `requiresWeather` pada `StoryEngine.getScheduledStoryOrders` serta logika penjadwalan ulang `pendingKStoryId` hingga batas Hari 13.
+- Memperbarui `DayScheduler.ts` (jumlah pelanggan per cuaca/Malam Minggu, proporsi Tier 2–3 saat badai, tanda `requiresSameNight`, dan `isStormPayBonus`) serta `EconomyEngine.ts` (+20% bayaran Tier 2–3 saat badai).
+- Menampilkan prakiraan cuaca akurat 100% di Koran `MorningPrepModal.tsx` dan menambahkan unit test di `tests/WeatherEngine.test.ts` & `tests/StoryEngine.test.ts`.
+- Hasil M2: `tsc -b && vite build` sukses, `vitest run` lulus 43/43 test (`WeatherEngine` + `requiresWeather` K + `DayScheduler`).
+
+## Milestone 3: Visual Hujan Berintensitas, Kilat, Guntur & Reduce Motion
+- Memperbarui `src/components/counter/RainCanvas.tsx` dengan parameter kepadatan/kecepatan hujan & embun per cuaca (`DRIZZLE`, `HEAVY_RAIN`, `THUNDERSTORM`), kilat petir seeded tiap 8–15 detik (aman fotosensitif) serta alternatif redup lembut saat `reduceMotion` aktif.
+- Menambahkan `playThunder()` (low-pass noise burst dengan decay & pembersihan node/timer), `setWeekendBusyMode()`, dan `setEndingSilence()` di `src/engine/SoundEngine.ts`.
+- Menghubungkan callback kilat ke guntur di `CounterView.tsx`.
+- Hasil M3: `tsc -b && vite build` sukses, `vitest run` lulus 43/43 test (`RainCanvas` intensitas hujan & kilat aman fotosensitif, `SoundEngine` guntur).
+
+## Milestone 4: Event Listrik Padam 20 Detik (Blackout)
+- Membuat `src/engine/BlackoutEngine.ts` (jadwal blackout seeded 35% di `THUNDERSTORM` antara 22:30–02:00, ditunda saat dialog cerita K, hadiah +10 Fokus jika berhasil, penalti -15 Fokus tanpa ubah reputasi jika waktu habis, serta mode tanpa penalti di Zen Mode).
+- Membuat `tests/BlackoutEngine.test.ts` dan `src/components/hud/BlackoutOverlay.tsx` (lingkaran senter mengikuti kursor, sakelar aki cadangan di pojok kiri bawah, panah petunjuk lembut setelah 8 detik).
+- Menjeda mini-game (`SolderingGame`, `OscilloscopeGame`) dan jam/kesabaran saat blackout aktif di `useGameStore.ts` & `App.tsx`.
+- Hasil M4: `tsc -b && vite build` sukses, `vitest run` lulus 46/46 test (`BlackoutEngine` + overlay senter + pause mini-game).
+
+## Milestone 5: Malam Minggu & Permintaan Same-Night
+- Menonaktifkan tombol **Titip (Ambil Besok)** beserta alasan pada `InspectionOverlay.tsx` & guardrail di `useGameStore.ts` saat pelanggan membawa permintaan `requiresSameNight`.
+- Menambahkan badge bonus badai +20% (Tier 2–3) di `InspectionOverlay.tsx`, pendar neon Malam Minggu & badge `Same-Night` di `CounterView.tsx`, serta sinkronisasi `SoundEngine.setWeekendBusyMode()` di `App.tsx`.
+- Hasil M5: `tsc -b && vite build` sukses, `vitest run` lulus 46/46 test (10 file test).
+
+## Milestone 6: `EndingEngine`, Data Adegan Ending & `EndingScene` Sinematik
+- Membuat `src/engine/EndingEngine.ts` (`composeEpilogue` & `buildEndingSummary`, murni tanpa React) dan `src/data/endings.ts` (4–5 adegan per ending `A_LIGHTS_ON`, `B_PROFESSIONAL`, `C_MOVE_ALLEY`).
+- Membuat `src/components/shop/EndingScene.tsx` dengan renderer HTML5 Canvas `requestAnimationFrame` + delta time, dukungan `Reduce Motion` (fade tanpa pan), skip via klik/`Space`, keheningan kota pada Ending B (`SoundEngine.setEndingSilence(true)`), ringkasan statistik, epilog personal, dan aksi *Lanjut ke Mode Santai*, *Ekspor Save*, serta *Main dari Awal* (2-step konfirmasi).
+- Menghubungkan `seenEndings` pada `finishDay14ToEnding` di `useGameStore.ts`, mengganti `EndingStubModal` di `App.tsx`, dan menambahkan `tests/EndingEngine.test.ts`.
+- Hasil M6: `tsc -b && vite build` sukses, `vitest run` lulus 50/50 test (11 file test).
+
+## Milestone 7: Polish, Simulasi Ekonomi 14 Hari, Dokumentasi & Verifikasi Akhir
+- Meningkatkan layer `BlackoutOverlay.tsx` ke `z-[60]` agar selalu menutup seluruh modal mini-game, menyinkronkan inisialisasi cuaca/weekend pada `continueSavedGame`, dan menghapus komponen lama `EndingStubModal.tsx`.
+- Menambahkan unit test bonus badai +20% Tier 2–3 serta simulasi ekonomi 14 hari (cuaca + Malam Minggu + listrik harian) di `tests/EconomyEngine.test.ts` yang memverifikasi kecukupan kas sewa Hari 7 (Rp1.200.000) & Hari 14 (Rp2.600.000).
+- Memperbarui `README.md` (v0.9), `DECISIONS.md`, `CHANGELOG.md`, dan `proses.md`.

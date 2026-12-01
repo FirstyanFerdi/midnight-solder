@@ -3,6 +3,7 @@ import { TIME_BALANCE } from '../../data/balance';
 import { getCustomerProfile } from '../../data/customers';
 import { DEVICES } from '../../data/devices';
 import { getEffectiveStats } from '../../engine/UpgradeEngine';
+import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { ClockWidget } from '../hud/ClockWidget';
@@ -12,6 +13,9 @@ import { RainCanvas } from './RainCanvas';
 
 export function CounterView() {
   const weather = useGameStore((s) => s.weather);
+  const seed = useGameStore((s) => s.seed);
+  const day = useGameStore((s) => s.day);
+  const isWeekendRush = useGameStore((s) => s.isWeekendRush);
   const settings = useGameStore((s) => s.settings);
   const clockMinutes = useGameStore((s) => s.clockMinutes);
   const viewMode = useGameStore((s) => s.viewMode);
@@ -41,15 +45,28 @@ export function CounterView() {
     <div className="relative flex-1 flex flex-col justify-between overflow-hidden bg-[#0F1423]">
       {/* Jendela besar berembun + hujan 60 FPS */}
       <div className="relative flex-1 min-h-[380px] border-b-4 border-[#2A241E]">
-        <RainCanvas weather={weather} reduceMotion={settings.reduceMotion} />
+        <RainCanvas
+          weather={weather}
+          reduceMotion={settings.reduceMotion}
+          seed={seed + day * 17}
+          isPaused={isPaused}
+          isWeekendRush={isWeekendRush}
+          onLightning={() => SoundEngine.playThunder()}
+        />
 
         {/* Bingkai jendela kios */}
         <div className="relative z-10 h-full px-8 py-6 flex flex-col justify-between">
           <div className="flex items-start justify-between">
             {/* Neon luar jendela */}
-            <div className="px-4 py-2 rounded-lg border-2 border-[#4EF0D0] bg-[#0F1423]/75 shadow-[0_0_24px_rgba(78,240,208,0.35)]">
+            <div
+              className={`px-4 py-2 rounded-lg border-2 bg-[#0F1423]/75 transition-all ${
+                isWeekendRush
+                  ? 'border-[#F5A623] shadow-[0_0_32px_rgba(245,166,35,0.55)]'
+                  : 'border-[#4EF0D0] shadow-[0_0_24px_rgba(78,240,208,0.35)]'
+              }`}
+            >
               <div className="font-mono text-xs tracking-[0.25em] text-[#4EF0D0] font-bold">
-                SERVIS ELEKTRONIK
+                {isWeekendRush ? 'MALAM MINGGU · RAME' : 'SERVIS ELEKTRONIK'}
               </div>
               <div className="font-mono text-xl font-black tracking-widest text-[#F5A623] drop-shadow">
                 BUKA · 21–03
@@ -134,6 +151,11 @@ export function CounterView() {
                     <div className="text-center">
                       <div className="text-sm font-bold text-[#EAE4D3]">{qc.customerName}</div>
                       <div className="text-xs font-mono text-[#F5A623]">{deviceName}</div>
+                      {qc.requiresSameNight && (
+                        <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded bg-[#F5A623]/20 text-[#F5A623] text-[10px] font-mono">
+                          Same-Night
+                        </span>
+                      )}
                     </div>
 
                     {/* Bar kesabaran */}

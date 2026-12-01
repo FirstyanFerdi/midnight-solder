@@ -15,16 +15,16 @@ import { QueueCustomer } from '../src/types/game';
 import { createSeededRng } from '../src/utils/rng';
 
 describe('DayScheduler', () => {
-  it('spawns 3-4 deterministic arrivals per night for the same day and seed', () => {
+  it('spawns 4-6 deterministic arrivals on DRIZZLE for the same day and seed', () => {
     const runA = generateDailyArrivals(1, 20261201);
     const runB = generateDailyArrivals(1, 20261201);
     const day2 = generateDailyArrivals(2, 20261201);
 
     expect(runA).toEqual(runB);
-    expect(runA.length).toBeGreaterThanOrEqual(3);
-    expect(runA.length).toBeLessThanOrEqual(4);
-    expect(day2.length).toBeGreaterThanOrEqual(3);
-    expect(day2.length).toBeLessThanOrEqual(4);
+    expect(runA.length).toBeGreaterThanOrEqual(4);
+    expect(runA.length).toBeLessThanOrEqual(6);
+    expect(day2.length).toBeGreaterThanOrEqual(4);
+    expect(day2.length).toBeLessThanOrEqual(6);
     expect(runA).not.toEqual(day2);
   });
 
@@ -131,6 +131,7 @@ describe('DayScheduler', () => {
     const d1 = generateDailyArrivals(1, state.seed, [], { state });
     expect(d1.some((a) => a.customerId === 'char_sari' && a.isStoryCustomer)).toBe(true);
 
+    state.weather = 'THUNDERSTORM';
     const d4 = generateDailyArrivals(4, state.seed, [], { state });
     const kArrival = d4.find((a) => a.customerId === 'char_k');
     expect(kArrival).toBeDefined();
@@ -148,5 +149,21 @@ describe('DayScheduler', () => {
       generateDailyArrivals(3, 500 + s, [], { state }).length
     );
     expect(Math.max(...thrivingTotals)).toBeGreaterThanOrEqual(4);
+  });
+
+  it('spawns 6-8 customers with same-night requests on Malam Minggu and boosts Tier 2-3 on THUNDERSTORM', () => {
+    const state = createInitialGameState(20261201);
+    state.weather = 'DRIZZLE';
+    const d6 = generateDailyArrivals(6, state.seed, [], { state });
+    expect(d6.length).toBeGreaterThanOrEqual(6);
+    expect(d6.length).toBeLessThanOrEqual(8);
+    expect(d6.some((a) => a.requiresSameNight)).toBe(true);
+
+    // Pada Hari 4 THUNDERSTORM, K tetap hadir (>= 01:00) dan ada perangkat Tier 2-3
+    state.weather = 'THUNDERSTORM';
+    const d4 = generateDailyArrivals(4, state.seed, [], { state });
+    expect(d4.some((a) => a.customerId === 'char_k' && a.minute >= 240)).toBe(true);
+    expect(d4.length).toBeGreaterThanOrEqual(3);
+    expect(d4.length).toBeLessThanOrEqual(5);
   });
 });

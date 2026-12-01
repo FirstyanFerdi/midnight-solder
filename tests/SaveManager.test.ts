@@ -81,7 +81,7 @@ describe('SaveManager', () => {
 
     const result = parseAndValidateSave(v1Payload);
     expect(result.ok).toBe(true);
-    expect(result.save?.version).toBe(3);
+    expect(result.save?.version).toBe(4);
     expect(result.save?.state.day).toBe(3);
     expect(result.save?.state.money).toBe(480000);
     expect(result.save?.state.reputation).toBe(64);
@@ -90,11 +90,13 @@ describe('SaveManager', () => {
     expect(result.save?.state.rareParts).toBe(0);
     expect(result.save?.state.storyFlags).toEqual({});
     expect(result.save?.state.endlessMode).toBe(false);
+    expect(result.save?.state.blackoutState.active).toBe(false);
+    expect(result.save?.state.seenEndings).toEqual([]);
     expect(result.save?.state.customers.char_sari?.isMainCast).toBe(true);
     expect(result.save?.state.customers.cust_darma).toBeDefined();
   });
 
-  it('migrates a v2 save file to v3 without losing v2 upgrades or stock', () => {
+  it('migrates a v2 save file to v4 without losing v2 upgrades or stock', () => {
     const v2Payload = JSON.stringify({
       version: 2,
       savedAt: '2026-12-01T04:00:00Z',
@@ -156,7 +158,7 @@ describe('SaveManager', () => {
 
     const result = parseAndValidateSave(v2Payload);
     expect(result.ok).toBe(true);
-    expect(result.save?.version).toBe(3);
+    expect(result.save?.version).toBe(4);
     expect(result.save?.state.day).toBe(5);
     expect(result.save?.state.money).toBe(720000);
     expect(result.save?.state.rareParts).toBe(1);
@@ -164,7 +166,34 @@ describe('SaveManager', () => {
     expect(result.save?.state.storyFlags).toEqual({});
     expect(result.save?.state.coffeeBuffDaysRemaining).toBe(0);
     expect(result.save?.state.rentPaidDay7).toBe(false);
+    expect(result.save?.state.runStats.totalRepairs).toBe(0);
     expect(result.save?.state.customers.char_k?.isMainCast).toBe(true);
+  });
+
+  it('migrates a v3 save file to v4 cleanly', () => {
+    const {
+      weatherByDay: _wb,
+      blackoutState: _bs,
+      isWeekendRush: _wr,
+      weekendSnackReceived: _ws,
+      pendingKStoryId: _pk,
+      seenEndings: _se,
+      runStats: _rs,
+      ...v3Base
+    } = createInitialGameState(444);
+    v3Base.day = 10;
+    v3Base.storyFlags = { Sari_Aware: true };
+    const v3Payload = JSON.stringify({
+      version: 3,
+      savedAt: '2026-12-01T10:00:00Z',
+      state: v3Base,
+    });
+    const res = parseAndValidateSave(v3Payload);
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(4);
+    expect(res.save?.state.storyFlags.Sari_Aware).toBe(true);
+    expect(res.save?.state.weatherByDay[10]).toBe('DRIZZLE');
+    expect(res.save?.state.pendingKStoryId).toBeNull();
   });
 
   it('rejects malformed JSON strings', () => {

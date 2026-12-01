@@ -33,6 +33,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
   const zenMode = useGameStore((s) => s.settings.zenMode);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
+  const isBlackout = useGameStore((s) => s.blackoutState.active);
   const consumeSolderTin = useGameStore((s) => s.consumeSolderTin);
   const recordSolderOverheat = useGameStore((s) => s.recordSolderOverheat);
   const completeSolderingModule = useGameStore((s) => s.completeSolderingModule);
@@ -65,6 +66,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
     finished: false,
     solderTinCount: solderTin,
     reduceMotion,
+    isBlackout,
     jitterAmplitude,
     jitterX: 0,
     jitterY: 0,
@@ -72,6 +74,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
 
   stateRef.current.solderTinCount = solderTin;
   stateRef.current.reduceMotion = reduceMotion;
+  stateRef.current.isBlackout = isBlackout;
   stateRef.current.jitterAmplitude = jitterAmplitude;
 
   useEffect(() => {
@@ -172,7 +175,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
 
     const draw = (now: number) => {
       rafId = window.requestAnimationFrame(draw);
-      if (document.hidden) {
+      if (document.hidden || stateRef.current.isBlackout) {
         lastTime = now;
         return;
       }

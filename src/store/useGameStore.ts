@@ -9,6 +9,7 @@ import {
   SAVE_VERSION,
   STORAGE_KEY,
   TIME_BALANCE,
+  WEEKEND_BALANCE,
   WORKBENCH_BALANCE,
 } from '../data/balance';
 import { COMPONENT_CATALOG } from '../data/components';
@@ -17,6 +18,14 @@ import { STORY_DIALOGUES } from '../data/dialogue';
 import { STORY_CALENDAR } from '../data/storyCalendar';
 import { STORY_FLAGS } from '../data/storyFlags';
 import { UPGRADES } from '../data/upgrades';
+import {
+  activateBlackout,
+  applyBlackoutSuccess,
+  applyBlackoutTimeout,
+  scheduleBlackoutForNight,
+  shouldTriggerBlackoutNow,
+  tickBlackoutTimer,
+} from '../engine/BlackoutEngine';
 import {
   canEnqueueCustomer,
   createOrderFromDevice,
@@ -48,6 +57,11 @@ import {
 import { SoundEngine } from '../engine/SoundEngine';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
 import { getEffectiveStats } from '../engine/UpgradeEngine';
+import {
+  getWeatherForDay,
+  isWeekendNight,
+  shouldTriggerWeekendSnack,
+} from '../engine/WeatherEngine';
 import {
   ComponentKey,
   GameSettings,
@@ -91,6 +105,7 @@ export interface GameActions {
   ) => { parts: ComponentKey[]; rareFound: boolean } | null;
   drinkBeverage: (kind: 'TEA' | 'COFFEE' | 'FREE_TUBRUK') => boolean;
   openShopNightShift: () => void;
+  resolveBlackoutBackupSwitch: () => void;
   tickNightShift: (deltaRealSeconds: number) => void;
   openCustomerInspection: (queueId: string) => void;
   cancelCustomerInteraction: () => void;
@@ -150,6 +165,13 @@ function extractGameState(store: GameStore): GameState {
     clockMinutes: store.clockMinutes,
     isPaused: store.isPaused,
     weather: store.weather,
+    weatherByDay: store.weatherByDay,
+    blackoutState: store.blackoutState,
+    isWeekendRush: store.isWeekendRush,
+    weekendSnackReceived: store.weekendSnackReceived,
+    pendingKStoryId: store.pendingKStoryId,
+    seenEndings: store.seenEndings,
+    runStats: store.runStats,
     money: store.money,
     debt: store.debt,
     reputation: store.reputation,
@@ -254,11 +276,16 @@ export const useGameStore = create<GameStore>()(
 
       startNewGame: () => {
         SoundEngine.unlock();
+        SoundEngine.setEndingSilence(false);
         SoundEngine.playSwitchClick();
         clearLocalStorageSave();
         const fresh = createInitialGameState(Date.now() & 0x7fffffff);
         const forecast = generateDailyMarketPrices(1, fresh.seed);
+        const day1Weather = getWeatherForDay(1, fresh.seed, false, {});
         fresh.phase = 'MORNING_PREP';
+        fresh.weather = day1Weather;
+        fresh.weatherByDay = { 1: day1Weather };
+        fresh.isWeekendRush = isWeekendNight(1, false);
         fresh.marketPriceMultiplier = forecast.multipliers;
         fresh.marketRumor = forecast.rumor;
         fresh.junkBinItems = generateDailyJunkBin(1, fresh.seed);
@@ -275,6 +302,7 @@ export const useGameStore = create<GameStore>()(
 
       continueSavedGame: () => {
         SoundEngine.unlock();
+        SoundEngine.setEndingSilence(false);
         SoundEngine.playSwitchClick();
         const state = get();
         SoundEngine.updateVolumes(state.settings);
@@ -283,13 +311,27 @@ export const useGameStore = create<GameStore>()(
           state.phase === 'MORNING_PREP' &&
           state.junkBinItems.length === 0 &&
           state.ownedJunkItems.length === 0;
+        const needWeatherInit = !state.weatherByDay?.[state.day];
+        const expectedWeekend = isWeekendNight(state.day, state.endlessMode);
 
-        if (state.phase === 'TITLE' || needMarketInit || needJunkInit) {
+        if (
+          state.phase === 'TITLE' ||
+          needMarketInit ||
+          needJunkInit ||
+          needWeatherInit ||
+          state.isWeekendRush !== expectedWeekend
+        ) {
           const forecast = needMarketInit
             ? generateDailyMarketPrices(state.day, state.seed)
             : { multipliers: state.marketPriceMultiplier, rumor: state.marketRumor };
+          const dayWeather =
+            state.weatherByDay?.[state.day] ??
+            getWeatherForDay(state.day, state.seed, state.endlessMode, state.weatherByDay ?? {});
           set({
             phase: state.phase === 'TITLE' ? 'MORNING_PREP' : state.phase,
+            weather: dayWeather,
+            weatherByDay: { ...(state.weatherByDay ?? {}), [state.day]: dayWeather },
+            isWeekendRush: expectedWeekend,
             marketPriceMultiplier: forecast.multipliers,
             marketRumor: forecast.rumor,
             junkBinItems: needJunkInit
@@ -552,9 +594,20 @@ export const useGameStore = create<GameStore>()(
             state.seed,
             90 + idx,
             order,
-            stats.customerPatienceMultiplier
+            stats.customerPatienceMultiplier,
+            state.isWeekendRush
           )
         );
+
+        const sariSnack = shouldTriggerWeekendSnack(
+          state.isWeekendRush,
+          Boolean(state.storyFlags[STORY_FLAGS.SARI_SHOP_THRIVING]),
+          state.day,
+          state.seed
+        );
+        const initialFocus = sariSnack
+          ? Math.min(FOCUS_BALANCE.maxFocus, FOCUS_BALANCE.startingNightFocus + WEEKEND_BALANCE.sariSnackFocusBonus)
+          : FOCUS_BALANCE.startingNightFocus;
 
         set({
           phase: 'NIGHT_SHIFT',
@@ -562,14 +615,27 @@ export const useGameStore = create<GameStore>()(
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
           isPaused: false,
-          focus: FOCUS_BALANCE.startingNightFocus,
+          focus: initialFocus,
+          weekendSnackReceived: sariSnack,
           freeCoffeeUsedTonight: false,
           highPowerToolUsedToday: false,
+          blackoutState: scheduleBlackoutForNight(
+            state.weather,
+            state.day,
+            state.seed
+          ),
           scheduledArrivals: arrivals,
           queue: carryOverQueue.slice(0, TIME_BALANCE.maxQueueSize),
           activeQueueCustomerId: null,
           lastPayoutPreview: null,
         });
+
+        if (sariSnack) {
+          get().pushFeedback(
+            'Malam Minggu: Bu Sari kirim kue hangat dari seberang! (+20 Fokus)',
+            'success'
+          );
+        }
 
         // Pada malam Hari 14, putar rangkaian epilog 5 karakter
         if (
@@ -586,6 +652,23 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
       },
 
+      resolveBlackoutBackupSwitch: () => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        SoundEngine.playSuccessTing();
+        const state = get();
+        if (!state.blackoutState.active) return;
+        const nextState = applyBlackoutSuccess(state);
+        set({
+          focus: nextState.focus,
+          blackoutState: nextState.blackoutState,
+        });
+        get().pushFeedback(
+          'Aki cadangan menyala! Lampu kembali terang (+10 Fokus).',
+          'success'
+        );
+      },
+
       tickNightShift: (deltaRealSeconds) => {
         const state = get();
         if (
@@ -596,6 +679,44 @@ export const useGameStore = create<GameStore>()(
           return;
         }
         const clampedDelta = Math.min(deltaRealSeconds, 0.25);
+
+        // Jika blackout aktif: jam game, kesabaran, dan decay Fokus berhenti
+        if (state.blackoutState.active) {
+          const tickRes = tickBlackoutTimer(
+            state.blackoutState,
+            clampedDelta,
+            state.settings.zenMode
+          );
+          if (tickRes.timedOut) {
+            SoundEngine.playErrorBuzz();
+            const timedState = applyBlackoutTimeout(state);
+            set({
+              focus: timedState.focus,
+              blackoutState: timedState.blackoutState,
+            });
+            get().pushFeedback(
+              'Listrik pulih otomatis, tapi gelap mendadak bikin Fokus -15.',
+              'warn',
+              true
+            );
+          } else {
+            set({ blackoutState: tickRes.nextState });
+          }
+          return;
+        }
+
+        // Cek pemicu blackout terjadwal
+        if (shouldTriggerBlackoutNow(state)) {
+          SoundEngine.playErrorBuzz();
+          set({ blackoutState: activateBlackout(state.blackoutState) });
+          get().pushFeedback(
+            'LISTRIK PADAM! Nyalakan Sakelar Aki Cadangan di pojok kiri bawah!',
+            'error',
+            true
+          );
+          return;
+        }
+
         const stats = getEffectiveStats(
           state.ownedUpgrades,
           state.coffeeBuffDaysRemaining
@@ -638,7 +759,8 @@ export const useGameStore = create<GameStore>()(
                   state.seed,
                   idx,
                   undefined,
-                  stats.customerPatienceMultiplier
+                  stats.customerPatienceMultiplier,
+                  state.isWeekendRush
                 );
                 nextQueue = [...nextQueue, qc];
                 spawnedAny = true;
@@ -759,6 +881,11 @@ export const useGameStore = create<GameStore>()(
 
         const orderId = `ord_d${state.day}_${Date.now()}_${Math.floor(Math.random() * 999)}`;
         const isCarryOver = mode === 'CARRY_OVER';
+        if (isCarryOver && qc.requiresSameNight) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Pelanggan Malam Minggu ini minta selesai malam ini.', 'warn', true);
+          return;
+        }
         const hasMiraStoryDiscount =
           qc.storyEventId === 'story_d5_mira_tape' &&
           Boolean(state.storyFlags[STORY_FLAGS.MIRA_DISCOUNT]);
@@ -779,16 +906,20 @@ export const useGameStore = create<GameStore>()(
           discountRate,
           isCarryOver,
           isWarrantyReturn: qc.isWarrantyReturn,
+          isStormPayBonus: state.weather === 'THUNDERSTORM',
           storyEventId: qc.storyEventId,
         });
 
         SoundEngine.playSuccessTing();
+        const clearedPendingK =
+          qc.customerId === 'char_k' ? null : state.pendingKStoryId;
 
         if (isCarryOver) {
           // Titip ambil besok: masuk daftar order & pelanggan meninggalkan antrean
           set({
             activeOrders: [...state.activeOrders, newOrder],
             selectedOrderId: orderId,
+            pendingKStoryId: clearedPendingK,
             queue: state.queue.filter((q) => q.queueId !== qc.queueId),
             activeQueueCustomerId: null,
             nightSubState: 'COUNTER_IDLE',
@@ -804,6 +935,7 @@ export const useGameStore = create<GameStore>()(
         set({
           activeOrders: [...state.activeOrders, newOrder],
           selectedOrderId: orderId,
+          pendingKStoryId: clearedPendingK,
           viewMode: 'WORKBENCH',
           nightSubState: 'WORKBENCH',
         });
@@ -813,7 +945,16 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.playSwitchClick();
         const state = get();
         if (!state.activeQueueCustomerId) return;
+        const rejected = state.queue.find((q) => q.queueId === state.activeQueueCustomerId);
+        const nextPendingK =
+          rejected?.customerId === 'char_k' &&
+          rejected.storyEventId &&
+          state.day < 13
+            ? rejected.storyEventId
+            : state.pendingKStoryId;
+
         set({
+          pendingKStoryId: nextPendingK,
           queue: state.queue.filter((q) => q.queueId !== state.activeQueueCustomerId),
           activeQueueCustomerId: null,
           nightSubState: 'COUNTER_IDLE',
@@ -890,6 +1031,14 @@ export const useGameStore = create<GameStore>()(
             revenue: s.dailyStats.revenue + payout.collectedServicePay - payout.penaltyRefund,
             tips: s.dailyStats.tips + payout.tip,
             repairsCompleted: s.dailyStats.repairsCompleted + 1,
+          },
+          runStats: {
+            totalRevenue:
+              s.runStats.totalRevenue + payout.collectedServicePay - payout.penaltyRefund,
+            totalTips: s.runStats.totalTips + payout.tip,
+            masterworkCount:
+              s.runStats.masterworkCount + (payout.resultTier === 'MASTERWORK' ? 1 : 0),
+            totalRepairs: s.runStats.totalRepairs + 1,
           },
         }));
 
@@ -1327,12 +1476,32 @@ export const useGameStore = create<GameStore>()(
           state.highPowerToolUsedToday
         );
 
+        // Jika jadwal K malam ini terlewat sebelum diterima/selesai, jadwalkan ulang ke badai/hujan lebat berikutnya (maks H13)
+        let nextPendingK = state.pendingKStoryId;
+        const kArrival = state.scheduledArrivals.find((a) => a.customerId === 'char_k');
+        if (kArrival?.storyEventId && state.day < 13) {
+          const kOrderHandled = state.activeOrders.some(
+            (o) => o.storyEventId === kArrival.storyEventId
+          );
+          if (!kOrderHandled) {
+            nextPendingK = kArrival.storyEventId;
+          }
+        }
+
         set((s) => ({
           phase: 'DAILY_LEDGER',
           viewMode: 'COUNTER',
           nightSubState: 'COUNTER_IDLE',
           isPaused: false,
           money: Math.max(0, s.money - electricityCost),
+          pendingKStoryId: nextPendingK,
+          blackoutState: {
+            active: false,
+            triggeredTonight: false,
+            scheduledMinute: null,
+            remainingSeconds: 0,
+            resolved: 'NONE',
+          },
           queue: [],
           activeQueueCustomerId: null,
           dailyStats: {
@@ -1424,15 +1593,19 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         const state = get();
         const endingId = evaluateEnding(state);
-        set({
+        set((s) => ({
           phase: 'ENDING',
           ending: endingId,
-        });
+          seenEndings: s.seenEndings.includes(endingId)
+            ? s.seenEndings
+            : [...s.seenEndings, endingId],
+        }));
         saveStateToLocalStorage(extractGameState(get()));
       },
 
       enterEndlessMode: () => {
         SoundEngine.unlock();
+        SoundEngine.setEndingSilence(false);
         SoundEngine.playSuccessTing();
         set({
           endlessMode: true,
@@ -1447,6 +1620,13 @@ export const useGameStore = create<GameStore>()(
         const nextDay = state.day + 1;
         const forecast = generateDailyMarketPrices(nextDay, state.seed);
         const nextJunk = generateDailyJunkBin(nextDay, state.seed);
+        const nextWeather = getWeatherForDay(
+          nextDay,
+          state.seed,
+          state.endlessMode,
+          state.weatherByDay
+        );
+        const nextWeekend = isWeekendNight(nextDay, state.endlessMode);
 
         set((s) => ({
           day: nextDay,
@@ -1455,6 +1635,10 @@ export const useGameStore = create<GameStore>()(
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
           isPaused: false,
+          weather: nextWeather,
+          weatherByDay: { ...s.weatherByDay, [nextDay]: nextWeather },
+          isWeekendRush: nextWeekend,
+          weekendSnackReceived: false,
           marketPriceMultiplier: forecast.multipliers,
           marketRumor: forecast.rumor,
           junkBinItems: nextJunk,

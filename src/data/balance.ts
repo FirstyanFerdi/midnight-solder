@@ -1,6 +1,6 @@
-import { ComponentKey, ComponentStock, MiniGameType, QualityTier, Tier, UpgradeId } from '../types/game';
+import { ComponentKey, ComponentStock, MiniGameType, QualityTier, Tier, UpgradeId, WeatherType } from '../types/game';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const STORAGE_KEY = 'korslet_kenangan_save_v1';
 
 export const ECONOMY_BALANCE = {
@@ -39,6 +39,44 @@ export const STORY_BALANCE = {
   endingAMinAffinity: 8,
   endingAMinCompletedArcs: 3,
   kArrivalMinMinute: 240, // 01:00 = 4 jam setelah 21:00
+} as const;
+
+export const WEATHER_BALANCE = {
+  storyStormDays: [4, 9, 13] as readonly number[],
+  heavyRainChance: 0.2,
+  endlessStormCooldownDays: 4, // badai maksimal 1 dari 4 hari di Endless Mode
+  endlessStormChance: 0.2,
+  endlessHeavyRainChance: 0.25,
+  customerRangeByWeather: {
+    DRIZZLE: [4, 6],
+    HEAVY_RAIN: [4, 5],
+    THUNDERSTORM: [3, 5],
+  } as Record<WeatherType, readonly [number, number]>,
+  thunderstormTier23PayBonus: 0.2, // +20% bayaran Tier 2-3 saat badai
+  lightningMinIntervalSec: 8,
+  lightningMaxIntervalSec: 15,
+} as const;
+
+export const BLACKOUT_BALANCE = {
+  chanceOnThunderstorm: 0.35,
+  minMinute: 90, // 22:30
+  maxMinute: 300, // 02:00
+  durationSeconds: 20,
+  hintDelaySeconds: 8,
+  rewardFocus: 10,
+  penaltyFocus: -15,
+} as const;
+
+export const WEEKEND_BALANCE = {
+  storyWeekendDays: [6, 12] as readonly number[],
+  endlessCycleDays: 7,
+  endlessCycleTargetDayIndex: 5, // hari ke-6 dalam siklus 7 hari (index 0..6)
+  minCustomers: 6,
+  maxCustomers: 8,
+  patienceMultiplier: 0.9, // -10% kesabaran
+  sameNightProbability: 0.75,
+  sariSnackChance: 0.65,
+  sariSnackFocusBonus: 20,
 } as const;
 
 export const HIGH_POWER_CONFIG = {

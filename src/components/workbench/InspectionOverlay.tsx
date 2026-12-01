@@ -1,5 +1,5 @@
 import { CheckCircle2, Clock, Percent, Wrench, XCircle } from 'lucide-react';
-import { ECONOMY_BALANCE } from '../../data/balance';
+import { ECONOMY_BALANCE, WEATHER_BALANCE } from '../../data/balance';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { getCustomerProfile } from '../../data/customers';
 import { DEVICES } from '../../data/devices';
@@ -18,6 +18,7 @@ export function InspectionOverlay() {
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
   const lastPayoutPreview = useGameStore((s) => s.lastPayoutPreview);
   const storyFlags = useGameStore((s) => s.storyFlags);
+  const weather = useGameStore((s) => s.weather);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
 
   const acceptCustomerOrder = useGameStore((s) => s.acceptCustomerOrder);
@@ -114,8 +115,13 @@ export function InspectionOverlay() {
   if (!qc) return null;
   const blueprint = DEVICES[qc.deviceId] ?? Object.values(DEVICES)[0];
   const profile = getCustomerProfile(qc.customerId);
+  const stormBonus =
+    weather === 'THUNDERSTORM' && blueprint.tier >= 2
+      ? 1 + WEATHER_BALANCE.thunderstormTier23PayBonus
+      : 1;
+  const effectiveBasePay = Math.round(blueprint.basePay * stormBonus);
   const negoPay = Math.round(
-    blueprint.basePay * (1 - ECONOMY_BALANCE.negotiationDiscountRate)
+    effectiveBasePay * (1 - ECONOMY_BALANCE.negotiationDiscountRate)
   );
 
   return (
@@ -183,10 +189,19 @@ export function InspectionOverlay() {
           <div className="flex items-center justify-between pt-1 border-t border-[#EAE4D3]/10 font-mono text-xs">
             <span className="text-[#EAE4D3]/70">{ID_STRINGS.counter.inspection.payLabel}</span>
             <span className="text-[#F5A623] font-bold">
-              {formatRupiah(blueprint.basePay)} + komponen
+              {formatRupiah(effectiveBasePay)} + komponen
+              {stormBonus > 1 && (
+                <span className="ml-1.5 text-[#4EF0D0]">(+20% Badai)</span>
+              )}
             </span>
           </div>
         </div>
+
+        {qc.requiresSameNight && (
+          <div className="px-3 py-1.5 rounded bg-[#3D2E15] border border-[#F5A623]/60 text-xs font-mono text-[#F5A623]">
+            Malam Minggu: pelanggan butuh selesai malam ini (opsi Titip nonaktif).
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-2.5">
           <button
@@ -200,11 +215,21 @@ export function InspectionOverlay() {
 
           <button
             type="button"
+            disabled={Boolean(qc.requiresSameNight)}
+            title={
+              qc.requiresSameNight
+                ? 'Malam Minggu: pelanggan meminta selesai malam ini'
+                : undefined
+            }
             onClick={() => acceptCustomerOrder('CARRY_OVER')}
-            className="px-3 py-2.5 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/50 text-[#EAE4D3] font-semibold text-sm hover:bg-[#1E5631] flex items-center justify-center gap-1.5"
+            className="px-3 py-2.5 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/50 text-[#EAE4D3] font-semibold text-sm hover:bg-[#1E5631] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
           >
             <Clock className="w-4 h-4 text-[#4EF0D0]" />
-            {ID_STRINGS.counter.inspection.acceptCarryOver}
+            <span>
+              {qc.requiresSameNight
+                ? 'Titip Nonaktif (Same-Night)'
+                : ID_STRINGS.counter.inspection.acceptCarryOver}
+            </span>
           </button>
 
           <button

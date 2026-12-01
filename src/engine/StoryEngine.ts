@@ -12,6 +12,7 @@ import {
   StoryCharacterId,
 } from '../types/game';
 import { clamp } from '../utils/math';
+import { weatherSatisfiesRequirement } from './WeatherEngine';
 
 export function evaluateCondition(
   condition: Condition | undefined,
@@ -274,11 +275,37 @@ export function getScheduledStoryOrders(
   if (state.endlessMode || day > STORY_BALANCE.storyDurationDays) {
     return [];
   }
-  return calendar.filter(
+
+  const todayEntries = calendar.filter(
     (entry) =>
       entry.day === day &&
+      weatherSatisfiesRequirement(state.weather, entry.requiresWeather) &&
       (!entry.condition || evaluateCondition(entry.condition, state))
   );
+
+  // Fallback penjadwalan ulang K bila terlewat sebelumnya (syarat cuaca >= HEAVY_RAIN dan batas Hari 13)
+  if (state.pendingKStoryId && day <= 13) {
+    const pendingEntry = calendar.find((e) => e.id === state.pendingKStoryId);
+    const kArc = state.customers.char_k?.arcStage ?? 0;
+    if (
+      pendingEntry &&
+      kArc < pendingEntry.arcStage &&
+      weatherSatisfiesRequirement(state.weather, pendingEntry.requiresWeather)
+    ) {
+      const hasKToday = todayEntries.some((e) => e.customerId === 'char_k');
+      if (!hasKToday) {
+        return [...todayEntries, pendingEntry];
+      }
+      // Jika hari ini sudah ada jadwal K namun arc sebelumnya belum selesai, dahulukan pendingEntry
+      return todayEntries.map((e) =>
+        e.customerId === 'char_k' && pendingEntry.arcStage < e.arcStage
+          ? pendingEntry
+          : e
+      );
+    }
+  }
+
+  return todayEntries;
 }
 
 /**

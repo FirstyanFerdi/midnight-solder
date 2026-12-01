@@ -1,9 +1,15 @@
 import { useEffect, useRef } from 'react';
+import { WEATHER_BALANCE } from '../../data/balance';
 import { WeatherType } from '../../types/game';
+import { createSeededRng } from '../../utils/rng';
 
 interface RainCanvasProps {
   weather: WeatherType;
   reduceMotion: boolean;
+  seed?: number;
+  isPaused?: boolean;
+  isWeekendRush?: boolean;
+  onLightning?: () => void;
 }
 
 interface Drop {
@@ -21,8 +27,53 @@ interface MistBead {
   alpha: number;
 }
 
-export function RainCanvas({ weather, reduceMotion }: RainCanvasProps) {
+function getRainProfile(weather: WeatherType, reduceMotion: boolean) {
+  if (weather === 'THUNDERSTORM') {
+    return {
+      dropCount: reduceMotion ? 55 : 190,
+      minSpeed: 640,
+      maxSpeed: 920,
+      minLen: 14,
+      maxLen: 26,
+      fogAlpha: 0.24,
+      windSlope: 0.24,
+    };
+  }
+  if (weather === 'HEAVY_RAIN') {
+    return {
+      dropCount: reduceMotion ? 45 : 130,
+      minSpeed: 480,
+      maxSpeed: 720,
+      minLen: 12,
+      maxLen: 22,
+      fogAlpha: 0.19,
+      windSlope: 0.2,
+    };
+  }
+  return {
+    dropCount: reduceMotion ? 32 : 68,
+    minSpeed: 320,
+    maxSpeed: 500,
+    minLen: 9,
+    maxLen: 16,
+    fogAlpha: 0.12,
+    windSlope: 0.15,
+  };
+}
+
+export function RainCanvas({
+  weather,
+  reduceMotion,
+  seed = 20261201,
+  isPaused = false,
+  isWeekendRush = false,
+  onLightning,
+}: RainCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pausedRef = useRef(isPaused);
+  const onLightningRef = useRef(onLightning);
+  pausedRef.current = isPaused;
+  onLightningRef.current = onLightning;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -30,7 +81,9 @@ export function RainCanvas({ weather, reduceMotion }: RainCanvasProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dropCount = reduceMotion ? 35 : weather === 'THUNDERSTORM' ? 140 : 85;
+    const profile = getRainProfile(weather, reduceMotion);
+    const rng = createSeededRng(seed + (weather === 'THUNDERSTORM' ? 911 : 107));
+
     let width = canvas.clientWidth || 900;
     let height = canvas.clientHeight || 420;
 
@@ -44,21 +97,29 @@ export function RainCanvas({ weather, reduceMotion }: RainCanvasProps) {
     resize();
     window.addEventListener('resize', resize);
 
-    const drops: Drop[] = Array.from({ length: dropCount }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      len: 10 + Math.random() * 16,
-      speed: 320 + Math.random() * 260,
-      alpha: 0.18 + Math.random() * 0.35,
+    const drops: Drop[] = Array.from({ length: profile.dropCount }, () => ({
+      x: rng() * width,
+      y: rng() * height,
+      len: profile.minLen + rng() * (profile.maxLen - profile.minLen),
+      speed: profile.minSpeed + rng() * (profile.maxSpeed - profile.minSpeed),
+      alpha: 0.18 + rng() * 0.36,
     }));
 
-    // Butiran embun statis di sudut kaca
-    const mistBeads: MistBead[] = Array.from({ length: 48 }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: 1.5 + Math.random() * 3.5,
-      alpha: 0.05 + Math.random() * 0.1,
+    const mistBeads: MistBead[] = Array.from({ length: 52 }, () => ({
+      x: rng() * width,
+      y: rng() * height,
+      r: 1.5 + rng() * 3.5,
+      alpha: 0.04 + rng() * 0.1,
     }));
+
+    const nextLightningInterval = () =>
+      WEATHER_BALANCE.lightningMinIntervalSec +
+      rng() *
+        (WEATHER_BALANCE.lightningMaxIntervalSec -
+          WEATHER_BALANCE.lightningMinIntervalSec);
+
+    let lightningCooldown = weather === 'THUNDERSTORM' ? nextLightningInterval() : 999;
+    let flashAlpha = 0;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -73,7 +134,25 @@ export function RainCanvas({ weather, reduceMotion }: RainCanvasProps) {
 
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
-      elapsed += dt;
+      if (!pausedRef.current) {
+        elapsed += dt;
+      }
+
+      // Kilat hanya saat THUNDERSTORM, maksimal 1 kali per 8–15 detik (aman fotosensitif)
+      if (weather === 'THUNDERSTORM' && !pausedRef.current) {
+        lightningCooldown -= dt;
+        if (lightningCooldown <= 0) {
+          lightningCooldown = Math.max(
+            WEATHER_BALANCE.lightningMinIntervalSec,
+            nextLightningInterval()
+          );
+          flashAlpha = 1;
+          onLightningRef.current?.();
+        }
+      }
+      if (flashAlpha > 0) {
+        flashAlpha = Math.max(0, flashAlpha - dt * 3.4);
+      }
 
       // Latar malam indigo
       ctx.fillStyle = '#0F1423';
@@ -85,8 +164,9 @@ export function RainCanvas({ weather, reduceMotion }: RainCanvasProps) {
       ctx.fillRect(width * 0.32, height * 0.36, width * 0.35, height * 0.64);
       ctx.fillRect(width * 0.71, height * 0.5, width * 0.29, height * 0.5);
 
-      // Bloom lampu jalan amber & neon cyan
+      // Bloom lampu jalan amber & neon cyan (lebih terang saat Malam Minggu)
       const flicker = reduceMotion ? 1 : 0.92 + Math.sin(elapsed * 7.5) * 0.08;
+      const weekendBoost = isWeekendRush ? 1.32 : 1;
 
       const neonGrad = ctx.createRadialGradient(
         width * 0.22,
@@ -94,9 +174,12 @@ export function RainCanvas({ weather, reduceMotion }: RainCanvasProps) {
         6,
         width * 0.22,
         height * 0.3,
-        150
+        isWeekendRush ? 185 : 150
       );
-      neonGrad.addColorStop(0, `rgba(78, 240, 208, ${0.28 * flicker})`);
+      neonGrad.addColorStop(
+        0,
+        `rgba(78, 240, 208, ${Math.min(0.45, 0.28 * flicker * weekendBoost)})`
+      );
       neonGrad.addColorStop(1, 'rgba(78, 240, 208, 0)');
       ctx.fillStyle = neonGrad;
       ctx.fillRect(0, 0, width, height);
@@ -107,32 +190,43 @@ export function RainCanvas({ weather, reduceMotion }: RainCanvasProps) {
         6,
         width * 0.78,
         height * 0.24,
-        170
+        isWeekendRush ? 200 : 170
       );
-      lampGrad.addColorStop(0, 'rgba(245, 166, 35, 0.26)');
+      lampGrad.addColorStop(
+        0,
+        `rgba(245, 166, 35, ${Math.min(0.42, 0.26 * weekendBoost)})`
+      );
       lampGrad.addColorStop(1, 'rgba(245, 166, 35, 0)');
       ctx.fillStyle = lampGrad;
       ctx.fillRect(0, 0, width, height);
 
+      // Efek kilat di jendela (reduceMotion = kedipan redup lembut tanpa flash terang)
+      if (flashAlpha > 0.01) {
+        ctx.fillStyle = reduceMotion
+          ? `rgba(140, 185, 225, ${flashAlpha * 0.14})`
+          : `rgba(215, 235, 255, ${flashAlpha * 0.52})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+
       // Rintik hujan miring
       ctx.lineCap = 'round';
       for (const d of drops) {
-        if (!reduceMotion) {
+        if (!reduceMotion && !pausedRef.current) {
           d.y += d.speed * dt;
-          d.x -= d.speed * 0.16 * dt;
-          if (d.y > height + 20) {
-            d.y = -20;
-            d.x = Math.random() * (width + 80);
+          d.x -= d.speed * profile.windSlope * dt;
+          if (d.y > height + 24) {
+            d.y = -24;
+            d.x = Math.random() * (width + 100);
           }
-          if (d.x < -20) {
+          if (d.x < -24) {
             d.x = width + 10;
           }
         }
         ctx.strokeStyle = `rgba(175, 228, 235, ${d.alpha})`;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = weather === 'THUNDERSTORM' ? 1.5 : 1.2;
         ctx.beginPath();
         ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - d.len * 0.18, d.y + d.len);
+        ctx.lineTo(d.x - d.len * profile.windSlope, d.y + d.len);
         ctx.stroke();
       }
 
@@ -146,7 +240,7 @@ export function RainCanvas({ weather, reduceMotion }: RainCanvasProps) {
         width * 0.68
       );
       fog.addColorStop(0, 'rgba(234, 228, 211, 0.01)');
-      fog.addColorStop(1, 'rgba(200, 220, 230, 0.14)');
+      fog.addColorStop(1, `rgba(200, 220, 230, ${profile.fogAlpha})`);
       ctx.fillStyle = fog;
       ctx.fillRect(0, 0, width, height);
 
@@ -164,7 +258,7 @@ export function RainCanvas({ weather, reduceMotion }: RainCanvasProps) {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [weather, reduceMotion]);
+  }, [weather, reduceMotion, seed, isWeekendRush]);
 
   return (
     <canvas

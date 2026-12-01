@@ -68,4 +68,20 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - `SAVE_VERSION` dinaikkan ke `3` dengan migrasi berantai `v1 -> v2 -> v3` di `SaveManager.migrateSave`. Field baru (`storyFlags`, `coffeeBuffDaysRemaining`, `hasMiraCassette`, `guaranteedRareJunkPending`, `nostalgiaCustomerUnlocked`, `unlockedEvents`, `journalEntries`, `endlessMode`, `rentPaidDay7`, `rentPaidDay14`, `advanceHelpUsed`, `activeStoryNodeId`, `storySceneReturnState`) diisi nilai default aman dan `customers` dilengkapi 5 profil karakter utama.
 
 17. **Endless Cozy Mode Dasar (Hari 15+)**
-    - Setelah layar stub Ending di Hari 14, pemain dapat memilih **Endless Cozy Mode** (`endlessMode = true`): kalender cerita dinonaktifkan (`getScheduledStoryOrders` mengembalikan `[]`), hanya pelanggan generik yang datang, dan setiap kelipatan 7 hari (`day > 14 && day % 7 === 0`) sewa mingguan naik `10%` per minggu (`2.600.000 * 1.1^n`).
+    - Setelah layar Ending di Hari 14, pemain dapat memilih **Endless Cozy Mode** (`endlessMode = true`): kalender cerita dinonaktifkan (`getScheduledStoryOrders` mengembalikan `[]`), hanya pelanggan generik yang datang, dan setiap kelipatan 7 hari (`day > 14 && day % 7 === 0`) sewa mingguan naik `10%` per minggu (`2.600.000 * 1.1^n`).
+
+18. **Penjadwalan Ulang K & `requiresWeather` (Fase 3b)**
+    - Setiap jadwal K memakai `requiresWeather: 'HEAVY_RAIN'` (terpenuhi saat `HEAVY_RAIN` atau `THUNDERSTORM`) dan jam >= 01:00 (`240` menit).
+    - Jika jadwal K terlewat saat toko tutup lebih awal atau ditolak/tidak diterima di hari itu (`closeShopToLedger` / `rejectCustomerOrder`), `pendingKStoryId` menyimpan ID jadwal tersebut untuk diprioritaskan lagi di hari berhujan lebat/badai berikutnya dengan batas maksimal Hari 13 untuk menjaga klimaks Arc 3.
+
+19. **Blackout 20 Detik Saat Badai Petir**
+    - Peluang blackout `35%` (seeded) pada malam `THUNDERSTORM` antara pukul 22:30–02:00 (`90..300` menit shift). Jika bertepatan dengan adegan dialog K, blackout ditunda hingga dialog selesai.
+    - Saat aktif, jam malam, kesabaran, decay Fokus, dan mini-game dijeda total (`z-[60]` overlay senter mengikuti kursor). Menekan sakelar aki cadangan dalam 20 detik memberi `+10` Fokus; kehabisan waktu menurunkan `-15` Fokus tanpa mengurangi reputasi. Pada `Zen Mode`, tidak ada batas waktu maupun penalti Fokus.
+
+20. **Malam Minggu & Opsi Same-Night**
+    - Malam Minggu aktif di Hari 6 & Hari 12 (fase cerita) serta setiap hari ke-6 dalam siklus mingguan di Endless Mode (`day > 14 && (day - 1) % 7 === 5`, mis. Hari 20, 27).
+    - Arus 6–8 pelanggan, antrean maks 3, pelanggan Malam Minggu bertanda `requiresSameNight` (tombol *Titip* dinonaktifkan dengan alasan jelas di UI), kesabaran dasar `-10%` (nonaktif di Zen Mode), pendar neon & ambience lebih ramai, serta kiriman camilan gratis Bu Sari (+20 Fokus sekali per malam) bila flag `Sari_ShopThriving` aktif.
+
+21. **Migrasi Save v3 → v4 & Layar Ending Sinematik**
+    - `SAVE_VERSION` dinaikkan ke `4` dengan migrasi berantai `v1 -> v2 -> v3 -> v4` untuk field cuaca, status blackout, Malam Minggu, `pendingKStoryId`, `seenEndings`, dan `runStats`.
+    - `EndingScene` menyajikan 4–5 adegan prosedural Canvas (`requestAnimationFrame` + delta time, transisi fade lembut saat `Reduce Motion`), keheningan total kota di Ending B (`SoundEngine.setEndingSilence`), epilog personal `composeEpilogue`, statistik penuh, serta aksi *Mode Santai*, *Ekspor Save*, dan *Main dari Awal*.

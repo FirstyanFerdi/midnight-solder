@@ -48,6 +48,24 @@ export function createInitialGameState(seed = 20261201): GameState {
     clockMinutes: 0,
     isPaused: false,
     weather: 'DRIZZLE',
+    weatherByDay: { 1: 'DRIZZLE' },
+    blackoutState: {
+      active: false,
+      triggeredTonight: false,
+      scheduledMinute: null,
+      remainingSeconds: 0,
+      resolved: 'NONE',
+    },
+    isWeekendRush: false,
+    weekendSnackReceived: false,
+    pendingKStoryId: null,
+    seenEndings: [],
+    runStats: {
+      totalRevenue: 0,
+      totalTips: 0,
+      masterworkCount: 0,
+      totalRepairs: 0,
+    },
     money: ECONOMY_BALANCE.startingMoney,
     debt: 0,
     reputation: ECONOMY_BALANCE.startingReputation,
@@ -162,6 +180,32 @@ export function migrateSave(raw: SaveFile): SaveFile {
     };
   }
 
+  // Langkah migrasi v3 -> v4
+  if (sourceVersion < 4) {
+    const activeDay = typeof state.day === 'number' ? state.day : 1;
+    const existingWeatherByDay = isPlainObject(state.weatherByDay)
+      ? ({ ...state.weatherByDay } as Record<number, GameState['weather']>)
+      : {};
+    if (!existingWeatherByDay[activeDay]) {
+      existingWeatherByDay[activeDay] = state.weather ?? 'DRIZZLE';
+    }
+    state = {
+      ...state,
+      weatherByDay: existingWeatherByDay,
+      blackoutState: isPlainObject(state.blackoutState)
+        ? { ...base.blackoutState, ...state.blackoutState }
+        : { ...base.blackoutState },
+      isWeekendRush: Boolean(state.isWeekendRush),
+      weekendSnackReceived: Boolean(state.weekendSnackReceived),
+      pendingKStoryId:
+        typeof state.pendingKStoryId === 'string' ? state.pendingKStoryId : null,
+      seenEndings: Array.isArray(state.seenEndings) ? state.seenEndings : [],
+      runStats: isPlainObject(state.runStats)
+        ? { ...base.runStats, ...state.runStats }
+        : { ...base.runStats },
+    };
+  }
+
   const mergedState: GameState = {
     ...base,
     ...state,
@@ -176,6 +220,18 @@ export function migrateSave(raw: SaveFile): SaveFile {
     dailyStats: {
       ...base.dailyStats,
       ...(state.dailyStats ?? {}),
+    },
+    blackoutState: {
+      ...base.blackoutState,
+      ...(state.blackoutState ?? {}),
+    },
+    runStats: {
+      ...base.runStats,
+      ...(state.runStats ?? {}),
+    },
+    weatherByDay: {
+      ...base.weatherByDay,
+      ...(state.weatherByDay ?? {}),
     },
     customers: {
       ...base.customers,

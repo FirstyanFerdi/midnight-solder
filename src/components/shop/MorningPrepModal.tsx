@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ClipboardList, Newspaper, Power, Recycle } from 'lucide-react';
+import { ClipboardList, CloudLightning, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
+import { getWeatherForecastText } from '../../engine/WeatherEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { JunkBinModal } from './JunkBinModal';
@@ -7,6 +8,8 @@ import { SupplierCatalog } from './SupplierCatalog';
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
+  const weather = useGameStore((s) => s.weather);
+  const isWeekendRush = useGameStore((s) => s.isWeekendRush);
   const marketRumor = useGameStore((s) => s.marketRumor);
   const junkBinCount = useGameStore((s) => s.junkBinItems.length);
   const ownedJunkCount = useGameStore((s) => s.ownedJunkItems.length);
@@ -17,6 +20,7 @@ export function MorningPrepModal() {
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
+  const weatherForecast = getWeatherForecastText(weather, isWeekendRush, day);
 
   const carryOverOrders = activeOrders.filter(
     (o) => o.isCarryOver && (o.status === 'IN_PROGRESS' || o.status === 'READY')
@@ -33,11 +37,23 @@ export function MorningPrepModal() {
             </div>
 
             <div className="rounded-lg bg-[#F5D67B] text-[#1D1B16] p-3.5 shadow border-l-4 border-[#B88218] space-y-2">
-              <div className="font-bold text-xs flex items-center gap-1.5 uppercase tracking-wide">
-                <Newspaper className="w-4 h-4" />
-                {ID_STRINGS.prep.bulletinTitle}
+              <div className="font-bold text-xs flex items-center justify-between gap-1.5 uppercase tracking-wide">
+                <span className="inline-flex items-center gap-1.5">
+                  <Newspaper className="w-4 h-4" />
+                  {ID_STRINGS.prep.bulletinTitle}
+                </span>
+                {isWeekendRush && (
+                  <span className="px-1.5 py-0.5 rounded bg-[#1D1B16] text-[#F5A623] text-[10px] inline-flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" />
+                    MALAM MINGGU
+                  </span>
+                )}
               </div>
               <p className="text-xs leading-snug">{bulletinText}</p>
+              <div className="border-t border-[#1D1B16]/20 pt-1.5 text-xs font-semibold flex items-start gap-1.5">
+                <CloudLightning className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{weatherForecast}</span>
+              </div>
               <div className="border-t border-[#1D1B16]/20 pt-1.5 text-xs font-semibold">
                 {marketRumor}
               </div>

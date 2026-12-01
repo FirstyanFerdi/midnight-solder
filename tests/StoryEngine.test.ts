@@ -73,10 +73,27 @@ describe('StoryEngine', () => {
     expect(updated.coffeeBuffDaysRemaining).toBe(3);
   });
 
-  it('returns scheduled story orders for days 1..14 and empty in Endless Mode', () => {
+  it('returns scheduled story orders for days 1..14, enforces requiresWeather, and reschedules missed K', () => {
     const state = createInitialGameState();
-    const d4 = getScheduledStoryOrders(4, state);
-    expect(d4.map((e) => e.customerId)).toEqual(['char_raka', 'char_k']);
+    state.weather = 'THUNDERSTORM';
+    const d4Storm = getScheduledStoryOrders(4, state);
+    expect(d4Storm.map((e) => e.customerId)).toEqual(['char_raka', 'char_k']);
+
+    // Jika cuaca hanya gerimis di hari K, K tidak muncul
+    state.weather = 'DRIZZLE';
+    const d4Drizzle = getScheduledStoryOrders(4, state);
+    expect(d4Drizzle.map((e) => e.customerId)).toEqual(['char_raka']);
+
+    // Fallback: bila story_d4_k_1 terlewat, muncul lagi saat hari berikutnya hujan lebat/badai (mis. Hari 7 HEAVY_RAIN)
+    state.pendingKStoryId = 'story_d4_k_1';
+    state.weather = 'HEAVY_RAIN';
+    const d7Rescheduled = getScheduledStoryOrders(7, state);
+    expect(d7Rescheduled.map((e) => e.id)).toContain('story_d4_k_1');
+
+    // Jika di Hari 9 ada Arc 2 tetapi Arc 1 masih pending, Arc 1 didahulukan agar tidak merusak urutan arc
+    state.weather = 'THUNDERSTORM';
+    const d9Catchup = getScheduledStoryOrders(9, state);
+    expect(d9Catchup.map((e) => e.id)).toContain('story_d4_k_1');
 
     state.endlessMode = true;
     expect(getScheduledStoryOrders(4, state)).toEqual([]);

@@ -7,6 +7,7 @@ import {
   QUALITY_RESULTS,
   QUALITY_THRESHOLDS,
   QUALITY_WEIGHTS,
+  WEATHER_BALANCE,
 } from '../data/balance';
 import { ComponentKey, CustomerState, DailyStats, QualityTier, RepairOrder } from '../types/game';
 import { clamp, lerp } from '../utils/math';
@@ -136,10 +137,15 @@ export function calculateRepairPayout(
   const discountRate =
     order.discountRate ??
     (order.isDiscounted ? ECONOMY_BALANCE.negotiationDiscountRate : 0);
+  const stormMultiplier =
+    order.isStormPayBonus && order.tier >= 2
+      ? 1 + WEATHER_BALANCE.thunderstormTier23PayBonus
+      : 1;
+  const rawBasePay = Math.round(order.basePay * stormMultiplier);
   const basePay =
     discountRate > 0
-      ? Math.round(order.basePay * (1 - discountRate))
-      : order.basePay;
+      ? Math.round(rawBasePay * (1 - discountRate))
+      : rawBasePay;
 
   const usedPartsValue = calculateUsedPartsValue(order.partsUsed);
   const serviceAndPartsBill = Math.round(
