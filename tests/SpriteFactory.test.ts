@@ -6,11 +6,11 @@ import {
   validateSpriteDefinition,
   validateSpriteRegistry,
 } from '../src/art/SpriteFactory';
-import { FOUNDATION_SPRITES } from '../src/art/sprites/foundationSprites';
+import { ALL_SPRITES } from '../src/art/sprites';
 
 describe('SpriteFactory & Palette', () => {
-  it('all foundation sprites pass strict dimension, palette, and uniqueness validation', () => {
-    const issues = validateSpriteRegistry(FOUNDATION_SPRITES);
+  it('all foundation & counter sprites pass strict dimension, palette, and uniqueness validation', () => {
+    const issues = validateSpriteRegistry(ALL_SPRITES);
     expect(issues).toEqual([]);
   });
 
@@ -35,7 +35,7 @@ describe('SpriteFactory & Palette', () => {
     expect(issues.some((i) => i.message.includes('panjangnya'))).toBe(true);
     expect(issues.some((i) => i.message.includes('"X"'))).toBe(true);
 
-    const dupIssues = validateSpriteRegistry([FOUNDATION_SPRITES[0], FOUNDATION_SPRITES[0]]);
+    const dupIssues = validateSpriteRegistry([ALL_SPRITES[0], ALL_SPRITES[0]]);
     expect(dupIssues.some((i) => i.message.includes('Duplikasi'))).toBe(true);
   });
 

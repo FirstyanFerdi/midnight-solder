@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, FlipHorizontal, Pause, Play, Sparkles, XCircle } from 'lucide-react';
 import { OFFICIAL_RAMPS } from '../../art/palette';
 import { SpriteDefinition, SpriteFactory, validateSpriteRegistry } from '../../art/SpriteFactory';
-import { FOUNDATION_SPRITES } from '../../art/sprites/foundationSprites';
+import { ALL_SPRITES } from '../../art/sprites';
 
 function SpritePreviewCanvas({
   sprite,
@@ -58,7 +58,7 @@ function SpritePreviewCanvas({
 }
 
 export function AssetGallery({
-  sprites = FOUNDATION_SPRITES,
+  sprites = ALL_SPRITES,
   onExit,
 }: {
   sprites?: readonly SpriteDefinition[];

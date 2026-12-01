@@ -207,3 +207,11 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Membuat `src/engine/QualityEngine.ts` (`LOW`/`MEDIUM`/`HIGH`, penurunan otomatis bila rata-rata FPS < 45 selama 5 detik) dan menghubungkan monitor FPS di `App.tsx` + selector kualitas & grain di `AudioControls.tsx` & `i18n/id.ts`.
 - Membuat `src/components/dev/AssetGallery.tsx` (dibuka lewat `?gallery=1`) untuk memeriksa palet, zoom `1x–8x`, Flip X, animasi frame, dan toggle varian sprite.
 - Menaikkan `SAVE_VERSION = 5` di `src/data/balance.ts`, memperluas `src/types/game.ts`, dan menambahkan migrasi `v4 -> v5` di `src/engine/SaveManager.ts` beserta unit test di `tests/SaveManager.test.ts`, `tests/SpriteFactory.test.ts`, dan `tests/QualityEngine.test.ts`.
+- Hasil M1: `tsc -b && vite build` lulus (~484 kB), `vitest run` lulus 60/60 test (13 file test), `check-secrets` aman, di-commit ke `e4c8960`.
+
+## M2: Counter View Piksel (`480x270`) — Jendela, Kota, Neon, Jam & Interior
+- Membuat `src/art/sprites/counterSprites.ts` (`prop_parcel_box`, `prop_coffee_mug`, `prop_sticky_note`, `prop_component_jar`) dan registry terpadu `src/art/sprites/index.ts` (`ALL_SPRITES`).
+- Membuat `src/components/counter/CounterSceneCanvas.tsx` dengan kanvas logis `480x270` (`imageSmoothingEnabled = false` + `computePixelViewport`):
+  - Parallax 3 lapis (langit/kota jauh + kendaraan lewat ber-lampu, jalan/neon `"WARUNG SARI"` dengan huruf berkedip teratur, serta kaca jendela berembun yang bisa diusap kursor + jalur aliran tetesan & percikan ambang).
+  - Interior konter kayu bergoresan, lampu meja amber + cone cahaya via `LightingCompositor`, rak berlabel `R`/`C`/`IC` & toples komponen, tumpukan kotak titipan mengikuti jumlah order titipan aktif, jam dinding analog piksel sinkron `clockMinutes`, kalender/sticky note (`H{day}` + badge Malam Minggu/cuaca), mug kopi beruap, serta genangan air di lantai dekat pintu saat pelanggan basah masuk.
+- Memasang `CounterSceneCanvas` di `CounterView.tsx` serta memperbarui `AssetGallery.tsx` dan `tests/SpriteFactory.test.ts` ke `ALL_SPRITES`.

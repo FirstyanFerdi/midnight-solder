@@ -7,9 +7,9 @@ import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { ClockWidget } from '../hud/ClockWidget';
+import { CounterSceneCanvas } from './CounterSceneCanvas';
 import { CustomerSprite } from './CustomerSprite';
 import { DialogueBox } from './DialogueBox';
-import { RainCanvas } from './RainCanvas';
 
 export function CounterView() {
   const weather = useGameStore((s) => s.weather);
@@ -20,6 +20,7 @@ export function CounterView() {
   const clockMinutes = useGameStore((s) => s.clockMinutes);
   const viewMode = useGameStore((s) => s.viewMode);
   const isPaused = useGameStore((s) => s.isPaused);
+  const blackoutState = useGameStore((s) => s.blackoutState);
   const queue = useGameStore((s) => s.queue);
   const scheduledArrivals = useGameStore((s) => s.scheduledArrivals);
   const activeOrders = useGameStore((s) => s.activeOrders);
@@ -36,51 +37,61 @@ export function CounterView() {
   const hasSameNightPending = activeOrders.some(
     (o) => !o.isCarryOver && (o.status === 'IN_PROGRESS' || o.status === 'READY')
   );
+  const carryOverCount = activeOrders.filter(
+    (o) => o.isCarryOver && (o.status === 'IN_PROGRESS' || o.status === 'READY')
+  ).length;
   const canCloseEarly = allArrivalsSpawned && queue.length === 0 && !hasSameNightPending;
 
   const frontCustomer = queue[0] ?? null;
   const frontProfile = frontCustomer ? getCustomerProfile(frontCustomer.customerId) : null;
 
   return (
-    <div className="relative flex-1 flex flex-col justify-between overflow-hidden bg-[#0F1423]">
-      {/* Jendela besar berembun + hujan 60 FPS */}
+    <div className="relative flex-1 flex flex-col justify-between overflow-hidden bg-[#080B14]">
+      {/* Adegan Konter Piksel 480x270 (parallax, jendela berembun, kota, neon Warung Sari, interior) */}
       <div className="relative flex-1 min-h-[380px] border-b-4 border-[#2A241E]">
-        <RainCanvas
+        <CounterSceneCanvas
           weather={weather}
-          reduceMotion={settings.reduceMotion}
-          seed={seed + day * 17}
-          isPaused={isPaused}
+          day={day}
+          clockMinutes={clockMinutes}
+          carryOverCount={carryOverCount}
+          hasWetCustomer={queue.length > 0}
           isWeekendRush={isWeekendRush}
+          blackoutActive={blackoutState.active}
+          qualityLevel={settings.qualityLevel}
+          filmGrain={settings.filmGrain}
+          reduceMotion={settings.reduceMotion}
+          seed={seed}
+          isPaused={isPaused}
           onLightning={() => SoundEngine.playThunder()}
         />
 
-        {/* Bingkai jendela kios */}
-        <div className="relative z-10 h-full px-8 py-6 flex flex-col justify-between">
+        {/* Lapisan DOM transparan agar kursor dapat mengusap embun jendela & menggerakkan parallax */}
+        <div className="relative z-10 h-full px-6 py-4 flex flex-col justify-between pointer-events-none">
           <div className="flex items-start justify-between">
-            {/* Neon luar jendela */}
+            {/* Status ringkas toko di sudut kiri */}
             <div
-              className={`px-4 py-2 rounded-lg border-2 bg-[#0F1423]/75 transition-all ${
+              className={`pointer-events-auto px-3 py-1.5 rounded-lg border bg-[#0F1423]/80 backdrop-blur-sm ${
                 isWeekendRush
-                  ? 'border-[#F5A623] shadow-[0_0_32px_rgba(245,166,35,0.55)]'
-                  : 'border-[#4EF0D0] shadow-[0_0_24px_rgba(78,240,208,0.35)]'
+                  ? 'border-[#F5A623] shadow-[0_0_24px_rgba(245,166,35,0.45)]'
+                  : 'border-[#4EF0D0]/60 shadow-[0_0_16px_rgba(78,240,208,0.25)]'
               }`}
             >
-              <div className="font-mono text-xs tracking-[0.25em] text-[#4EF0D0] font-bold">
-                {isWeekendRush ? 'MALAM MINGGU · RAME' : 'SERVIS ELEKTRONIK'}
+              <div className="font-mono text-[10px] tracking-[0.2em] text-[#4EF0D0] font-bold">
+                {isWeekendRush ? 'MALAM MINGGU · RAME' : 'KONTER PIKSEL · BUKA'}
               </div>
-              <div className="font-mono text-xl font-black tracking-widest text-[#F5A623] drop-shadow">
-                BUKA · 21–03
+              <div className="font-mono text-sm font-black tracking-widest text-[#F5A623]">
+                21:00–03:00{carryOverCount > 0 ? ` · ${carryOverCount} Titipan` : ''}
               </div>
             </div>
 
-            {/* Jam dinding analog kios */}
-            <div className="flex items-center gap-3">
+            {/* Widget jam ringkas & Kucing Baut di sudut kanan */}
+            <div className="flex items-center gap-2 pointer-events-auto">
               {effectiveStats.hasCatBaut && (
                 <div
-                  className="rounded-xl border border-[#F5A623]/40 bg-[#0F1423]/85 px-3 py-2 flex items-center gap-2"
+                  className="rounded-lg border border-[#F5A623]/40 bg-[#0F1423]/85 px-2.5 py-1.5 flex items-center gap-2"
                   title="Kucing Kampung 'Baut' — Kesabaran pelanggan +25%"
                 >
-                  <svg width="32" height="32" viewBox="0 0 36 36" aria-label="Kucing Baut">
+                  <svg width="24" height="24" viewBox="0 0 36 36" aria-label="Kucing Baut">
                     <ellipse cx="18" cy="24" rx="11" ry="8" fill="#D98A3C" />
                     <circle cx="14" cy="14" r="7" fill="#D98A3C" />
                     <polygon points="8,11 10,4 14,9" fill="#D98A3C" />
@@ -90,32 +101,32 @@ export function CounterView() {
                   </svg>
                   <div className="text-[10px] font-mono leading-tight">
                     <div className="text-[#F5A623] font-bold">Baut</div>
-                    <div className="text-[#4EF0D0]">Zzz (+25%)</div>
+                    <div className="text-[#4EF0D0]">+25%</div>
                   </div>
                 </div>
               )}
 
-              <div className="rounded-xl border border-[#F5A623]/40 bg-[#0F1423]/80 px-4 py-2.5 backdrop-blur-sm">
+              <div className="rounded-lg border border-[#F5A623]/40 bg-[#0F1423]/80 px-3 py-1.5 backdrop-blur-sm">
                 <ClockWidget
                   clockMinutes={clockMinutes}
                   viewMode={viewMode}
                   zenMode={settings.zenMode}
                   isPaused={isPaused}
-                  size="lg"
+                  size="sm"
                 />
               </div>
             </div>
           </div>
 
           {/* Area siluet pelanggan di depan konter */}
-          <div className="flex items-end justify-center gap-8 pt-4">
+          <div className="flex items-end justify-center gap-6 pt-2">
             {queue.length === 0 ? (
-              <div className="mb-8 px-6 py-4 rounded-xl border border-[#EAE4D3]/15 bg-[#0F1423]/75 text-center max-w-md backdrop-blur-sm">
-                <div className="flex items-center justify-center gap-2 text-[#F5A623] font-semibold">
+              <div className="pointer-events-auto mb-3 px-5 py-2.5 rounded-xl border border-[#EAE4D3]/20 bg-[#0F1423]/75 text-center max-w-md backdrop-blur-sm">
+                <div className="flex items-center justify-center gap-2 text-[#F5A623] font-semibold text-sm">
                   <Bell className="w-4 h-4" />
                   <span>{ID_STRINGS.counter.idleTitle}</span>
                 </div>
-                <p className="mt-1 text-xs text-[#EAE4D3]/75">{ID_STRINGS.counter.idleSub}</p>
+                <p className="mt-0.5 text-xs text-[#EAE4D3]/75">{ID_STRINGS.counter.idleSub}</p>
               </div>
             ) : (
               queue.map((qc, idx) => {
@@ -144,7 +155,7 @@ export function CounterView() {
                 return (
                   <div
                     key={qc.queueId}
-                    className="flex flex-col items-center gap-2 animate-pop-in bg-[#0F1423]/75 px-4 py-3 rounded-xl border border-[#EAE4D3]/20 backdrop-blur-sm"
+                    className="pointer-events-auto flex flex-col items-center gap-2 animate-pop-in bg-[#0F1423]/80 px-4 py-2.5 rounded-xl border border-[#EAE4D3]/20 backdrop-blur-sm"
                   >
                     <CustomerSprite customerId={qc.customerId} isActive={idx === 0} />
 

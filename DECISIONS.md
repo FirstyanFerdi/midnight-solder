@@ -92,3 +92,8 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Penurunan kualitas otomatis `QualityEngine` memantau sampel FPS tiap jendela 5 detik saat `NIGHT_SHIFT` tidak dijeda; bila rata-rata `< 45 FPS`, level turun satu tingkat (`HIGH -> MEDIUM -> LOW`) dan menampilkan notifikasi kecil.
     - `SAVE_VERSION` dinaikkan ke `5` dengan migrasi berantai `v1 -> v2 -> v3 -> v4 -> v5` di `SaveManager.ts`; save lama yang memiliki `settings.highContrast = true` otomatis diarahkan ke `colorMode = 'HIGH_CONTRAST'`, sementara `keyBindings`, `tutorialProgress`, `hintsSeen`, dan `catState` diisi default aman.
     - Asset Gallery (`?gallery=1`) dirender di `App.tsx` memakai `URLSearchParams` agar dapat dibuka langsung saat dev maupun preview tanpa memengaruhi bundle produksi utama secara signifikan.
+
+23. **Counter View Piksel 480×270 & Penggantian `RainCanvas` di Counter (Fase 4 — M2)**
+    - `CounterSceneCanvas.tsx` menggantikan `RainCanvas.tsx` di dalam `CounterView` (sedangkan `RainCanvas.tsx` tetap dipertahankan sementara untuk layar latar sebelum M5).
+    - Kanvas logis `480×270` dirender dengan `imageSmoothingEnabled = false` dan diperbesar via `computePixelViewport` (`letterbox` `#080B14`); seluruh pool partikel (140 rintik hujan, 16 aliran kaca, 18 percikan ambang, 14 partikel uap, 48×24 `Uint8Array` grid embun usap, 1 kendaraan lewat) dialokasikan sekali agar bebas GC di loop 60 FPS.
+    - Tumpukan kotak titipan pada rak kiri konter dirender hingga `min(6, carryOverCount)` kotak agar memberi umpan balik visual langsung atas order titipan aktif tanpa memadati komposisi piksel.
