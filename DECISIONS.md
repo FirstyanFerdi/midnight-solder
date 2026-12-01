@@ -50,3 +50,22 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 
 13. **Retur Garansi Order `SHODDY`**
     - Sesuai rumus PRD Bab 3.4, hasil *Shoddy* (`40 <= Q < 65`) memiliki peluang 35% (deterministik via RNG seeded) membuat pelanggan kembali `2` hari kemudian untuk servis ulang gratis (`isWarrantyReturn: true`, `basePay = 0`).
+
+---
+
+## Keputusan Tambahan Fase 3a (v0.8)
+
+14. **Pola Fallback Kondisi pada `DialogueNode.next`**
+    - Pada node bersyarat (seperti varian hasil `MASTERWORK`/`FUNCTIONAL` vs `SHODDY`/`BOTCHED` serta epilog Hari 14), jika node pertama gagal `condition`, `StoryEngine.resolveDialogue` menelusuri `node.next` secara rekursif ke node varian alternatif. Untuk menghindari eksekusi ganda ketika kondisi pertama *terpenuhi*, kondisi varian alternatif ditulis saling meniadakan (`not` / tier berbeda).
+
+15. **Mekanisme Gagal Lunak Sewa Hari 7 & Hari 14**
+    - Jika kas kurang di Hari 7 (`rentDay7 = Rp1.200.000`):
+      - Opsi (a) *Pinjaman Pemilik Ruko* mengosongkan kas yang ada (`money = 0`) dan menambahkan `Math.round((rentDue - money) * 1.20)` ke `state.debt` untuk ditagihkan bersama sewa Hari 14.
+      - Opsi (b) *Bantuan Bayar di Muka Pelanggan* mencari pelanggan utama (`isMainCast`) dengan `affinity >= 8` selama `advanceHelpUsed === false`, menutup kekurangan sewa satu kali tanpa menambah `debt`, lalu menandai `advanceHelpUsed = true`.
+    - Pada Hari 14, sewa sebesar `Rp2.600.000 + state.debt` tidak memiliki pinjaman darurat; kegagalan melunasinya langsung memicu **Ending C (`C_MOVE_ALLEY`)**.
+
+16. **Migrasi Save v2 → v3**
+    - `SAVE_VERSION` dinaikkan ke `3` dengan migrasi berantai `v1 -> v2 -> v3` di `SaveManager.migrateSave`. Field baru (`storyFlags`, `coffeeBuffDaysRemaining`, `hasMiraCassette`, `guaranteedRareJunkPending`, `nostalgiaCustomerUnlocked`, `unlockedEvents`, `journalEntries`, `endlessMode`, `rentPaidDay7`, `rentPaidDay14`, `advanceHelpUsed`, `activeStoryNodeId`, `storySceneReturnState`) diisi nilai default aman dan `customers` dilengkapi 5 profil karakter utama.
+
+17. **Endless Cozy Mode Dasar (Hari 15+)**
+    - Setelah layar stub Ending di Hari 14, pemain dapat memilih **Endless Cozy Mode** (`endlessMode = true`): kalender cerita dinonaktifkan (`getScheduledStoryOrders` mengembalikan `[]`), hanya pelanggan generik yang datang, dan setiap kelipatan 7 hari (`day > 14 && day % 7 === 0`) sewa mingguan naik `10%` per minggu (`2.600.000 * 1.1^n`).

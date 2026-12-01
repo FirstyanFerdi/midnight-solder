@@ -11,6 +11,124 @@ export interface GenericCustomerProfile {
   handoverLines: Record<QualityTier, string>;
 }
 
+export const MAIN_CHARACTER_PROFILES: GenericCustomerProfile[] = [
+  {
+    id: 'char_sari',
+    name: 'Bu Sari',
+    role: 'Pemilik Kedai Kopi 24 Jam',
+    coatColor: '#4B2E2B',
+    accentColor: '#F5A623',
+    greetings: [
+      'Malam, Nak. Kedai seberang lagi ramai, tapi alat ini malah ikut ngambek.',
+    ],
+    pickupLines: [
+      'Ibu mampir ambil barang kedai yang dititip semalam, ya.',
+    ],
+    handoverLines: {
+      MASTERWORK: 'Wah, apik tenan! Ini kopi spesial buat begadang, jaga fokusmu ya.',
+      FUNCTIONAL: 'Syukurlah nyala lagi. Kedai jadi nggak gelap kayak hati mantan.',
+      SHODDY: 'Agak kedip dikit ya... ya sudahlah, yang penting bisa dipakai dulu.',
+      BOTCHED: 'Lho kok malah mati total? Nggak apa-apa, Ibu bawa balik dulu.',
+    },
+  },
+  {
+    id: 'char_hendra',
+    name: 'Pak Hendra',
+    role: 'Mantan Penyiar Radio Malam',
+    coatColor: '#252B3B',
+    accentColor: '#EAE4D3',
+    greetings: [
+      'Selamat malam... Hujan di luar suaranya mirip siaran tengah malam tahun 84.',
+    ],
+    pickupLines: [
+      'Saya datang menjemput teman lama saya yang kemarin menginap di sini.',
+    ],
+    handoverLines: {
+      MASTERWORK: 'Suaranya jernih sekali... rasanya studio lama itu menyala kembali.',
+      FUNCTIONAL: 'Terima kasih, Nak. Setidaknya malam ini kamar saya tidak terlalu sepi.',
+      SHODDY: 'Masih ada suara kresek-kresek ya... mirip ingatan saya sekarang.',
+      BOTCHED: 'Sayang sekali... rupanya memang belum waktunya dia bersuara lagi.',
+    },
+  },
+  {
+    id: 'char_mira',
+    name: 'Mira',
+    role: 'Mahasiswi Akhir & Musisi Kamar',
+    coatColor: '#2F243A',
+    accentColor: '#4EF0D0',
+    greetings: [
+      'Malam, Kak! Tolong banget, ini nyawa skripsiku plus satu-satunya hiburan di kos.',
+    ],
+    pickupLines: [
+      'Halo Kak! Alat musikku yang kemarin nitip udah sembuh belum?',
+    ],
+    handoverLines: {
+      MASTERWORK: 'Gila, suaranya hangat banget! Makasih banyak ya, Kak!',
+      FUNCTIONAL: 'Yesss, nyala lagi! Akhirnya kamar kosku nggak cuma bunyi kipas angin.',
+      SHODDY: 'Agak sember dikit sih... tapi lumayan lah buat rekaman demo.',
+      BOTCHED: 'Yah, belum berhasil ya Kak? Padahal besok mau dipakai latihan...',
+    },
+  },
+  {
+    id: 'char_raka',
+    name: 'Raka',
+    role: 'Kurir & Teknisi Menara Malam',
+    coatColor: '#1E3438',
+    accentColor: '#F5A623',
+    greetings: [
+      'Misi, Bang! Hujan deres banget, cuma punya sepuluh menit sebelum lanjut rute.',
+    ],
+    pickupLines: [
+      'Bang, mampir bentar ambil barang kemarin. Udah beres?',
+    ],
+    handoverLines: {
+      MASTERWORK: 'Gila, rapi banget solderannya! Nanti kalau ada loakan bagus aku kabarin.',
+      FUNCTIONAL: 'Sip, nyala! Gas lanjut ngebut nembus hujan lagi nih.',
+      SHODDY: 'Agak longgar dikit ya... moga kuat kena getar motor.',
+      BOTCHED: 'Waduh, koit beneran ya? Yaudah deh, aku cari cadangan di gudang.',
+    },
+  },
+  {
+    id: 'char_k',
+    name: 'K',
+    role: 'Pria Berjas Hujan Gelap',
+    coatColor: '#161922',
+    accentColor: '#4EF0D0',
+    greetings: [
+      'Selamat malam. Perbaiki saja perangkatnya. Jangan buka isinya.',
+    ],
+    pickupLines: [
+      'Saya kembali sesuai janji. Sudah selesai?',
+    ],
+    handoverLines: {
+      MASTERWORK: 'Kerja yang rapi dan bersih. Terima kasih sudah menjaga batas.',
+      FUNCTIONAL: 'Cukup. Perangkat ini kembali berfungsi sebagaimana mestinya.',
+      SHODDY: 'Sinyalnya masih goyah... tapi cukup untuk malam ini.',
+      BOTCHED: 'Gagal. Saya tidak punya waktu untuk menunggu lebih lama.',
+    },
+  },
+];
+
+export const NOSTALGIA_CUSTOMER_PROFILE: GenericCustomerProfile = {
+  id: 'cust_galih',
+  name: 'Mas Galih',
+  role: 'Pendengar Radio Setia',
+  coatColor: '#2B3340',
+  accentColor: '#F5A623',
+  greetings: [
+    'Malam, Mas! Saya mampir karena dengar siaran FM jadul di gang ini hidup lagi!',
+  ],
+  pickupLines: [
+    'Malam, Mas. Sekalian ambil radio saya yang kemarin dititipkan.',
+  ],
+  handoverLines: {
+    MASTERWORK: 'Mantap! Suaranya sehangat siaran Pak Hendra semalam!',
+    FUNCTIONAL: 'Sip, udah normal lagi. Salam buat bengkel paling syahdu di gang ini.',
+    SHODDY: 'Agak kresek dikit sih, tapi masih keburu buat dengerin siaran malam.',
+    BOTCHED: 'Yah, belum nyala ya, Mas? Ya sudah deh, belum jodoh.',
+  },
+};
+
 export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
   {
     id: 'cust_darma',
@@ -240,6 +358,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
 
 export function getCustomerProfile(customerId: string): GenericCustomerProfile {
   return (
-    GENERIC_CUSTOMERS.find((c) => c.id === customerId) ?? GENERIC_CUSTOMERS[0]
+    MAIN_CHARACTER_PROFILES.find((c) => c.id === customerId) ??
+    (customerId === NOSTALGIA_CUSTOMER_PROFILE.id ? NOSTALGIA_CUSTOMER_PROFILE : undefined) ??
+    GENERIC_CUSTOMERS.find((c) => c.id === customerId) ??
+    GENERIC_CUSTOMERS[0]
   );
 }

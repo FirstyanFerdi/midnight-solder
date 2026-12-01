@@ -13,6 +13,9 @@ import {
 } from '../data/balance';
 import { COMPONENT_CATALOG } from '../data/components';
 import { getCustomerProfile } from '../data/customers';
+import { STORY_DIALOGUES } from '../data/dialogue';
+import { STORY_CALENDAR } from '../data/storyCalendar';
+import { STORY_FLAGS } from '../data/storyFlags';
 import { UPGRADES } from '../data/upgrades';
 import {
   canEnqueueCustomer,
@@ -24,7 +27,10 @@ import {
 } from '../engine/DayScheduler';
 import {
   calculateDailyElectricity,
+  calculateLandlordLoanDebt,
+  calculateRentDue,
   calculateRepairPayout,
+  findAdvanceHelpCandidate,
   RepairPayoutResult,
 } from '../engine/EconomyEngine';
 import {
@@ -40,6 +46,7 @@ import {
   serializeSave,
 } from '../engine/SaveManager';
 import { SoundEngine } from '../engine/SoundEngine';
+import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
 import { getEffectiveStats } from '../engine/UpgradeEngine';
 import {
   ComponentKey,
@@ -65,6 +72,7 @@ export interface GameActions {
   selectedTool: WorkbenchTool;
   activeQueueCustomerId: string | null;
   lastPayoutPreview: RepairPayoutResult | null;
+  rentSettledForDay: number | null;
   feedback: TransientFeedback | null;
   hasSavedProgress: () => boolean;
   startNewGame: () => void;
@@ -90,6 +98,8 @@ export interface GameActions {
   rejectCustomerOrder: () => void;
   startHandoverForCustomer: (queueId: string) => void;
   completeHandover: () => void;
+  triggerStoryScene: (nodeId: string) => void;
+  advanceStoryNode: (choiceId?: string) => void;
   removeScrewOnSelected: () => void;
   cleanDustOnSelected: (amount?: number) => void;
   diagnoseModuleOnSelected: (moduleId: string) => { falseReading: boolean };
@@ -116,6 +126,12 @@ export interface GameActions {
   completeOscilloscopeModule: (moduleId: string, accuracyScore: number) => void;
   runPowerTestOnSelected: () => void;
   closeShopToLedger: () => void;
+  payRentNormal: () => void;
+  takeLandlordLoan: () => void;
+  acceptCustomerAdvanceHelp: () => void;
+  failDay14Rent: () => void;
+  finishDay14ToEnding: () => void;
+  enterEndlessMode: () => void;
   proceedToNextDay: () => void;
   exportSaveJson: () => string;
   importSaveJson: (jsonText: string) => { ok: boolean; error?: string };
@@ -154,6 +170,20 @@ function extractGameState(store: GameStore): GameState {
     queue: store.queue,
     scheduledArrivals: store.scheduledArrivals,
     customers: store.customers,
+    storyFlags: store.storyFlags,
+    coffeeBuffDaysRemaining: store.coffeeBuffDaysRemaining,
+    hasMiraCassette: store.hasMiraCassette,
+    guaranteedRareJunkPending: store.guaranteedRareJunkPending,
+    nostalgiaCustomerUnlocked: store.nostalgiaCustomerUnlocked,
+    unlockedEvents: store.unlockedEvents,
+    journalEntries: store.journalEntries,
+    endlessMode: store.endlessMode,
+    rentPaidDay7: store.rentPaidDay7,
+    rentPaidDay14: store.rentPaidDay14,
+    advanceHelpUsed: store.advanceHelpUsed,
+    lastResultTier: store.lastResultTier,
+    activeStoryNodeId: store.activeStoryNodeId,
+    storySceneReturnState: store.storySceneReturnState,
     ending: store.ending,
     settings: store.settings,
     seed: store.seed,
@@ -214,6 +244,7 @@ export const useGameStore = create<GameStore>()(
       selectedTool: 'SCREWDRIVER',
       activeQueueCustomerId: null,
       lastPayoutPreview: null,
+      rentSettledForDay: null,
       feedback: null,
 
       hasSavedProgress: () => {
@@ -236,6 +267,7 @@ export const useGameStore = create<GameStore>()(
           selectedTool: 'SCREWDRIVER',
           activeQueueCustomerId: null,
           lastPayoutPreview: null,
+          rentSettledForDay: null,
           feedback: null,
         });
         saveStateToLocalStorage(fresh);
@@ -412,6 +444,8 @@ export const useGameStore = create<GameStore>()(
           state.seed + state.day * 71,
           state.ownedJunkItems.length + state.dailyStats.repairsCompleted
         );
+        const guaranteedRare = state.guaranteedRareJunkPending;
+        const rareFound = res.rareFound || guaranteedRare;
 
         SoundEngine.playScrewClick();
         SoundEngine.playSuccessTing();
@@ -427,14 +461,17 @@ export const useGameStore = create<GameStore>()(
               s.clockMinutes + JUNK_BIN_BALANCE.disassembleGameMinutes
             ),
             inventory: nextInventory,
-            rareParts: s.rareParts + (res.rareFound ? 1 : 0),
+            rareParts: s.rareParts + (rareFound ? 1 : 0),
+            guaranteedRareJunkPending: guaranteedRare
+              ? false
+              : s.guaranteedRareJunkPending,
             ownedJunkItems: s.ownedJunkItems.filter((j) => j.id !== junkId),
           };
         });
 
         const partLabels = res.parts.map((k) => COMPONENT_CATALOG[k].shortName).join(', ');
         get().pushFeedback(
-          res.rareFound
+          rareFound
             ? `Dapat: ${partLabels} + 1 Komponen Langka (K=100)!`
             : `Berhasil dikanibal: ${partLabels}.`,
           'success'
@@ -488,11 +525,15 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         SoundEngine.playDoorBell();
         const state = get();
-        const stats = getEffectiveStats(state.ownedUpgrades);
+        const stats = getEffectiveStats(
+          state.ownedUpgrades,
+          state.coffeeBuffDaysRemaining
+        );
         const arrivals = generateDailyArrivals(
           state.day,
           state.seed,
-          state.shoddyReturnQueue
+          state.shoddyReturnQueue,
+          { state }
         );
 
         // Pelanggan dengan order titipan READY dijadwalkan menjemput lebih awal malam ini
@@ -529,14 +570,36 @@ export const useGameStore = create<GameStore>()(
           activeQueueCustomerId: null,
           lastPayoutPreview: null,
         });
+
+        // Pada malam Hari 14, putar rangkaian epilog 5 karakter
+        if (
+          state.day === 14 &&
+          !state.endlessMode &&
+          !state.unlockedEvents.includes('epilogue_d14_seen')
+        ) {
+          set((s) => ({
+            unlockedEvents: [...s.unlockedEvents, 'epilogue_d14_seen'],
+          }));
+          get().triggerStoryScene('epilogue_d14_sari');
+        }
+
         saveStateToLocalStorage(extractGameState(get()));
       },
 
       tickNightShift: (deltaRealSeconds) => {
         const state = get();
-        if (state.phase !== 'NIGHT_SHIFT' || state.isPaused) return;
+        if (
+          state.phase !== 'NIGHT_SHIFT' ||
+          state.isPaused ||
+          state.nightSubState === 'STORY_SCENE'
+        ) {
+          return;
+        }
         const clampedDelta = Math.min(deltaRealSeconds, 0.25);
-        const stats = getEffectiveStats(state.ownedUpgrades);
+        const stats = getEffectiveStats(
+          state.ownedUpgrades,
+          state.coffeeBuffDaysRemaining
+        );
 
         const minuteRate = getGameMinutesPerRealSecond(
           state.viewMode,
@@ -663,6 +726,20 @@ export const useGameStore = create<GameStore>()(
           activeQueueCustomerId: queueId,
           nightSubState: 'INSPECTION',
         });
+
+        // Bila pelanggan cerita punya dialog pembuka yang belum diputar, jeda ke STORY_SCENE lalu kembali ke INSPECTION
+        if (customer.introNodeId && customer.storyEventId) {
+          const seenKey = `intro_${customer.storyEventId}`;
+          if (
+            !state.unlockedEvents.includes(seenKey) &&
+            STORY_DIALOGUES[customer.introNodeId]
+          ) {
+            set((s) => ({
+              unlockedEvents: [...s.unlockedEvents, seenKey],
+            }));
+            get().triggerStoryScene(customer.introNodeId);
+          }
+        }
       },
 
       cancelCustomerInteraction: () => {
@@ -682,7 +759,15 @@ export const useGameStore = create<GameStore>()(
 
         const orderId = `ord_d${state.day}_${Date.now()}_${Math.floor(Math.random() * 999)}`;
         const isCarryOver = mode === 'CARRY_OVER';
-        const isDiscounted = mode === 'NEGO';
+        const hasMiraStoryDiscount =
+          qc.storyEventId === 'story_d5_mira_tape' &&
+          Boolean(state.storyFlags[STORY_FLAGS.MIRA_DISCOUNT]);
+        const isDiscounted = mode === 'NEGO' || hasMiraStoryDiscount;
+        const discountRate = hasMiraStoryDiscount
+          ? ECONOMY_BALANCE.miraStoryDiscountRate
+          : mode === 'NEGO'
+            ? ECONOMY_BALANCE.negotiationDiscountRate
+            : undefined;
 
         const newOrder = createOrderFromDevice({
           orderId,
@@ -691,8 +776,10 @@ export const useGameStore = create<GameStore>()(
           deviceId: qc.deviceId,
           dueDay: isCarryOver ? state.day + 1 : state.day,
           isDiscounted,
+          discountRate,
           isCarryOver,
           isWarrantyReturn: qc.isWarrantyReturn,
+          storyEventId: qc.storyEventId,
         });
 
         SoundEngine.playSuccessTing();
@@ -790,6 +877,7 @@ export const useGameStore = create<GameStore>()(
           money: Math.max(0, s.money + payout.netDelta),
           reputation: clamp(s.reputation + payout.reputationDelta, 0, 100),
           shoddyReturnQueue: nextShoddyQueue,
+          lastResultTier: payout.resultTier,
           activeOrders: updatedOrders,
           selectedOrderId: remainingReady ? remainingReady.orderId : null,
           queue: qc ? s.queue.filter((q) => q.queueId !== qc.queueId) : s.queue,
@@ -805,6 +893,96 @@ export const useGameStore = create<GameStore>()(
           },
         }));
 
+        // Bila order berasal dari kalender cerita, putar dialog serah terima bercabang
+        if (order.storyEventId) {
+          const calEntry = STORY_CALENDAR.find((e) => e.id === order.storyEventId);
+          if (calEntry && STORY_DIALOGUES[calEntry.handoverNodePrefix]) {
+            get().triggerStoryScene(calEntry.handoverNodePrefix);
+          }
+        }
+
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      triggerStoryScene: (nodeId) => {
+        const state = get();
+        const resolved = resolveDialogue(nodeId, STORY_DIALOGUES, state);
+        if (!resolved) return;
+
+        const returnState =
+          state.nightSubState === 'STORY_SCENE' && state.storySceneReturnState
+            ? state.storySceneReturnState
+            : {
+                viewMode: state.viewMode,
+                nightSubState: state.nightSubState,
+                activeQueueCustomerId: state.activeQueueCustomerId,
+              };
+
+        set({
+          viewMode: 'COUNTER',
+          nightSubState: 'STORY_SCENE',
+          activeStoryNodeId: resolved.id,
+          storySceneReturnState: returnState,
+        });
+      },
+
+      advanceStoryNode: (choiceId) => {
+        SoundEngine.playSwitchClick();
+        const state = get();
+        if (!state.activeStoryNodeId) return;
+        const current = resolveDialogue(
+          state.activeStoryNodeId,
+          STORY_DIALOGUES,
+          state
+        );
+        if (!current) {
+          const ret = state.storySceneReturnState;
+          set({
+            viewMode: ret?.viewMode ?? 'COUNTER',
+            nightSubState: ret?.nightSubState ?? 'COUNTER_IDLE',
+            activeQueueCustomerId: ret?.activeQueueCustomerId ?? null,
+            activeStoryNodeId: null,
+            storySceneReturnState: null,
+          });
+          return;
+        }
+
+        let updatedState = applyEffects(current.effects, state);
+        let nextNodeId = current.next;
+
+        if (choiceId && current.choices) {
+          const chosen = current.choices.find((c) => c.id === choiceId);
+          if (chosen) {
+            updatedState = applyEffects(chosen.effects, updatedState);
+            nextNodeId = chosen.next;
+          }
+        }
+
+        const nextNode = nextNodeId
+          ? resolveDialogue(nextNodeId, STORY_DIALOGUES, updatedState)
+          : null;
+
+        if (nextNode) {
+          set({
+            ...updatedState,
+            viewMode: 'COUNTER',
+            nightSubState: 'STORY_SCENE',
+            activeStoryNodeId: nextNode.id,
+          });
+          saveStateToLocalStorage(extractGameState(get()));
+          return;
+        }
+
+        // Selesai adegan cerita -> kembalikan state sebelum STORY_SCENE menyela
+        const ret = state.storySceneReturnState;
+        set({
+          ...updatedState,
+          viewMode: ret?.viewMode ?? 'COUNTER',
+          nightSubState: ret?.nightSubState ?? 'COUNTER_IDLE',
+          activeQueueCustomerId: ret?.activeQueueCustomerId ?? null,
+          activeStoryNodeId: null,
+          storySceneReturnState: null,
+        });
         saveStateToLocalStorage(extractGameState(get()));
       },
 
@@ -1165,6 +1343,103 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
       },
 
+      payRentNormal: () => {
+        SoundEngine.unlock();
+        const state = get();
+        const rentDue = calculateRentDue(state.day, state.debt, state.endlessMode);
+        if (rentDue <= 0 || state.money < rentDue) {
+          SoundEngine.playErrorBuzz();
+          return;
+        }
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          money: s.money - rentDue,
+          debt: s.day >= 14 ? 0 : s.debt,
+          rentPaidDay7: s.day === 7 ? true : s.rentPaidDay7,
+          rentPaidDay14: s.day === 14 ? true : s.rentPaidDay14,
+          rentSettledForDay: s.day,
+          dailyStats: {
+            ...s.dailyStats,
+            expenses: s.dailyStats.expenses + rentDue,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback('Sewa ruko berhasil dilunasi!', 'success');
+      },
+
+      takeLandlordLoan: () => {
+        SoundEngine.unlock();
+        const state = get();
+        const rentDue = calculateRentDue(state.day, state.debt, state.endlessMode);
+        if (rentDue <= 0 || state.day === 14) return;
+        const shortfall = Math.max(0, rentDue - state.money);
+        const addedDebt = calculateLandlordLoanDebt(shortfall);
+
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          money: 0,
+          debt: (s.day > 14 ? 0 : s.debt) + addedDebt,
+          rentPaidDay7: s.day === 7 ? true : s.rentPaidDay7,
+          rentSettledForDay: s.day,
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          `Pinjaman pemilik ruko disetujui. Utang terbawa: ${addedDebt.toLocaleString('id-ID')}.`,
+          'warn'
+        );
+      },
+
+      acceptCustomerAdvanceHelp: () => {
+        SoundEngine.unlock();
+        const state = get();
+        const rentDue = calculateRentDue(state.day, state.debt, state.endlessMode);
+        const candidate = findAdvanceHelpCandidate(state.customers, state.advanceHelpUsed);
+        if (rentDue <= 0 || !candidate || state.day === 14) return;
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          money: 0,
+          advanceHelpUsed: true,
+          rentPaidDay7: s.day === 7 ? true : s.rentPaidDay7,
+          rentSettledForDay: s.day,
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          `${candidate.name} membantu membayar kekurangan sewa di muka!`,
+          'success'
+        );
+      },
+
+      failDay14Rent: () => {
+        SoundEngine.unlock();
+        SoundEngine.playErrorBuzz();
+        set({
+          rentPaidDay14: false,
+          rentSettledForDay: 14,
+        });
+        get().finishDay14ToEnding();
+      },
+
+      finishDay14ToEnding: () => {
+        SoundEngine.unlock();
+        const state = get();
+        const endingId = evaluateEnding(state);
+        set({
+          phase: 'ENDING',
+          ending: endingId,
+        });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      enterEndlessMode: () => {
+        SoundEngine.unlock();
+        SoundEngine.playSuccessTing();
+        set({
+          endlessMode: true,
+        });
+        get().proceedToNextDay();
+      },
+
       proceedToNextDay: () => {
         SoundEngine.unlock();
         SoundEngine.playSwitchClick();
@@ -1186,6 +1461,8 @@ export const useGameStore = create<GameStore>()(
           freeCoffeeUsedTonight: false,
           highPowerToolUsedToday: false,
           icChipBoughtToday: 0,
+          rentSettledForDay: null,
+          coffeeBuffDaysRemaining: Math.max(0, s.coffeeBuffDaysRemaining - 1),
           shoddyReturnQueue: s.shoddyReturnQueue.filter((r) => r.returnDay > s.day),
           queue: [],
           scheduledArrivals: [],

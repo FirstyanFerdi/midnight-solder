@@ -1,4 +1,4 @@
-# Korslet Kenangan — Bengkel Setrum Tengah Malam (v0.5)
+# Korslet Kenangan — Bengkel Setrum Tengah Malam (v0.8)
 
 Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal.
 
@@ -33,7 +33,8 @@ npm run check:secrets
 
 ## Kontrol & Shortcut
 
-- **Mouse / Trackpad**: seluruh permainan dan 4 mini-game dapat dimainkan dengan klik, klik-tahan, seret, scroll wheel (knob osiloskop), dan klik kanan (putar polaritas pada Component Swapping).
+- **Mouse / Trackpad**: seluruh permainan, dialog bercabang, dan 4 mini-game dapat dimainkan dengan klik, klik-tahan, seret, scroll wheel (knob osiloskop), dan klik kanan (putar polaritas pada Component Swapping).
+- **`1`–`3`** (saat kotak dialog bercabang aktif): pilih opsi dialog secara langsung; **`Enter`**: lanjutkan kotak dialog cerita.
 - **`TAB`**: berpindah antara **Konter Depan** (`COUNTER`) dan **Meja Kerja** (`WORKBENCH`).
 - **`1`–`6`** (di Meja Kerja):
   - `1`: Obeng (klik & tahan sekrup hingga masuk mangkuk magnet)
@@ -45,7 +46,7 @@ npm run check:secrets
 - **`Space`**: Jeda / lanjutkan waktu saat Shift Malam.
 - **`Esc`**: Buka / tutup menu Pengaturan, Audio, Zen Mode, dan Ekspor/Impor Save JSON.
 
-## Struktur Proyek (v0.5)
+## Struktur Proyek (v0.8)
 
 ```text
 ├── dev.bat
@@ -63,16 +64,16 @@ npm run check:secrets
 ├── src/
 │   ├── i18n/id.ts
 │   ├── types/game.ts
-│   ├── utils/
-│   │   ├── format.ts
-│   │   ├── math.ts
-│   │   └── rng.ts
+│   ├── utils/ (format, math, rng)
 │   ├── data/
 │   │   ├── balance.ts
 │   │   ├── components.ts
 │   │   ├── customers.ts
 │   │   ├── devices.ts
-│   │   └── upgrades.ts
+│   │   ├── storyCalendar.ts
+│   │   ├── storyFlags.ts
+│   │   ├── upgrades.ts
+│   │   └── dialogue/ (sari, hendra, mira, raka, k, epilogues, index)
 │   ├── engine/
 │   │   ├── CircuitRoutingEngine.ts
 │   │   ├── DayScheduler.ts
@@ -81,13 +82,14 @@ npm run check:secrets
 │   │   ├── OscilloscopeEngine.ts
 │   │   ├── SaveManager.ts
 │   │   ├── SoundEngine.ts
+│   │   ├── StoryEngine.ts
 │   │   └── UpgradeEngine.ts
 │   ├── store/useGameStore.ts
 │   └── components/
-│       ├── counter/ (CounterView, RainCanvas, CustomerSprite, DialogueBox)
+│       ├── counter/ (CounterView, RainCanvas, CustomerSprite, DialogueBox, StorySceneOverlay)
 │       ├── workbench/ (WorkbenchView, ToolRack, ComponentDrawer, InspectionOverlay)
 │       ├── minigames/ (SolderingGame, ComponentSwapGame, CircuitGridGame, OscilloscopeGame)
-│       ├── shop/ (MorningPrepModal, SupplierCatalog, JunkBinModal, LedgerModal)
+│       ├── shop/ (MorningPrepModal, SupplierCatalog, JunkBinModal, LedgerModal, JournalModal, EndingStubModal)
 │       └── hud/ (TopBarHUD, ClockWidget, FocusCoffeeWidget, AudioControls)
 └── tests/
     ├── CircuitRoutingEngine.test.ts
@@ -96,5 +98,6 @@ npm run check:secrets
     ├── MarketEngine.test.ts
     ├── OscilloscopeEngine.test.ts
     ├── SaveManager.test.ts
+    ├── StoryEngine.test.ts
     └── UpgradeEngine.test.ts
 ```

@@ -1,4 +1,4 @@
-import { CloudRain, Pause, Play, Settings, Sparkles, Star, Wallet, Wrench } from 'lucide-react';
+import { BookOpen, CloudRain, Pause, Play, Settings, Sparkles, Star, Wallet, Wrench } from 'lucide-react';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
@@ -7,9 +7,10 @@ import { FocusCoffeeWidget } from './FocusCoffeeWidget';
 
 interface TopBarHUDProps {
   onOpenSettings: () => void;
+  onOpenJournal: () => void;
 }
 
-export function TopBarHUD({ onOpenSettings }: TopBarHUDProps) {
+export function TopBarHUD({ onOpenSettings, onOpenJournal }: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
   const viewMode = useGameStore((s) => s.viewMode);
@@ -123,6 +124,15 @@ export function TopBarHUD({ onOpenSettings }: TopBarHUDProps) {
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>{ID_STRINGS.hud.zenActive}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenJournal}
+          className="px-2.5 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1.5 hover:border-[#4EF0D0] transition-colors"
+        >
+          <BookOpen className="w-4 h-4 text-[#4EF0D0]" />
+          <span>{ID_STRINGS.hud.journalButton}</span>
         </button>
 
         <button

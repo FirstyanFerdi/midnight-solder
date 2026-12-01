@@ -9,11 +9,12 @@ export function FocusCoffeeWidget() {
   const focus = useGameStore((s) => s.focus);
   const money = useGameStore((s) => s.money);
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const coffeeBuffDaysRemaining = useGameStore((s) => s.coffeeBuffDaysRemaining);
   const freeCoffeeUsedTonight = useGameStore((s) => s.freeCoffeeUsedTonight);
   const zenMode = useGameStore((s) => s.settings.zenMode);
   const drinkBeverage = useGameStore((s) => s.drinkBeverage);
 
-  const stats = getEffectiveStats(ownedUpgrades);
+  const stats = getEffectiveStats(ownedUpgrades, coffeeBuffDaysRemaining);
 
   if (zenMode) {
     return (
@@ -38,7 +39,10 @@ export function FocusCoffeeWidget() {
     <div className="flex items-center gap-2 bg-[#1A3B3A]/70 border border-[#EAE4D3]/20 rounded-lg px-2.5 py-1">
       <div className="w-24">
         <div className="flex justify-between text-[10px] font-mono leading-none mb-1">
-          <span className="text-[#EAE4D3]/75">{ID_STRINGS.focus.label}</span>
+          <span className="text-[#EAE4D3]/75">
+            {ID_STRINGS.focus.label}
+            {coffeeBuffDaysRemaining > 0 ? ' ☕' : ''}
+          </span>
           <span
             className={
               roundedFocus < FOCUS_BALANCE.jitterThreshold

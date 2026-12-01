@@ -198,9 +198,14 @@ export function CounterView() {
               speaker={frontProfile.name}
               role={frontProfile.role}
               text={frontCustomer.greetingLine}
+              reduceMotion={settings.reduceMotion}
             />
           ) : lastHandoverMessage ? (
-            <DialogueBox speaker="Catatan Konter" text={lastHandoverMessage} />
+            <DialogueBox
+              speaker="Catatan Konter"
+              text={lastHandoverMessage}
+              reduceMotion={settings.reduceMotion}
+            />
           ) : (
             <DialogueBox
               speaker="Kios Korslet Kenangan"
@@ -209,6 +214,7 @@ export function CounterView() {
                   ? ID_STRINGS.counter.closingTimeNote
                   : ID_STRINGS.counter.queueEmpty
               }
+              reduceMotion={settings.reduceMotion}
             />
           )}
         </div>

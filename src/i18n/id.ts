@@ -20,6 +20,7 @@ export const ID_STRINGS = {
     toCounter: 'Konter Depan (TAB)',
     queueLabel: 'Antrean',
     ordersReadyLabel: 'Siap Ambil',
+    journalButton: 'Jurnal',
     settingsButton: 'Pengaturan & Save',
   },
   weather: {
@@ -208,8 +209,49 @@ export const ID_STRINGS = {
     repairsCount: 'Perangkat Selesai',
     autoSaveNote: 'Progres otomatis tersimpan ke penyimpanan lokal.',
     nextDayButton: 'Lanjut ke Hari Berikutnya',
+    finishDay14Button: 'Lihat Evaluasi Akhir (Hari 14)',
+    endlessBadge: 'Endless Cozy Mode · Pelanggan Generik',
+    rentTitle: 'Tagihan Sewa Ruko',
+    rentPayButton: 'Bayar Sewa Sekarang',
+    rentLoanButton: 'Pinjaman Pemilik Ruko (+20% bunga ke Hari 14)',
+    rentAdvanceButton: 'Terima Bayar di Muka dari',
+    rentFailedDay14Button: 'Kas Kurang — Tutup Ruko & Lihat Ending',
+    rentPaidBadge: 'Sewa Lunas',
+    debtCarriedLabel: 'Utang Terbawa',
     mvpSummaryTitle: 'Catatan 3 Hari MVP Tercapai!',
     mvpSummaryDesc: 'Kamu sudah melewati 3 hari penuh di Korslet Kenangan. Lanjutkan bermain atau ekspor save JSON kapan saja.',
+  },
+  journal: {
+    title: 'Jurnal Pelanggan Malam',
+    subtitle: 'Catatan lima pelanggan tetap yang singgah selama dua minggu.',
+    arcLabel: 'Babak',
+    affinityLabel: 'Kedekatan',
+    emptyEntry: 'Belum ada catatan cerita untuk karakter ini.',
+    lockedHint: 'Babak berikutnya masih tersimpan di malam-malam mendatang.',
+    close: 'Tutup',
+  },
+  ending: {
+    subtitle: 'Akhir Dua Minggu di Korslet Kenangan',
+    continueEndlessButton: 'Lanjut ke Mode Santai (Endless Cozy Mode)',
+    titles: {
+      A_LIGHTS_ON: 'Ending A — Lampu Tetap Menyala',
+      B_PROFESSIONAL: 'Ending B — Teknisi Profesional',
+      C_MOVE_ALLEY: 'Ending C — Pindah Gang',
+    },
+    bodies: {
+      A_LIGHTS_ON: [
+        'Sewa ruko lunas, warga gang bersatu bersama Bu Sari, dan bukti dari "K" menahan rencana penggusuran.',
+        'Lampu neon bengkel tetap menyala hangat setiap hujan turun. Kios sempit ini resmi menjadi ruang singgah legendaris.',
+      ],
+      B_PROFESSIONAL: [
+        'Sewa ruko berhasil dilunasi tepat waktu, meski beberapa ikatan warga gang tidak sempat terjalin penuh.',
+        'Reputasi teknisimu membuka pintu ke gerai servis yang lebih besar di pusat kota—rapi, profesional, namun agak sunyi.',
+      ],
+      C_MOVE_ALLEY: [
+        'Kas bengkel belum cukup untuk menutup sewa Hari 14. Kios kecil di ujung gang harus dikemas di bawah rintik gerimis.',
+        'Para pelanggan datang membawa kopi hangat di malam perpisahan—mengingatkan bahwa bengkel baru selalu bisa dimulai lagi.',
+      ],
+    },
   },
   settings: {
     title: 'Pengaturan & Simpan Data',

@@ -8,7 +8,7 @@ import {
   QUALITY_THRESHOLDS,
   QUALITY_WEIGHTS,
 } from '../data/balance';
-import { ComponentKey, DailyStats, QualityTier, RepairOrder } from '../types/game';
+import { ComponentKey, CustomerState, DailyStats, QualityTier, RepairOrder } from '../types/game';
 import { clamp, lerp } from '../utils/math';
 import { getEffectiveStats } from './UpgradeEngine';
 
@@ -133,9 +133,13 @@ export function calculateRepairPayout(
   const resultTier = classifyQualityTier(qualityScore);
   const tierConfig = QUALITY_RESULTS[resultTier];
 
-  const basePay = order.isDiscounted
-    ? Math.round(order.basePay * (1 - ECONOMY_BALANCE.negotiationDiscountRate))
-    : order.basePay;
+  const discountRate =
+    order.discountRate ??
+    (order.isDiscounted ? ECONOMY_BALANCE.negotiationDiscountRate : 0);
+  const basePay =
+    discountRate > 0
+      ? Math.round(order.basePay * (1 - discountRate))
+      : order.basePay;
 
   const usedPartsValue = calculateUsedPartsValue(order.partsUsed);
   const serviceAndPartsBill = Math.round(
@@ -190,4 +194,45 @@ export function calculateDailyElectricity(
 
 export function calculateDailyNetProfit(stats: DailyStats): number {
   return stats.revenue + stats.tips - stats.expenses - stats.electricityCost;
+}
+
+export function calculateRentDue(
+  day: number,
+  debt: number,
+  endlessMode: boolean
+): number {
+  if (!endlessMode) {
+    if (day === 7) return ECONOMY_BALANCE.rentDay7;
+    if (day === 14) return ECONOMY_BALANCE.rentDay14 + Math.max(0, debt);
+    return 0;
+  }
+
+  if (day > 14 && day % 7 === 0) {
+    const endlessWeeks = Math.max(1, Math.floor((day - 14) / 7));
+    const base = Math.round(
+      ECONOMY_BALANCE.rentDay14 *
+        Math.pow(1 + ECONOMY_BALANCE.endlessWeeklyRentIncreaseRate, endlessWeeks)
+    );
+    return base + Math.max(0, debt);
+  }
+
+  return 0;
+}
+
+export function calculateLandlordLoanDebt(shortfall: number): number {
+  if (shortfall <= 0) return 0;
+  return Math.round(shortfall * (1 + ECONOMY_BALANCE.rentLoanInterestRate));
+}
+
+export function findAdvanceHelpCandidate(
+  customers: Record<string, CustomerState>,
+  advanceHelpUsed: boolean
+): CustomerState | null {
+  if (advanceHelpUsed) return null;
+  const eligible = Object.values(customers)
+    .filter(
+      (c) => c.isMainCast && c.affinity >= ECONOMY_BALANCE.advanceHelpMinAffinity
+    )
+    .sort((a, b) => b.affinity - a.affinity);
+  return eligible[0] ?? null;
 }

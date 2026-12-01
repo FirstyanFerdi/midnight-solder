@@ -1,3 +1,5 @@
+import { StoryFlag } from '../data/storyFlags';
+
 export type GamePhase = 'TITLE' | 'MORNING_PREP' | 'NIGHT_SHIFT' | 'DAILY_LEDGER' | 'ENDING';
 export type ViewMode = 'COUNTER' | 'WORKBENCH';
 export type WeatherType = 'DRIZZLE' | 'HEAVY_RAIN' | 'THUNDERSTORM';
@@ -5,6 +7,13 @@ export type MiniGameType = 'SOLDERING' | 'COMPONENT_SWAP' | 'CIRCUIT_ROUTE' | 'O
 export type EndingId = 'A_LIGHTS_ON' | 'B_PROFESSIONAL' | 'C_MOVE_ALLEY';
 export type Tier = 1 | 2 | 3;
 export type QualityTier = 'MASTERWORK' | 'FUNCTIONAL' | 'SHODDY' | 'BOTCHED';
+
+export type StoryCharacterId =
+  | 'char_sari'
+  | 'char_hendra'
+  | 'char_mira'
+  | 'char_raka'
+  | 'char_k';
 
 export type UpgradeId =
   | 'solder_digital'
@@ -30,7 +39,8 @@ export type NightSubState =
   | 'INSPECTION'
   | 'DECISION'
   | 'WORKBENCH'
-  | 'HANDOVER';
+  | 'HANDOVER'
+  | 'STORY_SCENE';
 
 export interface ComponentStock {
   solderTin: number;
@@ -77,8 +87,10 @@ export interface RepairOrder {
   estimatedParts: ComponentKey[];
   partsUsed: ComponentKey[];
   isDiscounted: boolean;
+  discountRate?: number; // opsional untuk diskon cerita (mis. Mira 30%)
   isCarryOver: boolean;
   isWarrantyReturn?: boolean;
+  storyEventId?: string;
   powerTested: boolean;
   finalQuality?: number;
   resultTier?: QualityTier;
@@ -110,6 +122,10 @@ export interface QueueCustomer {
   isPickup: boolean;
   carryOverOrderId?: string;
   isWarrantyReturn?: boolean;
+  isStoryCustomer?: boolean;
+  storyEventId?: string;
+  introNodeId?: string;
+  handoverNodePrefix?: string;
 }
 
 export interface ScheduledArrival {
@@ -118,6 +134,10 @@ export interface ScheduledArrival {
   deviceId: string;
   spawned: boolean;
   isWarrantyReturn?: boolean;
+  isStoryCustomer?: boolean;
+  storyEventId?: string;
+  introNodeId?: string;
+  handoverNodePrefix?: string;
 }
 
 export interface CustomerState {
@@ -127,6 +147,80 @@ export interface CustomerState {
   arcStage: number; // 0..3
   affinity: number; // -10..20
   flags: Record<string, boolean>;
+}
+
+export interface Condition {
+  all?: Condition[];
+  any?: Condition[];
+  not?: Condition;
+  flag?: { key: StoryFlag; value: boolean };
+  affinityGte?: { customerId: string; value: number };
+  arcStageEq?: { customerId: string; value: number };
+  dayGte?: number;
+  lastResultTierEq?: QualityTier;
+  moneyGte?: number;
+}
+
+export type Effect =
+  | { type: 'setFlag'; flag: StoryFlag; value: boolean }
+  | { type: 'addAffinity'; customerId: string; delta: number }
+  | { type: 'advanceArc'; customerId: string; toStage?: number }
+  | { type: 'addMoney'; amount: number }
+  | { type: 'addReputation'; delta: number }
+  | {
+      type: 'giveItem';
+      item: ComponentKey | 'rarePart' | 'lofiCassette' | 'coffeeBuff';
+      amount: number;
+    }
+  | { type: 'spawnOrder'; customerId: string; deviceId: string; dayOffset?: number }
+  | { type: 'unlockEvent'; eventId: string; summary?: string };
+
+export interface DialogueChoice {
+  id: string;
+  label: string;
+  condition?: Condition;
+  effects: Effect[];
+  next?: string;
+}
+
+export interface DialogueNode {
+  id: string;
+  speakerId: string;
+  speakerName?: string;
+  speakerRole?: string;
+  lines: string[]; // maks 3 baris per kotak
+  choices?: DialogueChoice[];
+  next?: string;
+  condition?: Condition;
+  effects?: Effect[];
+}
+
+export interface StoryCalendarEntry {
+  id: string;
+  day: number;
+  customerId: StoryCharacterId;
+  deviceId: string;
+  arcStage: 1 | 2 | 3;
+  minMinute: number;
+  maxMinute: number;
+  requiresWeather?: WeatherType;
+  introNodeId: string;
+  handoverNodePrefix: string;
+  condition?: Condition;
+  isFollowUpOnly?: boolean;
+}
+
+export interface JournalEntry {
+  day: number;
+  customerId: StoryCharacterId;
+  arcStage: number;
+  summary: string;
+}
+
+export interface StorySceneReturnState {
+  viewMode: ViewMode;
+  nightSubState: NightSubState;
+  activeQueueCustomerId: string | null;
 }
 
 export interface GameSettings {
@@ -174,6 +268,20 @@ export interface GameState {
   queue: QueueCustomer[];
   scheduledArrivals: ScheduledArrival[];
   customers: Record<string, CustomerState>;
+  storyFlags: Record<string, boolean>;
+  coffeeBuffDaysRemaining: number;
+  hasMiraCassette: boolean;
+  guaranteedRareJunkPending: boolean;
+  nostalgiaCustomerUnlocked: boolean;
+  unlockedEvents: string[];
+  journalEntries: JournalEntry[];
+  endlessMode: boolean;
+  rentPaidDay7: boolean;
+  rentPaidDay14: boolean;
+  advanceHelpUsed: boolean;
+  lastResultTier?: QualityTier;
+  activeStoryNodeId: string | null;
+  storySceneReturnState: StorySceneReturnState | null;
   ending?: EndingId;
   settings: GameSettings;
   seed: number;

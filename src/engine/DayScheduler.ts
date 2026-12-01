@@ -1,21 +1,30 @@
-import { TIME_BALANCE } from '../data/balance';
-import { GENERIC_CUSTOMERS, getCustomerProfile } from '../data/customers';
+import { STORY_BALANCE, TIME_BALANCE } from '../data/balance';
+import {
+  GENERIC_CUSTOMERS,
+  getCustomerProfile,
+  NOSTALGIA_CUSTOMER_PROFILE,
+} from '../data/customers';
 import {
   DEVICES,
   TIER_1_DEVICE_IDS,
   TIER_2_DEVICE_IDS,
   TIER_3_DEVICE_IDS,
 } from '../data/devices';
+import { STORY_CALENDAR } from '../data/storyCalendar';
+import { STORY_FLAGS } from '../data/storyFlags';
 import {
+  GameState,
   QueueCustomer,
   RepairModule,
   RepairOrder,
   ScheduledArrival,
   ShoddyReturnEntry,
+  StoryCalendarEntry,
   Tier,
   ViewMode,
 } from '../types/game';
 import { createSeededRng, pickRandom, randomInt } from '../utils/rng';
+import { getScheduledStoryOrders } from './StoryEngine';
 
 /**
  * Menentukan tier perangkat secara deterministik sesuai progresi hari:
@@ -45,17 +54,33 @@ export function pickDeviceIdByTier(tier: Tier, rng: () => number): string {
   return pickRandom(rng, TIER_3_DEVICE_IDS);
 }
 
+export interface DailyScheduleOptions {
+  state?: GameState;
+  calendar?: readonly StoryCalendarEntry[];
+}
+
 export function generateDailyArrivals(
   day: number,
   seed: number,
-  shoddyReturns: readonly ShoddyReturnEntry[] = []
+  shoddyReturns: readonly ShoddyReturnEntry[] = [],
+  options?: DailyScheduleOptions
 ): ScheduledArrival[] {
   const rng = createSeededRng(seed + day * 7919);
-  const count = randomInt(
+  const state = options?.state;
+  const calendar = options?.calendar ?? STORY_CALENDAR;
+
+  let totalTargetCount = randomInt(
     rng,
     TIME_BALANCE.customersMinPerNight,
     TIME_BALANCE.customersMaxPerNight
   );
+
+  // Buff Bu Sari (Sari_ShopThriving): arus pelanggan +15% peluang tambahan
+  if (state?.storyFlags?.[STORY_FLAGS.SARI_SHOP_THRIVING]) {
+    if (rng() < STORY_BALANCE.sariShopThrivingFlowBonus) {
+      totalTargetCount += 1;
+    }
+  }
 
   const arrivals: ScheduledArrival[] = [];
   const dueReturns = shoddyReturns.filter((r) => r.returnDay === day);
@@ -71,23 +96,48 @@ export function generateDailyArrivals(
     });
   }
 
-  const slotWindow = Math.floor(300 / count); // rentang 0..300 menit (21:00..02:00)
+  // Pelanggan cerita terjadwal menggantikan slot pelanggan generik pada hari tersebut
+  const storyEntries = state
+    ? getScheduledStoryOrders(day, state, calendar)
+    : [];
 
-  for (let i = 0; i < count; i++) {
-    const slotStart = 8 + i * slotWindow;
-    const slotEnd = Math.min(315, slotStart + slotWindow - 12);
-    const minute = randomInt(rng, slotStart, Math.max(slotStart, slotEnd));
-    const customer = pickRandom(rng, GENERIC_CUSTOMERS);
-    const tier = selectDeviceTierForDay(day, rng);
-    const deviceId = pickDeviceIdByTier(tier, rng);
-
+  for (const entry of storyEntries) {
+    const minute = randomInt(rng, entry.minMinute, entry.maxMinute);
     arrivals.push({
       minute,
-      customerId: customer.id,
-      deviceId,
+      customerId: entry.customerId,
+      deviceId: entry.deviceId,
       spawned: false,
-      isWarrantyReturn: false,
+      isStoryCustomer: true,
+      storyEventId: entry.id,
+      introNodeId: entry.introNodeId,
+      handoverNodePrefix: entry.handoverNodePrefix,
     });
+  }
+
+  const genericSlots = Math.max(0, totalTargetCount - storyEntries.length);
+  const genericPool = state?.nostalgiaCustomerUnlocked
+    ? [...GENERIC_CUSTOMERS, NOSTALGIA_CUSTOMER_PROFILE]
+    : GENERIC_CUSTOMERS;
+
+  if (genericSlots > 0) {
+    const slotWindow = Math.floor(290 / genericSlots);
+    for (let i = 0; i < genericSlots; i++) {
+      const slotStart = 10 + i * slotWindow;
+      const slotEnd = Math.min(310, slotStart + slotWindow - 10);
+      const minute = randomInt(rng, slotStart, Math.max(slotStart, slotEnd));
+      const customer = pickRandom(rng, genericPool);
+      const tier = selectDeviceTierForDay(day, rng);
+      const deviceId = pickDeviceIdByTier(tier, rng);
+
+      arrivals.push({
+        minute,
+        customerId: customer.id,
+        deviceId,
+        spawned: false,
+        isWarrantyReturn: false,
+      });
+    }
   }
 
   return arrivals.sort((a, b) => a.minute - b.minute);
@@ -128,6 +178,10 @@ export function createQueueCustomer(
     isPickup: Boolean(carryOverOrder),
     carryOverOrderId: carryOverOrder?.orderId,
     isWarrantyReturn: Boolean(arrival.isWarrantyReturn),
+    isStoryCustomer: Boolean(arrival.isStoryCustomer),
+    storyEventId: arrival.storyEventId,
+    introNodeId: arrival.introNodeId,
+    handoverNodePrefix: arrival.handoverNodePrefix,
   };
 }
 
@@ -138,8 +192,10 @@ export function createOrderFromDevice(params: {
   deviceId: string;
   dueDay: number;
   isDiscounted?: boolean;
+  discountRate?: number;
   isCarryOver?: boolean;
   isWarrantyReturn?: boolean;
+  storyEventId?: string;
 }): RepairOrder {
   const blueprint = DEVICES[params.deviceId] ?? Object.values(DEVICES)[0];
 
@@ -174,8 +230,10 @@ export function createOrderFromDevice(params: {
     estimatedParts: [...blueprint.estimatedParts],
     partsUsed: [],
     isDiscounted: Boolean(params.isDiscounted),
+    discountRate: params.discountRate,
     isCarryOver: Boolean(params.isCarryOver),
     isWarrantyReturn: Boolean(params.isWarrantyReturn),
+    storyEventId: params.storyEventId,
     powerTested: false,
   };
 }

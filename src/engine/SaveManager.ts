@@ -5,7 +5,7 @@ import {
   SAVE_VERSION,
   STORAGE_KEY,
 } from '../data/balance';
-import { GENERIC_CUSTOMERS } from '../data/customers';
+import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../data/customers';
 import { CustomerState, GameState, SaveFile } from '../types/game';
 
 export interface SaveValidationResult {
@@ -16,6 +16,16 @@ export interface SaveValidationResult {
 
 function buildInitialCustomers(): Record<string, CustomerState> {
   const map: Record<string, CustomerState> = {};
+  for (const profile of MAIN_CHARACTER_PROFILES) {
+    map[profile.id] = {
+      id: profile.id,
+      name: profile.name,
+      isMainCast: true,
+      arcStage: 0,
+      affinity: 0,
+      flags: {},
+    };
+  }
   for (const profile of GENERIC_CUSTOMERS) {
     map[profile.id] = {
       id: profile.id,
@@ -58,6 +68,19 @@ export function createInitialGameState(seed = 20261201): GameState {
     queue: [],
     scheduledArrivals: [],
     customers: buildInitialCustomers(),
+    storyFlags: {},
+    coffeeBuffDaysRemaining: 0,
+    hasMiraCassette: false,
+    guaranteedRareJunkPending: false,
+    nostalgiaCustomerUnlocked: false,
+    unlockedEvents: [],
+    journalEntries: [],
+    endlessMode: false,
+    rentPaidDay7: false,
+    rentPaidDay14: false,
+    advanceHelpUsed: false,
+    activeStoryNodeId: null,
+    storySceneReturnState: null,
     settings: { ...DEFAULT_SETTINGS },
     seed,
     dailyStats: {
@@ -76,7 +99,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Migrasi bertingkat v1 -> v2 agar save Fase 1 tetap kompatibel penuh.
+ * Migrasi bertingkat v1 -> v2 -> v3 agar seluruh save lama tetap kompatibel penuh.
  */
 export function migrateSave(raw: SaveFile): SaveFile {
   const sourceVersion = typeof raw.version === 'number' ? raw.version : 1;
@@ -115,6 +138,30 @@ export function migrateSave(raw: SaveFile): SaveFile {
     };
   }
 
+  // Langkah migrasi v2 -> v3
+  if (sourceVersion < 3) {
+    state = {
+      ...state,
+      storyFlags: isPlainObject(state.storyFlags) ? state.storyFlags : {},
+      coffeeBuffDaysRemaining:
+        typeof state.coffeeBuffDaysRemaining === 'number'
+          ? state.coffeeBuffDaysRemaining
+          : 0,
+      hasMiraCassette: Boolean(state.hasMiraCassette),
+      guaranteedRareJunkPending: Boolean(state.guaranteedRareJunkPending),
+      nostalgiaCustomerUnlocked: Boolean(state.nostalgiaCustomerUnlocked),
+      unlockedEvents: Array.isArray(state.unlockedEvents) ? state.unlockedEvents : [],
+      journalEntries: Array.isArray(state.journalEntries) ? state.journalEntries : [],
+      endlessMode: Boolean(state.endlessMode),
+      rentPaidDay7: Boolean(state.rentPaidDay7),
+      rentPaidDay14: Boolean(state.rentPaidDay14),
+      advanceHelpUsed: Boolean(state.advanceHelpUsed),
+      activeStoryNodeId:
+        typeof state.activeStoryNodeId === 'string' ? state.activeStoryNodeId : null,
+      storySceneReturnState: state.storySceneReturnState ?? null,
+    };
+  }
+
   const mergedState: GameState = {
     ...base,
     ...state,
@@ -134,6 +181,10 @@ export function migrateSave(raw: SaveFile): SaveFile {
       ...base.customers,
       ...(state.customers ?? {}),
     },
+    storyFlags: {
+      ...base.storyFlags,
+      ...(state.storyFlags ?? {}),
+    },
     marketPriceMultiplier: {
       ...base.marketPriceMultiplier,
       ...(state.marketPriceMultiplier ?? {}),
@@ -149,6 +200,8 @@ export function migrateSave(raw: SaveFile): SaveFile {
     shoddyReturnQueue: Array.isArray(state.shoddyReturnQueue)
       ? state.shoddyReturnQueue
       : [],
+    unlockedEvents: Array.isArray(state.unlockedEvents) ? state.unlockedEvents : [],
+    journalEntries: Array.isArray(state.journalEntries) ? state.journalEntries : [],
   };
 
   return {

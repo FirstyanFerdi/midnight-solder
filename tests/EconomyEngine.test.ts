@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateDailyElectricity,
   calculateDailyNetProfit,
+  calculateLandlordLoanDebt,
   calculateQualityScore,
+  calculateRentDue,
   calculateRepairPayout,
   classifyQualityTier,
+  findAdvanceHelpCandidate,
 } from '../src/engine/EconomyEngine';
+import { createInitialGameState } from '../src/engine/SaveManager';
 import { RepairOrder } from '../src/types/game';
 
 describe('EconomyEngine', () => {
@@ -238,5 +242,26 @@ describe('EconomyEngine', () => {
     const res = calculateRepairPayout(mixedOrder, 0.5);
     expect(res.qualityScore).toBe(73.5);
     expect(res.resultTier).toBe('FUNCTIONAL');
+  });
+
+  it('computes Day 7, Day 14, Endless rent, landlord loan +20%, and advance help candidate', () => {
+    expect(calculateRentDue(6, 0, false)).toBe(0);
+    expect(calculateRentDue(7, 0, false)).toBe(1200000);
+    expect(calculateRentDue(14, 0, false)).toBe(2600000);
+
+    // Pinjaman kekurangan Rp200.000 dengan bunga 20% = utang Rp240.000 terbawa ke Hari 14
+    const loanDebt = calculateLandlordLoanDebt(200000);
+    expect(loanDebt).toBe(240000);
+    expect(calculateRentDue(14, loanDebt, false)).toBe(2840000);
+
+    // Endless Mode minggu berikutnya naik 10% per minggu
+    expect(calculateRentDue(21, 0, true)).toBe(Math.round(2600000 * 1.1));
+    expect(calculateRentDue(28, 0, true)).toBe(Math.round(2600000 * 1.21));
+
+    const state = createInitialGameState();
+    expect(findAdvanceHelpCandidate(state.customers, false)).toBeNull();
+    state.customers.char_sari.affinity = 8;
+    expect(findAdvanceHelpCandidate(state.customers, false)?.id).toBe('char_sari');
+    expect(findAdvanceHelpCandidate(state.customers, true)).toBeNull();
   });
 });

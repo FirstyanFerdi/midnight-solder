@@ -1,0 +1,16 @@
+import { DialogueNode } from '../../types/game';
+import { EPILOGUE_DIALOGUES } from './epilogues';
+import { HENDRA_DIALOGUES } from './hendra';
+import { K_DIALOGUES } from './k';
+import { MIRA_DIALOGUES } from './mira';
+import { RAKA_DIALOGUES } from './raka';
+import { SARI_DIALOGUES } from './sari';
+
+export const STORY_DIALOGUES: Record<string, DialogueNode> = {
+  ...SARI_DIALOGUES,
+  ...HENDRA_DIALOGUES,
+  ...MIRA_DIALOGUES,
+  ...RAKA_DIALOGUES,
+  ...K_DIALOGUES,
+  ...EPILOGUE_DIALOGUES,
+};

@@ -98,3 +98,54 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Melengkapi `SoundEngine.ts` dengan intensitas hujan dinamis sesuai cuaca (`DRIZZLE`, `HEAVY_RAIN`, `THUNDERSTORM`), `playSparkError()` untuk percikan polaritas salah, serta pembersihan/disconnect semua node sementara via `onended`.
 - Menambahkan badge garansi ulang pada `InspectionOverlay.tsx`, penyesuaian tinggi grid `SupplierCatalog.tsx` untuk layar 1280×720, dan sinkronisasi cuaca audio di `App.tsx`.
 - Memperbarui `README.md`, `DECISIONS.md`, dan membuat `CHANGELOG.md` untuk rilis v0.5.
+
+---
+
+# Fase 3a — Mesin Narasi & 5 Pelanggan Utama (v0.8)
+
+## Milestone 1: Tipe Data Narasi, `storyFlags.ts`, Balance & Migrasi Save v2 -> v3
+- Membuat `src/data/storyFlags.ts` sebagai daftar tunggal seluruh flag cerita yang diizinkan.
+- Memperluas `src/types/game.ts` dengan `DialogueNode`, `DialogueChoice`, `Condition`, `Effect`, `StoryCalendarEntry`, `JournalEntry`, `StoryCharacterId`, serta field narasi/sewa/endless pada `GameState`.
+- Memperbarui `src/data/balance.ts` (konstanta `RENT_BALANCE`, `ENDING_BALANCE`, `STORY_BUFFS`, `SAVE_VERSION = 3`).
+- Memperbarui `src/engine/SaveManager.ts` untuk migrasi berantai `v1 -> v2 -> v3` beserta unit test di `tests/SaveManager.test.ts`.
+- Hasil M1: `tsc -b && vite build` sukses, `vitest run` lulus 28/28 test (termasuk migrasi save v1 -> v3 dan v2 -> v3).
+
+## Milestone 2: `StoryEngine` Murni, Validasi Data Dialog & Evaluasi Ending
+- Membuat `src/data/storyCalendar.ts` (jadwal 14 hari karakter utama).
+- Membuat `src/engine/StoryEngine.ts` (fungsi murni `evaluateCondition`, `resolveDialogue`, `applyEffects`, `getScheduledStoryOrders`, `evaluateEnding` urutan C -> A -> B, dan `validateDialogueRegistry`).
+- Memperbarui `src/engine/UpgradeEngine.ts` agar buff biji kopi Bu Sari (`coffeeBuffDaysRemaining > 0`) menumpuk multiplikatif dengan upgrade Pemutar Kaset Lo-Fi (`0.7 * 0.5 = 0.35`).
+- Membuat unit test `tests/StoryEngine.test.ts` (skenario Ending A/B/C, validasi flag liar & dead-end node).
+- Hasil M2: `tsc -b && vite build` sukses, `vitest run` lulus 33/33 test (`StoryEngine` tervalidasi).
+
+## Milestone 3: 10 Perangkat Cerita Baru & Integrasi Kalender ke `DayScheduler`
+- Menambahkan 10 blueprint perangkat cerita di `src/data/devices.ts` (Jam Dinding Neon, Senter LED Industri, Tape Recorder Tanpa Label, Mesin Penggiling Kopi, Pedal Efek Gitar, Dekoder Sinyal Analog, Timbangan Digital, GPS Handheld, Pemancar Mini FM, Hard Drive/Modul Memori Tua).
+- Memperbarui `src/engine/DayScheduler.ts` agar pelanggan utama dari `STORY_CALENDAR` menggantikan slot generik secara seeded (termasuk K > 01:00), mendukung `Sari_ShopThriving` (+15% arus pelanggan), `Hendra_OldFreq` (pelanggan nostalgia), dan mode Endless (tanpa arc utama).
+- Memperbarui `EconomyEngine.ts` agar mendukung `order.discountRate` (diskon 30% cerita Mira).
+- Menambahkan unit test integrasi kalender cerita di `tests/DayScheduler.test.ts`.
+- Hasil M3: `tsc -b && vite build` sukses, `vitest run` lulus 34/34 test (10 perangkat baru + kalender `DayScheduler`).
+
+## Milestone 4: `DialogueBox` Bercabang, Sistem `STORY_SCENE` & Dialog Serah Terima
+- Memperbarui `src/components/counter/DialogueBox.tsx` agar mendukung pilihan bercabang (maks 3 opsi, klik & shortcut keyboard `1–3`), tombol Lanjut (`Enter`), serta efek ketik ringan yang menghormati `reduceMotion`.
+- Membuat `src/components/counter/StorySceneOverlay.tsx` untuk merender adegan cerita (`STORY_SCENE`) di atas Konter.
+- Menghubungkan `triggerStoryScene`, `advanceStoryNode`, dan `STORY_SCENE` ke `useGameStore.ts` dan `CounterView.tsx` (termasuk pengembalian state sebelumnya setelah adegan selesai).
+- Menghubungkan `coffeeBuffDaysRemaining` ke `FocusCoffeeWidget.tsx` dan `useGameStore.ts`.
+- Hasil M4: `tsc -b && vite build` sukses, `vitest run` lulus 34/34 test (`DialogueBox` bercabang + `STORY_SCENE`).
+
+## Milestone 5: Dialog Lengkap Bu Sari, Pak Hendra & Mira (termasuk Crossover Hari 8)
+- Membuat `src/data/dialogue/sari.ts` (Arc 1 tutorial ringan, Arc 2 mesin giling, Arc 3 rumor penggusuran, buff biji kopi 3 hari & `Sari_ShopThriving`).
+- Membuat `src/data/dialogue/hendra.ts` (Arc 1–3 termasuk pilihan frekuensi legal vs lama `Hendra_OldFreq` di Hari 12).
+- Membuat `src/data/dialogue/mira.ts` (Arc 1, Hari 5 pilihan diskon 30% + kaset lo-fi, Hari 8 crossover siaran Pak Hendra di Walkman, dan Arc 3).
+- Hasil M5: `tsc -b && vite build` sukses, `vitest run` lulus 34/34 test (`sari.ts`, `hendra.ts`, `mira.ts`).
+
+## Milestone 6: Dialog Raka, "K" & Epilog Hari 14 + Validasi Penuh
+- Membuat `src/data/dialogue/raka.ts` (Arc 1–3 termasuk cabang Masterwork `Raka_Trusted` yang membocorkan jadwal Junk Bin langka dan identitas K).
+- Membuat `src/data/dialogue/k.ts` (Arc 1–3 termasuk klimaks pilihan moral Hari 13: patuhi `K_Respected`, salin diam-diam `K_CopiedData`, atau bicara jujur `K_TrustedHigh` bila `Raka_Trusted`, serta opsi berbagi dengan Bu Sari -> `SariAlliance`).
+- Membuat `src/data/dialogue/epilogues.ts` (minimal 2 varian epilog Hari 14 untuk tiap 5 karakter utama).
+- Menambahkan test validasi menyeluruh `STORY_DIALOGUES` & seluruh `STORY_CALENDAR` ke `tests/StoryEngine.test.ts`.
+- Hasil M6: `tsc -b && vite build` sukses, `vitest run` lulus 35/35 test (`STORY_DIALOGUES` & `STORY_CALENDAR` tervalidasi 100%).
+
+## Milestone 7: Sewa, Fail-Forward, Evaluasi Ending, Endless Mode & Journal
+- Menambahkan fungsi murni sewa/utang/bantuan pelanggan (`calculateRentDue`, `calculateLandlordLoanDebt`, `findAdvanceHelpCandidate`) di `src/engine/EconomyEngine.ts` + unit test di `tests/EconomyEngine.test.ts`.
+- Menambahkan test simulasi 3 jalur skenario menuju Ending A, B, dan C di `tests/StoryEngine.test.ts`.
+- Membuat `src/components/shop/EndingStubModal.tsx` (layar stub ending A/B/C + tombol Endless Cozy Mode) dan `src/components/shop/JournalModal.tsx` (ringkasan progres 5 karakter tanpa spoiler).
+- Memperbarui `LedgerModal.tsx`, `TopBarHUD.tsx`, `useGameStore.ts`, `App.tsx`, `i18n/id.ts`, `README.md`, `DECISIONS.md`, dan `CHANGELOG.md` (v0.8).

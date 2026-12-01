@@ -1,17 +1,142 @@
+import { useEffect, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { DialogueChoice } from '../../types/game';
+
 interface DialogueBoxProps {
   speaker: string;
   role?: string;
-  text: string;
+  text?: string;
+  lines?: string[];
+  choices?: DialogueChoice[];
+  reduceMotion?: boolean;
+  onSelectChoice?: (choiceId: string) => void;
+  onContinue?: () => void;
 }
 
-export function DialogueBox({ speaker, role, text }: DialogueBoxProps) {
+export function DialogueBox({
+  speaker,
+  role,
+  text,
+  lines,
+  choices,
+  reduceMotion = false,
+  onSelectChoice,
+  onContinue,
+}: DialogueBoxProps) {
+  const normalizedLines = lines && lines.length > 0 ? lines.slice(0, 3) : text ? [text] : [''];
+  const fullText = normalizedLines.join('\n');
+
+  const [revealedCount, setRevealedCount] = useState(
+    reduceMotion ? fullText.length : 0
+  );
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setRevealedCount(fullText.length);
+      return;
+    }
+    setRevealedCount(0);
+    const interval = window.setInterval(() => {
+      setRevealedCount((prev) => {
+        if (prev >= fullText.length) {
+          window.clearInterval(interval);
+          return prev;
+        }
+        return prev + 2;
+      });
+    }, 16);
+    return () => window.clearInterval(interval);
+  }, [fullText, reduceMotion]);
+
+  const isTyping = !reduceMotion && revealedCount < fullText.length;
+  const shownLines = (isTyping ? fullText.slice(0, revealedCount) : fullText).split('\n');
+
+  const hasChoices = Boolean(choices && choices.length > 0);
+
+  useEffect(() => {
+    if (!hasChoices && !onContinue) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+      if (hasChoices && choices && onSelectChoice) {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < choices.length && idx < 3) {
+          e.preventDefault();
+          if (isTyping) {
+            setRevealedCount(fullText.length);
+          } else {
+            onSelectChoice(choices[idx].id);
+          }
+        }
+      } else if (onContinue && (e.key === 'Enter' || e.key === ' ')) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (isTyping) setRevealedCount(fullText.length);
+          else onContinue();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [hasChoices, choices, onSelectChoice, onContinue, isTyping, fullText.length]);
+
   return (
-    <div className="rounded-lg border-2 border-[#F5A623] bg-[#0F1423]/95 px-4 py-3 shadow-lg animate-pop-in">
-      <div className="flex items-baseline gap-2 mb-1">
+    <div
+      onClick={() => {
+        if (isTyping) setRevealedCount(fullText.length);
+      }}
+      className="rounded-lg border-2 border-[#F5A623] bg-[#0F1423]/95 px-4 py-3 shadow-lg animate-pop-in space-y-2.5"
+    >
+      <div className="flex items-baseline gap-2">
         <span className="font-mono font-bold text-sm text-[#F5A623]">{speaker}</span>
         {role && <span className="text-xs text-[#4EF0D0]/80">· {role}</span>}
       </div>
-      <p className="text-sm leading-relaxed text-[#EAE4D3] line-clamp-3">{text}</p>
+
+      <div className="space-y-1 min-h-[3.2rem]">
+        {shownLines.map((line, i) => (
+          <p key={i} className="text-sm leading-snug text-[#EAE4D3]">
+            {line}
+          </p>
+        ))}
+      </div>
+
+      {!isTyping && hasChoices && choices && onSelectChoice && (
+        <div className="pt-1.5 border-t border-[#EAE4D3]/15 flex flex-col gap-1.5">
+          {choices.slice(0, 3).map((ch, idx) => (
+            <button
+              key={ch.id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectChoice(ch.id);
+              }}
+              className="text-left px-3 py-1.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/45 hover:border-[#F5A623] hover:bg-[#1E5631] text-xs font-mono text-[#EAE4D3] flex items-center gap-2 transition-colors"
+            >
+              <span className="px-1.5 py-0.5 rounded bg-[#0F1423] text-[#F5A623] font-bold">
+                {idx + 1}
+              </span>
+              <span>{ch.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!isTyping && !hasChoices && onContinue && (
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onContinue();
+            }}
+            className="px-3 py-1 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs inline-flex items-center gap-1 hover:brightness-110"
+          >
+            <span>Lanjut</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

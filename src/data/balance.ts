@@ -1,16 +1,20 @@
 import { ComponentKey, ComponentStock, MiniGameType, QualityTier, Tier, UpgradeId } from '../types/game';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const STORAGE_KEY = 'korslet_kenangan_save_v1';
 
 export const ECONOMY_BALANCE = {
   startingMoney: 300_000,
   rentDay7: 1_200_000,
   rentDay14: 2_600_000,
+  rentLoanInterestRate: 0.2,
+  endlessWeeklyRentIncreaseRate: 0.1,
+  advanceHelpMinAffinity: 8,
   dailyElectricityBase: 20_000,
   dailyElectricityHighPower: 30_000,
   partsMarkupMultiplier: 1.4,
   negotiationDiscountRate: 0.15,
+  miraStoryDiscountRate: 0.3,
   shoddyPayMultiplier: 0.8,
   shoddyReturnChance: 0.35,
   shoddyReturnDelayDays: 2,
@@ -22,6 +26,19 @@ export const ECONOMY_BALANCE = {
     2: 65_000,
     3: 110_000,
   } as Record<Tier, number>,
+} as const;
+
+export const STORY_BALANCE = {
+  storyDurationDays: 14,
+  minAffinity: -10,
+  maxAffinity: 20,
+  sariCoffeeBuffDays: 3,
+  sariCoffeeFocusMultiplier: 0.5,
+  sariShopThrivingFlowBonus: 0.15,
+  endingAMinReputation: 70,
+  endingAMinAffinity: 8,
+  endingAMinCompletedArcs: 3,
+  kArrivalMinMinute: 240, // 01:00 = 4 jam setelah 21:00
 } as const;
 
 export const HIGH_POWER_CONFIG = {

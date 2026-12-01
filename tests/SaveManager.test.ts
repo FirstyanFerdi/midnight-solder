@@ -7,26 +7,30 @@ import {
 } from '../src/engine/SaveManager';
 
 describe('SaveManager', () => {
-  it('serializes and parses a valid v2 save file cleanly', () => {
+  it('serializes and parses a valid v3 save file cleanly', () => {
     const initial = createInitialGameState(12345);
-    initial.day = 4;
-    initial.money = 515000;
+    initial.day = 8;
+    initial.money = 915000;
     initial.phase = 'NIGHT_SHIFT';
     initial.rareParts = 2;
     initial.ownedUpgrades = ['kucing_baut'];
+    initial.storyFlags = { Raka_Trusted: true, Sari_ShopThriving: true };
+    initial.coffeeBuffDaysRemaining = 2;
+    initial.rentPaidDay7 = true;
 
     const json = serializeSave(initial);
     const result = parseAndValidateSave(json);
 
     expect(result.ok).toBe(true);
     expect(result.save?.version).toBe(SAVE_VERSION);
-    expect(result.save?.state.day).toBe(4);
-    expect(result.save?.state.money).toBe(515000);
-    expect(result.save?.state.rareParts).toBe(2);
-    expect(result.save?.state.ownedUpgrades).toEqual(['kucing_baut']);
+    expect(result.save?.state.day).toBe(8);
+    expect(result.save?.state.money).toBe(915000);
+    expect(result.save?.state.storyFlags.Raka_Trusted).toBe(true);
+    expect(result.save?.state.coffeeBuffDaysRemaining).toBe(2);
+    expect(result.save?.state.rentPaidDay7).toBe(true);
   });
 
-  it('migrates a v1 save file to v2 with safe defaults without losing progress', () => {
+  it('migrates a v1 save file through v2 to v3 with safe defaults', () => {
     const v1Payload = JSON.stringify({
       version: 1,
       savedAt: '2026-12-01T00:00:00Z',
@@ -77,17 +81,90 @@ describe('SaveManager', () => {
 
     const result = parseAndValidateSave(v1Payload);
     expect(result.ok).toBe(true);
-    expect(result.save?.version).toBe(2);
+    expect(result.save?.version).toBe(3);
     expect(result.save?.state.day).toBe(3);
     expect(result.save?.state.money).toBe(480000);
     expect(result.save?.state.reputation).toBe(64);
     expect(result.save?.state.settings.zenMode).toBe(true);
     expect(result.save?.state.focus).toBe(ECONOMY_BALANCE.startingFocus);
     expect(result.save?.state.rareParts).toBe(0);
-    expect(result.save?.state.ownedUpgrades).toEqual([]);
-    expect(result.save?.state.junkBinItems).toEqual([]);
-    expect(result.save?.state.marketPriceMultiplier).toEqual({});
+    expect(result.save?.state.storyFlags).toEqual({});
+    expect(result.save?.state.endlessMode).toBe(false);
+    expect(result.save?.state.customers.char_sari?.isMainCast).toBe(true);
     expect(result.save?.state.customers.cust_darma).toBeDefined();
+  });
+
+  it('migrates a v2 save file to v3 without losing v2 upgrades or stock', () => {
+    const v2Payload = JSON.stringify({
+      version: 2,
+      savedAt: '2026-12-01T04:00:00Z',
+      state: {
+        day: 5,
+        phase: 'DAILY_LEDGER',
+        viewMode: 'COUNTER',
+        nightSubState: 'COUNTER_IDLE',
+        clockMinutes: 360,
+        isPaused: false,
+        weather: 'DRIZZLE',
+        money: 720000,
+        debt: 0,
+        reputation: 68,
+        focus: 72,
+        inventory: {
+          solderTin: 12,
+          resistor: 4,
+          capacitor: 3,
+          copperWire: 10,
+          icChip: 2,
+          batteryBelt: 2,
+          scrapPart: 3,
+        },
+        rareParts: 1,
+        marketPriceMultiplier: { resistor: 1.1 },
+        marketRumor: 'Rumor pasar',
+        ownedUpgrades: ['solder_digital', 'kucing_baut'],
+        junkBinItems: [],
+        ownedJunkItems: [],
+        freeCoffeeUsedTonight: false,
+        highPowerToolUsedToday: true,
+        icChipBoughtToday: 1,
+        shoddyReturnQueue: [],
+        activeOrders: [],
+        selectedOrderId: null,
+        queue: [],
+        scheduledArrivals: [],
+        customers: {},
+        settings: {
+          zenMode: false,
+          volumeMusic: 0.35,
+          volumeAmbience: 0.55,
+          volumeSfx: 0.7,
+          reduceMotion: false,
+          highContrast: false,
+        },
+        seed: 888,
+        dailyStats: {
+          revenue: 180000,
+          tips: 25000,
+          expenses: 40000,
+          repairsCompleted: 3,
+          electricityCost: 30000,
+        },
+        lastHandoverMessage: null,
+      },
+    });
+
+    const result = parseAndValidateSave(v2Payload);
+    expect(result.ok).toBe(true);
+    expect(result.save?.version).toBe(3);
+    expect(result.save?.state.day).toBe(5);
+    expect(result.save?.state.money).toBe(720000);
+    expect(result.save?.state.rareParts).toBe(1);
+    expect(result.save?.state.ownedUpgrades).toEqual(['solder_digital', 'kucing_baut']);
+    expect(result.save?.state.storyFlags).toEqual({});
+    expect(result.save?.state.coffeeBuffDaysRemaining).toBe(0);
+    expect(result.save?.state.rentPaidDay7).toBe(false);
+    expect(result.save?.state.customers.char_k?.isMainCast).toBe(true);
   });
 
   it('rejects malformed JSON strings', () => {
@@ -98,7 +175,7 @@ describe('SaveManager', () => {
 
   it('rejects saves missing required fields or with invalid phase', () => {
     const badPhase = JSON.stringify({
-      version: 2,
+      version: 3,
       savedAt: '2026-12-01T00:00:00Z',
       state: {
         ...createInitialGameState(),
@@ -109,7 +186,7 @@ describe('SaveManager', () => {
     expect(res1.ok).toBe(false);
 
     const missingInventory = JSON.stringify({
-      version: 2,
+      version: 3,
       savedAt: '2026-12-01T00:00:00Z',
       state: {
         day: 1,

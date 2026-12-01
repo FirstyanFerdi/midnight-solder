@@ -1,6 +1,7 @@
 import {
   FOCUS_BALANCE,
   HIGH_POWER_CONFIG,
+  STORY_BALANCE,
   UPGRADE_EFFECTS,
 } from '../data/balance';
 import { UpgradeId } from '../types/game';
@@ -22,13 +23,19 @@ export interface EffectiveStats {
 }
 
 /**
- * Satu sumber kebenaran untuk seluruh efek upgrade (fungsi murni).
+ * Satu sumber kebenaran untuk seluruh efek upgrade + buff kopi (fungsi murni).
  */
 export function getEffectiveStats(
-  ownedUpgrades: readonly string[]
+  ownedUpgrades: readonly string[],
+  coffeeBuffDaysRemaining = 0
 ): EffectiveStats {
   const owned = new Set(ownedUpgrades);
   const has = (id: UpgradeId) => owned.has(id);
+  const lofiFactor = has('pemutar_lofi')
+    ? UPGRADE_EFFECTS.lofiFocusDecayMultiplier
+    : 1;
+  const coffeeBuffFactor =
+    coffeeBuffDaysRemaining > 0 ? STORY_BALANCE.sariCoffeeFocusMultiplier : 1;
 
   return {
     solderGoldZoneMultiplier:
@@ -45,9 +52,7 @@ export function getEffectiveStats(
     customerPatienceMultiplier: has('kucing_baut')
       ? UPGRADE_EFFECTS.catPatienceMultiplier
       : 1,
-    focusDecayMultiplier: has('pemutar_lofi')
-      ? UPGRADE_EFFECTS.lofiFocusDecayMultiplier
-      : 1,
+    focusDecayMultiplier: Math.round(lofiFactor * coffeeBuffFactor * 1000) / 1000,
     electricityDiscount: has('lampu_amber')
       ? UPGRADE_EFFECTS.amberLampElectricitySavings
       : 0,

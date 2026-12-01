@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEVICES } from '../src/data/devices';
+import { STORY_FLAGS } from '../src/data/storyFlags';
 import {
   canEnqueueCustomer,
   createOrderFromDevice,
@@ -9,6 +10,7 @@ import {
   tickPatienceQueue,
 } from '../src/engine/DayScheduler';
 import { calculateDailyElectricity, calculateRepairPayout } from '../src/engine/EconomyEngine';
+import { createInitialGameState } from '../src/engine/SaveManager';
 import { QueueCustomer } from '../src/types/game';
 import { createSeededRng } from '../src/utils/rng';
 
@@ -122,5 +124,29 @@ describe('DayScheduler', () => {
       totalMoney -= calculateDailyElectricity();
     }
     expect(totalMoney).toBeGreaterThan(300000);
+  });
+
+  it('replaces generic slots with scheduled story customers and spawns K after 01:00', () => {
+    const state = createInitialGameState(20261201);
+    const d1 = generateDailyArrivals(1, state.seed, [], { state });
+    expect(d1.some((a) => a.customerId === 'char_sari' && a.isStoryCustomer)).toBe(true);
+
+    const d4 = generateDailyArrivals(4, state.seed, [], { state });
+    const kArrival = d4.find((a) => a.customerId === 'char_k');
+    expect(kArrival).toBeDefined();
+    expect(kArrival!.minute).toBeGreaterThanOrEqual(240); // >= 01:00
+
+    // Endless Mode disables main story arrivals
+    state.endlessMode = true;
+    const d16Endless = generateDailyArrivals(16, state.seed, [], { state });
+    expect(d16Endless.every((a) => !a.isStoryCustomer)).toBe(true);
+
+    // Sari_ShopThriving increases customer flow over seeds
+    state.endlessMode = false;
+    state.storyFlags[STORY_FLAGS.SARI_SHOP_THRIVING] = true;
+    const thrivingTotals = Array.from({ length: 20 }, (_, s) =>
+      generateDailyArrivals(3, 500 + s, [], { state }).length
+    );
+    expect(Math.max(...thrivingTotals)).toBeGreaterThanOrEqual(4);
   });
 });

@@ -39,6 +39,10 @@ describe('UpgradeEngine', () => {
     expect(allStats.electricityDiscount).toBe(7000);
     expect(allStats.hasPowerSavingLamp).toBe(true);
     expect(allStats.freeCoffeesPerNight).toBe(1);
+
+    // Buff biji kopi Bu Sari (-50% decay) menumpuk multiplikatif dengan Lo-Fi (-30% -> 0.7 * 0.5 = 0.35)
+    const stackedCoffee = getEffectiveStats(['pemutar_lofi'], 3);
+    expect(stackedCoffee.focusDecayMultiplier).toBe(0.35);
   });
 
   it('calculates focus jitter and gold zone bonus, and disables both in Zen Mode', () => {

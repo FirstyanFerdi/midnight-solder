@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { CloudRain, Play, RotateCcw } from 'lucide-react';
 import { CounterView } from './components/counter/CounterView';
+import { StorySceneOverlay } from './components/counter/StorySceneOverlay';
 import { AudioControls } from './components/hud/AudioControls';
 import { TopBarHUD } from './components/hud/TopBarHUD';
+import { EndingStubModal } from './components/shop/EndingStubModal';
+import { JournalModal } from './components/shop/JournalModal';
 import { LedgerModal } from './components/shop/LedgerModal';
 import { MorningPrepModal } from './components/shop/MorningPrepModal';
 import { InspectionOverlay } from './components/workbench/InspectionOverlay';
@@ -40,6 +43,7 @@ export function App() {
   const clearFeedback = useGameStore((s) => s.clearFeedback);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [journalOpen, setJournalOpen] = useState(false);
 
   const hasSavedGame =
     typeof localStorage !== 'undefined' && Boolean(localStorage.getItem(STORAGE_KEY));
@@ -130,7 +134,10 @@ export function App() {
         settings.highContrast ? 'high-contrast' : ''
       } ${feedback?.shake && !settings.reduceMotion ? 'animate-micro-shake' : ''}`}
     >
-      <TopBarHUD onOpenSettings={() => setSettingsOpen(true)} />
+      <TopBarHUD
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenJournal={() => setJournalOpen(true)}
+      />
 
       {phase === 'TITLE' && (
         <main className="flex-1 flex flex-col items-center justify-center p-8">
@@ -186,6 +193,7 @@ export function App() {
         <main className="relative flex-1 flex flex-col overflow-hidden">
           {viewMode === 'COUNTER' ? <CounterView /> : <WorkbenchView />}
           <InspectionOverlay />
+          <StorySceneOverlay />
           {isPaused && (
             <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full border border-[#F5A623] bg-[#0F1423]/95 text-xs font-mono text-[#F5A623] shadow-lg animate-pop-in">
               {ID_STRINGS.hud.paused} · {ID_STRINGS.hud.pauseHint}
@@ -195,6 +203,8 @@ export function App() {
       )}
 
       {phase === 'DAILY_LEDGER' && <LedgerModal />}
+
+      {phase === 'ENDING' && <EndingStubModal />}
 
       {feedback && (
         <div className="fixed bottom-5 right-5 z-50 pointer-events-none">
@@ -207,6 +217,7 @@ export function App() {
       )}
 
       <AudioControls isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <JournalModal isOpen={journalOpen} onClose={() => setJournalOpen(false)} />
     </div>
   );
 }

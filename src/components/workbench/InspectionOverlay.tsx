@@ -3,6 +3,7 @@ import { ECONOMY_BALANCE } from '../../data/balance';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { getCustomerProfile } from '../../data/customers';
 import { DEVICES } from '../../data/devices';
+import { STORY_FLAGS } from '../../data/storyFlags';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
@@ -16,6 +17,8 @@ export function InspectionOverlay() {
   const activeOrders = useGameStore((s) => s.activeOrders);
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
   const lastPayoutPreview = useGameStore((s) => s.lastPayoutPreview);
+  const storyFlags = useGameStore((s) => s.storyFlags);
+  const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
 
   const acceptCustomerOrder = useGameStore((s) => s.acceptCustomerOrder);
   const rejectCustomerOrder = useGameStore((s) => s.rejectCustomerOrder);
@@ -57,6 +60,7 @@ export function InspectionOverlay() {
             speaker={profile.name}
             role={profile.role}
             text={profile.handoverLines[lastPayoutPreview.resultTier]}
+            reduceMotion={reduceMotion}
           />
 
           <div className="rounded-lg bg-[#1A3B3A]/60 border border-[#EAE4D3]/15 p-3.5 space-y-2 text-sm font-mono">
@@ -130,7 +134,19 @@ export function InspectionOverlay() {
           </span>
         </div>
 
-        <DialogueBox speaker={profile.name} role={profile.role} text={qc.greetingLine} />
+        <DialogueBox
+          speaker={profile.name}
+          role={profile.role}
+          text={qc.greetingLine}
+          reduceMotion={reduceMotion}
+        />
+
+        {qc.storyEventId === 'story_d5_mira_tape' &&
+          storyFlags[STORY_FLAGS.MIRA_DISCOUNT] && (
+            <div className="px-3 py-1.5 rounded bg-[#4EF0D0]/15 border border-[#4EF0D0]/40 text-xs font-mono text-[#4EF0D0]">
+              Diskon khusus Mira (-30% jasa) aktif untuk pesanan ini.
+            </div>
+          )}
 
         <div className="rounded-lg bg-[#1A3B3A]/55 border border-[#EAE4D3]/15 p-3.5 space-y-2.5 text-sm">
           <div>

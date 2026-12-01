@@ -20,6 +20,7 @@ export interface DeviceBlueprint {
   symptomText: string;
   estimatedParts: ComponentKey[];
   modules: DeviceModuleBlueprint[];
+  isStoryExclusive?: boolean;
 }
 
 export const DEVICES: Record<string, DeviceBlueprint> = {
@@ -451,16 +452,352 @@ export const DEVICES: Record<string, DeviceBlueprint> = {
       },
     ],
   },
+
+  // === PERANGKAT CERITA (ARC 1–3) ===
+  jam_dinding_neon: {
+    id: 'jam_dinding_neon',
+    name: 'Jam Dinding Neon',
+    tier: 1,
+    basePay: ECONOMY_BALANCE.tierServicePay[1],
+    screwsTotal: 4,
+    initialDust: 58,
+    symptomText: 'Lampu neonnya berkedip seperti mata mengantuk, jarum detiknya jalan mundur.',
+    estimatedParts: ['solderTin', 'resistor'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_neon_solder',
+        label: 'Kaki Ballast Neon',
+        type: 'SOLDERING',
+        position: { x: 35, y: 44 },
+        requiredPart: 'solderTin',
+        difficulty: 1,
+      },
+      {
+        id: 'mod_neon_res',
+        label: 'Resistor Penstabil Jam',
+        type: 'COMPONENT_SWAP',
+        position: { x: 66, y: 54 },
+        requiredPart: 'resistor',
+        difficulty: 1,
+      },
+    ],
+  },
+  senter_led_industri: {
+    id: 'senter_led_industri',
+    name: 'Senter LED Industri',
+    tier: 1,
+    basePay: ECONOMY_BALANCE.tierServicePay[1],
+    screwsTotal: 4,
+    initialDust: 72,
+    symptomText: 'Kehujanan di puncak menara BTS, sakelarnya korslet tiap disentuh.',
+    estimatedParts: ['copperWire', 'solderTin'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_ind_route',
+        label: 'Jalur Driver LED Tahan Air',
+        type: 'CIRCUIT_ROUTE',
+        position: { x: 34, y: 48 },
+        requiredPart: 'copperWire',
+        difficulty: 1,
+      },
+      {
+        id: 'mod_ind_solder',
+        label: 'Pin Baterai High-Drain',
+        type: 'SOLDERING',
+        position: { x: 68, y: 46 },
+        requiredPart: 'solderTin',
+        difficulty: 1,
+      },
+    ],
+  },
+  tape_recorder_k: {
+    id: 'tape_recorder_k',
+    name: 'Tape Recorder Tanpa Label',
+    tier: 1,
+    basePay: ECONOMY_BALANCE.tierServicePay[1],
+    screwsTotal: 4,
+    initialDust: 50,
+    symptomText: 'Motor pemutarnya macet di tengah pita. Pemiliknya melarang keras memencet PLAY.',
+    estimatedParts: ['batteryBelt', 'solderTin'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_trk_belt',
+        label: 'Sabuk Penggerak Pita',
+        type: 'COMPONENT_SWAP',
+        position: { x: 36, y: 50 },
+        requiredPart: 'batteryBelt',
+        difficulty: 1,
+      },
+      {
+        id: 'mod_trk_solder',
+        label: 'Pin Sakelar Rekam',
+        type: 'SOLDERING',
+        position: { x: 66, y: 44 },
+        requiredPart: 'solderTin',
+        difficulty: 2,
+      },
+    ],
+  },
+  mesin_giling_kopi: {
+    id: 'mesin_giling_kopi',
+    name: 'Mesin Penggiling Kopi',
+    tier: 2,
+    basePay: ECONOMY_BALANCE.tierServicePay[2],
+    screwsTotal: 4,
+    initialDust: 80,
+    symptomText: 'Motor berdengung keras tapi pisau giling tidak berputar. Penuh bubuk kopi.',
+    estimatedParts: ['capacitor', 'copperWire'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_giling_cap',
+        label: 'Kapasitor Start Motor',
+        type: 'COMPONENT_SWAP',
+        position: { x: 30, y: 48 },
+        requiredPart: 'capacitor',
+        difficulty: 2,
+      },
+      {
+        id: 'mod_giling_route',
+        label: 'Jalur Relay Pengaman',
+        type: 'CIRCUIT_ROUTE',
+        position: { x: 64, y: 52 },
+        requiredPart: 'copperWire',
+        difficulty: 2,
+      },
+    ],
+  },
+  pedal_efek_gitar: {
+    id: 'pedal_efek_gitar',
+    name: 'Pedal Efek Gitar',
+    tier: 2,
+    basePay: ECONOMY_BALANCE.tierServicePay[2],
+    screwsTotal: 4,
+    initialDust: 54,
+    symptomText: 'Nada distorsi berubah menjadi dengung radio tetangga yang aneh.',
+    estimatedParts: ['capacitor', 'solderTin'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_pedal_cap',
+        label: 'Kapasitor Tone Fuzz',
+        type: 'COMPONENT_SWAP',
+        position: { x: 28, y: 52 },
+        requiredPart: 'capacitor',
+        difficulty: 2,
+      },
+      {
+        id: 'mod_pedal_osc',
+        label: 'Kalibrasi Gain & Kliping',
+        type: 'OSCILLOSCOPE',
+        position: { x: 56, y: 38 },
+        difficulty: 2,
+      },
+      {
+        id: 'mod_pedal_solder',
+        label: 'Jack Input 6.5mm',
+        type: 'SOLDERING',
+        position: { x: 76, y: 58 },
+        requiredPart: 'solderTin',
+        difficulty: 2,
+      },
+    ],
+  },
+  dekoder_sinyal: {
+    id: 'dekoder_sinyal',
+    name: 'Dekoder Sinyal Analog',
+    tier: 2,
+    basePay: ECONOMY_BALANCE.tierServicePay[2],
+    screwsTotal: 5,
+    initialDust: 48,
+    symptomText: 'Lampu indikator merah berkedip tak beraturan; sinyal pembawa bergeser jauh.',
+    estimatedParts: ['icChip', 'copperWire'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_dek_ic',
+        label: 'IC Demodulator Analog',
+        type: 'COMPONENT_SWAP',
+        position: { x: 30, y: 44 },
+        requiredPart: 'icChip',
+        difficulty: 2,
+      },
+      {
+        id: 'mod_dek_route',
+        label: 'Bus Data Terenkripsi',
+        type: 'CIRCUIT_ROUTE',
+        position: { x: 56, y: 60 },
+        requiredPart: 'copperWire',
+        difficulty: 2,
+      },
+      {
+        id: 'mod_dek_osc',
+        label: 'Sinkronisasi Gelombang Pembawa',
+        type: 'OSCILLOSCOPE',
+        position: { x: 76, y: 40 },
+        difficulty: 2,
+      },
+    ],
+  },
+  timbangan_digital: {
+    id: 'timbangan_digital',
+    name: 'Timbangan Digital',
+    tier: 3,
+    basePay: ECONOMY_BALANCE.tierServicePay[3],
+    screwsTotal: 5,
+    initialDust: 66,
+    symptomText: 'Menimbang 100 gram gula terbaca 8 kilogram. Sepertinya sensor bebannya stres.',
+    estimatedParts: ['icChip', 'copperWire', 'solderTin'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_timb_ic',
+        label: 'ADC Penguat Load Cell',
+        type: 'COMPONENT_SWAP',
+        position: { x: 28, y: 50 },
+        requiredPart: 'icChip',
+        difficulty: 3,
+      },
+      {
+        id: 'mod_timb_route',
+        label: 'Jembatan Wheatstone PCB',
+        type: 'CIRCUIT_ROUTE',
+        position: { x: 54, y: 38 },
+        requiredPart: 'copperWire',
+        difficulty: 3,
+      },
+      {
+        id: 'mod_timb_solder',
+        label: 'Pin Kalibrasi Nol',
+        type: 'SOLDERING',
+        position: { x: 76, y: 58 },
+        requiredPart: 'solderTin',
+        difficulty: 2,
+      },
+    ],
+  },
+  gps_handheld: {
+    id: 'gps_handheld',
+    name: 'GPS Handheld',
+    tier: 3,
+    basePay: ECONOMY_BALANCE.tierServicePay[3],
+    screwsTotal: 6,
+    initialDust: 62,
+    symptomText: 'Kompasnya selalu menunjuk ke arah laut selatan dan sinyal satelit hilang.',
+    estimatedParts: ['copperWire', 'icChip'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_gps_route',
+        label: 'Jalur Antena Keramik',
+        type: 'CIRCUIT_ROUTE',
+        position: { x: 28, y: 44 },
+        requiredPart: 'copperWire',
+        difficulty: 3,
+      },
+      {
+        id: 'mod_gps_osc',
+        label: 'Kalibrasi Osilator L1',
+        type: 'OSCILLOSCOPE',
+        position: { x: 54, y: 60 },
+        difficulty: 3,
+      },
+      {
+        id: 'mod_gps_ic',
+        label: 'Modul Penerima RF',
+        type: 'COMPONENT_SWAP',
+        position: { x: 76, y: 40 },
+        requiredPart: 'icChip',
+        difficulty: 3,
+      },
+    ],
+  },
+  pemancar_fm: {
+    id: 'pemancar_fm',
+    name: 'Pemancar Mini FM',
+    tier: 3,
+    basePay: ECONOMY_BALANCE.tierServicePay[3],
+    screwsTotal: 6,
+    initialDust: 74,
+    symptomText: 'Mengirimkan suara sunyi tanpa modulasi; tabung penguat akhirnya melemah.',
+    estimatedParts: ['capacitor', 'solderTin'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_fm_cap',
+        label: 'Kapasitor Tuning Tank',
+        type: 'COMPONENT_SWAP',
+        position: { x: 28, y: 54 },
+        requiredPart: 'capacitor',
+        difficulty: 3,
+      },
+      {
+        id: 'mod_fm_solder',
+        label: 'Kaki Penguat Akhir RF',
+        type: 'SOLDERING',
+        position: { x: 54, y: 40 },
+        requiredPart: 'solderTin',
+        difficulty: 3,
+      },
+      {
+        id: 'mod_fm_osc',
+        label: 'Penala Frekuensi Siaran FM',
+        type: 'OSCILLOSCOPE',
+        position: { x: 76, y: 56 },
+        difficulty: 3,
+      },
+    ],
+  },
+  hard_drive_tua: {
+    id: 'hard_drive_tua',
+    name: 'Hard Drive / Modul Memori Tua',
+    tier: 3,
+    basePay: ECONOMY_BALANCE.tierServicePay[3],
+    screwsTotal: 6,
+    initialDust: 45,
+    symptomText: 'Piringan berputar sebentar lalu bunyi klik berulang. Berisi arsip rahasia.',
+    estimatedParts: ['icChip', 'copperWire', 'solderTin'],
+    isStoryExclusive: true,
+    modules: [
+      {
+        id: 'mod_hdd_ic',
+        label: 'Controller Board Memori',
+        type: 'COMPONENT_SWAP',
+        position: { x: 26, y: 46 },
+        requiredPart: 'icChip',
+        difficulty: 3,
+      },
+      {
+        id: 'mod_hdd_route',
+        label: 'Jalur Read/Write Head',
+        type: 'CIRCUIT_ROUTE',
+        position: { x: 52, y: 60 },
+        requiredPart: 'copperWire',
+        difficulty: 3,
+      },
+      {
+        id: 'mod_hdd_solder',
+        label: 'Pin Daya Motor Spindle',
+        type: 'SOLDERING',
+        position: { x: 76, y: 42 },
+        requiredPart: 'solderTin',
+        difficulty: 3,
+      },
+    ],
+  },
 };
 
 export const TIER_1_DEVICE_IDS = Object.values(DEVICES)
-  .filter((d) => d.tier === 1)
+  .filter((d) => d.tier === 1 && !d.isStoryExclusive)
   .map((d) => d.id);
 
 export const TIER_2_DEVICE_IDS = Object.values(DEVICES)
-  .filter((d) => d.tier === 2)
+  .filter((d) => d.tier === 2 && !d.isStoryExclusive)
   .map((d) => d.id);
 
 export const TIER_3_DEVICE_IDS = Object.values(DEVICES)
-  .filter((d) => d.tier === 3)
+  .filter((d) => d.tier === 3 && !d.isStoryExclusive)
   .map((d) => d.id);
