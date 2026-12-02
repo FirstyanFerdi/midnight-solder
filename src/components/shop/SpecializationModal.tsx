@@ -40,9 +40,9 @@ export function SpecializationModal({ isOpen, onClose }: SpecializationModalProp
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="w-full max-w-5xl max-h-[90vh] overflow-y-auto retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] p-5 space-y-4 shadow-2xl"
+        className="w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE4D3]/15 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-[#EAE4D3]/15 shrink-0">
           <div>
             <h2
               id="spec-modal-title"
@@ -80,6 +80,8 @@ export function SpecializationModal({ isOpen, onClose }: SpecializationModalProp
             </button>
           </div>
         </div>
+
+        <div className="flex-1 overflow-y-auto p-6 space-y-4">
 
         {/* Bar Level & Poin Keahlian */}
         <div className="rounded-lg bg-[#161B2C] border border-[#EAE4D3]/15 p-3.5 flex flex-wrap items-center justify-between gap-4">
@@ -188,6 +190,7 @@ export function SpecializationModal({ isOpen, onClose }: SpecializationModalProp
               </section>
             );
           })}
+        </div>
         </div>
       </div>
     </div>

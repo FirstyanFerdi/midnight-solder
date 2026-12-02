@@ -342,3 +342,11 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Memecah `MorningPrepModal`, `LedgerModal`, `WorkbenchView`, dan `InspectionOverlay` menggunakan `React.lazy` + `Suspense` di `src/App.tsx`.
 - Memperluas `tests/Playthrough14Days.test.ts` dengan simulasi penuh 14 hari cerita + 7 hari Endless (21 malam) yang memverifikasi Aliran, Tantangan, XP/Perk, Album Kenangan, Kartu Malam, Bintang Bengkel, Adaptif, Lencana, Telemetri, Shift Harian, serta Save `v6`.
 - Memperbarui `README.md`, `CHANGELOG.md` ke `v1.0.0-beta`, `DECISIONS.md`, dan `proses.md`.
+
+
+## Poles Tata Letak UI/UX (Pasca v1.0-beta)
+- Menghapus `min-width: 1280px` kaku di `src/index.css` dan `src/App.tsx`, menambahkan gaya *scrollbar* kustom bertema indigo-cyan, dan memisahkan `h-screen` agar tiap fase (`TITLE`, `MORNING_PREP`, `DAILY_LEDGER`, `ENDING`) dapat menggulir aman tanpa memotong tombol atas/bawah di layar laptop `720p`.
+- Merapikan Layar Judul di `src/App.tsx`: menyembunyikan bar gameplay `TopBarHUD` saat di Layar Judul agar fokus & bersih, menyertakan tombol *Dekor* dan *Lencana* langsung di Layar Judul, serta menyatukan jalur notifikasi pojok kanan atas (`feedback`, `MemoryUnlockToast`, `AchievementToast`, petunjuk Fokus) & *TutorialOverlay* di top-center agar tidak pernah menumpuk di atas kotak dialog atau tombol aksi bawah.
+- Menyederhanakan `TopBarHUD.tsx` dan `FocusCoffeeWidget.tsx` agar muat nyaman dalam satu baris pada lebar `1280 px` (dan membungkus rapi di `1024 px`) dengan kelompok tombol meta seragam serta `ClockWidget` varian `pill` tanpa duplikasi jam analog ganda di `CounterView.tsx`.
+- Memperbaiki `CounterView.tsx`, `DialogueBox.tsx`, `StorySceneOverlay.tsx`, `WorkbenchView.tsx`, `DeviceBoardCanvas.tsx`, `ToolRack.tsx`, `ComponentDrawer.tsx`, `InspectionOverlay.tsx`, dan 4 mini-game (`SolderingGame`, `ComponentSwapGame`, `CircuitGridGame`, `OscilloscopeGame`): menambatkan `CatBautWidget` workbench di kanan atas sebelah mangkuk magnet (bebas overlap footer), membuat papan PCB `aspect-[12/7]` responsif hingga `576×336`, dan memberi scroll mandiri pada sidebar serta modal.
+- Menyeragamkan struktur header/scroll/close-button seluruh modal toko & pengaturan (`MorningPrepModal`, `SupplierCatalog`, `LedgerModal`, `JournalModal`, `JunkBinModal`, `SpecializationModal`, `EndingScene`, dan `AudioControls`).

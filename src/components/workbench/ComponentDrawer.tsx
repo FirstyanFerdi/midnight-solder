@@ -59,7 +59,7 @@ export function ComponentDrawer() {
   return (
     <aside
       aria-label="Laci komponen dan daftar order"
-      className="w-72 shrink-0 border-l-2 border-[#080B14] bg-[#0F1423]/95 p-4 flex flex-col gap-3 shadow-xl"
+      className="w-64 xl:w-72 shrink-0 min-h-0 overflow-y-auto border-l-2 border-[#080B14] bg-[#0F1423]/95 p-3 xl:p-4 flex flex-col gap-3 shadow-xl"
     >
       <div>
         <button
@@ -157,7 +157,7 @@ export function ComponentDrawer() {
         </div>
       </div>
 
-      <div className="border-t border-[#EAE4D3]/15 pt-3 flex-1 overflow-y-auto">
+      <div className="border-t border-[#EAE4D3]/15 pt-3 flex-1 min-h-[120px] overflow-y-auto">
         <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0] mb-2">
           {ID_STRINGS.workbench.selectOrderLabel} ({workableOrders.length})
         </div>

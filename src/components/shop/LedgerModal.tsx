@@ -153,8 +153,8 @@ export function LedgerModal() {
   });
 
   return (
-    <div className="flex-1 bg-[#0F1423] px-6 py-5 flex items-center justify-center overflow-y-auto">
-      <div className="w-full max-w-3xl rounded-xl border-2 border-[#F5A623] bg-[#161B2C] p-6 shadow-2xl animate-pop-in space-y-4">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-[#0F1423] px-4 sm:px-6 py-5 flex items-start md:items-center justify-center">
+      <div className="my-auto w-full max-w-4xl rounded-xl border-2 border-[#F5A623] bg-[#161B2C] p-5 sm:p-6 shadow-2xl animate-pop-in space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE4D3]/15 pb-3">
           <div>
             <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">

@@ -50,11 +50,11 @@ export function MorningPrepModal() {
   );
 
   return (
-    <div className="flex-1 bg-[#0F1423] px-8 py-6 flex items-center justify-center">
-      <div className="w-full max-w-5xl grid grid-cols-[340px_1fr] gap-6 items-start">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-[#0F1423] px-4 sm:px-6 lg:px-8 py-5 flex items-start lg:items-center justify-center">
+      <div className="my-auto w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-5 items-start">
         {/* Kiri: Koran/Catatan Tempel + Pasar Loak + Order Titipan + Sakelar Buka */}
-        <div className="space-y-4">
-          <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-5 space-y-3">
+        <div className="space-y-3.5">
+          <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-4 sm:p-5 space-y-3">
             <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
               {ID_STRINGS.prep.heading}
             </div>
@@ -82,34 +82,36 @@ export function MorningPrepModal() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setJunkOpen(true)}
-              className="w-full py-2.5 px-3 rounded-lg bg-[#1A3B3A] border border-[#F5A623]/60 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex items-center justify-between transition-colors"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <Recycle className="w-4 h-4 text-[#4EF0D0]" />
-                <span>{ID_STRINGS.prep.junkBinButton}</span>
-              </span>
-              <span className="font-mono text-[11px] text-[#F5A623]">
-                {junkBinCount} jual · {ownedJunkCount} tas
-              </span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setJunkOpen(true)}
+                className="w-full min-h-[40px] py-2 px-2.5 rounded-lg bg-[#1A3B3A] border border-[#F5A623]/60 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex flex-col items-start justify-center gap-0.5 transition-colors"
+              >
+                <span className="inline-flex items-center gap-1 text-[#4EF0D0]">
+                  <Recycle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Pasar Loak</span>
+                </span>
+                <span className="font-mono text-[10px] text-[#F5A623]">
+                  {junkBinCount} jual · {ownedJunkCount} tas
+                </span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setSpecOpen(true)}
-              className="w-full py-2.5 px-3 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/55 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex items-center justify-between transition-colors"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-[#F5A623]" />
-                <span>Spesialisasi & Respec</span>
-              </span>
-              <span className="font-mono text-[11px] text-[#4EF0D0]">
-                Lv.{level}
-                {skillPoints > 0 ? ` · ${skillPoints} Poin!` : ''}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setSpecOpen(true)}
+                className="w-full min-h-[40px] py-2 px-2.5 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/55 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex flex-col items-start justify-center gap-0.5 transition-colors"
+              >
+                <span className="inline-flex items-center gap-1 text-[#F5A623]">
+                  <Award className="w-3.5 h-3.5 shrink-0" />
+                  <span>Spesialisasi</span>
+                </span>
+                <span className="font-mono text-[10px] text-[#4EF0D0]">
+                  Lv.{level}
+                  {skillPoints > 0 ? ` · +${skillPoints} Poin` : ''}
+                </span>
+              </button>
+            </div>
 
             {showNightCards && offeredCards.length > 0 && (
               <div className="pt-2 border-t border-[#EAE4D3]/15 space-y-2">

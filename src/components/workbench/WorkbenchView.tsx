@@ -318,7 +318,7 @@ export function WorkbenchView() {
   };
 
   return (
-    <div className="flex-1 flex overflow-hidden bg-[#1A3B3A]">
+    <div className="flex-1 min-h-0 flex overflow-hidden bg-[#1A3B3A]">
       <ToolRack />
 
       {/* Area matras kerja */}
@@ -326,7 +326,7 @@ export function WorkbenchView() {
         ref={matRef}
         onPointerMove={handleMatPointerMove}
         onPointerLeave={handleMatPointerLeave}
-        className="relative flex-1 flex flex-col p-5 overflow-hidden"
+        className="relative flex-1 min-w-0 min-h-0 flex flex-col p-3.5 xl:p-5 overflow-y-auto"
       >
         {/* Pola grid milimeter cutting mat + goresan pisau & noda solder halus */}
         <div
@@ -404,25 +404,25 @@ export function WorkbenchView() {
             </div>
           </div>
         ) : (
-          <div className="relative z-10 flex-1 flex flex-col gap-4">
-            {/* Sticky Note atas + Mangkuk Magnet */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 max-w-2xl rounded-lg bg-[#F5D67B] text-[#1D1B16] px-4 py-3 shadow-md border-l-4 border-[#B88218]">
+          <div className="relative z-10 flex-1 min-h-0 flex flex-col justify-between gap-3">
+            {/* Sticky Note atas + Mangkuk Magnet & Kucing Baut */}
+            <div className="flex flex-wrap lg:flex-nowrap items-start justify-between gap-3 shrink-0">
+              <div className="flex-1 min-w-0 max-w-2xl rounded-lg bg-[#F5D67B] text-[#1D1B16] px-4 py-2.5 shadow-md border-l-4 border-[#B88218]">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="font-bold text-sm">
+                  <div className="font-bold text-sm truncate">
                     {ID_STRINGS.workbench.stickyTitle}: {order.deviceName} ({order.customerName})
                   </div>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#1D1B16]/10 font-bold">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#1D1B16]/10 font-bold shrink-0">
                     {computeStageLabel(order)}
                   </span>
                 </div>
-                <p className="text-xs mt-1 italic">"{order.symptomText}"</p>
+                <p className="text-xs mt-0.5 italic">"{order.symptomText}"</p>
                 {order.challenge && (
-                  <div className="mt-1.5 px-2 py-0.5 rounded bg-[#1D1B16]/12 text-[11px] font-mono">
+                  <div className="mt-1 px-2 py-0.5 rounded bg-[#1D1B16]/12 text-[11px] font-mono">
                     Tantangan ({order.challenge.label}): {order.challenge.description}
                   </div>
                 )}
-                <div className="mt-2 flex flex-wrap gap-3 text-[11px] font-mono">
+                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono">
                   <span>
                     Baut: {order.screwsRemoved}/{order.screwsTotal}
                   </span>
@@ -441,44 +441,47 @@ export function WorkbenchView() {
                 </div>
               </div>
 
-              {/* Mangkuk Magnet Sekrup */}
-              <div
-                className={`w-44 rounded-xl border-2 px-3 py-2 text-center shadow-[3px_3px_0_#080B14] transition-colors ${
-                  screwSpark
-                    ? 'border-[#F5A623] bg-[#291918]'
-                    : 'border-[#7A879C] bg-[#0F1423]/95'
-                }`}
-              >
-                <div className="text-[11px] font-mono text-[#4EF0D0] flex items-center justify-center gap-1.5">
-                  <span>{ID_STRINGS.workbench.screwBowl}</span>
-                  {screwSpark && <span className="text-[#F5A623] font-bold">*TING!*</span>}
+              {/* Mangkuk Magnet Sekrup + Kucing Baut terpasang rapi di kanan atas */}
+              <div className="flex items-start gap-2 shrink-0">
+                <div
+                  className={`w-40 rounded-xl border-2 px-3 py-2 text-center shadow-[3px_3px_0_#080B14] transition-colors ${
+                    screwSpark
+                      ? 'border-[#F5A623] bg-[#291918]'
+                      : 'border-[#7A879C] bg-[#0F1423]/95'
+                  }`}
+                >
+                  <div className="text-[11px] font-mono text-[#4EF0D0] flex items-center justify-center gap-1.5">
+                    <span>{ID_STRINGS.workbench.screwBowl}</span>
+                    {screwSpark && <span className="text-[#F5A623] font-bold">*TING!*</span>}
+                  </div>
+                  <div className="mt-1 min-h-[24px] rounded-full bg-[#19223B] border border-[#4B566E] px-2 py-0.5 flex items-center justify-center gap-1 flex-wrap">
+                    {Array.from({ length: order.screwsRemoved }).map((_, i) => (
+                      <span key={i} className="animate-pop-in" title="Sekrup tersimpan">
+                        <SpriteIcon sprite={PROP_SCREW_SPRITE} scale={1} />
+                      </span>
+                    ))}
+                    {order.screwsRemoved === 0 && (
+                      <span className="text-[10px] text-[#EAE4D3]/50 font-mono">Kosong</span>
+                    )}
+                  </div>
                 </div>
-                <div className="mt-1.5 min-h-[26px] rounded-full bg-[#19223B] border border-[#4B566E] px-2 py-1 flex items-center justify-center gap-1 flex-wrap">
-                  {Array.from({ length: order.screwsRemoved }).map((_, i) => (
-                    <span key={i} className="animate-pop-in" title="Sekrup tersimpan">
-                      <SpriteIcon sprite={PROP_SCREW_SPRITE} scale={1} />
-                    </span>
-                  ))}
-                  {order.screwsRemoved === 0 && (
-                    <span className="text-[10px] text-[#EAE4D3]/50 font-mono">Kosong</span>
-                  )}
-                </div>
+                <CatBautWidget area="WORKBENCH" />
               </div>
             </div>
 
             {casingOpened && order.dustLevel > WORKBENCH_BALANCE.dustThresholdFalseReading && (
-              <div className="self-start px-3 py-1.5 rounded bg-[#E05A47]/20 border border-[#E05A47] text-xs font-mono text-[#EAE4D3] flex items-center gap-2">
+              <div className="self-start shrink-0 px-3 py-1 rounded bg-[#E05A47]/20 border border-[#E05A47] text-xs font-mono text-[#EAE4D3] flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-[#E05A47]" />
                 <span>{ID_STRINGS.workbench.dustWarning}</span>
               </div>
             )}
 
-            {/* Badan Perangkat & PCB di tengah matras (576x336 upscaled pixel board) */}
-            <div className="flex-1 flex items-center justify-center">
+            {/* Badan Perangkat & PCB di tengah matras (proporsi 12:7 responsif hingga 576x336) */}
+            <div className="flex-1 min-h-[220px] flex items-center justify-center">
               <div
                 onPointerMove={handleDustPointerMove}
                 onPointerDown={handleDustPointerMove}
-                className="relative w-[576px] h-[336px] flex items-center justify-center"
+                className="relative w-full max-w-[576px] aspect-[12/7] max-h-full flex items-center justify-center"
               >
                 <DeviceBoardCanvas order={order} casingOpened={casingOpened} />
 
@@ -622,7 +625,7 @@ export function WorkbenchView() {
             </div>
 
             {/* Footer Uji Nyala */}
-            <div className="flex items-center justify-between bg-[#0F1423]/90 border border-[#EAE4D3]/15 rounded-xl px-4 py-3">
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 bg-[#0F1423]/90 border border-[#EAE4D3]/15 rounded-xl px-4 py-2.5">
               <div className="text-xs font-mono text-[#EAE4D3]/80">
                 {order.powerTested
                   ? ID_STRINGS.workbench.powerTestDone
@@ -631,12 +634,12 @@ export function WorkbenchView() {
                     : ID_STRINGS.workbench.powerTestLocked}
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 {order.powerTested && !order.isCarryOver && (
                   <button
                     type="button"
                     onClick={() => setViewMode('COUNTER')}
-                    className="px-4 py-2 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm hover:brightness-110"
+                    className="min-h-[36px] px-4 py-1.5 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm hover:brightness-110"
                   >
                     Ke Konter & Serahkan
                   </button>
@@ -646,7 +649,7 @@ export function WorkbenchView() {
                   type="button"
                   disabled={!allModulesDone || order.powerTested}
                   onClick={runPowerTestOnSelected}
-                  className={`px-4 py-2 rounded-lg font-bold text-sm inline-flex items-center gap-2 transition-all ${
+                  className={`min-h-[36px] px-4 py-1.5 rounded-lg font-bold text-sm inline-flex items-center gap-2 transition-all ${
                     order.powerTested
                       ? 'bg-[#1E5631] text-[#4EF0D0] border border-[#4EF0D0]'
                       : allModulesDone
@@ -664,10 +667,6 @@ export function WorkbenchView() {
       </section>
 
       <ComponentDrawer />
-
-      <div className="fixed bottom-20 right-[304px] z-30 pointer-events-none">
-        <CatBautWidget area="WORKBENCH" />
-      </div>
 
       {/* Modal Mini-Game Taktil */}
       {activeMiniGameModule?.type === 'SOLDERING' && (

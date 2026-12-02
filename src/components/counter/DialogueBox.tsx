@@ -178,7 +178,7 @@ export function DialogueBox({
           </div>
 
           <div
-            className="mt-1 space-y-1 min-h-[3.2rem]"
+            className="mt-1 space-y-1 min-h-[2.6rem]"
             style={{ fontSize: `${Math.round(14 * dialogScale)}px` }}
           >
             {shownLines.map((line, i) => (

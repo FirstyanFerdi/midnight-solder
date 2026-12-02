@@ -10,7 +10,6 @@ import { useGameStore } from '../../store/useGameStore';
 import { DecorSlot } from '../../types/game';
 import { CatBautWidget } from '../common/CatBautWidget';
 import { SpriteIcon } from '../common/SpriteIcon';
-import { ClockWidget } from '../hud/ClockWidget';
 import { CounterSceneCanvas } from './CounterSceneCanvas';
 import { CustomerSprite } from './CustomerSprite';
 import { DialogueBox } from './DialogueBox';
@@ -22,7 +21,6 @@ export function CounterView() {
   const isWeekendRush = useGameStore((s) => s.isWeekendRush);
   const settings = useGameStore((s) => s.settings);
   const clockMinutes = useGameStore((s) => s.clockMinutes);
-  const viewMode = useGameStore((s) => s.viewMode);
   const isPaused = useGameStore((s) => s.isPaused);
   const blackoutState = useGameStore((s) => s.blackoutState);
   const queue = useGameStore((s) => s.queue);
@@ -50,9 +48,9 @@ export function CounterView() {
   const frontProfile = frontCustomer ? getCustomerProfile(frontCustomer.customerId) : null;
 
   return (
-    <div className="relative flex-1 flex flex-col justify-between overflow-hidden bg-[#080B14]">
+    <div className="relative flex-1 min-h-0 flex flex-col justify-between overflow-hidden bg-[#080B14]">
       {/* Adegan Konter Piksel 480x270 (parallax, jendela berembun, kota, neon Warung Sari, interior) */}
-      <div className="relative flex-1 min-h-[380px] border-b-4 border-[#2A241E]">
+      <div className="relative flex-1 min-h-0 border-b-4 border-[#2A241E]">
         <CounterSceneCanvas
           weather={weather}
           day={day}
@@ -73,8 +71,8 @@ export function CounterView() {
         />
 
         {/* Lapisan DOM transparan agar kursor dapat mengusap embun jendela & menggerakkan parallax */}
-        <div className="relative z-10 h-full px-6 py-4 flex flex-col justify-between pointer-events-none">
-          <div className="flex items-start justify-between">
+        <div className="relative z-10 h-full px-4 sm:px-6 py-3 flex flex-col justify-between pointer-events-none">
+          <div className="flex items-start justify-between gap-3">
             {/* Status ringkas toko di sudut kiri */}
             <div
               className={`pointer-events-auto px-3 py-1.5 rounded-lg border bg-[#0F1423]/80 backdrop-blur-sm ${
@@ -83,58 +81,46 @@ export function CounterView() {
                   : 'border-[#4EF0D0]/60 shadow-[0_0_16px_rgba(78,240,208,0.25)]'
               }`}
             >
-              <div className="font-mono text-[10px] tracking-[0.2em] text-[#4EF0D0] font-bold">
+              <div className="font-mono text-[10px] tracking-[0.18em] text-[#4EF0D0] font-bold">
                 {isWeekendRush ? 'MALAM MINGGU · RAME' : 'KONTER PIKSEL · BUKA'}
               </div>
-              <div className="font-mono text-sm font-black tracking-widest text-[#F5A623]">
+              <div className="font-mono text-xs sm:text-sm font-black tracking-wider text-[#F5A623]">
                 21:00–03:00{carryOverCount > 0 ? ` · ${carryOverCount} Titipan` : ''}
               </div>
             </div>
 
-            {/* Widget jam ringkas & Kucing Baut di sudut kanan */}
+            {/* Rak dekorasi ringkas & Kucing Baut di sudut kanan */}
             <div className="flex items-start gap-2 pointer-events-auto">
-              <CatBautWidget area="COUNTER" />
+              {Object.values(decorSlots).some(Boolean) && (
+                <div
+                  className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg bg-[#0F1423]/80 border border-[#F5A623]/35 backdrop-blur-sm"
+                  aria-label="Dekorasi terpasang"
+                >
+                  {(
+                    ['CEILING', 'WALL_SHELF', 'WINDOW', 'SIDE_TABLE', 'FLOOR', 'COUNTER'] as DecorSlot[]
+                  ).map((slot) => {
+                    const itemId = decorSlots[slot];
+                    if (!itemId) return null;
+                    const sprite = DECOR_SPRITE_BY_ID[itemId];
+                    const meta = DECOR_BY_ID[itemId];
+                    if (!sprite) return null;
+                    return (
+                      <div key={slot} title={meta?.name} className="inline-flex items-center">
+                        <SpriteIcon sprite={sprite} scale={1} />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
-              <div className="rounded-lg border border-[#F5A623]/40 bg-[#0F1423]/80 px-3 py-1.5 backdrop-blur-sm">
-                <ClockWidget
-                  clockMinutes={clockMinutes}
-                  viewMode={viewMode}
-                  zenMode={settings.zenMode}
-                  isPaused={isPaused}
-                  size="sm"
-                />
-              </div>
+              <CatBautWidget area="COUNTER" />
             </div>
           </div>
 
-          {/* Dekorasi terpasang di sudut ruangan konter */}
-          {Object.values(decorSlots).some(Boolean) && (
-            <div className="flex flex-wrap items-center gap-1.5 pointer-events-none">
-              {(
-                ['CEILING', 'WALL_SHELF', 'WINDOW', 'SIDE_TABLE', 'FLOOR', 'COUNTER'] as DecorSlot[]
-              ).map((slot) => {
-                const itemId = decorSlots[slot];
-                if (!itemId) return null;
-                const sprite = DECOR_SPRITE_BY_ID[itemId];
-                const meta = DECOR_BY_ID[itemId];
-                if (!sprite) return null;
-                return (
-                  <div
-                    key={slot}
-                    title={meta?.name}
-                    className="px-1.5 py-1 rounded bg-[#0F1423]/75 border border-[#F5A623]/35 inline-flex items-center gap-1"
-                  >
-                    <SpriteIcon sprite={sprite} scale={1} />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
           {/* Area siluet pelanggan di depan konter */}
-          <div className="flex items-end justify-center gap-6 pt-2">
+          <div className="flex items-end justify-center gap-3 sm:gap-5 pt-2 pb-1 overflow-x-auto">
             {queue.length === 0 ? (
-              <div className="pointer-events-auto mb-3 px-5 py-2.5 rounded-xl border border-[#EAE4D3]/20 bg-[#0F1423]/75 text-center max-w-md backdrop-blur-sm">
+              <div className="pointer-events-auto mb-2 px-5 py-2.5 rounded-xl border border-[#EAE4D3]/20 bg-[#0F1423]/80 text-center max-w-md backdrop-blur-sm shadow-lg">
                 <div className="flex items-center justify-center gap-2 text-[#F5A623] font-semibold text-sm">
                   <Bell className="w-4 h-4" />
                   <span>{ID_STRINGS.counter.idleTitle}</span>
@@ -168,7 +154,11 @@ export function CounterView() {
                 return (
                   <div
                     key={qc.queueId}
-                    className="pointer-events-auto flex flex-col items-center gap-2 animate-pop-in bg-[#0F1423]/80 px-4 py-2.5 rounded-xl border border-[#EAE4D3]/20 backdrop-blur-sm"
+                    className={`pointer-events-auto w-[176px] sm:w-[192px] shrink-0 flex flex-col items-center gap-1.5 animate-pop-in bg-[#0F1423]/88 px-3 py-2.5 rounded-xl border backdrop-blur-sm shadow-lg ${
+                      idx === 0
+                        ? 'border-[#F5A623]/75 shadow-[0_0_20px_rgba(245,166,35,0.18)]'
+                        : 'border-[#EAE4D3]/20 opacity-95'
+                    }`}
                   >
                     <CustomerSprite
                       customerId={qc.customerId}
@@ -183,18 +173,20 @@ export function CounterView() {
                       isTalking={idx === 0}
                     />
 
-                    <div className="text-center">
-                      <div className="text-sm font-bold text-[#EAE4D3]">{qc.customerName}</div>
-                      <div className="text-xs font-mono text-[#F5A623]">{deviceName}</div>
+                    <div className="text-center w-full min-w-0">
+                      <div className="text-sm font-bold text-[#EAE4D3] truncate">
+                        {qc.customerName}
+                      </div>
+                      <div className="text-xs font-mono text-[#F5A623] truncate">{deviceName}</div>
                       {qc.requiresSameNight && (
-                        <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded bg-[#F5A623]/20 text-[#F5A623] text-[10px] font-mono">
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[#F5A623]/20 text-[#F5A623] text-[10px] font-mono">
                           Same-Night
                         </span>
                       )}
                     </div>
 
                     {/* Bar kesabaran */}
-                    <div className="w-36">
+                    <div className="w-full">
                       <div className="flex justify-between text-[10px] font-mono text-[#EAE4D3]/70 mb-0.5">
                         <span>{ID_STRINGS.counter.patienceLabel}</span>
                         <span>
@@ -215,28 +207,28 @@ export function CounterView() {
                       <button
                         type="button"
                         onClick={() => openCustomerInspection(qc.queueId)}
-                        className="w-full px-3 py-1.5 rounded bg-[#4EF0D0] text-[#0F1423] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:brightness-110"
+                        className="w-full min-h-[34px] px-3 py-1.5 rounded bg-[#4EF0D0] text-[#0F1423] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:brightness-110"
                       >
-                        <Check className="w-3.5 h-3.5" />
-                        {ID_STRINGS.counter.handoverButton}
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                        <span>{ID_STRINGS.counter.handoverButton}</span>
                       </button>
                     ) : waitingOrder ? (
                       <button
                         type="button"
                         onClick={() => setViewMode('WORKBENCH')}
-                        className="w-full px-3 py-1.5 rounded bg-[#1A3B3A] border border-[#F5A623]/60 text-[#F5A623] font-semibold text-xs inline-flex items-center justify-center gap-1.5 hover:bg-[#1E5631]"
+                        className="w-full min-h-[34px] px-3 py-1.5 rounded bg-[#1A3B3A] border border-[#F5A623]/60 text-[#F5A623] font-semibold text-xs inline-flex items-center justify-center gap-1.5 hover:bg-[#1E5631]"
                       >
-                        <Wrench className="w-3.5 h-3.5" />
-                        Lanjut Servis
+                        <Wrench className="w-3.5 h-3.5 shrink-0" />
+                        <span>Lanjut Servis</span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => openCustomerInspection(qc.queueId)}
-                        className="w-full px-3 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:brightness-110"
+                        className="w-full min-h-[34px] px-3 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:brightness-110"
                       >
-                        <Eye className="w-3.5 h-3.5" />
-                        {ID_STRINGS.counter.inspectButton}
+                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <span>{ID_STRINGS.counter.inspectButton}</span>
                       </button>
                     )}
                   </div>
@@ -248,8 +240,8 @@ export function CounterView() {
       </div>
 
       {/* Meja konter bawah: kotak dialog retro + tombol aksi */}
-      <div className="bg-[#161B2C] px-8 py-5 flex items-center justify-between gap-6 border-t border-[#F5A623]/25">
-        <div className="flex-1 max-w-2xl">
+      <div className="bg-[#161B2C] px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 border-t border-[#F5A623]/25 shrink-0">
+        <div className="flex-1 min-w-0 max-w-3xl">
           {frontCustomer && frontProfile ? (
             <DialogueBox
               speaker={frontProfile.name}

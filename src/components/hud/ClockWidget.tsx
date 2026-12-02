@@ -7,7 +7,7 @@ interface ClockWidgetProps {
   viewMode: ViewMode;
   zenMode: boolean;
   isPaused: boolean;
-  size?: 'sm' | 'lg';
+  size?: 'sm' | 'lg' | 'pill';
 }
 
 export function ClockWidget({
@@ -24,10 +24,10 @@ export function ClockWidget({
   const isStopped = isPaused || (zenMode && viewMode === 'WORKBENCH');
   const isHalfSpeed = !isStopped && viewMode === 'WORKBENCH';
 
-  const dim = size === 'lg' ? 76 : 42;
+  const dim = size === 'lg' ? 76 : size === 'pill' ? 28 : 42;
 
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-2 shrink-0">
       <svg
         width={dim}
         height={dim}
@@ -82,14 +82,18 @@ export function ClockWidget({
       </svg>
 
       <div className="leading-tight">
-        <div className="font-mono text-base font-bold text-[#EAE4D3] tracking-wider">
+        <div
+          className={`font-mono font-bold text-[#EAE4D3] tracking-wider ${
+            size === 'pill' ? 'text-xs' : 'text-base'
+          }`}
+        >
           {formatGameTime(clockMinutes)}
         </div>
-        <div className="text-[11px] font-mono text-[#EAE4D3]/70">
+        <div className="text-[10px] font-mono text-[#EAE4D3]/70">
           {isPaused
             ? ID_STRINGS.hud.paused
             : isStopped
-              ? 'ZEN (BERHENTI)'
+              ? 'ZEN'
               : isHalfSpeed
                 ? '0.5x MEJA'
                 : '1.0x KONTER'}

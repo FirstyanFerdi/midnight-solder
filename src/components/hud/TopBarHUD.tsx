@@ -67,10 +67,10 @@ export function TopBarHUD({
   const updateSettings = useGameStore((s) => s.updateSettings);
 
   return (
-    <header className="h-16 px-5 border-b-2 border-[#080B14] bg-[#0F1423]/95 flex items-center justify-between gap-4 shrink-0 shadow-md">
-      <div className="flex items-center gap-5">
-        <div>
-          <div className="text-sm font-mono uppercase tracking-wider text-[#4EF0D0] leading-none flex items-center gap-1.5">
+    <header className="min-h-[56px] px-3 lg:px-5 py-1.5 border-b-2 border-[#080B14] bg-[#0F1423]/95 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 shrink-0 shadow-md z-20">
+      <div className="flex flex-wrap items-center gap-2.5 lg:gap-3.5 min-w-0">
+        <div className="shrink-0">
+          <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0] leading-none flex items-center gap-1.5">
             <span>
               {dailyShiftState?.active
                 ? `Shift ${dailyShiftState.nightIndex}/3`
@@ -82,8 +82,8 @@ export function TopBarHUD({
               </span>
             )}
           </div>
-          <div className="text-sm font-bold text-[#F5A623] flex items-center gap-1.5 mt-0.5">
-            <CloudRain className="w-4 h-4 text-[#4EF0D0]" aria-hidden="true" />
+          <div className="text-xs font-bold text-[#F5A623] flex items-center gap-1.5 mt-0.5">
+            <CloudRain className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0" aria-hidden="true" />
             <span>{ID_STRINGS.weather[weather]}</span>
             {activeNightCard && (
               <span
@@ -97,22 +97,22 @@ export function TopBarHUD({
           </div>
         </div>
 
-        <div className="h-8 w-px bg-[#EAE4D3]/15" />
+        <div className="h-6 w-px bg-[#EAE4D3]/15 hidden sm:block" />
 
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-1.5 text-xs sm:text-sm shrink-0" title={ID_STRINGS.hud.moneyLabel}>
           <SpriteIcon sprite={ICON_COIN_SPRITE} scale={1} />
-          <span className="text-[#EAE4D3]/75">{ID_STRINGS.hud.moneyLabel}:</span>
+          <span className="text-[#EAE4D3]/75 hidden 2xl:inline">{ID_STRINGS.hud.moneyLabel}:</span>
           <span className="font-mono font-bold text-[#F5A623]">{formatRupiah(money)}</span>
         </div>
 
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-1.5 text-xs sm:text-sm shrink-0" title={ID_STRINGS.hud.reputationLabel}>
           <SpriteIcon sprite={ICON_REP_SPRITE} scale={1} />
-          <span className="text-[#EAE4D3]/75">{ID_STRINGS.hud.reputationLabel}:</span>
+          <span className="text-[#EAE4D3]/75 hidden 2xl:inline">{ID_STRINGS.hud.reputationLabel}:</span>
           <span className="font-mono font-bold text-[#4EF0D0]">{reputation}</span>
         </div>
 
         <div
-          className="hidden lg:flex items-center gap-1.5 px-2 py-1 rounded border border-[#F5A623]/35 bg-[#1A3B3A]/60 text-xs font-mono"
+          className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded border border-[#F5A623]/35 bg-[#1A3B3A]/60 text-[11px] font-mono shrink-0"
           title={
             settings.zenMode
               ? `Aliran ${flow}/5 (Visual hangat saja di Zen Mode)`
@@ -128,38 +128,39 @@ export function TopBarHUD({
             {[1, 2, 3, 4, 5].map((lv) => (
               <span
                 key={lv}
-                className={`w-1.5 h-3 rounded-sm transition-colors ${
+                className={`w-1.5 h-2.5 rounded-sm transition-colors ${
                   lv <= flow ? 'bg-[#F5A623]' : 'bg-[#EAE4D3]/15'
                 }`}
               />
             ))}
           </div>
-          <span className="text-[#EAE4D3]/80">
+          <span className="text-[#EAE4D3]/85">
             {flow}/5{flowBonusPercent > 0 ? ` +${flowBonusPercent}%` : ''}
           </span>
         </div>
 
         {phase === 'NIGHT_SHIFT' && (
-          <>
-            <div className="h-8 w-px bg-[#EAE4D3]/15" />
-            <div className="text-sm font-mono flex items-center gap-2.5">
-              <span className="px-2 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/35 inline-flex items-center gap-1.5">
-                <SpriteIcon sprite={ICON_CLOCK_SPRITE} scale={1} />
-                {ID_STRINGS.hud.queueLabel}: {queueCount}/3
+          <div className="text-xs font-mono flex items-center gap-1.5 shrink-0">
+            <span
+              title={ID_STRINGS.hud.queueLabel}
+              className="px-2 py-1 rounded bg-[#1A3B3A] border border-[#4EF0D0]/35 inline-flex items-center gap-1"
+            >
+              <SpriteIcon sprite={ICON_CLOCK_SPRITE} scale={1} />
+              <span className="hidden 2xl:inline">{ID_STRINGS.hud.queueLabel}:</span>
+              <span>{queueCount}/3</span>
+            </span>
+            {readyCount > 0 && (
+              <span className="px-2 py-1 rounded bg-[#1E5631] border border-[#4EF0D0]/60 text-[#4EF0D0] font-bold">
+                {ID_STRINGS.hud.ordersReadyLabel}: {readyCount}
               </span>
-              {readyCount > 0 && (
-                <span className="px-2 py-0.5 rounded bg-[#1E5631] border border-[#4EF0D0]/60 text-[#4EF0D0]">
-                  {ID_STRINGS.hud.ordersReadyLabel}: {readyCount}
-                </span>
-              )}
-            </div>
-          </>
+            )}
+          </div>
         )}
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-1.5 lg:gap-2 justify-end">
         {phase === 'NIGHT_SHIFT' && (
-          <>
+          <div className="flex items-center gap-1.5">
             <FocusCoffeeWidget />
 
             <ClockWidget
@@ -167,132 +168,141 @@ export function TopBarHUD({
               viewMode={viewMode}
               zenMode={settings.zenMode}
               isPaused={isPaused}
+              size="pill"
             />
 
             <button
               type="button"
               onClick={togglePause}
-              className={`px-2.5 py-1.5 rounded border text-xs font-mono inline-flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[32px] px-2 py-1 rounded border text-xs font-mono inline-flex items-center gap-1 transition-colors ${
                 isPaused
                   ? 'bg-[#E05A47]/25 border-[#E05A47] text-[#E05A47]'
                   : 'bg-[#1A3B3A]/70 border-[#EAE4D3]/20 hover:border-[#F5A623]'
               }`}
               title={ID_STRINGS.hud.pauseHint}
+              aria-label="Jeda Waktu"
             >
               {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-              <span>Space</span>
+              <span className="hidden xl:inline">Space</span>
             </button>
 
             <button
               type="button"
               onClick={toggleViewMode}
-              className="px-3.5 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-sm inline-flex items-center gap-1.5 hover:brightness-110 transition-transform active:scale-95"
+              className="min-h-[32px] px-3 py-1 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs inline-flex items-center gap-1.5 hover:brightness-110 transition-transform active:scale-95 shrink-0"
             >
-              <Wrench className="w-4 h-4" />
+              <Wrench className="w-3.5 h-3.5 shrink-0" />
               <span>
-                {viewMode === 'COUNTER' ? ID_STRINGS.hud.toWorkbench : ID_STRINGS.hud.toCounter}
+                {viewMode === 'COUNTER' ? 'Meja Kerja' : 'Konter'}
               </span>
             </button>
-          </>
+          </div>
         )}
 
-        <button
-          type="button"
-          onClick={() => updateSettings({ zenMode: !settings.zenMode })}
-          title={ID_STRINGS.hud.zenTooltip}
-          className={`px-2.5 py-1.5 rounded border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-            settings.zenMode
-              ? 'bg-[#4EF0D0]/20 border-[#4EF0D0] text-[#4EF0D0]'
-              : 'bg-transparent border-[#EAE4D3]/25 text-[#EAE4D3]/75 hover:border-[#4EF0D0]/60'
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>{ID_STRINGS.hud.zenActive}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenSpecialization}
-          title="Buka Level Bengkel & Spesialisasi"
-          className="px-2 py-1 rounded border border-[#4EF0D0]/40 bg-[#1A3B3A]/70 text-xs font-mono hover:border-[#F5A623] inline-flex items-center gap-1.5"
-        >
-          <span className="text-[#4EF0D0] font-bold">Lv.{level}</span>
-          {skillPoints > 0 && (
-            <span className="px-1 rounded bg-[#F5A623] text-[#0F1423] text-[10px] font-bold">
-              +{skillPoints}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenAlbum}
-          title="Buka Buku Album Kenangan"
-          className="px-2 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1 hover:border-[#F5A623] transition-colors"
-        >
-          <Camera className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
-          <span>{memoriesCount}/{MEMORY_FRAGMENTS.length}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenDecor}
-          title="Mode Dekorasi & Toko Bintang Bengkel"
-          className="px-2 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1 hover:border-[#4EF0D0] transition-colors"
-        >
-          <Palette className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
-          <span className="hidden 2xl:inline">Dekor</span>
-          {starsWorkshop > 0 && (
-            <span className="px-1 rounded bg-[#F5A623]/20 text-[#F5A623] font-mono text-[10px] inline-flex items-center gap-0.5">
-              <Star className="w-2.5 h-2.5 fill-[#F5A623]" aria-hidden="true" />
-              {starsWorkshop}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenAchievements}
-          title={`Lencana (${achievementsCount}/${ACHIEVEMENTS.length}) & Statistik`}
-          className="px-2 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1 hover:border-[#F5A623] transition-colors"
-        >
-          <Trophy className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
-          <span>{achievementsCount}/{ACHIEVEMENTS.length}</span>
-        </button>
-
-        {ownedUpgrades.includes('pemutar_lofi') && unlockedTracks.length > 1 && (
+        <div className="flex items-center gap-1 rounded-lg bg-[#161B2C]/85 border border-[#EAE4D3]/15 p-0.5">
           <button
             type="button"
-            onClick={() => {
-              const idx = unlockedTracks.indexOf(selectedTrack);
-              const next = unlockedTracks[(idx + 1) % unlockedTracks.length];
-              selectMusicTrack(next);
-            }}
-            title={`Kaset Aktif: ${MUSIC_CASSETTES_BY_ID[selectedTrack]?.title ?? selectedTrack} (Klik untuk ganti)`}
-            className="hidden xl:inline-flex px-2 py-1.5 rounded border border-[#4EF0D0]/35 bg-[#1A3B3A]/70 text-xs font-mono items-center gap-1.5 hover:border-[#F5A623]"
+            onClick={() => updateSettings({ zenMode: !settings.zenMode })}
+            title={ID_STRINGS.hud.zenTooltip}
+            aria-label={ID_STRINGS.hud.zenActive}
+            className={`min-h-[30px] px-2 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
+              settings.zenMode
+                ? 'bg-[#4EF0D0]/20 text-[#4EF0D0]'
+                : 'text-[#EAE4D3]/75 hover:text-[#4EF0D0]'
+            }`}
           >
-            <Disc3 className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
-            <span>{MUSIC_CASSETTES_BY_ID[selectedTrack]?.title.split('—')[1]?.trim() ?? 'Lo-Fi'}</span>
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden 2xl:inline">{ID_STRINGS.hud.zenActive}</span>
           </button>
-        )}
 
-        <button
-          type="button"
-          onClick={onOpenJournal}
-          className="px-2.5 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1.5 hover:border-[#4EF0D0] transition-colors"
-        >
-          <BookOpen className="w-4 h-4 text-[#4EF0D0]" />
-          <span>{ID_STRINGS.hud.journalButton}</span>
-        </button>
+          <button
+            type="button"
+            onClick={onOpenSpecialization}
+            title="Buka Level Bengkel & Spesialisasi"
+            className="min-h-[30px] px-2 py-1 rounded text-xs font-mono hover:bg-[#1A3B3A] inline-flex items-center gap-1"
+          >
+            <span className="text-[#4EF0D0] font-bold">Lv.{level}</span>
+            {skillPoints > 0 && (
+              <span className="px-1 rounded bg-[#F5A623] text-[#0F1423] text-[10px] font-bold">
+                +{skillPoints}
+              </span>
+            )}
+          </button>
 
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="px-2.5 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1.5 hover:border-[#F5A623] transition-colors"
-        >
-          <Settings className="w-4 h-4 text-[#F5A623]" />
-          <span>{ID_STRINGS.hud.settingsButton}</span>
-        </button>
+          <button
+            type="button"
+            onClick={onOpenAlbum}
+            title="Buka Buku Album Kenangan"
+            className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
+          >
+            <Camera className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
+            <span className="font-mono">{memoriesCount}/{MEMORY_FRAGMENTS.length}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenDecor}
+            title="Mode Dekorasi & Toko Bintang Bengkel"
+            aria-label="Dekorasi Toko"
+            className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
+          >
+            <Palette className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
+            {starsWorkshop > 0 && (
+              <span className="px-1 rounded bg-[#F5A623]/20 text-[#F5A623] font-mono text-[10px] inline-flex items-center gap-0.5">
+                <Star className="w-2.5 h-2.5 fill-[#F5A623]" aria-hidden="true" />
+                {starsWorkshop}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenAchievements}
+            title={`Lencana (${achievementsCount}/${ACHIEVEMENTS.length}) & Statistik`}
+            className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
+          >
+            <Trophy className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
+            <span className="font-mono">{achievementsCount}/{ACHIEVEMENTS.length}</span>
+          </button>
+
+          {ownedUpgrades.includes('pemutar_lofi') && unlockedTracks.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                const idx = unlockedTracks.indexOf(selectedTrack);
+                const next = unlockedTracks[(idx + 1) % unlockedTracks.length];
+                selectMusicTrack(next);
+              }}
+              title={`Kaset Aktif: ${MUSIC_CASSETTES_BY_ID[selectedTrack]?.title ?? selectedTrack} (Klik untuk ganti)`}
+              aria-label="Ganti Kaset Lo-Fi"
+              className="hidden lg:inline-flex min-h-[30px] px-2 py-1 rounded text-xs font-mono items-center gap-1 hover:bg-[#1A3B3A] text-[#4EF0D0]"
+            >
+              <Disc3 className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onOpenJournal}
+            title={ID_STRINGS.hud.journalButton}
+            aria-label={ID_STRINGS.hud.journalButton}
+            className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#4EF0D0]" />
+            <span className="hidden 2xl:inline">{ID_STRINGS.hud.journalButton}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            title={ID_STRINGS.hud.settingsButton}
+            aria-label={ID_STRINGS.hud.settingsButton}
+            className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
+          >
+            <Settings className="w-3.5 h-3.5 text-[#F5A623]" />
+            <span className="hidden 2xl:inline">{ID_STRINGS.hud.settingsButton}</span>
+          </button>
+        </div>
       </div>
     </header>
   );

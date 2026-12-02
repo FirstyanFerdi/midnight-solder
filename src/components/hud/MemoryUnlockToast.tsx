@@ -50,7 +50,7 @@ export function MemoryUnlockToast({
 
   return (
     <div
-      className={`fixed top-20 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-4 ${
+      className={`pointer-events-auto w-full ${
         reduceMotion ? '' : 'animate-pop-in'
       }`}
       role="status"

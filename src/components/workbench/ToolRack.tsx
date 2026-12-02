@@ -54,7 +54,7 @@ export function ToolRack() {
   return (
     <aside
       aria-label="Tray alat teknisi"
-      className="w-64 shrink-0 border-r-2 border-[#080B14] bg-[#0F1423]/95 p-4 flex flex-col gap-3 shadow-xl"
+      className="w-56 xl:w-64 shrink-0 min-h-0 overflow-y-auto border-r-2 border-[#080B14] bg-[#0F1423]/95 p-3 xl:p-4 flex flex-col gap-2.5 shadow-xl"
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">

@@ -45,9 +45,9 @@ export function TutorialOverlay() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-30 max-w-md pointer-events-none"
+      className="fixed top-[72px] left-1/2 -translate-x-1/2 z-30 w-[min(28rem,calc(100vw-2rem))] pointer-events-none"
     >
-      <div className="pointer-events-auto retro-panel rounded-xl px-4 py-3 space-y-2">
+      <div className="pointer-events-auto retro-panel rounded-xl px-4 py-2.5 space-y-1.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 text-xs font-mono text-[#4EF0D0] font-bold">
             <ArrowUpRight className="w-4 h-4 text-[#F5A623]" aria-hidden="true" />

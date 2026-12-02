@@ -470,7 +470,7 @@ export function CircuitGridGame({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-xl rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-3">
+      <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-3">
         <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-2.5">
           <div>
             <div className="text-xs font-mono text-[#4EF0D0] flex items-center gap-1.5">
@@ -529,7 +529,7 @@ export function CircuitGridGame({
             ref={canvasRef}
             width={420}
             height={420}
-            className="rounded-lg border border-[#EAE4D3]/25 cursor-crosshair select-none"
+            className="w-full max-w-[380px] aspect-square rounded-lg border border-[#EAE4D3]/25 cursor-crosshair select-none"
           />
         </div>
 

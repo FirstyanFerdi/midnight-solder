@@ -23,7 +23,7 @@ export function AchievementToast({
 
   return (
     <div
-      className={`fixed bottom-16 right-5 z-50 w-80 rounded-lg border-2 border-[#4EF0D0] bg-[#0F1423] p-3 shadow-2xl ${
+      className={`pointer-events-auto w-full rounded-lg border-2 border-[#4EF0D0] bg-[#0F1423] p-3 shadow-2xl ${
         reduceMotion ? '' : 'animate-pop-in'
       }`}
       role="status"

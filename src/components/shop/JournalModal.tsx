@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Heart, Users } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Heart, Users, X } from 'lucide-react';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers';
 import { MICRO_STORIES } from '../../data/dialogue/microStories';
 import { ID_STRINGS } from '../../i18n/id';
@@ -23,15 +23,15 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-label={ID_STRINGS.journal.title}
-        className="w-full max-w-2xl rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] p-6 shadow-2xl animate-pop-in space-y-4"
+        className="w-full max-w-2xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl animate-pop-in overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#EAE4D3]/15 shrink-0">
           <div>
             <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
               <BookOpen className="w-5 h-5 text-[#4EF0D0]" />
@@ -42,13 +42,14 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[32px] px-3 py-1 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs"
+            aria-label={ID_STRINGS.journal.close}
+            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded border border-[#EAE4D3]/25 hover:border-[#4EF0D0] text-[#EAE4D3]"
           >
-            {ID_STRINGS.journal.close}
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-2" role="tablist">
+        <div className="px-6 py-2.5 bg-[#161B2C] border-b border-[#EAE4D3]/10 flex flex-wrap items-center gap-2 shrink-0" role="tablist">
           <button
             type="button"
             role="tab"
@@ -57,7 +58,7 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
             className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
               tab === 'MAIN'
                 ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
-                : 'bg-[#161B2C] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -71,17 +72,17 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
             className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
               tab === 'LOYAL'
                 ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
-                : 'bg-[#161B2C] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
             }`}
           >
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
-              Langganan & Mikro-Cerita ({microStoriesSeen.length}/{MICRO_STORIES.length})
+              Langganan &amp; Mikro-Cerita ({microStoriesSeen.length}/{MICRO_STORIES.length})
             </span>
           </button>
         </div>
 
-        <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
+        <div className="space-y-3 flex-1 overflow-y-auto p-6">
           {tab === 'MAIN'
             ? MAIN_CHARACTER_PROFILES.map((profile) => {
                 const cState = customers[profile.id];

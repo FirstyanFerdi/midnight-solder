@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { BookOpen, CalendarCheck, Camera, CloudRain, Download, Play, RotateCcw, Settings } from 'lucide-react';
+import { BookOpen, CalendarCheck, Camera, CloudRain, Download, Palette, Play, RotateCcw, Settings, Trophy } from 'lucide-react';
 import { CounterView } from './components/counter/CounterView';
 import { RainCanvas } from './components/counter/RainCanvas';
 import { StorySceneOverlay } from './components/counter/StorySceneOverlay';
@@ -371,62 +371,88 @@ export function App() {
 
   return (
     <div
-      className={`min-h-screen min-w-[1280px] flex flex-col bg-[#0F1423] text-[#EAE4D3] ${
+      className={`h-screen w-full overflow-hidden flex flex-col bg-[#0F1423] text-[#EAE4D3] ${
         settings.highContrast || settings.colorMode === 'HIGH_CONTRAST' ? 'high-contrast' : ''
       } ${colorModeClass} ${settings.fontMode === 'SIMPLE' ? 'font-simple-ui' : ''} ${
         settings.reduceMotion ? 'reduce-motion' : ''
       } ${feedback?.shake && !settings.reduceMotion ? 'animate-micro-shake' : ''}`}
     >
-      <TopBarHUD
-        onOpenSettings={() => setSettingsOpen(true)}
-        onOpenJournal={() => setJournalOpen(true)}
-        onOpenSpecialization={() => setSpecOpen(true)}
-        onOpenAlbum={() => setAlbumOpen(true)}
-        onOpenDecor={() => setDecorOpen(true)}
-        onOpenAchievements={() => setAchievementsOpen(true)}
-      />
+      {phase !== 'TITLE' && phase !== 'ENDING' && (
+        <TopBarHUD
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenJournal={() => setJournalOpen(true)}
+          onOpenSpecialization={() => setSpecOpen(true)}
+          onOpenAlbum={() => setAlbumOpen(true)}
+          onOpenDecor={() => setDecorOpen(true)}
+          onOpenAchievements={() => setAchievementsOpen(true)}
+        />
+      )}
 
       {phase === 'TITLE' && (
-        <main className="relative flex-1 flex flex-col items-center justify-center p-8 overflow-hidden">
+        <main className="relative flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center p-4 sm:p-6">
           <RainCanvas
             weather="DRIZZLE"
             reduceMotion={settings.reduceMotion}
             seed={day * 101 + 7}
           />
-          <div className="relative z-10 retro-panel max-w-xl w-full rounded-2xl p-8 text-center space-y-5 animate-pop-in">
+          <div className="relative z-10 my-auto retro-panel max-w-2xl w-full rounded-2xl p-6 sm:p-7 text-center space-y-4 animate-pop-in">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1A3B3A] border border-[#4EF0D0]/45 text-xs font-mono text-[#4EF0D0]">
               <CloudRain className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{ID_STRINGS.app.subtitle}</span>
+              <span>{ID_STRINGS.app.subtitle} · v1.0-beta</span>
             </div>
 
             <div>
               <h1 className="font-pixel-heading text-3xl sm:text-4xl font-black tracking-wide text-[#F5A623]">
                 <span className="neon-flicker-k">K</span>ORSLET KENANGAN
               </h1>
-              <p className="mt-2.5 text-base font-mono text-[#4EF0D0]">
+              <p className="mt-1.5 text-sm sm:text-base font-mono text-[#4EF0D0]">
                 "{ID_STRINGS.app.tagline}"
               </p>
             </div>
 
-            <div className="pt-2 flex flex-col gap-2.5">
-              {hasSavedGame && day >= 1 && (
+            <div className="pt-1 flex flex-col gap-2.5">
+              {hasSavedGame && day >= 1 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={continueSavedGame}
+                    className="retro-btn w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm inline-flex items-center justify-center gap-2"
+                  >
+                    <Play className="w-4 h-4 shrink-0" />
+                    <span>
+                      {ID_STRINGS.app.continueGame} ({ID_STRINGS.hud.dayLabel} {day})
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDailyShiftOpen(true)}
+                    className="retro-btn w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/60 text-[#4EF0D0] font-bold text-xs font-mono inline-flex items-center justify-center gap-2 hover:bg-[#1E5631]/70"
+                  >
+                    <CalendarCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Shift Harian (3 Malam)</span>
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={continueSavedGame}
-                  className="retro-btn w-full py-3 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm inline-flex items-center justify-center gap-2"
+                  onClick={() => setDailyShiftOpen(true)}
+                  className="retro-btn w-full min-h-[42px] py-2.5 px-4 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/60 text-[#4EF0D0] font-bold text-xs font-mono inline-flex items-center justify-center gap-2 hover:bg-[#1E5631]/70"
                 >
-                  <Play className="w-4 h-4" />
-                  <span>
-                    {ID_STRINGS.app.continueGame} ({ID_STRINGS.hud.dayLabel} {day})
-                  </span>
+                  <CalendarCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Shift Harian (Tantangan 3 Malam Offline)</span>
                 </button>
               )}
 
-              <div className="rounded-lg bg-[#0F1423]/70 border border-[#EAE4D3]/15 p-2.5 text-left space-y-1.5">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-[#EAE4D3]/70">
-                  Preset Kesulitan (Mulai Baru)
+              <div className="rounded-xl bg-[#0F1423]/75 border border-[#EAE4D3]/15 p-3 text-left space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#EAE4D3]/75">
+                    Preset Kesulitan (Mulai Baru)
+                  </span>
+                  <span className="text-[11px] font-mono text-[#4EF0D0]">
+                    {DIFFICULTY_PRESETS[titlePreset].description}
+                  </span>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-3 gap-2">
                   {(['SANTAI', 'NORMAL', 'TEKNISI_SEJATI'] as DifficultyPreset[]).map((pKey) => {
                     const cfg = DIFFICULTY_PRESETS[pKey];
                     const active = titlePreset === pKey;
@@ -435,9 +461,9 @@ export function App() {
                         key={pKey}
                         type="button"
                         onClick={() => setTitlePreset(pKey)}
-                        className={`px-2 py-1.5 rounded border text-xs font-mono transition-colors ${
+                        className={`min-h-[36px] px-2.5 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
                           active
-                            ? 'bg-[#1E5631]/75 border-[#4EF0D0] text-[#4EF0D0] font-bold'
+                            ? 'bg-[#1E5631]/80 border-[#4EF0D0] text-[#4EF0D0] font-bold'
                             : 'bg-[#161B2C] border-[#EAE4D3]/15 text-[#EAE4D3]/80 hover:border-[#F5A623]'
                         }`}
                       >
@@ -446,50 +472,56 @@ export function App() {
                     );
                   })}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => startNewGame(titlePreset)}
+                  className="retro-btn w-full min-h-[44px] py-2.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>{hasSavedGame ? ID_STRINGS.app.resetSave : ID_STRINGS.app.startGame}</span>
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => startNewGame(titlePreset)}
-                className="retro-btn w-full py-3 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm inline-flex items-center justify-center gap-2"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>{hasSavedGame ? ID_STRINGS.app.resetSave : ID_STRINGS.app.startGame}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDailyShiftOpen(true)}
-                className="retro-btn w-full py-2.5 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/60 text-[#4EF0D0] font-bold text-xs font-mono inline-flex items-center justify-center gap-2 hover:bg-[#1E5631]/70"
-              >
-                <CalendarCheck className="w-4 h-4" aria-hidden="true" />
-                <span>Shift Harian (Tantangan 3 Malam Offline)</span>
-              </button>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-0.5">
                 <button
                   type="button"
                   onClick={() => setJournalOpen(true)}
-                  className="retro-btn py-2 px-3 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                  className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-[#4EF0D0]" />
+                  <BookOpen className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0" />
                   <span>Jurnal</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setAlbumOpen(true)}
-                  className="retro-btn py-2 px-3 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                  className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
                 >
-                  <Camera className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <Camera className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
                   <span>Album</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  className="retro-btn py-2 px-3 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                  onClick={() => setDecorOpen(true)}
+                  className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
                 >
-                  <Settings className="w-3.5 h-3.5 text-[#F5A623]" />
-                  <span>Pengaturan</span>
+                  <Palette className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0" />
+                  <span>Dekor</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAchievementsOpen(true)}
+                  className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                >
+                  <Trophy className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
+                  <span>Lencana</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                >
+                  <Settings className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
+                  <span>Atur</span>
                 </button>
                 <button
                   type="button"
@@ -504,15 +536,15 @@ export function App() {
                     URL.revokeObjectURL(url);
                     pushFeedback('Save berhasil diekspor.', 'success');
                   }}
-                  className="retro-btn py-2 px-3 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                  className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#4EF0D0]" />
+                  <Download className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0" />
                   <span>Ekspor</span>
                 </button>
               </div>
             </div>
 
-            <p className="text-xs font-mono text-[#EAE4D3]/65 pt-1">
+            <p className="text-[11px] font-mono text-[#EAE4D3]/65">
               Shortcut: TAB (konter/meja) · 1–6 (alat) · Space (jeda) · Esc (menu)
             </p>
           </div>
@@ -520,14 +552,16 @@ export function App() {
       )}
 
       {phase === 'MORNING_PREP' && (
-        <Suspense fallback={null}>
-          <MorningPrepModal />
-        </Suspense>
+        <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <Suspense fallback={null}>
+            <MorningPrepModal />
+          </Suspense>
+        </main>
       )}
 
       {phase === 'NIGHT_SHIFT' && (
-        <main className="relative flex-1 flex flex-col overflow-hidden">
-          <div key={viewMode} className="flex-1 flex flex-col overflow-hidden view-transition-enter">
+        <main className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div key={viewMode} className="flex-1 min-h-0 flex flex-col overflow-hidden view-transition-enter">
             {viewMode === 'COUNTER' ? (
               <CounterView />
             ) : (
@@ -544,17 +578,11 @@ export function App() {
           {blackoutActive && (
             <ContextualHintBanner
               hintId="blackout"
-              className="fixed top-20 left-1/2 -translate-x-1/2 z-[65] max-w-md"
-            />
-          )}
-          {!blackoutActive && !settings.zenMode && focus < 75 && (
-            <ContextualHintBanner
-              hintId="focus"
-              className="fixed top-20 right-5 z-30 max-w-sm"
+              className="fixed top-[72px] left-1/2 -translate-x-1/2 z-[65] max-w-md"
             />
           )}
           {isPaused && (
-            <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full border border-[#F5A623] bg-[#0F1423]/95 text-xs font-mono text-[#F5A623] shadow-lg animate-pop-in">
+            <div className="fixed top-[72px] left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full border border-[#F5A623] bg-[#0F1423]/95 text-xs font-mono text-[#F5A623] shadow-lg animate-pop-in pointer-events-none">
               {ID_STRINGS.hud.paused} · {ID_STRINGS.hud.pauseHint}
             </div>
           )}
@@ -562,9 +590,11 @@ export function App() {
       )}
 
       {phase === 'DAILY_LEDGER' && (
-        <Suspense fallback={null}>
-          <LedgerModal />
-        </Suspense>
+        <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <Suspense fallback={null}>
+            <LedgerModal />
+          </Suspense>
+        </main>
       )}
 
       {phase === 'ENDING' && (
@@ -590,34 +620,42 @@ export function App() {
       {settings.captionsEnabled && audioCaption && (
         <div
           aria-live="polite"
-          className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-3 py-1 rounded-full bg-[#080B14]/95 border border-[#4EF0D0]/60 text-xs font-mono text-[#4EF0D0] shadow-lg pointer-events-none"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3 py-1 rounded-full bg-[#080B14]/95 border border-[#4EF0D0]/60 text-xs font-mono text-[#4EF0D0] shadow-lg pointer-events-none"
         >
           {audioCaption}
         </div>
       )}
 
-      {feedback && (
-        <div className="fixed bottom-5 right-5 z-50 pointer-events-none">
-          <div
-            className={`px-4 py-2.5 rounded-lg border text-xs font-mono shadow-xl animate-pop-in ${toastToneClass}`}
-          >
-            {feedback.message}
+      {/* Jalur Notifikasi Terpusat Sudut Kanan Atas agar tidak bertumpuk atau menutupi tombol bawah */}
+      <div className="fixed top-[72px] right-4 z-50 flex flex-col items-end gap-2.5 w-[min(22rem,calc(100vw-2rem))] pointer-events-none">
+        {feedback && (
+          <div className="pointer-events-auto w-full flex justify-end">
+            <div
+              className={`px-4 py-2.5 rounded-lg border text-xs font-mono shadow-xl animate-pop-in ${toastToneClass}`}
+            >
+              {feedback.message}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <MemoryUnlockToast
-        fragment={activeMemoryToast}
-        day={day}
-        reduceMotion={settings.reduceMotion}
-        onDismiss={dismissMemoryToast}
-        onOpenAlbum={() => setAlbumOpen(true)}
-      />
-      <AchievementToast
-        achievement={activeAchievementToast}
-        reduceMotion={settings.reduceMotion}
-        onDismiss={dismissAchievementToast}
-      />
+        <MemoryUnlockToast
+          fragment={activeMemoryToast}
+          day={day}
+          reduceMotion={settings.reduceMotion}
+          onDismiss={dismissMemoryToast}
+          onOpenAlbum={() => setAlbumOpen(true)}
+        />
+
+        <AchievementToast
+          achievement={activeAchievementToast}
+          reduceMotion={settings.reduceMotion}
+          onDismiss={dismissAchievementToast}
+        />
+
+        {phase === 'NIGHT_SHIFT' && !blackoutActive && !settings.zenMode && focus < 75 && (
+          <ContextualHintBanner hintId="focus" className="pointer-events-auto w-full" />
+        )}
+      </div>
 
       {settingsOpen && (
         <Suspense fallback={null}>

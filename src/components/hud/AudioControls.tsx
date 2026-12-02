@@ -118,31 +118,31 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-label={ID_STRINGS.settings.title}
-        className="w-full max-w-xl rounded-xl border-2 border-[#F5A623]/75 bg-[#0F1423] p-6 shadow-2xl animate-pop-in max-h-[90vh] flex flex-col"
+        className="w-full max-w-xl retro-panel rounded-xl border-2 border-[#F5A623]/75 bg-[#0F1423] p-5 sm:p-6 shadow-2xl animate-pop-in max-h-[90vh] flex flex-col overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3">
-          <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2">
+        <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3 shrink-0">
+          <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
             <Volume2 className="w-5 h-5" />
             {ID_STRINGS.settings.title}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded hover:bg-[#EAE4D3]/10 text-[#EAE4D3]"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded border border-[#EAE4D3]/25 hover:border-[#4EF0D0] text-[#EAE4D3]"
             aria-label={ID_STRINGS.settings.close}
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Navigasi Pengaturan */}
-        <div className="flex gap-2 mt-3" role="tablist">
+        <div className="flex flex-wrap gap-2 mt-3 shrink-0" role="tablist">
           <button
             type="button"
             role="tab"
@@ -240,7 +240,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                   <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Mode Kesulitan &amp; Adaptif</span>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {(['SANTAI', 'NORMAL', 'TEKNISI_SEJATI'] as DifficultyPreset[]).map((pKey) => {
                     const cfg = DIFFICULTY_PRESETS[pKey];
                     const active = difficultyPreset === pKey;
@@ -620,7 +620,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                 {/* Mode Warna & Kontras */}
                 <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
                   <div className="text-xs font-mono text-[#4EF0D0] uppercase">Mode Warna</div>
-                  <div className="grid grid-cols-2 gap-1.5 text-xs font-mono">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs font-mono">
                     {(
                       [
                         ['NORMAL', 'Normal'],
@@ -690,7 +690,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 text-xs font-mono">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs font-mono">
                     {(
                       [
                         ['toggleView', 'Pindah Konter/Meja', keyBindings.toggleView],
@@ -748,7 +748,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
           )}
         </div>
 
-        <div className="mt-4 pt-3 border-t border-[#EAE4D3]/15 flex justify-end">
+        <div className="mt-4 pt-3 border-t border-[#EAE4D3]/15 flex justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}

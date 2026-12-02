@@ -61,7 +61,7 @@ export function SupplierCatalog() {
       {tab === 'UPGRADES' && <ContextualHintBanner hintId="upgrades" />}
 
       {tab === 'COMPONENTS' ? (
-        <div className="grid grid-cols-2 gap-3 max-h-[430px] overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto pr-1">
           {MVP_SHOP_COMPONENTS.map((item) => {
             const mult = marketPriceMultiplier[item.key] ?? 1;
             const effectivePrice = Math.round(item.price * mult);
@@ -132,7 +132,7 @@ export function SupplierCatalog() {
           })}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[500px] overflow-y-auto pr-1">
           {UPGRADES.map((upg) => {
             const owned = ownedUpgrades.includes(upg.id);
             const canAfford = money >= upg.cost && !owned;

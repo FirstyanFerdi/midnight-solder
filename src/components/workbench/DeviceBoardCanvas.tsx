@@ -108,7 +108,7 @@ export function DeviceBoardCanvas({ order, casingOpened }: DeviceBoardCanvasProp
     <canvas
       ref={canvasRef}
       style={{ imageRendering: 'pixelated' }}
-      className="w-[576px] h-[336px] block select-none pointer-events-none"
+      className="w-full h-full object-contain block select-none pointer-events-none"
       aria-label={`Papan perangkat ${order.deviceName} (${casingOpened ? 'PCB terbuka' : 'casing tertutup'})`}
     />
   );

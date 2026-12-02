@@ -370,11 +370,11 @@ export function EndingScene() {
     return (
       <div
         onClick={advanceFrame}
-        className="flex-1 bg-[#090D18] px-6 py-6 flex flex-col items-center justify-center cursor-pointer select-none"
+        className="flex-1 min-h-0 overflow-y-auto bg-[#090D18] px-4 sm:px-6 py-6 flex flex-col items-center justify-center cursor-pointer select-none"
       >
         <div
           key={currentFrame.id}
-          className={`w-full max-w-3xl rounded-2xl border border-[#F5A623]/40 bg-[#121829] overflow-hidden shadow-2xl ${
+          className={`my-auto w-full max-w-3xl rounded-2xl border border-[#F5A623]/40 bg-[#121829] overflow-hidden shadow-2xl ${
             reduceMotion ? 'transition-opacity duration-300' : 'animate-pop-in'
           }`}
         >
@@ -444,8 +444,8 @@ export function EndingScene() {
   }
 
   return (
-    <div className="flex-1 bg-[#0F1423] px-6 py-6 flex items-center justify-center overflow-y-auto">
-      <div className="w-full max-w-3xl rounded-2xl border-2 border-[#F5A623] bg-[#161B2C] p-6 sm:p-8 shadow-2xl space-y-5">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-[#0F1423] px-4 sm:px-6 py-6 flex items-start md:items-center justify-center">
+      <div className="my-auto w-full max-w-3xl rounded-2xl border-2 border-[#F5A623] bg-[#161B2C] p-6 sm:p-8 shadow-2xl space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">

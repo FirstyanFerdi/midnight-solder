@@ -85,7 +85,7 @@ export function InspectionOverlay() {
 
     return (
       <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="relative w-full max-w-lg rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4 overflow-hidden">
+        <div className="relative w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
           {isMasterworkHandover && !reduceMotion && (
             <canvas
               ref={confettiCanvasRef}
@@ -210,7 +210,7 @@ export function InspectionOverlay() {
 
   return (
     <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-xl rounded-xl border-2 border-[#4EF0D0]/70 bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
+      <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-xl border-2 border-[#4EF0D0]/70 bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
         <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-2.5">
           <div>
             <div className="text-xs font-mono text-[#4EF0D0] uppercase">

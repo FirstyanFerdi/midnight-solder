@@ -26,17 +26,17 @@ export function JunkBinModal({ isOpen, mode, onClose }: JunkBinModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-label={ID_STRINGS.junk.title}
-        className="w-full max-w-2xl rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4"
+        className="w-full max-w-2xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#F5A623] bg-[#0F1423] shadow-2xl animate-pop-in overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#EAE4D3]/15 shrink-0">
           <div>
-            <h3 className="text-lg font-bold text-[#F5A623] flex items-center gap-2">
+            <h3 className="text-lg font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
               <Recycle className="w-5 h-5 text-[#4EF0D0]" />
               {ID_STRINGS.junk.title}
             </h3>
@@ -46,13 +46,14 @@ export function JunkBinModal({ isOpen, mode, onClose }: JunkBinModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-[#EAE4D3]/10 text-[#EAE4D3]"
+            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded border border-[#EAE4D3]/25 hover:border-[#4EF0D0] text-[#EAE4D3]"
             aria-label={ID_STRINGS.junk.close}
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
+        <div className="flex-1 overflow-y-auto p-6 space-y-4">
         <ContextualHintBanner hintId="junk_bin" />
 
         {mode === 'SHOP' && (
@@ -173,12 +174,13 @@ export function JunkBinModal({ isOpen, mode, onClose }: JunkBinModalProps) {
             </div>
           )}
         </div>
+        </div>
 
-        <div className="flex justify-end">
+        <div className="px-6 py-3 border-t border-[#EAE4D3]/15 flex justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-sm"
+            className="min-h-[36px] px-4 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-sm"
           >
             {ID_STRINGS.junk.close}
           </button>
