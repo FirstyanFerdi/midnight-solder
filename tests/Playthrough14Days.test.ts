@@ -3,24 +3,39 @@ import { ParticlePool } from '../src/art/Particles';
 import { STORY_DIALOGUES } from '../src/data/dialogue';
 import { STORY_FLAGS } from '../src/data/storyFlags';
 import { ECONOMY_BALANCE } from '../src/data/balance';
+import { evaluateAchievements } from '../src/engine/AchievementEngine';
+import { evaluateAdaptiveDifficulty } from '../src/engine/AdaptiveEngine';
 import {
   activateBlackout,
   applyBlackoutSuccess,
   scheduleBlackoutForNight,
 } from '../src/engine/BlackoutEngine';
+import { drawNightCardOffers, getNightCardModifiers } from '../src/engine/CardEngine';
 import { petCatBaut, stepCatState } from '../src/engine/CatEngine';
+import { evaluateOrderChallenge, rollOrderChallenge } from '../src/engine/ChallengeEngine';
+import { buildDailyShiftSetup, computeDailyShiftScore } from '../src/engine/DailyShiftEngine';
 import {
   createOrderFromDevice,
   generateDailyArrivals,
 } from '../src/engine/DayScheduler';
 import {
   calculateDailyElectricity,
+  calculateRentDue,
   calculateRepairPayout,
 } from '../src/engine/EconomyEngine';
 import { composeEpilogue } from '../src/engine/EndingEngine';
+import { getNextDayStartingFlow, updateFlowLevel } from '../src/engine/FlowEngine';
+import { applyXpAward, calculateRepairXp, upgradePerkRank } from '../src/engine/LevelEngine';
+import { evaluateMemoryUnlocks } from '../src/engine/MemoryEngine';
 import { createInitialGameState, parseAndValidateSave, serializeSave } from '../src/engine/SaveManager';
 import { SAVE_VERSION } from '../src/data/balance';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../src/engine/StoryEngine';
+import {
+  buildNightTelemetryEntry,
+  createEmptyTelemetryAccumulator,
+  recordOrderTelemetry,
+  serializeTelemetryLogs,
+} from '../src/engine/TelemetryEngine';
 import { evaluateTutorialProgress } from '../src/engine/TutorialEngine';
 import { getWeatherForDay, isWeekendNight } from '../src/engine/WeatherEngine';
 
@@ -170,5 +185,159 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     const elapsedMs = performance.now() - t0;
     // 1000 frame updates (~16.6s of gameplay) must compute in < 100ms
     expect(elapsedMs).toBeLessThan(100);
+  });
+
+  it('completes 14-day story + 7-day Endless (21 nights) integrating all Fase 5 replayability systems & v6 save', () => {
+    let state = createInitialGameState(778899);
+    state.ownedUpgrades = ['lampu_amber', 'obeng_elektrik', 'solder_digital'];
+    state.telemetryOptIn = true;
+
+    for (let day = 1; day <= 21; day++) {
+      state.day = day;
+      state.endlessMode = day > 14;
+      state.flow = getNextDayStartingFlow(state.flow);
+      state.weather = getWeatherForDay(day, state.seed, state.endlessMode, state.weatherByDay);
+      state.weatherByDay[day] = state.weather;
+      state.isWeekendRush = isWeekendNight(day, state.endlessMode);
+
+      if (state.endlessMode) {
+        const cards = drawNightCardOffers(state.seed, day, 3);
+        expect(cards).toHaveLength(3);
+        state.activeNightCardId = cards[0].id;
+      } else {
+        state.activeNightCardId = null;
+      }
+
+      const adaptive = evaluateAdaptiveDifficulty(state);
+      const cardMods = getNightCardModifiers(state.activeNightCardId);
+      const arrivals = generateDailyArrivals(day, state.seed, [], { state });
+      let acc = createEmptyTelemetryAccumulator();
+
+      for (let i = 0; i < arrivals.length; i++) {
+        const arr = arrivals[i];
+        const order = createOrderFromDevice({
+          orderId: `f5_d${day}_${i}`,
+          customerId: arr.customerId,
+          customerName: arr.customerId,
+          deviceId: arr.deviceId,
+          dueDay: day,
+          isStormPayBonus: state.weather === 'THUNDERSTORM',
+          storyEventId: arr.storyEventId,
+        });
+        const ch = rollOrderChallenge({
+          seed: state.seed,
+          day,
+          queueId: `sim_q_${day}_${i}`,
+          deviceId: arr.deviceId,
+          ownedUpgrades: state.ownedUpgrades,
+          inventory: state.inventory,
+          spawnChanceBoost: adaptive.challengeChanceBoost,
+        });
+        if (ch) order.challenge = ch;
+
+        order.screwsRemoved = order.screwsTotal;
+        order.dustLevel = 0;
+        order.partsUsed = [...order.estimatedParts];
+        order.startedAtRealMs = 1_000_000;
+        for (const m of order.modules) {
+          m.isDiagnosed = true;
+          m.isCompleted = true;
+          m.accuracyScore = 95;
+          m.partQuality = 100;
+        }
+        order.powerTested = true;
+
+        const completedAtRealMs = 1_045_000;
+        const chEval = evaluateOrderChallenge(order, order.basePay, completedAtRealMs);
+        const payout = calculateRepairPayout(order, 0.2, {
+          flowLevel: state.flow,
+          difficultyPreset: state.difficultyPreset,
+          servicePayMultiplierDelta: cardMods.servicePayMultiplierDelta,
+          extraTipMultiplier: cardMods.tipMultiplierDelta + adaptive.tipBonus,
+          completedAtRealMs,
+          applyCustomerTraits: true,
+        });
+
+        state.money += payout.netDelta;
+        state.flow = updateFlowLevel(state.flow, payout.resultTier);
+        const xpGain = calculateRepairXp({
+          tier: order.tier,
+          resultTier: payout.resultTier,
+          challengeCompleted: chEval.completed,
+          challengeXpBonus: chEval.xpBonus,
+          xpMultiplier: 1 + cardMods.xpMultiplierDelta,
+        });
+        const xpNext = applyXpAward(state.xp, state.level, state.skillPoints, xpGain);
+        state.xp = xpNext.nextXp;
+        state.level = xpNext.nextLevel;
+        state.skillPoints = xpNext.nextSkillPoints;
+
+        if (state.skillPoints > 0) {
+          const upgraded = upgradePerkRank(state.perks, state.skillPoints, 'tangan_dingin');
+          if (upgraded.ok) {
+            state.perks = upgraded.nextPerks;
+            state.skillPoints = upgraded.nextSkillPoints;
+          }
+        }
+
+        const memEval = evaluateMemoryUnlocks({
+          order,
+          resultTier: payout.resultTier,
+          challengeCompleted: chEval.completed,
+          unlockedIds: state.memoriesUnlocked,
+          secretChance: 0.25,
+          seed: state.seed,
+          day,
+        });
+        state.memoriesUnlocked = memEval.nextUnlockedIds;
+        state.stats.totalRepairs += 1;
+        state.stats.masterworkCount += payout.resultTier === 'MASTERWORK' ? 1 : 0;
+        acc = recordOrderTelemetry(acc, {
+          resultTier: payout.resultTier,
+          moduleCount: order.modules.length,
+          elapsedSec: 45,
+          overheatCount: 0,
+        });
+      }
+
+      const rentDue = calculateRentDue(day, state.debt, state.endlessMode, state.difficultyPreset, 0);
+      if (rentDue > 0) {
+        expect(state.money).toBeGreaterThanOrEqual(rentDue);
+        state.money -= rentDue;
+        if (state.endlessMode && day > 14 && day % 7 === 0) {
+          state.starsWorkshop += 1;
+        }
+      }
+
+      const telEntry = buildNightTelemetryEntry({
+        day,
+        endlessMode: state.endlessMode,
+        dailyShiftActive: false,
+        revenue: state.dailyStats.revenue,
+        selectedCardId: state.activeNightCardId,
+        currentFocus: state.focus,
+        acc,
+      });
+      state.telemetryLogs.push(telEntry);
+    }
+
+    const ach = evaluateAchievements(state);
+    state.achievements = ach.nextUnlockedIds;
+    expect(state.achievements.length).toBeGreaterThan(0);
+    expect(state.level).toBeGreaterThanOrEqual(5);
+    expect(state.memoriesUnlocked.length).toBeGreaterThan(15);
+    expect(state.starsWorkshop).toBe(1);
+    expect(state.telemetryLogs).toHaveLength(21);
+
+    const exportedTel = serializeTelemetryLogs(state.telemetryLogs);
+    expect(JSON.parse(exportedTel).anonymousLocalOnly).toBe(true);
+
+    const dailySetup = buildDailyShiftSetup('20261202');
+    expect(computeDailyShiftScore({ finalMoney: 400_000, avgQuality: 90, challengesCompleted: 2 })).toBeGreaterThan(500_000);
+    expect(dailySetup.nightsCount).toBe(3);
+
+    const parsed = parseAndValidateSave(serializeSave(state));
+    expect(parsed.ok).toBe(true);
+    expect(parsed.save?.version).toBe(SAVE_VERSION);
   });
 });

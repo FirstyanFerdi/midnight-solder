@@ -34,10 +34,15 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   const adaptiveDifficulty = useGameStore((s) => s.adaptiveDifficulty);
   const consecutiveBotched = useGameStore((s) => s.consecutiveBotched);
   const money = useGameStore((s) => s.money);
+  const telemetryOptIn = useGameStore((s) => s.telemetryOptIn);
+  const telemetryLogsCount = useGameStore((s) => s.telemetryLogs.length);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const selectMusicTrack = useGameStore((s) => s.selectMusicTrack);
   const setDifficultyPreset = useGameStore((s) => s.setDifficultyPreset);
   const setAdaptiveDifficulty = useGameStore((s) => s.setAdaptiveDifficulty);
+  const setTelemetryOptIn = useGameStore((s) => s.setTelemetryOptIn);
+  const clearTelemetryLogs = useGameStore((s) => s.clearTelemetryLogs);
+  const exportTelemetryLogsJson = useGameStore((s) => s.exportTelemetryLogsJson);
   const adaptiveAssessment = evaluateAdaptiveDifficulty({
     adaptiveDifficulty,
     consecutiveBotched,
@@ -423,6 +428,56 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                     onChange={handleImportFile}
                     className="hidden"
                   />
+                </div>
+
+                {/* Log Playtest Lokal (Opt-In Anonim, 100% Offline) */}
+                <div className="mt-3 pt-3 border-t border-[#EAE4D3]/10 space-y-2">
+                  <label className="flex items-start justify-between gap-4 cursor-pointer">
+                    <div>
+                      <div className="font-semibold text-xs text-[#EAE4D3]">
+                        Log Playtest Lokal (Opt-In, Anonim)
+                      </div>
+                      <div className="text-[11px] text-[#EAE4D3]/70">
+                        Catat metrik keseimbangan malam secara lokal ({telemetryLogsCount} malam
+                        tersimpan). Tanpa data pribadi atau koneksi jaringan.
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={telemetryOptIn}
+                      onChange={(e) => setTelemetryOptIn(e.target.checked)}
+                      className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                    />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={telemetryLogsCount === 0}
+                      onClick={() => {
+                        const json = exportTelemetryLogsJson();
+                        const blob = new Blob([json], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = 'korslet-kenangan-playtest-log.json';
+                        link.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] rounded bg-[#161B2C] border border-[#4EF0D0]/45 text-xs font-mono hover:border-[#4EF0D0] disabled:opacity-40"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
+                      <span>Ekspor Log Playtest (.json)</span>
+                    </button>
+                    {telemetryLogsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={clearTelemetryLogs}
+                        className="px-3 py-1.5 min-h-[32px] rounded bg-[#161B2C] border border-[#EAE4D3]/25 text-xs font-mono text-[#EAE4D3]/75 hover:border-[#E05A47] hover:text-[#E05A47]"
+                      >
+                        Hapus Log
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {importMessage && (

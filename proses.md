@@ -334,3 +334,11 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Membuat `src/engine/DailyShiftEngine.ts` (penentuan seed deterministik dari tanggal `YYYYMMDD`, konfigurasi tetap 3 malam modal `Rp 350.000`, cuaca & kartu malam unggulan deterministik, rumus skor akhir, kode berbagi `KK-YYYYMMDD-<skor>`, serta pencatatan top 30 skor pribadi tanpa penalti absen) dan unit test `tests/DailyShiftEngine.test.ts`.
 - Memperbarui `src/types/game.ts`, `src/engine/DayScheduler.ts` (melewatkan antrean cerita selama mode Shift Harian aktif), dan `src/store/useGameStore.ts` (`startDailyShift`, pencadangan save utama ke `korslet_kenangan_shift_backup_v1` agar progres cerita utama tidak pernah tertimpa, pencatatan kualitas & skor akhir di malam ke-3, serta `exitDailyShiftToTitle`).
 - Membuat `src/components/shop/DailyShiftModal.tsx` serta memperbarui `src/App.tsx`, `src/components/hud/TopBarHUD.tsx`, dan `src/components/shop/LedgerModal.tsx` untuk menampilkan ringkasan skor akhir & salin kode skor lokal.
+
+
+## Fase 5 — M12: Telemetri Lokal Opt-In, Simulasi Ekonomi 500×3, Playthrough 21 Hari & Rilis v1.0-beta
+- Membuat `src/engine/TelemetryEngine.ts` dan menyambungkannya ke `useGameStore.ts` + tab Pengaturan di `AudioControls.tsx` untuk mencatat log playtest anonim lokal (*opt-in* penuh, default mati) beserta ekspor `.json` dan hapus log.
+- Membuat `scripts/simulateEconomy.ts` dan `scripts/runSimulateEconomy.mjs` (`pnpm run sim:economy`), menjalankan simulasi 500 run × 3 profil (*Pemula*, *Pemain Biasa*, *Pemain Ahli*), dan mencatat temuan lengkap ke `docs/BALANCE_REPORT.md`.
+- Memecah `MorningPrepModal`, `LedgerModal`, `WorkbenchView`, dan `InspectionOverlay` menggunakan `React.lazy` + `Suspense` di `src/App.tsx`.
+- Memperluas `tests/Playthrough14Days.test.ts` dengan simulasi penuh 14 hari cerita + 7 hari Endless (21 malam) yang memverifikasi Aliran, Tantangan, XP/Perk, Album Kenangan, Kartu Malam, Bintang Bengkel, Adaptif, Lencana, Telemetri, Shift Harian, serta Save `v6`.
+- Memperbarui `README.md`, `CHANGELOG.md` ke `v1.0.0-beta`, `DECISIONS.md`, dan `proses.md`.

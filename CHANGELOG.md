@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.0.0-beta] — Fase 5: Replayability & "Satu Malam Lagi"
+
+### Ditambahkan
+- **Etika Desain & Prinsip Anti Dark Pattern (`docs/DESIGN_PRINCIPLES.md`)**: seluruh sistem replayability bersifat opsional, bebas timer penghukum absen, bebas kehilangan *streak*, dan bebas mata uang premium.
+- **Aliran (*Flow Combo*) & Tantangan Opsional (`FlowEngine.ts`, `ChallengeEngine.ts`)**: meter Aliran `0–5` (+4% tip/tingkat non-Zen, tersisa `min(flow, 2)` di pagi berikutnya) serta 12 tantangan opsional (peluang 40%, bonus +10%–25% & +12 XP tanpa penalti gagal).
+- **Level Bengkel & 12 Spesialisasi (`LevelEngine.ts`, `src/data/perks.ts`, `SpecializationModal.tsx`)**: XP per kualitas & tier untuk Level `1–10`, 12 spesialisasi di 3 cabang (*Tangan*, *Mata*, *Hati*, maks rank 3), serta **Respec Gratis** saat Persiapan Pagi.
+- **Album Kenangan Polaroid (`memories.ts`, `MemoryEngine.ts`, `AlbumModal.tsx`, `MemoryUnlockToast.tsx`)**: 69 fragmen unik (3 per perangkat × 23 perangkat + validator registry), pembobotan perangkat belum lengkap di `DayScheduler`, serta hadiah koleksi setiap kelipatan 10 fragmen.
+- **Musik Generatif Lo-Fi 4 Kaset (`MusicGenerator.ts`, `MusicEngine.ts`, `src/data/musicTracks.ts`)**: pembangkit Web Audio murni untuk Rhodes + bass + drum lembut + vinyl crackle, lapisan reaktif Aliran/cuaca/jam, ducking saat SFX/dialog cerita, serta 4 kaset koleksi (*Hujan Pertama*, *Kopi Tubruk*, *Neon Basah*, *Jam 3 Pagi*).
+- **Rekap Malam 2.0 (`LedgerSummaryEngine.ts`, `LedgerModal.tsx`)**: animasi hitung naik menghormati *Reduce Motion*, rating 1–5 bintang, *Highlight Malam*, Kenangan baru malam ini, 3 bilah progres target terdekat, *Teaser Besok* bebas spoiler, serta tombol **Simpan & Keluar** langsung.
+- **Pelanggan Langganan & 20 Mikro-Cerita (`LoyaltyEngine.ts`, `src/data/customers.ts`, `src/data/dialogue/microStories.ts`)**: 10 sifat pelanggan unik pada pelanggan generik, kedekatan `0–10`, hadiah di tingkat 5, serta 20 mikro-cerita satu malam di tingkat 10.
+- **Variasi Mini-Game Tier 2–3 (`MiniGameVariationEngine.ts`)**: *Solder Beruntun*, *Pin Bergeser*, dan *Gelombang Bergerak* yang otomatis nonaktif di difficulty 1 maupun saat *Assist Mode* aktif.
+- **Dekorasi 6 Slot, Toko Bintang Bengkel, 42 Lencana & Statistik (`decorations.ts`, `decorSprites.ts`, `DecorEngine.ts`, `achievements.ts`, `AchievementEngine.ts`, `DecorModal.tsx`, `AchievementsStatsModal.tsx`)**: 24 dekorasi + 4 hadiah prestise ★, batas bonus Fokus/kesabaran ketat, 42 lencana lokal, dan pelacakan `playTimeSeconds`.
+- **Kartu Malam, Preset Kesulitan, Kesulitan Adaptif & New Game+ (`nightCards.ts`, `CardEngine.ts`, `AdaptiveEngine.ts`)**: 20 Kartu Malam *trade-off* untuk Endless/Shift Harian, 3 preset kesulitan (*Santai*, *Normal*, *Teknisi Sejati*), adaptif lembut transparan, serta NG+ (membawa Album, Dekorasi, Lencana, Kaset, 50% level, sewa +15%/siklus, urutan cerita non-K acak).
+- **Shift Harian 3 Malam Offline (`DailyShiftEngine.ts`, `DailyShiftModal.tsx`)**: tantangan deterministik berbasis tanggal `YYYYMMDD` dengan modal tetap Rp 350.000, backup otomatis save utama, Top 30 riwayat skor pribadi, dan kode skor `KK-YYYYMMDD-<skor>`.
+- **Telemetri Lokal Opt-In & Simulasi Ekonomi (`TelemetryEngine.ts`, `scripts/simulateEconomy.ts`, `docs/BALANCE_REPORT.md`)**: log playtest JSON opsional offline + verifikasi simulasi 500 run × 3 profil (`ahli/biasa = 1.24x`).
+- **Migrasi Save `v6` (`SaveManager.ts`)**: migrasi berantai lossless `v1 -> v2 -> v3 -> v4 -> v5 -> v6`.
+
+---
+
 ## [0.95.0] — Fase 4: Peningkatan Visual Piksel, Kucing Baut, Tutorial & Aksesibilitas
 
 ### Ditambahkan

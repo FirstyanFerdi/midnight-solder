@@ -9,10 +9,6 @@ import { ContextualHintBanner } from './components/hud/ContextualHintBanner';
 import { MemoryUnlockToast } from './components/hud/MemoryUnlockToast';
 import { TopBarHUD } from './components/hud/TopBarHUD';
 import { TutorialOverlay } from './components/hud/TutorialOverlay';
-import { LedgerModal } from './components/shop/LedgerModal';
-import { MorningPrepModal } from './components/shop/MorningPrepModal';
-import { InspectionOverlay } from './components/workbench/InspectionOverlay';
-import { WorkbenchView } from './components/workbench/WorkbenchView';
 import { STORAGE_KEY, DIFFICULTY_PRESETS } from './data/balance';
 import { createFpsMonitorState, recordFrameAndCheckDowngrade } from './engine/QualityEngine';
 import { MusicEngine } from './engine/MusicEngine';
@@ -56,6 +52,26 @@ const AchievementsStatsModal = lazy(() =>
 const DailyShiftModal = lazy(() =>
   import('./components/shop/DailyShiftModal').then((m) => ({
     default: m.DailyShiftModal,
+  }))
+);
+const MorningPrepModal = lazy(() =>
+  import('./components/shop/MorningPrepModal').then((m) => ({
+    default: m.MorningPrepModal,
+  }))
+);
+const LedgerModal = lazy(() =>
+  import('./components/shop/LedgerModal').then((m) => ({
+    default: m.LedgerModal,
+  }))
+);
+const WorkbenchView = lazy(() =>
+  import('./components/workbench/WorkbenchView').then((m) => ({
+    default: m.WorkbenchView,
+  }))
+);
+const InspectionOverlay = lazy(() =>
+  import('./components/workbench/InspectionOverlay').then((m) => ({
+    default: m.InspectionOverlay,
   }))
 );
 
@@ -503,14 +519,26 @@ export function App() {
         </main>
       )}
 
-      {phase === 'MORNING_PREP' && <MorningPrepModal />}
+      {phase === 'MORNING_PREP' && (
+        <Suspense fallback={null}>
+          <MorningPrepModal />
+        </Suspense>
+      )}
 
       {phase === 'NIGHT_SHIFT' && (
         <main className="relative flex-1 flex flex-col overflow-hidden">
           <div key={viewMode} className="flex-1 flex flex-col overflow-hidden view-transition-enter">
-            {viewMode === 'COUNTER' ? <CounterView /> : <WorkbenchView />}
+            {viewMode === 'COUNTER' ? (
+              <CounterView />
+            ) : (
+              <Suspense fallback={null}>
+                <WorkbenchView />
+              </Suspense>
+            )}
           </div>
-          <InspectionOverlay />
+          <Suspense fallback={null}>
+            <InspectionOverlay />
+          </Suspense>
           <StorySceneOverlay />
           <BlackoutOverlay />
           {blackoutActive && (
@@ -533,7 +561,11 @@ export function App() {
         </main>
       )}
 
-      {phase === 'DAILY_LEDGER' && <LedgerModal />}
+      {phase === 'DAILY_LEDGER' && (
+        <Suspense fallback={null}>
+          <LedgerModal />
+        </Suspense>
+      )}
 
       {phase === 'ENDING' && (
         <Suspense

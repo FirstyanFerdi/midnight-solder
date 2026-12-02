@@ -89,6 +89,14 @@ import {
 } from '../engine/SaveManager';
 import { SoundEngine } from '../engine/SoundEngine';
 import {
+  appendTelemetryEntry,
+  buildNightTelemetryEntry,
+  createEmptyTelemetryAccumulator,
+  recordFocusTelemetry,
+  recordOrderTelemetry,
+  serializeTelemetryLogs,
+} from '../engine/TelemetryEngine';
+import {
   applyXpAward,
   calculateRepairXp,
   respecAllPerks,
@@ -225,6 +233,9 @@ export interface GameActions {
   setAdaptiveDifficulty: (enabled: boolean) => void;
   startDailyShift: (dateKey?: string) => void;
   exitDailyShiftToTitle: () => void;
+  setTelemetryOptIn: (enabled: boolean) => void;
+  clearTelemetryLogs: () => void;
+  exportTelemetryLogsJson: () => string;
   refreshAchievements: () => void;
   addPlayTimeSeconds: (deltaSec: number) => void;
   dismissAchievementToast: () => void;
@@ -367,6 +378,7 @@ function findReadyOrderForQueue(
 }
 
 let feedbackSeq = 1;
+let nightTelemetryAcc = createEmptyTelemetryAccumulator();
 
 export const useGameStore = create<GameStore>()(
   persist(
@@ -794,6 +806,7 @@ export const useGameStore = create<GameStore>()(
       openShopNightShift: () => {
         SoundEngine.unlock();
         SoundEngine.playDoorBell();
+        nightTelemetryAcc = createEmptyTelemetryAccumulator();
         const state = get();
         const decorBuffs = computeDecorBuffs(state.decorSlots);
         const cardMods = getNightCardModifiers(state.activeNightCardId);
@@ -1053,6 +1066,9 @@ export const useGameStore = create<GameStore>()(
 
         if (spawnedAny) {
           SoundEngine.playDoorBell();
+        }
+        if (state.telemetryOptIn && Math.floor(nextMinutes / 15) !== Math.floor(state.clockMinutes / 15)) {
+          nightTelemetryAcc = recordFocusTelemetry(nightTelemetryAcc, nextFocus);
         }
 
         set({
@@ -1365,6 +1381,18 @@ export const useGameStore = create<GameStore>()(
               nextLevel: xpAward.nextLevel,
               points: xpAward.leveledUpBy,
             };
+          }
+          if (s.telemetryOptIn) {
+            const elapsedSec = order.startedAtRealMs
+              ? Math.max(0, (Date.now() - order.startedAtRealMs) / 1000)
+              : 0;
+            nightTelemetryAcc = recordOrderTelemetry(nightTelemetryAcc, {
+              resultTier: payout.resultTier,
+              moduleCount: order.modules.length,
+              elapsedSec,
+              overheatCount: order.overheatCount,
+              wrongSwapCount: order.wrongSwapCount,
+            });
           }
 
           const effStats = getEffectiveStats(s.ownedUpgrades, s.coffeeBuffDaysRemaining, {
@@ -2066,6 +2094,20 @@ export const useGameStore = create<GameStore>()(
           const nextMoney = Math.max(0, s.money - electricityCost);
           let nextDailyShift = s.dailyShiftState;
           let nextHistory = s.dailyHistory;
+          const nextTelemetryLogs = s.telemetryOptIn
+            ? appendTelemetryEntry(
+                s.telemetryLogs,
+                buildNightTelemetryEntry({
+                  day: s.day,
+                  endlessMode: s.endlessMode,
+                  dailyShiftActive: Boolean(s.dailyShiftState?.active),
+                  revenue: s.dailyStats.revenue + s.dailyStats.tips,
+                  selectedCardId: s.activeNightCardId,
+                  currentFocus: s.focus,
+                  acc: nightTelemetryAcc,
+                })
+              )
+            : s.telemetryLogs;
 
           if (
             s.dailyShiftState?.active &&
@@ -2105,6 +2147,7 @@ export const useGameStore = create<GameStore>()(
             pendingKStoryId: nextPendingK,
             dailyShiftState: nextDailyShift,
             dailyHistory: nextHistory,
+            telemetryLogs: nextTelemetryLogs,
             blackoutState: {
               active: false,
               triggeredTonight: false,
@@ -2848,6 +2891,24 @@ export const useGameStore = create<GameStore>()(
           phase: 'TITLE',
         });
         saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      setTelemetryOptIn: (enabled) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set({ telemetryOptIn: enabled });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      clearTelemetryLogs: () => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set({ telemetryLogs: [] });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      exportTelemetryLogsJson: () => {
+        return serializeTelemetryLogs(get().telemetryLogs);
       },
 
       refreshAchievements: () => {

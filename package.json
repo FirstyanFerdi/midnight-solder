@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "check:secrets": "node scripts/check-secrets.mjs"
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "sim:economy": "node scripts/runSimulateEconomy.mjs"
   },
   "dependencies": {
     "@fontsource/silkscreen": "^5.3.0",

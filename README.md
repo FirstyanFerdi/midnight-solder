@@ -1,4 +1,4 @@
-# Korslet Kenangan — Bengkel Setrum Tengah Malam (v0.95)
+# Korslet Kenangan — Bengkel Setrum Tengah Malam (v1.0-beta)
 
 Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal.
 
@@ -29,6 +29,9 @@ npm test
 
 # Pemeriksaan keamanan sebelum commit
 npm run check:secrets
+
+# Simulasi keseimbangan ekonomi (500 run x 3 profil bot)
+corepack pnpm run sim:economy
 ```
 
 ## Kontrol & Shortcut (Dapat Dikustomisasi)
@@ -47,7 +50,7 @@ npm run check:secrets
 - **`Esc`**: Buka / tutup menu Pengaturan, Audio, Aksesibilitas, Kustomisasi Tombol, Tutorial, dan Ekspor/Impor Save JSON.
 - **`?gallery=1`**: tambahkan `?gallery=1` ke URL dev/preview untuk membuka **Galeri Aset Piksel**.
 
-## Struktur Proyek (v0.95)
+## Struktur Proyek (v1.0-beta)
 
 ```text
 ├── dev.bat
@@ -61,44 +64,70 @@ npm run check:secrets
 ├── CHANGELOG.md
 ├── SECURITY.md
 ├── docs/
+│   ├── ACCESSIBILITY.md
 │   ├── ART_GUIDE.md
-│   └── ACCESSIBILITY.md
+│   ├── BALANCE_REPORT.md
+│   └── DESIGN_PRINCIPLES.md
 ├── proses.md
-├── scripts/check-secrets.mjs
+├── scripts/
+│   ├── check-secrets.mjs
+│   ├── runSimulateEconomy.mjs
+│   └── simulateEconomy.ts
 ├── src/
 │   ├── art/
 │   │   ├── palette.ts
 │   │   ├── SpriteFactory.ts
 │   │   ├── Lighting.ts
 │   │   ├── Particles.ts
-│   │   └── sprites/ (pixelBuilder, foundationSprites, counterSprites, characterSprites, genericCustomerSprites, workbenchSprites, deviceSprites, catSprites, index)
+│   │   └── sprites/ (pixelBuilder, foundationSprites, counterSprites, characterSprites, genericCustomerSprites, workbenchSprites, deviceSprites, catSprites, decorSprites, index)
 │   ├── i18n/id.ts
 │   ├── types/game.ts
 │   ├── utils/ (format, math, rng, useModalFocusTrap)
 │   ├── data/
+│   │   ├── achievements.ts
 │   │   ├── balance.ts
 │   │   ├── catLines.ts
 │   │   ├── components.ts
 │   │   ├── customers.ts
+│   │   ├── decorations.ts
 │   │   ├── devices.ts
 │   │   ├── endings.ts
+│   │   ├── memories.ts
+│   │   ├── musicTracks.ts
+│   │   ├── nightCards.ts
+│   │   ├── perks.ts
 │   │   ├── storyCalendar.ts
 │   │   ├── storyFlags.ts
 │   │   ├── upgrades.ts
-│   │   └── dialogue/ (sari, hendra, mira, raka, k, epilogues, index)
+│   │   └── dialogue/ (sari, hendra, mira, raka, k, epilogues, microStories, index)
 │   ├── engine/
+│   │   ├── AchievementEngine.ts
+│   │   ├── AdaptiveEngine.ts
 │   │   ├── BlackoutEngine.ts
+│   │   ├── CardEngine.ts
 │   │   ├── CatEngine.ts
+│   │   ├── ChallengeEngine.ts
 │   │   ├── CircuitRoutingEngine.ts
+│   │   ├── DailyShiftEngine.ts
 │   │   ├── DayScheduler.ts
+│   │   ├── DecorEngine.ts
 │   │   ├── EconomyEngine.ts
 │   │   ├── EndingEngine.ts
+│   │   ├── FlowEngine.ts
+│   │   ├── LedgerSummaryEngine.ts
+│   │   ├── LevelEngine.ts
+│   │   ├── LoyaltyEngine.ts
 │   │   ├── MarketEngine.ts
+│   │   ├── MemoryEngine.ts
+│   │   ├── MiniGameVariationEngine.ts
+│   │   ├── MusicEngine.ts
+│   │   ├── MusicGenerator.ts
 │   │   ├── OscilloscopeEngine.ts
 │   │   ├── QualityEngine.ts
 │   │   ├── SaveManager.ts
 │   │   ├── SoundEngine.ts
 │   │   ├── StoryEngine.ts
+│   │   ├── TelemetryEngine.ts
 │   │   ├── TutorialEngine.ts
 │   │   ├── UpgradeEngine.ts
 │   │   └── WeatherEngine.ts
@@ -109,16 +138,28 @@ npm run check:secrets
 │       ├── counter/ (CounterView, CounterSceneCanvas, RainCanvas, CustomerSprite, DialogueBox, StorySceneOverlay)
 │       ├── workbench/ (WorkbenchView, DeviceBoardCanvas, ToolRack, ComponentDrawer, InspectionOverlay)
 │       ├── minigames/ (SolderingGame, ComponentSwapGame, CircuitGridGame, OscilloscopeGame)
-│       ├── shop/ (MorningPrepModal, SupplierCatalog, JunkBinModal, LedgerModal, JournalModal, EndingScene)
-│       └── hud/ (TopBarHUD, ClockWidget, FocusCoffeeWidget, AudioControls, BlackoutOverlay, TutorialOverlay, ContextualHintBanner)
+│       ├── shop/ (AchievementsStatsModal, AlbumModal, DailyShiftModal, DecorModal, EndingScene, JournalModal, JunkBinModal, LedgerModal, MorningPrepModal, SpecializationModal, SupplierCatalog)
+│       └── hud/ (AchievementToast, AudioControls, BlackoutOverlay, ClockWidget, ContextualHintBanner, FocusCoffeeWidget, MemoryUnlockToast, TopBarHUD, TutorialOverlay)
 └── tests/
+    ├── AdaptiveAndNGPlus.test.ts
     ├── BlackoutEngine.test.ts
+    ├── CardEngine.test.ts
     ├── CatEngine.test.ts
+    ├── ChallengeEngine.test.ts
     ├── CircuitRoutingEngine.test.ts
+    ├── DailyShiftEngine.test.ts
     ├── DayScheduler.test.ts
+    ├── DecorAndAchievements.test.ts
     ├── EconomyEngine.test.ts
     ├── EndingEngine.test.ts
+    ├── FlowEngine.test.ts
+    ├── LedgerSummaryEngine.test.ts
+    ├── LevelEngine.test.ts
+    ├── LoyaltyEngine.test.ts
     ├── MarketEngine.test.ts
+    ├── MemoryEngine.test.ts
+    ├── MiniGameVariationEngine.test.ts
+    ├── MusicGenerator.test.ts
     ├── OscilloscopeEngine.test.ts
     ├── Particles.test.ts
     ├── Playthrough14Days.test.ts

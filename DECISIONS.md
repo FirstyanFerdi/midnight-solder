@@ -164,3 +164,9 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 40. **Shift Harian 3 Malam Offline dengan Backup Save Otomatis (Fase 5 — M11)**
     - Shift Harian memakai seed deterministik penuh dari tanggal kalender lokal (`YYYYMMDD`) dan sama sekali tidak menghubungi server; jika pemain melewatkan satu atau banyak hari tidak ada *streak* yang hilang.
     - Saat pemain memulai Shift Harian dari Layar Judul, save cerita/Endless aktif dicadangkan sementara ke `korslet_kenangan_shift_backup_v1` dan dipulihkan otomatis saat Shift Harian berakhir atau keluar ke menu, sambil membawa pulang catatan skor pribadi (`dailyHistory`), lencana, dan Kenangan yang terbuka.
+
+
+41. **Telemetri Lokal Opt-In, Code-Splitting & Simulasi Ekonomi 500×3 (Fase 5 — M12)**
+    - Telemetri keseimbangan (`NightTelemetryEntry[]`) hanya aktif apabila pemain menyalakan opsi *Log Playtest Lokal (Opt-In)* secara sadar di Pengaturan; seluruh data hanya tersimpan lokal dan dapat dihapus atau diekspor sebagai `.json` tanpa panggilan jaringan.
+    - `MorningPrepModal`, `LedgerModal`, `WorkbenchView`, dan `InspectionOverlay` dipecah sebagai lazy chunk tambahan (`React.lazy`/`Suspense`) di `src/App.tsx` agar ukuran chunk awal tetap ringkas.
+    - Simulasi `scripts/simulateEconomy.ts` dijalankan via Vite SSR (`node scripts/runSimulateEconomy.mjs`) sebanyak 500 run per profil (*Pemula*, *Biasa*, *Ahli*), menghasilkan tingkat kelulusan sewa Hari 14 berturut-turut `85.4%`, `100%`, `100%` dan rasio pendapatan `ahli / biasa = 1.24x` (`<= 1.6x`) tanpa perlu merusak ekonomi utama.

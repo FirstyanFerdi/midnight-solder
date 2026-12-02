@@ -1,0 +1,124 @@
+import { NightTelemetryEntry, QualityTier } from '../types/game';
+
+export interface TelemetryAccumulator {
+  repairsByTier: Record<QualityTier, number>;
+  moduleDurationSumSec: number;
+  moduleDurationCount: number;
+  focusSampleSum: number;
+  focusSampleCount: number;
+  failReasons: string[];
+}
+
+export function createEmptyTelemetryAccumulator(): TelemetryAccumulator {
+  return {
+    repairsByTier: {
+      MASTERWORK: 0,
+      FUNCTIONAL: 0,
+      SHODDY: 0,
+      BOTCHED: 0,
+    },
+    moduleDurationSumSec: 0,
+    moduleDurationCount: 0,
+    focusSampleSum: 0,
+    focusSampleCount: 0,
+    failReasons: [],
+  };
+}
+
+export function recordOrderTelemetry(
+  acc: TelemetryAccumulator,
+  params: {
+    resultTier: QualityTier;
+    moduleCount: number;
+    elapsedSec: number;
+    overheatCount: number;
+    wrongSwapCount?: number;
+  }
+): TelemetryAccumulator {
+  const nextReasons = [...acc.failReasons];
+  if (params.resultTier === 'BOTCHED') nextReasons.push('BOTCHED');
+  if (params.overheatCount > 0) nextReasons.push('OVERHEAT');
+  if ((params.wrongSwapCount ?? 0) > 0) nextReasons.push('WRONG_SWAP');
+
+  return {
+    ...acc,
+    repairsByTier: {
+      ...acc.repairsByTier,
+      [params.resultTier]: (acc.repairsByTier[params.resultTier] ?? 0) + 1,
+    },
+    moduleDurationSumSec: acc.moduleDurationSumSec + Math.max(0, params.elapsedSec),
+    moduleDurationCount: acc.moduleDurationCount + Math.max(1, params.moduleCount),
+    failReasons: nextReasons.slice(0, 20),
+  };
+}
+
+export function recordFocusTelemetry(
+  acc: TelemetryAccumulator,
+  focus: number
+): TelemetryAccumulator {
+  return {
+    ...acc,
+    focusSampleSum: acc.focusSampleSum + focus,
+    focusSampleCount: acc.focusSampleCount + 1,
+  };
+}
+
+export function buildNightTelemetryEntry(params: {
+  day: number;
+  endlessMode: boolean;
+  dailyShiftActive: boolean;
+  revenue: number;
+  selectedCardId: string | null;
+  currentFocus: number;
+  acc: TelemetryAccumulator;
+}): NightTelemetryEntry {
+  const mode: NightTelemetryEntry['mode'] = params.dailyShiftActive
+    ? 'DAILY_SHIFT'
+    : params.endlessMode
+      ? 'ENDLESS'
+      : 'STORY';
+
+  const avgModuleDurationSec =
+    params.acc.moduleDurationCount > 0
+      ? Math.round((params.acc.moduleDurationSumSec / params.acc.moduleDurationCount) * 10) / 10
+      : 0;
+
+  const avgFocus =
+    params.acc.focusSampleCount > 0
+      ? Math.round(params.acc.focusSampleSum / params.acc.focusSampleCount)
+      : Math.round(params.currentFocus);
+
+  return {
+    day: params.day,
+    mode,
+    revenue: params.revenue,
+    repairsByTier: { ...params.acc.repairsByTier },
+    avgModuleDurationSec,
+    avgFocus,
+    failReasons: Array.from(new Set(params.acc.failReasons)),
+    selectedCardId: params.selectedCardId,
+  };
+}
+
+export function appendTelemetryEntry(
+  logs: readonly NightTelemetryEntry[],
+  entry: NightTelemetryEntry,
+  maxEntries = 120
+): NightTelemetryEntry[] {
+  return [...logs, entry].slice(-maxEntries);
+}
+
+export function serializeTelemetryLogs(logs: readonly NightTelemetryEntry[]): string {
+  return JSON.stringify(
+    {
+      app: 'Korslet Kenangan',
+      version: '1.0-beta',
+      anonymousLocalOnly: true,
+      exportedAt: new Date().toISOString(),
+      count: logs.length,
+      entries: logs,
+    },
+    null,
+    2
+  );
+}
