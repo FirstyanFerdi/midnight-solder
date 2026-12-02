@@ -193,6 +193,7 @@ export interface GameActions {
   markHintSeen: (hintId: string) => void;
   upgradePerk: (perkId: PerkId) => boolean;
   respecPerks: () => void;
+  selectMusicTrack: (trackId: MusicTrackId) => boolean;
   dismissMemoryToast: () => void;
   clearFeedback: () => void;
   pushFeedback: (message: string, tone: TransientFeedback['tone'], shake?: boolean) => void;
@@ -1245,10 +1246,15 @@ export const useGameStore = create<GameStore>()(
 
           const nextTracks = [...s.unlockedTracks];
           const nextDecor = [...s.ownedDecor];
+          const unlockTrack = (id: MusicTrackId) => {
+            if (!nextTracks.includes(id)) nextTracks.push(id);
+          };
+          if (xpAward.nextLevel >= 3) unlockTrack('kopi_tubruk');
+          if (xpAward.nextLevel >= 6) unlockTrack('neon_basah');
+          if (xpAward.nextLevel >= 9) unlockTrack('jam_3_pagi');
           for (const rew of memEval.rewardsEarned) {
             if (rew.kind === 'TRACK') {
-              const trackId = rew.rewardId as MusicTrackId;
-              if (!nextTracks.includes(trackId)) nextTracks.push(trackId);
+              unlockTrack(rew.rewardId as MusicTrackId);
             } else if (!nextDecor.includes(rew.rewardId)) {
               nextDecor.push(rew.rewardId);
             }
@@ -1965,6 +1971,9 @@ export const useGameStore = create<GameStore>()(
           seenEndings: s.seenEndings.includes(endingId)
             ? s.seenEndings
             : [...s.seenEndings, endingId],
+          unlockedTracks: s.unlockedTracks.includes('jam_3_pagi')
+            ? s.unlockedTracks
+            : [...s.unlockedTracks, 'jam_3_pagi'],
         }));
         saveStateToLocalStorage(extractGameState(get()));
       },
@@ -2209,6 +2218,28 @@ export const useGameStore = create<GameStore>()(
           'info'
         );
         saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      selectMusicTrack: (trackId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (!state.ownedUpgrades.includes('pemutar_lofi')) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback(
+            'Beli upgrade "Pemutar Kaset Lo-Fi" di Katalog untuk mengganti kaset.',
+            'warn'
+          );
+          return false;
+        }
+        if (!state.unlockedTracks.includes(trackId)) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Kaset ini belum terbuka.', 'warn');
+          return false;
+        }
+        SoundEngine.playSwitchClick();
+        set({ selectedTrack: trackId });
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
       },
 
       dismissMemoryToast: () => set({ activeMemoryToast: null }),

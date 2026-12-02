@@ -14,6 +14,7 @@ import { InspectionOverlay } from './components/workbench/InspectionOverlay';
 import { WorkbenchView } from './components/workbench/WorkbenchView';
 import { STORAGE_KEY } from './data/balance';
 import { createFpsMonitorState, recordFrameAndCheckDowngrade } from './engine/QualityEngine';
+import { MusicEngine } from './engine/MusicEngine';
 import { SoundEngine } from './engine/SoundEngine';
 import { ID_STRINGS } from './i18n/id';
 import { useGameStore } from './store/useGameStore';
@@ -61,6 +62,13 @@ export function App() {
   const keyBindings = useGameStore((s) => s.keyBindings);
   const money = useGameStore((s) => s.money);
   const blackoutActive = useGameStore((s) => s.blackoutState.active);
+  const nightSubState = useGameStore((s) => s.nightSubState);
+  const clockMinutes = useGameStore((s) => s.clockMinutes);
+  const flow = useGameStore((s) => s.flow);
+  const selectedTrack = useGameStore((s) => s.selectedTrack);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const seed = useGameStore((s) => s.seed);
+  const ending = useGameStore((s) => s.ending);
   const focus = useGameStore((s) => s.focus);
   const feedback = useGameStore((s) => s.feedback);
   const activeMemoryToast = useGameStore((s) => s.activeMemoryToast);
@@ -146,6 +154,48 @@ export function App() {
     SoundEngine.setWeekendBusyMode(phase === 'NIGHT_SHIFT' && isWeekendRush);
     SoundEngine.setEndingSilence(false);
   }, [phase, isWeekendRush]);
+
+  useEffect(() => {
+    SoundEngine.setSfxDuckListener(() => MusicEngine.duckBriefly());
+    return () => {
+      SoundEngine.setSfxDuckListener(null);
+      MusicEngine.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    const isSilentEndingB = phase === 'ENDING' && ending === 'B_PROFESSIONAL';
+    const isPlayablePhase =
+      !galleryMode &&
+      !blackoutActive &&
+      (phase === 'MORNING_PREP' || phase === 'NIGHT_SHIFT' || phase === 'DAILY_LEDGER');
+    MusicEngine.syncState({
+      isActive: isPlayablePhase && !isPaused,
+      trackId: selectedTrack,
+      seed,
+      flowLevel: flow,
+      weather,
+      clockMinutes,
+      isStoryScene: nightSubState === 'STORY_SCENE',
+      isEndingSilent: isSilentEndingB,
+      volumeMusic: settings.volumeMusic,
+      hasLofiUpgrade: ownedUpgrades.includes('pemutar_lofi'),
+    });
+  }, [
+    phase,
+    nightSubState,
+    weather,
+    flow,
+    clockMinutes,
+    selectedTrack,
+    settings.volumeMusic,
+    ownedUpgrades,
+    blackoutActive,
+    isPaused,
+    seed,
+    ending,
+    galleryMode,
+  ]);
 
   // Night shift timer loop + monitor FPS otomatis (turun 1 tingkat bila < 45 FPS selama 5 detik)
   useEffect(() => {

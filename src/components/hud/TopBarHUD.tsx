@@ -1,10 +1,11 @@
-import { BookOpen, Camera, CloudRain, Flame, Pause, Play, Settings, Sparkles, Wrench } from 'lucide-react';
+import { BookOpen, Camera, CloudRain, Disc3, Flame, Pause, Play, Settings, Sparkles, Wrench } from 'lucide-react';
 import {
   ICON_CLOCK_SPRITE,
   ICON_COIN_SPRITE,
   ICON_REP_SPRITE,
 } from '../../art/sprites/foundationSprites';
 import { MEMORY_FRAGMENTS } from '../../data/memories';
+import { MUSIC_CASSETTES_BY_ID } from '../../data/musicTracks';
 import { getFlowTipMultiplierBonus } from '../../engine/FlowEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -37,6 +38,10 @@ export function TopBarHUD({
   const level = useGameStore((s) => s.level);
   const skillPoints = useGameStore((s) => s.skillPoints);
   const memoriesCount = useGameStore((s) => s.memoriesUnlocked.length);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const unlockedTracks = useGameStore((s) => s.unlockedTracks);
+  const selectedTrack = useGameStore((s) => s.selectedTrack);
+  const selectMusicTrack = useGameStore((s) => s.selectMusicTrack);
   const flow = useGameStore((s) => s.flow);
   const settings = useGameStore((s) => s.settings);
   const flowBonusPercent = Math.round(getFlowTipMultiplierBonus(flow, settings.zenMode) * 100);
@@ -198,6 +203,22 @@ export function TopBarHUD({
           <Camera className="w-4 h-4 text-[#F5A623]" aria-hidden="true" />
           <span>Album ({memoriesCount}/{MEMORY_FRAGMENTS.length})</span>
         </button>
+
+        {ownedUpgrades.includes('pemutar_lofi') && unlockedTracks.length > 1 && (
+          <button
+            type="button"
+            onClick={() => {
+              const idx = unlockedTracks.indexOf(selectedTrack);
+              const next = unlockedTracks[(idx + 1) % unlockedTracks.length];
+              selectMusicTrack(next);
+            }}
+            title={`Kaset Aktif: ${MUSIC_CASSETTES_BY_ID[selectedTrack]?.title ?? selectedTrack} (Klik untuk ganti)`}
+            className="hidden xl:inline-flex px-2 py-1.5 rounded border border-[#4EF0D0]/35 bg-[#1A3B3A]/70 text-xs font-mono items-center gap-1.5 hover:border-[#F5A623]"
+          >
+            <Disc3 className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
+            <span>{MUSIC_CASSETTES_BY_ID[selectedTrack]?.title.split('—')[1]?.trim() ?? 'Lo-Fi'}</span>
+          </button>
+        )}
 
         <button
           type="button"

@@ -138,6 +138,10 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Seluruh 23 perangkat memiliki tepat 3 fragmen (69 total): non-Botched (#1), Masterwork (#2), dan Rahasia (#3 via tantangan opsional, komponen langka, atau peluang seeded dari *Kenangan Tajam*).
     - `DayScheduler.pickDeviceIdByTier` memberi bobot `1 + missingFragments` untuk perangkat yang fragmennya belum lengkap sehingga tidak ada fragmen yang terlewat permanen; hadiah kelipatan 10 fragmen membuka kaset musik (10, 30, 50) atau dekorasi toko (20, 40, 60).
 
+34. **MusicEngine Generatif Lo-Fi Tanpa Aset Eksternal (Fase 5 — M5)**
+    - Pembangkit progresi & bar (`MusicGenerator.ts`) dipisahkan murni dari lapisan Web Audio (`MusicEngine.ts`) sehingga pengetesan tangga nada dan kepadatan per layer Aliran/cuaca/jam berjalan deterministik tanpa browser audio.
+    - `MusicEngine` meminjam `AudioContext` tunggal milik `SoundEngine` (tanpa membuat konteks ganda), menerapkan *ducking* halus saat dialog cerita (`0.35×`) dan SFX penting (`0.55×`), serta membuang seluruh node/interval di `dispose()`.
+
 32. **Level Bengkel (1–10), 12 Spesialisasi & Respec Gratis Pagi (Fase 5 — M3)**
     - Kurva XP Level 1–10 ditetapkan bertahap di `XP_LEVEL_BALANCE.xpThresholds` dengan 1 Poin Keahlian per kenaikan level dan maks 3 rank per spesialisasi melalui `getEffectiveStats` agar efek tetap membantu tanpa merusak keseimbangan ekonomi utama.
     - Respec 100% gratis diizinkan setiap `MORNING_PREP` (dikunci selama shift malam aktif) untuk mendorong eksperimen *build* Tangan/Mata/Hati tanpa penalti biaya.

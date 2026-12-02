@@ -288,6 +288,11 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Memperbarui `DayScheduler.ts` (`pickDeviceIdByTier`) agar perangkat dengan fragmen Kenangan belum lengkap mendapat bobot kemunculan lebih tinggi.
 - Membuat `src/components/shop/AlbumModal.tsx` (kartu polaroid & siluet terkunci dengan petunjuk tanpa spoiler), `src/components/hud/MemoryUnlockToast.tsx`, serta `SoundEngine.playMemoryUnlock()`.
 
+## Fase 5 — M5: MusicEngine Generatif Lo-Fi & 4 Kaset Reaktif
+- Membuat `src/data/musicTracks.ts` (4 kaset: `hujan_pertama`, `kopi_tubruk`, `neon_basah`, `jam_3_pagi`) dan pembangkit nada murni `src/engine/MusicGenerator.ts` (`generateProgression`, `generateBar`, bebas Web Audio) + `tests/MusicGenerator.test.ts`.
+- Membuat `src/engine/MusicEngine.ts` (piano Rhodes triangle+LPF, sine bass, drum sintetis kick/snare/hat, vinyl crackle, tape wobble LFO, ducking saat SFX/dialog cerita, serta pelepasan node bersih di `stop`/`dispose`).
+- Mengintegrasikan sinkronisasi musik reaktif Aliran/cuaca/jam malam/Ending B ke `SoundEngine.ts`, `useGameStore.ts`, `AudioControls.tsx`, `TopBarHUD.tsx`, dan `App.tsx`.
+
 ## Fase 5 — M3: XP/Level Bengkel & 12 Spesialisasi
 - Membuat katalog 12 Spesialisasi di `src/data/perks.ts` (3 cabang: `TANGAN`, `MATA`, `HATI`; maks 3 rank per perk) dan mesin XP/level/respec murni `src/engine/LevelEngine.ts` + `tests/LevelEngine.test.ts`.
 - Memperluas `UpgradeEngine.getEffectiveStats` agar seluruh efek upgrade, preset kesulitan, dan ke-12 Spesialisasi terhitung terpusat dan terhubung ke `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx` (petunjuk `Mata Elang`), `OscilloscopeGame.tsx` (`Gelombang Jinak`), `InspectionOverlay.tsx` (`Pembaca Gejala` & `Tawar Menawar`), serta `useGameStore.ts`.

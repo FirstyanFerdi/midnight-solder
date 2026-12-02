@@ -1,5 +1,6 @@
 import { ChangeEvent, useRef, useState } from 'react';
-import { Accessibility, Download, RotateCcw, Upload, Volume2, X } from 'lucide-react';
+import { Accessibility, Disc3, Download, Lock, RotateCcw, Upload, Volume2, X } from 'lucide-react';
+import { MUSIC_CASSETTES } from '../../data/musicTracks';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { ColorBlindMode, GraphicsQuality } from '../../types/game';
@@ -20,7 +21,11 @@ function formatKeyDisplay(key: string): string {
 export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   const settings = useGameStore((s) => s.settings);
   const keyBindings = useGameStore((s) => s.keyBindings);
+  const unlockedTracks = useGameStore((s) => s.unlockedTracks);
+  const selectedTrack = useGameStore((s) => s.selectedTrack);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
   const updateSettings = useGameStore((s) => s.updateSettings);
+  const selectMusicTrack = useGameStore((s) => s.selectMusicTrack);
   const updateKeyBinding = useGameStore((s) => s.updateKeyBinding);
   const resetKeyBindings = useGameStore((s) => s.resetKeyBindings);
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
@@ -267,6 +272,51 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                     className="h-4 w-4 accent-[#4EF0D0]"
                   />
                 </label>
+              </div>
+
+              {/* Pemutar Kaset Lo-Fi */}
+              <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="uppercase tracking-wider text-[#4EF0D0] inline-flex items-center gap-1.5">
+                    <Disc3 className="w-3.5 h-3.5" aria-hidden="true" />
+                    Pemutar Kaset Lo-Fi
+                  </span>
+                  {!ownedUpgrades.includes('pemutar_lofi') && (
+                    <span className="text-[11px] text-[#F5A623]">
+                      Upgrade dibutuhkan untuk ganti kaset
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {MUSIC_CASSETTES.map((cassette) => {
+                    const isUnlocked = unlockedTracks.includes(cassette.id);
+                    const isSelected = selectedTrack === cassette.id;
+                    const canSwitch = isUnlocked && ownedUpgrades.includes('pemutar_lofi');
+                    return (
+                      <button
+                        key={cassette.id}
+                        type="button"
+                        disabled={!canSwitch && !isSelected}
+                        onClick={() => selectMusicTrack(cassette.id)}
+                        className={`text-left p-2.5 rounded-lg border text-xs transition-colors ${
+                          isSelected
+                            ? 'bg-[#1E5631]/75 border-[#4EF0D0] text-[#EAE4D3]'
+                            : isUnlocked
+                              ? 'bg-[#161B2C] border-[#EAE4D3]/20 hover:border-[#F5A623] disabled:opacity-65'
+                              : 'bg-[#080B14]/70 border-[#EAE4D3]/10 text-[#EAE4D3]/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 font-bold">
+                          <span className="truncate">{cassette.title}</span>
+                          {!isUnlocked && <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                        </div>
+                        <div className="text-[11px] opacity-75 mt-0.5 leading-snug">
+                          {isUnlocked ? cassette.subtitle : cassette.unlockHint}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">

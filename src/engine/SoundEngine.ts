@@ -22,6 +22,7 @@ class SoundEngineClass {
   private isEndingSilent = false;
   private monoAudio = false;
   private captionListeners: Set<(caption: string) => void> = new Set();
+  private sfxDuckCallback: (() => void) | null = null;
   private pendingTimeouts: Set<number> = new Set();
   private settings: Pick<GameSettings, 'volumeMusic' | 'volumeAmbience' | 'volumeSfx'> = {
     volumeMusic: 0.35,
@@ -91,6 +92,14 @@ class SoundEngineClass {
   public setMonoAudio(mono: boolean): void {
     this.monoAudio = mono;
     this.applyMonoChannelCount();
+  }
+
+  public getAudioContext(): AudioContext | null {
+    return this.ctx;
+  }
+
+  public setSfxDuckListener(cb: (() => void) | null): void {
+    this.sfxDuckCallback = cb;
   }
 
   public subscribeCaption(listener: (caption: string) => void): () => void {
@@ -195,6 +204,7 @@ class SoundEngineClass {
         gain.disconnect();
       };
       this.emitCaption('[petir]');
+      this.sfxDuckCallback?.();
       src.start(now);
     }, actualDelay);
     this.pendingTimeouts.add(timerId);
@@ -447,6 +457,7 @@ class SoundEngineClass {
 
   public playSuccessTing(): void {
     this.emitCaption('[modul selesai]');
+    this.sfxDuckCallback?.();
     if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -643,9 +654,11 @@ class SoundEngineClass {
       osc.stop(t + 0.3);
     });
     this.emitCaption('[jepret kenangan]');
+    this.sfxDuckCallback?.();
   }
 
   public dispose(): void {
+    this.sfxDuckCallback = null;
     for (const id of this.pendingTimeouts) {
       window.clearTimeout(id);
     }
