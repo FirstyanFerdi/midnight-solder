@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { BookOpen, Camera, CloudRain, Download, Play, RotateCcw, Settings } from 'lucide-react';
+import { BookOpen, CalendarCheck, Camera, CloudRain, Download, Play, RotateCcw, Settings } from 'lucide-react';
 import { CounterView } from './components/counter/CounterView';
 import { RainCanvas } from './components/counter/RainCanvas';
 import { StorySceneOverlay } from './components/counter/StorySceneOverlay';
@@ -51,6 +51,11 @@ const DecorModal = lazy(() =>
 const AchievementsStatsModal = lazy(() =>
   import('./components/shop/AchievementsStatsModal').then((m) => ({
     default: m.AchievementsStatsModal,
+  }))
+);
+const DailyShiftModal = lazy(() =>
+  import('./components/shop/DailyShiftModal').then((m) => ({
+    default: m.DailyShiftModal,
   }))
 );
 
@@ -111,6 +116,7 @@ export function App() {
   const [albumOpen, setAlbumOpen] = useState(false);
   const [decorOpen, setDecorOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [dailyShiftOpen, setDailyShiftOpen] = useState(false);
   const [galleryMode, setGalleryMode] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -435,6 +441,15 @@ export function App() {
                 <span>{hasSavedGame ? ID_STRINGS.app.resetSave : ID_STRINGS.app.startGame}</span>
               </button>
 
+              <button
+                type="button"
+                onClick={() => setDailyShiftOpen(true)}
+                className="retro-btn w-full py-2.5 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/60 text-[#4EF0D0] font-bold text-xs font-mono inline-flex items-center justify-center gap-2 hover:bg-[#1E5631]/70"
+              >
+                <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+                <span>Shift Harian (Tantangan 3 Malam Offline)</span>
+              </button>
+
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                 <button
                   type="button"
@@ -602,6 +617,14 @@ export function App() {
           <AchievementsStatsModal
             isOpen={achievementsOpen}
             onClose={() => setAchievementsOpen(false)}
+          />
+        </Suspense>
+      )}
+      {dailyShiftOpen && (
+        <Suspense fallback={null}>
+          <DailyShiftModal
+            isOpen={dailyShiftOpen}
+            onClose={() => setDailyShiftOpen(false)}
           />
         </Suspense>
       )}

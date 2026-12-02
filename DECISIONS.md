@@ -159,3 +159,8 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Setiap pagi di Endless Mode (atau Shift Harian) ditawarkan 3 Kartu Malam opsional deterministik dengan *upside* dan *downside* seimbang; item Toko Loak ekstra kartu dibersihkan bila pilihan dibatalkan sebelum buka toko.
     - Bintang Bengkel (`starsWorkshop`) diperoleh +1 setiap sewa mingguan Endless terbayar (`day > 14 && day % 7 === 0`) dan hanya membeli hadiah kosmetik/kaset permanen.
     - New Game+ membawa Album Kenangan, Dekorasi, Kaset, Lencana, dan 50% level bengkel (`floor(level * 0.5)`), menaikkan sewa +15% per siklus, serta mengacak deterministik urutan malam non-K di `StoryEngine` sambil meringkas teks dialog agar terasa segar tanpa merusak alur K.
+
+
+40. **Shift Harian 3 Malam Offline dengan Backup Save Otomatis (Fase 5 — M11)**
+    - Shift Harian memakai seed deterministik penuh dari tanggal kalender lokal (`YYYYMMDD`) dan sama sekali tidak menghubungi server; jika pemain melewatkan satu atau banyak hari tidak ada *streak* yang hilang.
+    - Saat pemain memulai Shift Harian dari Layar Judul, save cerita/Endless aktif dicadangkan sementara ke `korslet_kenangan_shift_backup_v1` dan dipulihkan otomatis saat Shift Harian berakhir atau keluar ke menu, sambil membawa pulang catatan skor pribadi (`dailyHistory`), lencana, dan Kenangan yang terbuka.

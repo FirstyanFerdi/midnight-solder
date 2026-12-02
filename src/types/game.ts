@@ -527,6 +527,9 @@ export interface GameState {
     dateKey: string;
     nightIndex: number;
     score: number;
+    repairsCount?: number;
+    qualitySum?: number;
+    challengesCount?: number;
   } | null;
   starsWorkshop: number;
   unlockedPrestigeItems: string[];

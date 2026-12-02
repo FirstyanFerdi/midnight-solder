@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { PersistStorage, StorageValue, persist } from 'zustand/middleware';
 import {
+  DAILY_SHIFT_BALANCE,
   DEFAULT_KEYBINDINGS,
   DIFFICULTY_PRESETS,
   ECONOMY_BALANCE,
@@ -37,6 +38,13 @@ import { evaluateAchievements } from '../engine/AchievementEngine';
 import { evaluateAdaptiveDifficulty } from '../engine/AdaptiveEngine';
 import { drawNightCardOffers, getNightCardModifiers } from '../engine/CardEngine';
 import { computeDecorBuffs, equipDecorItem } from '../engine/DecorEngine';
+import {
+  buildDailyShiftSetup,
+  computeDailyShiftScore,
+  formatDailyShiftShareCode,
+  formatDateKey,
+  recordDailyShiftEntry,
+} from '../engine/DailyShiftEngine';
 import {
   petCatBaut,
   stepCatState,
@@ -215,6 +223,8 @@ export interface GameActions {
   selectNightCard: (cardId: string) => void;
   setDifficultyPreset: (preset: DifficultyPreset) => void;
   setAdaptiveDifficulty: (enabled: boolean) => void;
+  startDailyShift: (dateKey?: string) => void;
+  exitDailyShiftToTitle: () => void;
   refreshAchievements: () => void;
   addPlayTimeSeconds: (deltaSec: number) => void;
   dismissAchievementToast: () => void;
@@ -1519,6 +1529,15 @@ export const useGameStore = create<GameStore>()(
                 s.stats.closeTimeChallengeCount + (isCloseTimeFast ? 1 : 0),
               memoriesUnlockedCount: memEval.nextUnlockedIds.length,
             },
+            dailyShiftState: s.dailyShiftState?.active
+              ? {
+                  ...s.dailyShiftState,
+                  repairsCount: (s.dailyShiftState.repairsCount ?? 0) + 1,
+                  qualitySum: (s.dailyShiftState.qualitySum ?? 0) + payout.qualityScore,
+                  challengesCount:
+                    (s.dailyShiftState.challengesCount ?? 0) + (challengeSuccess ? 1 : 0),
+                }
+              : s.dailyShiftState,
           };
         });
 
@@ -2043,27 +2062,64 @@ export const useGameStore = create<GameStore>()(
           }
         }
 
-        set((s) => ({
-          phase: 'DAILY_LEDGER',
-          viewMode: 'COUNTER',
-          nightSubState: 'COUNTER_IDLE',
-          isPaused: false,
-          money: Math.max(0, s.money - electricityCost),
-          pendingKStoryId: nextPendingK,
-          blackoutState: {
-            active: false,
-            triggeredTonight: false,
-            scheduledMinute: null,
-            remainingSeconds: 0,
-            resolved: 'NONE',
-          },
-          queue: [],
-          activeQueueCustomerId: null,
-          dailyStats: {
-            ...s.dailyStats,
-            electricityCost,
-          },
-        }));
+        set((s) => {
+          const nextMoney = Math.max(0, s.money - electricityCost);
+          let nextDailyShift = s.dailyShiftState;
+          let nextHistory = s.dailyHistory;
+
+          if (
+            s.dailyShiftState?.active &&
+            s.dailyShiftState.nightIndex >= DAILY_SHIFT_BALANCE.nightsCount
+          ) {
+            const repairs = s.dailyShiftState.repairsCount ?? 0;
+            const avgQuality =
+              repairs > 0 ? Math.round((s.dailyShiftState.qualitySum ?? 0) / repairs) : 0;
+            const challengesCompleted = s.dailyShiftState.challengesCount ?? 0;
+            const finalScore = computeDailyShiftScore({
+              finalMoney: nextMoney,
+              avgQuality,
+              challengesCompleted,
+            });
+            const code = formatDailyShiftShareCode(s.dailyShiftState.dateKey, finalScore);
+            nextDailyShift = {
+              ...s.dailyShiftState,
+              score: finalScore,
+            };
+            nextHistory = recordDailyShiftEntry(s.dailyHistory, {
+              dateKey: s.dailyShiftState.dateKey,
+              seed: s.seed,
+              score: finalScore,
+              finalMoney: nextMoney,
+              avgQuality,
+              challengesCompleted,
+              code,
+            });
+          }
+
+          return {
+            phase: 'DAILY_LEDGER',
+            viewMode: 'COUNTER',
+            nightSubState: 'COUNTER_IDLE',
+            isPaused: false,
+            money: nextMoney,
+            pendingKStoryId: nextPendingK,
+            dailyShiftState: nextDailyShift,
+            dailyHistory: nextHistory,
+            blackoutState: {
+              active: false,
+              triggeredTonight: false,
+              scheduledMinute: null,
+              remainingSeconds: 0,
+              resolved: 'NONE',
+            },
+            queue: [],
+            activeQueueCustomerId: null,
+            dailyStats: {
+              ...s.dailyStats,
+              electricityCost,
+            },
+          };
+        });
         saveStateToLocalStorage(extractGameState(get()));
       },
 
@@ -2212,10 +2268,20 @@ export const useGameStore = create<GameStore>()(
           state.weatherByDay
         );
         const nextWeekend = isWeekendNight(nextDay, state.endlessMode);
-        const offers =
-          state.endlessMode || state.dailyShiftState?.active
+        const shiftSetup = state.dailyShiftState?.active
+          ? buildDailyShiftSetup(state.dailyShiftState.dateKey)
+          : null;
+        const shiftNightIdx = state.dailyShiftState?.active
+          ? state.dailyShiftState.nightIndex + 1
+          : 0;
+        const offers = shiftSetup
+          ? (shiftSetup.offeredCardIdsByNight[shiftNightIdx - 1] ??
+            drawNightCardOffers(state.seed, nextDay, 3).map((c) => c.id))
+          : state.endlessMode
             ? drawNightCardOffers(state.seed, nextDay, 3).map((c) => c.id)
             : [];
+        const effectiveWeather =
+          shiftSetup?.weatherSequence[shiftNightIdx - 1] ?? nextWeather;
 
         set((s) => ({
           day: nextDay,
@@ -2226,14 +2292,20 @@ export const useGameStore = create<GameStore>()(
           isPaused: false,
           flow: getNextDayStartingFlow(s.flow),
           nightChallengeCount: 0,
-          activeNightCardId: null,
+          activeNightCardId: shiftSetup ? offers[0] ?? null : null,
           lastMorningCardOfferIds: offers,
+          dailyShiftState: s.dailyShiftState?.active
+            ? {
+                ...s.dailyShiftState,
+                nightIndex: s.dailyShiftState.nightIndex + 1,
+              }
+            : s.dailyShiftState,
           stats: {
             ...s.stats,
             polarityMistakesTonight: 0,
           },
-          weather: nextWeather,
-          weatherByDay: { ...s.weatherByDay, [nextDay]: nextWeather },
+          weather: effectiveWeather,
+          weatherByDay: { ...s.weatherByDay, [nextDay]: effectiveWeather },
           isWeekendRush: nextWeekend,
           weekendSnackReceived: false,
           marketPriceMultiplier: forecast.multipliers,
@@ -2643,6 +2715,138 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         SoundEngine.playSwitchClick();
         set({ adaptiveDifficulty: enabled });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      startDailyShift: (dateKey) => {
+        SoundEngine.unlock();
+        SoundEngine.setEndingSilence(false);
+        SoundEngine.playSuccessTing();
+        const prev = get();
+        const key = dateKey ?? formatDateKey();
+        if (
+          typeof localStorage !== 'undefined' &&
+          !prev.dailyShiftState?.active &&
+          (prev.phase !== 'TITLE' || prev.day > 1 || prev.dailyStats.repairsCompleted > 0)
+        ) {
+          try {
+            localStorage.setItem(
+              'korslet_kenangan_shift_backup_v1',
+              serializeSave(extractGameState(prev))
+            );
+          } catch {
+            // Abaikan error quota penyimpanan backup opsional
+          }
+        }
+
+        const setup = buildDailyShiftSetup(key);
+        const fresh = createInitialGameState(setup.seed);
+        const forecast = generateDailyMarketPrices(1, setup.seed);
+
+        fresh.phase = 'MORNING_PREP';
+        fresh.money = setup.startingMoney;
+        fresh.difficultyPreset = prev.difficultyPreset;
+        fresh.adaptiveDifficulty = prev.adaptiveDifficulty;
+        fresh.settings = { ...prev.settings };
+        fresh.keyBindings = { ...prev.keyBindings, tools: [...prev.keyBindings.tools] };
+        fresh.tutorialProgress = {
+          completed: true,
+          skipped: false,
+          currentStepIndex: 11,
+          completedSteps: [...prev.tutorialProgress.completedSteps],
+        };
+        fresh.dailyHistory = [...prev.dailyHistory];
+        fresh.memoriesUnlocked = [...prev.memoriesUnlocked];
+        fresh.achievements = [...prev.achievements];
+        fresh.decorSlots = { ...prev.decorSlots };
+        fresh.ownedDecor = [...prev.ownedDecor];
+        fresh.unlockedTracks = [...prev.unlockedTracks];
+        fresh.selectedTrack = prev.selectedTrack;
+        fresh.seenEndings = [...prev.seenEndings];
+        fresh.starsWorkshop = prev.starsWorkshop;
+        fresh.unlockedPrestigeItems = [...prev.unlockedPrestigeItems];
+        fresh.telemetryOptIn = prev.telemetryOptIn;
+        fresh.weather = setup.weatherSequence[0];
+        fresh.weatherByDay = {
+          1: setup.weatherSequence[0],
+          2: setup.weatherSequence[1],
+          3: setup.weatherSequence[2],
+        };
+        fresh.marketPriceMultiplier = forecast.multipliers;
+        fresh.marketRumor = forecast.rumor;
+        fresh.junkBinItems = generateDailyJunkBin(1, setup.seed);
+        fresh.lastMorningCardOfferIds = setup.offeredCardIdsByNight[0];
+        fresh.activeNightCardId = setup.featuredCardId;
+        fresh.dailyShiftState = {
+          active: true,
+          dateKey: key,
+          nightIndex: 1,
+          score: 0,
+          repairsCount: 0,
+          qualitySum: 0,
+          challengesCount: 0,
+        };
+
+        set({
+          ...fresh,
+          selectedTool: 'SCREWDRIVER',
+          activeQueueCustomerId: null,
+          lastPayoutPreview: null,
+          rentSettledForDay: null,
+          feedback: null,
+        });
+        saveStateToLocalStorage(fresh);
+        get().pushFeedback(`Shift Harian ${key} dimulai! Target: 3 malam beruntun.`, 'info');
+      },
+
+      exitDailyShiftToTitle: () => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        const curr = get();
+        let restored: GameState | null = null;
+        if (typeof localStorage !== 'undefined') {
+          try {
+            const raw = localStorage.getItem('korslet_kenangan_shift_backup_v1');
+            if (raw) {
+              const parsed = parseAndValidateSave(raw);
+              if (parsed.ok && parsed.save) {
+                restored = parsed.save.state;
+              }
+              localStorage.removeItem('korslet_kenangan_shift_backup_v1');
+            }
+          } catch {
+            // Abaikan bila backup rusak
+          }
+        }
+
+        if (restored) {
+          const merged: GameState = {
+            ...restored,
+            phase: 'TITLE',
+            dailyHistory: curr.dailyHistory,
+            memoriesUnlocked: Array.from(
+              new Set([...restored.memoriesUnlocked, ...curr.memoriesUnlocked])
+            ),
+            achievements: Array.from(
+              new Set([...restored.achievements, ...curr.achievements])
+            ),
+            seenEndings: Array.from(new Set([...restored.seenEndings, ...curr.seenEndings])),
+            dailyShiftState: null,
+          };
+          set({
+            ...merged,
+            selectedTool: 'SCREWDRIVER',
+            activeQueueCustomerId: null,
+            lastPayoutPreview: null,
+          });
+          saveStateToLocalStorage(merged);
+          return;
+        }
+
+        set({
+          dailyShiftState: null,
+          phase: 'TITLE',
+        });
         saveStateToLocalStorage(extractGameState(get()));
       },
 

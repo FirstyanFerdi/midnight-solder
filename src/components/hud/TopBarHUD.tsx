@@ -52,6 +52,7 @@ export function TopBarHUD({
   const flow = useGameStore((s) => s.flow);
   const starsWorkshop = useGameStore((s) => s.starsWorkshop);
   const ngPlusCount = useGameStore((s) => s.ngPlusCount);
+  const dailyShiftState = useGameStore((s) => s.dailyShiftState);
   const activeNightCardId = useGameStore((s) => s.activeNightCardId);
   const activeNightCard = activeNightCardId ? NIGHT_CARDS_BY_ID[activeNightCardId] : null;
   const settings = useGameStore((s) => s.settings);
@@ -70,8 +71,12 @@ export function TopBarHUD({
       <div className="flex items-center gap-5">
         <div>
           <div className="text-sm font-mono uppercase tracking-wider text-[#4EF0D0] leading-none flex items-center gap-1.5">
-            <span>{ID_STRINGS.hud.dayLabel} {day}</span>
-            {ngPlusCount > 0 && (
+            <span>
+              {dailyShiftState?.active
+                ? `Shift ${dailyShiftState.nightIndex}/3`
+                : `${ID_STRINGS.hud.dayLabel} ${day}`}
+            </span>
+            {ngPlusCount > 0 && !dailyShiftState?.active && (
               <span className="px-1 py-0.5 rounded bg-[#F5A623]/20 text-[#F5A623] text-[10px]">
                 NG+{ngPlusCount}
               </span>

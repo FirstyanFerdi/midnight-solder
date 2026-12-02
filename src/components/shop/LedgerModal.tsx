@@ -41,6 +41,8 @@ export function LedgerModal() {
   const endlessMode = useGameStore((s) => s.endlessMode);
   const difficultyPreset = useGameStore((s) => s.difficultyPreset);
   const ngPlusCount = useGameStore((s) => s.ngPlusCount);
+  const dailyShiftState = useGameStore((s) => s.dailyShiftState);
+  const dailyHistory = useGameStore((s) => s.dailyHistory);
   const rentPaidDay7 = useGameStore((s) => s.rentPaidDay7);
   const rentSettledForDay = useGameStore((s) => s.rentSettledForDay);
   const advanceHelpUsed = useGameStore((s) => s.advanceHelpUsed);
@@ -60,6 +62,14 @@ export function LedgerModal() {
   const finishDay14ToEnding = useGameStore((s) => s.finishDay14ToEnding);
   const proceedToNextDay = useGameStore((s) => s.proceedToNextDay);
   const saveAndExitToTitle = useGameStore((s) => s.saveAndExitToTitle);
+  const exitDailyShiftToTitle = useGameStore((s) => s.exitDailyShiftToTitle);
+  const pushFeedback = useGameStore((s) => s.pushFeedback);
+
+  const isDailyShiftFinal = Boolean(dailyShiftState?.active && dailyShiftState.nightIndex >= 3);
+  const latestDailyRecord = isDailyShiftFinal
+    ? dailyHistory.find((h) => h.dateKey === dailyShiftState?.dateKey && h.score === dailyShiftState?.score) ??
+      dailyHistory[0]
+    : null;
 
   const netProfit = calculateDailyNetProfit(dailyStats);
   const [animProgress, setAnimProgress] = useState(reduceMotion ? 1 : 0);
@@ -148,9 +158,11 @@ export function LedgerModal() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE4D3]/15 pb-3">
           <div>
             <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
-              {ID_STRINGS.hud.dayLabel} {day} · {ID_STRINGS.ledger.dayFinished}
+              {dailyShiftState?.active
+                ? `Shift Harian ${dailyShiftState.dateKey} · Malam ${dailyShiftState.nightIndex}/3`
+                : `${ID_STRINGS.hud.dayLabel} ${day} · ${ID_STRINGS.ledger.dayFinished}`}
               {endlessMode ? ` · ${ID_STRINGS.ledger.endlessBadge}` : ''}
-              {ngPlusCount > 0 ? ` · NG+${ngPlusCount}` : ''}
+              {ngPlusCount > 0 && !dailyShiftState?.active ? ` · NG+${ngPlusCount}` : ''}
             </div>
             <h2 className="text-xl font-bold text-[#F5A623] flex items-center gap-2 mt-0.5 font-pixel-heading">
               <BookOpen className="w-5 h-5" />
@@ -391,6 +403,41 @@ export function LedgerModal() {
           </div>
         )}
 
+        {isDailyShiftFinal && dailyShiftState && (
+          <div className="rounded-lg bg-[#1A3B3A]/75 border-2 border-[#4EF0D0] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-mono uppercase text-[#4EF0D0] font-bold">
+                Shift Harian 3 Malam Selesai!
+              </div>
+              <div className="text-lg font-bold text-[#F5A623] font-pixel-heading">
+                Skor Akhir: {dailyShiftState.score.toLocaleString('id-ID')}
+              </div>
+              {latestDailyRecord && (
+                <div className="text-xs font-mono text-[#EAE4D3]/80">
+                  Kode Skor: {latestDailyRecord.code} · Avg Q {latestDailyRecord.avgQuality} ·
+                  Tantangan {latestDailyRecord.challengesCompleted}
+                </div>
+              )}
+            </div>
+            {latestDailyRecord && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(latestDailyRecord.code);
+                    pushFeedback(`Kode skor disalin: ${latestDailyRecord.code}`, 'success');
+                  } catch {
+                    pushFeedback(`Kode skor: ${latestDailyRecord.code}`, 'info');
+                  }
+                }}
+                className="px-3 py-2 rounded bg-[#0F1423] border border-[#4EF0D0] text-[#4EF0D0] text-xs font-mono font-bold hover:bg-[#1E5631]"
+              >
+                Salin Kode ({latestDailyRecord.code})
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <span className="text-xs font-mono text-[#4EF0D0]/85 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -398,17 +445,28 @@ export function LedgerModal() {
           </span>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              disabled={!isRentSettled}
-              onClick={saveAndExitToTitle}
-              className="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#0F1423] border border-[#EAE4D3]/30 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] disabled:opacity-40 inline-flex items-center gap-1.5"
-            >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Simpan & Keluar</span>
-            </button>
+            {dailyShiftState?.active ? (
+              <button
+                type="button"
+                onClick={exitDailyShiftToTitle}
+                className="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#0F1423] border border-[#EAE4D3]/30 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] inline-flex items-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isDailyShiftFinal ? 'Selesai & Kembali' : 'Akhiri Shift'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!isRentSettled}
+                onClick={saveAndExitToTitle}
+                className="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#0F1423] border border-[#EAE4D3]/30 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] disabled:opacity-40 inline-flex items-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Simpan & Keluar</span>
+              </button>
+            )}
 
-            {day === 14 && !endlessMode ? (
+            {isDailyShiftFinal ? null : day === 14 && !endlessMode ? (
               <button
                 type="button"
                 disabled={!isRentSettled}

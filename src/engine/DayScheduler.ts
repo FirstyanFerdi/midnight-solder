@@ -153,9 +153,10 @@ export function generateDailyArrivals(
   }
 
   // Pelanggan cerita terjadwal menggantikan slot pelanggan generik pada hari tersebut
-  const storyEntries = state
-    ? getScheduledStoryOrders(day, state, calendar)
-    : [];
+  const storyEntries =
+    state && !state.dailyShiftState?.active
+      ? getScheduledStoryOrders(day, state, calendar)
+      : [];
 
   for (const entry of storyEntries) {
     const minute = randomInt(rng, entry.minMinute, entry.maxMinute);
