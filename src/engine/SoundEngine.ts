@@ -611,6 +611,40 @@ class SoundEngineClass {
     lfo.stop(now + 0.56);
   }
 
+  public playMemoryUnlock(): void {
+    if (!this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    // Klik rana kamera polaroid + dua nada hangat
+    const clickOsc = this.ctx.createOscillator();
+    const clickGain = this.ctx.createGain();
+    clickOsc.type = 'triangle';
+    clickOsc.frequency.setValueAtTime(1100, now);
+    clickOsc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+    clickGain.gain.setValueAtTime(0.16, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    clickOsc.connect(clickGain);
+    clickGain.connect(this.sfxMasterGain);
+    clickOsc.start(now);
+    clickOsc.stop(now + 0.055);
+
+    const freqs = [523.25, 659.25, 783.99];
+    freqs.forEach((f, idx) => {
+      if (!this.ctx || !this.sfxMasterGain) return;
+      const t = now + 0.06 + idx * 0.085;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      osc.connect(g);
+      g.connect(this.sfxMasterGain);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+    this.emitCaption('[jepret kenangan]');
+  }
+
   public dispose(): void {
     for (const id of this.pendingTimeouts) {
       window.clearTimeout(id);

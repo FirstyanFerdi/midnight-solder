@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { Award, ClipboardList, CloudLightning, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
 import { getWeatherForecastText } from '../../engine/WeatherEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { JunkBinModal } from './JunkBinModal';
-import { SpecializationModal } from './SpecializationModal';
 import { SupplierCatalog } from './SupplierCatalog';
+
+const SpecializationModal = lazy(() =>
+  import('./SpecializationModal').then((m) => ({ default: m.SpecializationModal }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -137,7 +140,11 @@ export function MorningPrepModal() {
       </div>
 
       <JunkBinModal isOpen={junkOpen} mode="SHOP" onClose={() => setJunkOpen(false)} />
-      <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
+      {specOpen && (
+        <Suspense fallback={null}>
+          <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

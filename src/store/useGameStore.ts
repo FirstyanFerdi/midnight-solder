@@ -62,6 +62,7 @@ import {
   generateDailyJunkBin,
   generateDailyMarketPrices,
 } from '../engine/MarketEngine';
+import { evaluateMemoryUnlocks } from '../engine/MemoryEngine';
 import {
   clearLocalStorageSave,
   createInitialGameState,
@@ -88,6 +89,8 @@ import {
   ComponentKey,
   GameSettings,
   GameState,
+  MemoryFragment,
+  MusicTrackId,
   PerkId,
   QueueCustomer,
   RepairOrder,
@@ -112,6 +115,8 @@ export interface GameActions {
   lastPayoutPreview: RepairPayoutResult | null;
   rentSettledForDay: number | null;
   feedback: TransientFeedback | null;
+  activeMemoryToast: MemoryFragment | null;
+  newMemoriesTonight: MemoryFragment[];
   hasSavedProgress: () => boolean;
   startNewGame: () => void;
   continueSavedGame: () => void;
@@ -188,6 +193,7 @@ export interface GameActions {
   markHintSeen: (hintId: string) => void;
   upgradePerk: (perkId: PerkId) => boolean;
   respecPerks: () => void;
+  dismissMemoryToast: () => void;
   clearFeedback: () => void;
   pushFeedback: (message: string, tone: TransientFeedback['tone'], shake?: boolean) => void;
 }
@@ -336,6 +342,8 @@ export const useGameStore = create<GameStore>()(
       lastPayoutPreview: null,
       rentSettledForDay: null,
       feedback: null,
+      activeMemoryToast: null,
+      newMemoriesTonight: [],
 
       hasSavedProgress: () => {
         const s = get();
@@ -1190,6 +1198,10 @@ export const useGameStore = create<GameStore>()(
           }
         }
 
+        let newlyUnlockedCount = 0;
+        let milestoneToast: string | null = null;
+        let leveledUpNotice: { nextLevel: number; points: number } | null = null;
+
         set((s) => {
           const nextFlow = updateFlowLevel(s.flow, payout.resultTier);
           const nextMwStreak =
@@ -1209,6 +1221,39 @@ export const useGameStore = create<GameStore>()(
             challengeXpBonus: challengeResult.xpBonus,
           });
           const xpAward = applyXpAward(s.xp, s.level, s.skillPoints, gainedXp);
+          if (xpAward.leveledUpBy > 0) {
+            leveledUpNotice = {
+              nextLevel: xpAward.nextLevel,
+              points: xpAward.leveledUpBy,
+            };
+          }
+
+          const effStats = getEffectiveStats(s.ownedUpgrades, s.coffeeBuffDaysRemaining, {
+            perks: s.perks,
+            difficultyPreset: s.difficultyPreset,
+          });
+          const memEval = evaluateMemoryUnlocks({
+            order,
+            resultTier: payout.resultTier,
+            challengeCompleted: challengeSuccess,
+            unlockedIds: s.memoriesUnlocked,
+            secretChance: effStats.secretMemoryChance,
+            seed: s.seed,
+            day: s.day,
+          });
+          newlyUnlockedCount = memEval.newlyUnlocked.length;
+
+          const nextTracks = [...s.unlockedTracks];
+          const nextDecor = [...s.ownedDecor];
+          for (const rew of memEval.rewardsEarned) {
+            if (rew.kind === 'TRACK') {
+              const trackId = rew.rewardId as MusicTrackId;
+              if (!nextTracks.includes(trackId)) nextTracks.push(trackId);
+            } else if (!nextDecor.includes(rew.rewardId)) {
+              nextDecor.push(rew.rewardId);
+            }
+            milestoneToast = `Hadiah Album (${rew.milestoneCount} Kenangan): ${rew.label}!`;
+          }
 
           return {
             money: Math.max(0, s.money + payout.netDelta),
@@ -1217,6 +1262,12 @@ export const useGameStore = create<GameStore>()(
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
             skillPoints: xpAward.nextSkillPoints,
+            memoriesUnlocked: memEval.nextUnlockedIds,
+            unlockedTracks: nextTracks,
+            ownedDecor: nextDecor,
+            activeMemoryToast:
+              memEval.newlyUnlocked[memEval.newlyUnlocked.length - 1] ?? s.activeMemoryToast,
+            newMemoriesTonight: [...s.newMemoriesTonight, ...memEval.newlyUnlocked],
             consecutiveBotched:
               payout.resultTier === 'BOTCHED' ? s.consecutiveBotched + 1 : 0,
             nightChallengeCount: s.nightChallengeCount + (challengeSuccess ? 1 : 0),
@@ -1283,9 +1334,23 @@ export const useGameStore = create<GameStore>()(
                 s.stats.totalChallengesCompleted + (challengeSuccess ? 1 : 0),
               closeTimeChallengeCount:
                 s.stats.closeTimeChallengeCount + (isCloseTimeFast ? 1 : 0),
+              memoriesUnlockedCount: memEval.nextUnlockedIds.length,
             },
           };
         });
+
+        if (newlyUnlockedCount > 0) {
+          SoundEngine.playMemoryUnlock();
+        }
+        if (milestoneToast) {
+          get().pushFeedback(milestoneToast, 'success');
+        } else if (leveledUpNotice) {
+          const lvInfo = leveledUpNotice as { nextLevel: number; points: number };
+          get().pushFeedback(
+            `Level Bengkel naik ke Lv.${lvInfo.nextLevel}! (+${lvInfo.points} Poin Keahlian)`,
+            'success'
+          );
+        }
 
         // Bila order berasal dari kalender cerita, putar dialog serah terima bercabang
         if (order.storyEventId) {
@@ -1960,6 +2025,8 @@ export const useGameStore = create<GameStore>()(
           activeQueueCustomerId: null,
           lastPayoutPreview: null,
           lastHandoverMessage: null,
+          newMemoriesTonight: [],
+          activeMemoryToast: null,
           catState: {
             ...s.catState,
             linesShownTonight: 0,
@@ -2143,6 +2210,8 @@ export const useGameStore = create<GameStore>()(
         );
         saveStateToLocalStorage(extractGameState(get()));
       },
+
+      dismissMemoryToast: () => set({ activeMemoryToast: null }),
 
       clearFeedback: () => set({ feedback: null }),
 

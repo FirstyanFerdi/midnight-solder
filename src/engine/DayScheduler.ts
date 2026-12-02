@@ -25,6 +25,7 @@ import {
   WeatherType,
 } from '../types/game';
 import { createSeededRng, pickRandom, randomInt } from '../utils/rng';
+import { getDeviceMissingMemoryCount } from './MemoryEngine';
 import { getScheduledStoryOrders } from './StoryEngine';
 import { getCustomerCountRange, isWeekendNight } from './WeatherEngine';
 
@@ -65,10 +66,34 @@ export function selectDeviceTierForDay(
   return 3;
 }
 
-export function pickDeviceIdByTier(tier: Tier, rng: () => number): string {
-  if (tier === 1) return pickRandom(rng, TIER_1_DEVICE_IDS);
-  if (tier === 2) return pickRandom(rng, TIER_2_DEVICE_IDS);
-  return pickRandom(rng, TIER_3_DEVICE_IDS);
+export function pickDeviceIdByTier(
+  tier: Tier,
+  rng: () => number,
+  unlockedMemoryIds?: readonly string[]
+): string {
+  const pool =
+    tier === 1
+      ? TIER_1_DEVICE_IDS
+      : tier === 2
+        ? TIER_2_DEVICE_IDS
+        : TIER_3_DEVICE_IDS;
+
+  if (!unlockedMemoryIds) {
+    return pickRandom(rng, pool);
+  }
+
+  const weights = pool.map(
+    (id) => 1 + getDeviceMissingMemoryCount(id, unlockedMemoryIds)
+  );
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+  if (totalWeight <= 0) return pickRandom(rng, pool);
+
+  let roll = rng() * totalWeight;
+  for (let i = 0; i < pool.length; i++) {
+    roll -= weights[i];
+    if (roll <= 0) return pool[i];
+  }
+  return pool[pool.length - 1];
 }
 
 export interface DailyScheduleOptions {
@@ -145,7 +170,7 @@ export function generateDailyArrivals(
       const minute = randomInt(rng, slotStart, Math.max(slotStart, slotEnd));
       const customer = pickRandom(rng, genericPool);
       const tier = selectDeviceTierForDay(day, rng, weather);
-      const deviceId = pickDeviceIdByTier(tier, rng);
+      const deviceId = pickDeviceIdByTier(tier, rng, state?.memoriesUnlocked);
       const requiresSameNight = weekend && rng() < WEEKEND_BALANCE.sameNightProbability;
 
       arrivals.push({

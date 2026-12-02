@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { BookOpen, CloudRain, Download, Play, RotateCcw, Settings } from 'lucide-react';
+import { BookOpen, Camera, CloudRain, Download, Play, RotateCcw, Settings } from 'lucide-react';
 import { CounterView } from './components/counter/CounterView';
 import { RainCanvas } from './components/counter/RainCanvas';
 import { StorySceneOverlay } from './components/counter/StorySceneOverlay';
 import { BlackoutOverlay } from './components/hud/BlackoutOverlay';
 import { ContextualHintBanner } from './components/hud/ContextualHintBanner';
+import { MemoryUnlockToast } from './components/hud/MemoryUnlockToast';
 import { TopBarHUD } from './components/hud/TopBarHUD';
 import { TutorialOverlay } from './components/hud/TutorialOverlay';
 import { LedgerModal } from './components/shop/LedgerModal';
@@ -35,6 +36,11 @@ const SpecializationModal = lazy(() =>
     default: m.SpecializationModal,
   }))
 );
+const AlbumModal = lazy(() =>
+  import('./components/shop/AlbumModal').then((m) => ({
+    default: m.AlbumModal,
+  }))
+);
 
 const TOOL_ORDER: readonly WorkbenchTool[] = [
   'SCREWDRIVER',
@@ -57,6 +63,7 @@ export function App() {
   const blackoutActive = useGameStore((s) => s.blackoutState.active);
   const focus = useGameStore((s) => s.focus);
   const feedback = useGameStore((s) => s.feedback);
+  const activeMemoryToast = useGameStore((s) => s.activeMemoryToast);
   const day = useGameStore((s) => s.day);
 
   const [audioCaption, setAudioCaption] = useState<string | null>(null);
@@ -69,6 +76,7 @@ export function App() {
   const togglePause = useGameStore((s) => s.togglePause);
   const setSelectedTool = useGameStore((s) => s.setSelectedTool);
   const clearFeedback = useGameStore((s) => s.clearFeedback);
+  const dismissMemoryToast = useGameStore((s) => s.dismissMemoryToast);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const pushFeedback = useGameStore((s) => s.pushFeedback);
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
@@ -76,6 +84,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const [specOpen, setSpecOpen] = useState(false);
+  const [albumOpen, setAlbumOpen] = useState(false);
   const [galleryMode, setGalleryMode] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -269,6 +278,7 @@ export function App() {
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenJournal={() => setJournalOpen(true)}
         onOpenSpecialization={() => setSpecOpen(true)}
+        onOpenAlbum={() => setAlbumOpen(true)}
       />
 
       {phase === 'TITLE' && (
@@ -316,7 +326,7 @@ export function App() {
                 <span>{hasSavedGame ? ID_STRINGS.app.resetSave : ID_STRINGS.app.startGame}</span>
               </button>
 
-              <div className="grid grid-cols-3 gap-2 pt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setJournalOpen(true)}
@@ -324,6 +334,14 @@ export function App() {
                 >
                   <BookOpen className="w-3.5 h-3.5 text-[#4EF0D0]" />
                   <span>Jurnal</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAlbumOpen(true)}
+                  className="retro-btn py-2 px-3 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                >
+                  <Camera className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <span>Album</span>
                 </button>
                 <button
                   type="button"
@@ -432,6 +450,14 @@ export function App() {
         </div>
       )}
 
+      <MemoryUnlockToast
+        fragment={activeMemoryToast}
+        day={day}
+        reduceMotion={settings.reduceMotion}
+        onDismiss={dismissMemoryToast}
+        onOpenAlbum={() => setAlbumOpen(true)}
+      />
+
       {settingsOpen && (
         <Suspense fallback={null}>
           <AudioControls isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
@@ -445,6 +471,11 @@ export function App() {
       {specOpen && (
         <Suspense fallback={null}>
           <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
+        </Suspense>
+      )}
+      {albumOpen && (
+        <Suspense fallback={null}>
+          <AlbumModal isOpen={albumOpen} onClose={() => setAlbumOpen(false)} />
         </Suspense>
       )}
     </div>

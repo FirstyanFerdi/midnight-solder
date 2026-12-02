@@ -1,9 +1,10 @@
-import { BookOpen, CloudRain, Flame, Pause, Play, Settings, Sparkles, Wrench } from 'lucide-react';
+import { BookOpen, Camera, CloudRain, Flame, Pause, Play, Settings, Sparkles, Wrench } from 'lucide-react';
 import {
   ICON_CLOCK_SPRITE,
   ICON_COIN_SPRITE,
   ICON_REP_SPRITE,
 } from '../../art/sprites/foundationSprites';
+import { MEMORY_FRAGMENTS } from '../../data/memories';
 import { getFlowTipMultiplierBonus } from '../../engine/FlowEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -16,12 +17,14 @@ interface TopBarHUDProps {
   onOpenSettings: () => void;
   onOpenJournal: () => void;
   onOpenSpecialization: () => void;
+  onOpenAlbum: () => void;
 }
 
 export function TopBarHUD({
   onOpenSettings,
   onOpenJournal,
   onOpenSpecialization,
+  onOpenAlbum,
 }: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
@@ -33,6 +36,7 @@ export function TopBarHUD({
   const reputation = useGameStore((s) => s.reputation);
   const level = useGameStore((s) => s.level);
   const skillPoints = useGameStore((s) => s.skillPoints);
+  const memoriesCount = useGameStore((s) => s.memoriesUnlocked.length);
   const flow = useGameStore((s) => s.flow);
   const settings = useGameStore((s) => s.settings);
   const flowBonusPercent = Math.round(getFlowTipMultiplierBonus(flow, settings.zenMode) * 100);
@@ -183,6 +187,16 @@ export function TopBarHUD({
               +{skillPoints}
             </span>
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenAlbum}
+          title="Buka Buku Album Kenangan"
+          className="px-2.5 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1.5 hover:border-[#F5A623] transition-colors"
+        >
+          <Camera className="w-4 h-4 text-[#F5A623]" aria-hidden="true" />
+          <span>Album ({memoriesCount}/{MEMORY_FRAGMENTS.length})</span>
         </button>
 
         <button

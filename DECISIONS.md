@@ -134,6 +134,10 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Seluruh bonus Spesialisasi disalurkan melalui `getEffectiveStats` agar tidak memunculkan angka ganda atau konflik dengan upgrade/preset kesulitan; *Tawar Menawar* mengurangi potongan tarif negosiasi (`-2%/rank`, batas bawah 5%) sekaligus memberi sinyal apresiasi pelanggan tanpa penalti.
     - Respec Spesialisasi bersifat 100% gratis selama `MORNING_PREP` agar pemain bebas bereksperimen tanpa kehilangan progres.
 
+33. **Koleksi 69 Fragmen Kenangan & Bobot Perangkat Anti-FOMO (Fase 5 — M4)**
+    - Seluruh 23 perangkat memiliki tepat 3 fragmen (69 total): non-Botched (#1), Masterwork (#2), dan Rahasia (#3 via tantangan opsional, komponen langka, atau peluang seeded dari *Kenangan Tajam*).
+    - `DayScheduler.pickDeviceIdByTier` memberi bobot `1 + missingFragments` untuk perangkat yang fragmennya belum lengkap sehingga tidak ada fragmen yang terlewat permanen; hadiah kelipatan 10 fragmen membuka kaset musik (10, 30, 50) atau dekorasi toko (20, 40, 60).
+
 32. **Level Bengkel (1–10), 12 Spesialisasi & Respec Gratis Pagi (Fase 5 — M3)**
     - Kurva XP Level 1–10 ditetapkan bertahap di `XP_LEVEL_BALANCE.xpThresholds` dengan 1 Poin Keahlian per kenaikan level dan maks 3 rank per spesialisasi melalui `getEffectiveStats` agar efek tetap membantu tanpa merusak keseimbangan ekonomi utama.
     - Respec 100% gratis diizinkan setiap `MORNING_PREP` (dikunci selama shift malam aktif) untuk mendorong eksperimen *build* Tangan/Mata/Hati tanpa penalti biaya.

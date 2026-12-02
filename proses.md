@@ -282,6 +282,12 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Memperluas `getEffectiveStats` di `src/engine/UpgradeEngine.ts` untuk menggabungkan efek upgrade, preset kesulitan, dekorasi, dan seluruh 12 Spesialisasi.
 - Membuat `src/components/shop/SpecializationModal.tsx` (pratinjau efek & respec gratis di Morning Prep) serta mengintegrasikan seluruh efek spesialisasi ke `useGameStore.ts`, `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx`, `OscilloscopeGame.tsx`, `InspectionOverlay.tsx`, `MorningPrepModal.tsx`, `TopBarHUD.tsx`, dan `App.tsx`.
 
+## Fase 5 — M4: Kenangan (69 Fragmen, Album Polaroid & Bobot Perangkat)
+- Menulis 69 fragmen Kenangan unik (3 per perangkat × 23 perangkat) beserta validator otomatis `validateMemoriesRegistry` di `src/data/memories.ts`.
+- Membuat `src/engine/MemoryEngine.ts` (evaluasi pembukaan Memori #1/Masterwork/Rahasia, hadiah koleksi tiap kelipatan 10 fragmen untuk kaset musik/dekorasi) + `tests/MemoryEngine.test.ts`.
+- Memperbarui `DayScheduler.ts` (`pickDeviceIdByTier`) agar perangkat dengan fragmen Kenangan belum lengkap mendapat bobot kemunculan lebih tinggi.
+- Membuat `src/components/shop/AlbumModal.tsx` (kartu polaroid & siluet terkunci dengan petunjuk tanpa spoiler), `src/components/hud/MemoryUnlockToast.tsx`, serta `SoundEngine.playMemoryUnlock()`.
+
 ## Fase 5 — M3: XP/Level Bengkel & 12 Spesialisasi
 - Membuat katalog 12 Spesialisasi di `src/data/perks.ts` (3 cabang: `TANGAN`, `MATA`, `HATI`; maks 3 rank per perk) dan mesin XP/level/respec murni `src/engine/LevelEngine.ts` + `tests/LevelEngine.test.ts`.
 - Memperluas `UpgradeEngine.getEffectiveStats` agar seluruh efek upgrade, preset kesulitan, dan ke-12 Spesialisasi terhitung terpusat dan terhubung ke `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx` (petunjuk `Mata Elang`), `OscilloscopeGame.tsx` (`Gelombang Jinak`), `InspectionOverlay.tsx` (`Pembaca Gejala` & `Tawar Menawar`), serta `useGameStore.ts`.

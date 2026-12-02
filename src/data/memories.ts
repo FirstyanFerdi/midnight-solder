@@ -1,0 +1,508 @@
+import { DEVICES } from './devices';
+import { MemoryFragment } from '../types/game';
+
+interface DeviceMemoryTuple {
+  f1: { title: string; authorLabel: string; text: string };
+  f2: { title: string; authorLabel: string; text: string };
+  f3: { title: string; authorLabel: string; text: string; unlockHint: string };
+}
+
+const RAW_DEVICE_MEMORIES: Record<string, DeviceMemoryTuple> = {
+  senter_jadul: {
+    f1: {
+      title: 'Teras Belakang Nenek',
+      authorLabel: 'Pemilik Lama — Teras Gang Melati',
+      text: 'Dulu setiap hujan mati lampu, senter ini ditaruh telentang di meja makan supaya siling dapur berubah jadi rembulan kuning.',
+    },
+    f2: {
+      title: 'Sakelar Kuningan Baru',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Begitu titik sakelarnya rapat lagi, sorotnya memantul rata tanpa kedip — seperti waktu aki sepeda ontel baru diisi ulang.',
+    },
+    f3: {
+      title: 'Coretan Kapur di Tutup Baterai',
+      authorLabel: 'Inisial "W.S. 1998"',
+      text: 'Di balik tutup ulirnya ada catatan kapur: "Jangan dipinjamkan ke pos ronda, nanti balik tinggal gagangnya."',
+      unlockHint: 'Selesaikan tantangan opsional atau gunakan komponen langka pada Senter LED Jadul.',
+    },
+  },
+  radio_saku: {
+    f1: {
+      title: 'Siaran Baju Seragam',
+      authorLabel: 'Anak Kos Lantai Dua',
+      text: 'Pukul lima pagi, radio kecil ini selalu berdesis di samping bantal hanya untuk memastikan hari ini tidak telat upacara.',
+    },
+    f2: {
+      title: 'Frekuensi Bebas Desis',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Jarum tunernya berhenti persis di tengah lagu lama tanpa suara gerimis statis yang mengganggunya sejak bulan lalu.',
+    },
+    f3: {
+      title: 'Kertas Lipat di Rumah Baterai',
+      authorLabel: 'Pesan Pendengar Malam',
+      text: 'Ada potongan sobekan kertas bertuliskan nomor telepon warung mi dan angka 104.7 FM yang nyaris pudar terkena keringat saku.',
+      unlockHint: 'Selesaikan tantangan opsional atau gunakan komponen langka pada Radio Saku.',
+    },
+  },
+  jam_digital: {
+    f1: {
+      title: 'Angka 00:00 Setiap Hujan',
+      authorLabel: 'Meja Belajar Tengah Malam',
+      text: 'Pemiliknya mengaku lebih sering mengira-ngira waktu dari suara tukang sekoteng daripada mempercayai layar jam ini.',
+    },
+    f2: {
+      title: 'Tujuh Segmen Utuh',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Ketujuh batang angkanya kini menyala terang dan memori cadangannya menahan waktu melewati jeda pemadaman.',
+    },
+    f3: {
+      title: 'Alarm Pukul 03:15',
+      authorLabel: 'Pengatur Alarm Lama',
+      text: 'Di memori chip-nya tersimpan setelan alarm harian 03:15 — bukan buat sahur, melainkan jadwal membalik adonan kue basah.',
+      unlockHint: 'Selesaikan tantangan opsional atau pasang komponen langka pada Jam Digital Meja.',
+    },
+  },
+  kipas_mini: {
+    f1: {
+      title: 'Ritual Tepuk Pelan',
+      authorLabel: 'Penjaga Toko Buku',
+      text: 'Baling-balingnya selalu minta ditepuk dua kali dari samping sebelum mau berputar menghalau pengap bulan Oktober.',
+    },
+    f2: {
+      title: 'Putaran Hening',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Kini sakelar level satu langsung membawa angin sejuk tanpa bunyi geretak dinamo yang bikin ngantuk buyar.',
+    },
+    f3: {
+      title: 'Stiker Bintang Pudar',
+      authorLabel: 'Bekas Kado Wisuda',
+      text: 'Di balik jaring pelindung belakang menempel stiker kecil: "Biar skripsi nggak ikut panas kepala."',
+      unlockHint: 'Temukan lewat tantangan opsional atau komponen langka pada Kipas Mini Ngambek.',
+    },
+  },
+  senter_tahan_banting: {
+    f1: {
+      title: 'Penjaga Pos Gang',
+      authorLabel: 'Pak RT Shift Malam',
+      text: 'Pernah jatuh dua kali ke selokan saat banjir kecil, tetap menyala meski harus diganjal karet gelang di lehernya.',
+    },
+    f2: {
+      title: 'Kedap Air Kembali',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Gasket karetnya bersih dari kerak lumpur dan sakelar tekan berbunyi mantap menembus hujan deras.',
+    },
+    f3: {
+      title: 'Kode Ketukan Bambu',
+      authorLabel: 'Catatan Pos Ronda',
+      text: 'Pada gagang karetnya terukir garis kecil tiga-tiga — pengingat sinyal keliling jam dua malam biar warga tahu semua aman.',
+      unlockHint: 'Buka dengan tantangan opsional atau komponen langka pada Senter Tahan Banting.',
+    },
+  },
+  walkman: {
+    f1: {
+      title: 'Pita Kusut Pensil',
+      authorLabel: 'Penumpang Kereta Ekonomi',
+      text: 'Sebuah pensil kayu tua selalu disimpan bersama kaset di tas selempang, siap menggulung pita kusut setiap peron berganti.',
+    },
+    f2: {
+      title: 'Kecepatan Pita Stabil',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Sabuk karetnya pas kencangnya; suara vokal tidak lagi mendayu turun seperti kaset kepanasan.',
+    },
+    f3: {
+      title: 'Mixtape Sisi B',
+      authorLabel: 'Tulisan Spidol Biru',
+      text: 'Saat casing ditutup kembali, teringat label kaset kosong yang sering tertinggal di dalamnya: "Untuk jalan pulang pas gerimis."',
+      unlockHint: 'Buka melalui tantangan opsional atau komponen langka pada Walkman Kaset.',
+    },
+  },
+  game_handheld: {
+    f1: {
+      title: 'Layar Hijau di Bawah Selimut',
+      authorLabel: 'Kakak Beradik 2001',
+      text: 'Tombol A-nya paling aus karena dulu dipakai bergantian menunggu ayah pulang kerja sambil menebak skor tertinggi.',
+    },
+    f2: {
+      title: 'Kontras Layar Tajam',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Semua piksel monokromnya kembali tegas dan tombol arah merespons ringan tanpa perlu ditekan sekuat tenaga.',
+    },
+    f3: {
+      title: 'Baterai Bekas Berkarat',
+      authorLabel: 'Isi Laci Lemari',
+      text: 'Pemiliknya menitipkan pesan lucu: kalau nyala, jangan hapus rekor "ADI 99400" yang tersisa di kartrid tua.',
+      unlockHint: 'Tuntaskan tantangan opsional atau pasang komponen langka pada Game Handheld.',
+    },
+  },
+  pager: {
+    f1: {
+      title: 'Kode Angka 143',
+      authorLabel: 'Dokter Jaga Puskesmas',
+      text: 'Dulu setiap getar di pinggang berarti harus berlari mencari telepon koin terdekat sambil meminjam payung satpam.',
+    },
+    f2: {
+      title: 'Layar Pesan Terbaca',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Layar hijau pucatnya menampilkan baris karakter jernih lagi, dan bunyi bip panggilan terdengar renyah.',
+    },
+    f3: {
+      title: 'Pesan Tersimpan Terakhir',
+      authorLabel: 'Arsip Memori Pager',
+      text: 'Di memori terakhir masih tertinggal satu baris singkat dari tahun 99: "PULANG BAWA MARTABAK KACANG."',
+      unlockHint: 'Selesaikan tantangan opsional atau komponen langka pada Pager Malam.',
+    },
+  },
+  blender: {
+    f1: {
+      title: 'Sambal Tengah Malam',
+      authorLabel: 'Dapur Kontrakan',
+      text: 'Suaranya cukup keras untuk membangunkan tetangga, tapi justru itu penanda besok pagi ada sarapan soto buatan ibu.',
+    },
+    f2: {
+      title: 'Motor Bertenaga Halus',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Tidak ada lagi bau hangus dari lilitan atau percikan sikat karbon saat putaran pindah ke kecepatan tinggi.',
+    },
+    f3: {
+      title: 'Tanda Ukur Spidol',
+      authorLabel: 'Resep Rahasia',
+      text: 'Pada kaki tabungnya ada garis spidol tipis bertuliskan "Takaran Jus Jambu Malam Minggu" yang hampir terhapus sabun.',
+      unlockHint: 'Buka dengan tantangan opsional atau komponen langka pada Blender Dapur.',
+    },
+  },
+  radio_tabung: {
+    f1: {
+      title: 'Menunggu Tabung Hangat',
+      authorLabel: 'Ruang Tamu Kayu Jati',
+      text: 'Butuh tiga puluh detik penuh sebelum filamen jingganya membara dan suara keroncong menyebar di ruang tamu tua.',
+    },
+    f2: {
+      title: 'Pendar Oranye Sempurna',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Pijar tabungnya rata dan hangat; suara bass kayu kembali bulat seolah penyanyinya berdiri di sudut ruangan.',
+    },
+    f3: {
+      title: 'Skema Kertas Menguning',
+      authorLabel: 'Teknisi Tahun 1976',
+      text: 'Tertempel rapi di dinding dalam lemari kayu: bagan diagram asli dengan tulisan tangan "Diganti elko Philips, Mei 76".',
+      unlockHint: 'Buka lewat tantangan opsional atau komponen langka pada Radio Tabung Antik.',
+    },
+  },
+  mini_synth: {
+    f1: {
+      title: 'Kunci Plastik Menempel',
+      authorLabel: 'Musisi Kamar Loteng',
+      text: 'Pernah ketumpahan teh manis waktu mencari progresi akord jam dua pagi, tapi justru dari situ lahir lagu pembuka demo.',
+    },
+    f2: {
+      title: 'Gelombang Gigi Gergaji Jernih',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Filter resonansinya bersih menyapu frekuensi tanpa letupan statis ketika kenop diputar cepat.',
+    },
+    f3: {
+      title: 'Preset Nomor Empat',
+      authorLabel: 'Catatan Pita Kertas',
+      text: 'Di bawah alas tuts terselip potongan kertas berisi setelan kenop: "Suara Hujan Di Atap Seng."',
+      unlockHint: 'Raih melalui tantangan opsional atau komponen langka pada Mini Synth Analog.',
+    },
+  },
+  crt_portable: {
+    f1: {
+      title: 'Bulu Kucing di Layar Cembung',
+      authorLabel: 'Penjaga Kios Kopi',
+      text: 'Dulu sering disentuh ujung jari hanya untuk merasakan sengatan listrik statis kecil saat acara bola tengah malam usai.',
+    },
+    f2: {
+      title: 'Garis Scan Lurus Sempurna',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Sinkronisasi vertikalnya mengunci tegak tanpa gambar bergulung, mengembalikan warna fosfor hangat khas layar kaca.',
+    },
+    f3: {
+      title: 'Antena Gantungan Baju',
+      authorLabel: 'Kenangan Piala Dunia 2002',
+      text: 'Soket antenanya masih menyimpan lilitan kawat tembaga bekas gantungan baju aluminium agar siaran tidak bersemut.',
+      unlockHint: 'Buka dengan tantangan opsional atau komponen langka pada CRT Portable.',
+    },
+  },
+  kamera_film: {
+    f1: {
+      title: 'Tiga Puluh Enam Bingkai',
+      authorLabel: 'Pelancong Stasiun Lama',
+      text: 'Tidak pernah bisa meninjau ulang hasil jepretan — pemiliknya baru tahu siapa yang memejamkan mata dua minggu kemudian.',
+    },
+    f2: {
+      title: 'Klik Rana Presisi',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Pengukur cahayanya kembali responsif dan tirai rana menutup tepat seperlima ratus detik tanpa nyangkut.',
+    },
+    f3: {
+      title: 'Catatan Gulungan Ke-14',
+      authorLabel: 'Saku Tas Kanvas',
+      text: 'Pada jendela pengingat film belakang terpasang sobekan tutup kotak ISO 400 bertuliskan "Foto wisuda + gerimis stasiun."',
+      unlockHint: 'Selesaikan tantangan opsional atau gunakan komponen langka pada Kamera Film Otomatis.',
+    },
+  },
+  jam_dinding_neon: {
+    f1: {
+      title: 'Detak Kedai Bu Sari',
+      authorLabel: 'Bu Sari — Seberang Jalan',
+      text: 'Tamu kedai selalu menengok jam ini tiap lima menit kalau hujan tak kunjung reda, berharap ojek terakhir belum pulang.',
+    },
+    f2: {
+      title: 'Lingkar Neon Hangat',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Cahaya kuningnya memantul ramah pada dinding kayu kedai, tanpa dengung balast yang biasanya membuat telinga pegal.',
+    },
+    f3: {
+      title: 'Tanda Paku Bengkok',
+      authorLabel: 'Sejarah Kedai 24 Jam',
+      text: 'Di balik bodi logamnya ada tiga bekas goresan paku — tanda tiga kali pindah tembok sebelum kedai akhirnya menetap di gang ini.',
+      unlockHint: 'Buka via tantangan opsional atau komponen langka pada Jam Dinding Neon.',
+    },
+  },
+  senter_led_industri: {
+    f1: {
+      title: 'Sorot Menara Hujan',
+      authorLabel: 'Raka — Teknisi Menara',
+      text: 'Kalau angin di atas boks pemancar terlalu kencang, cahaya senter ini satu-satunya cara memberi kode ke rekan di bawah.',
+    },
+    f2: {
+      title: 'Driver Arus Kokoh',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Solderan papan dayanya padat mengunci pendingin aluminium; nyala penuh tak lagi meredup ketika diguncang.',
+    },
+    f3: {
+      title: 'Nomor Proyek Cat Putih',
+      authorLabel: 'Label Stensil Raka',
+      text: 'Pada ekor gagangnya tertulis "SEKTOR-4B" dengan cat korektor — wilayah menara paling jauh di pinggiran kota.',
+      unlockHint: 'Selesaikan tantangan opsional atau komponen langka pada Senter LED Industri.',
+    },
+  },
+  tape_recorder_k: {
+    f1: {
+      title: 'Putaran Tanpa Nama',
+      authorLabel: 'Penitip Misterius "K"',
+      text: 'Tidak ada nama penyanyi pada cangkangnya; hanya dua detik suara pintu berderit sebelum rekaman berhenti.',
+    },
+    f2: {
+      title: 'Kepala Pita Terkalibrasi',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Pergerakan kapstan halus nyaris tak bersuara — cukup siap memutar apa pun tanpa memutus sehelai pita pun.',
+    },
+    f3: {
+      title: 'Sisa Stiker Kertas Robek',
+      authorLabel: 'Arsip Tahun Tak Dikenal',
+      text: 'Di sudut tutup baterai tersisa seperempat huruf stempel merah yang buram, seolah pemiliknya sengaja menghormati batas rahasia.',
+      unlockHint: 'Tuntaskan tantangan opsional atau pasang komponen langka pada Tape Recorder Tanpa Label.',
+    },
+  },
+  mesin_giling_kopi: {
+    f1: {
+      title: 'Aroma Pukul Dua Pagi',
+      authorLabel: 'Bu Sari — Kedai Seberang',
+      text: 'Setiap gilingan kedua selalu membuat wangi robusta merembes lewat sela pintu hingga ke meja kerja bengkel sebelah.',
+    },
+    f2: {
+      title: 'Gigi Baja Seimbang',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Kapasitor start-nya sigap mengangkat beban biji sangrai keras tanpa pernah membuat motor berdengung tertahan.',
+    },
+    f3: {
+      title: 'Biji Kopi Terselip',
+      authorLabel: 'Sisa Sangrai Pertama',
+      text: 'Di celah dudukan motor terselip dua butir kopi gosong dari hari pembukaan kedai enam tahun yang lalu.',
+      unlockHint: 'Buka dengan tantangan opsional atau komponen langka pada Mesin Penggiling Kopi.',
+    },
+  },
+  pedal_efek_gitar: {
+    f1: {
+      title: 'Lampu Merah Panggung Kecil',
+      authorLabel: 'Mira — Kamar Kos Nomor 7',
+      text: 'Saat lampu kecil ini menyala, suara gitar murahan pun terasa seperti mengisi panggung festival hujan.',
+    },
+    f2: {
+      title: 'Nada Hangat Tanpa Dengung',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Ground-nya bersih total; gema delay menyapu lembut tanpa bunyi "tek" keras ketika sakelar besi diinjak.',
+    },
+    f3: {
+      title: 'Plester di Bawah Sakelar',
+      authorLabel: 'Catatan Lagu Pertama',
+      text: 'Di alas karetnya menempel plester kain bertuliskan urutan lagu pertama yang berhasil Mira rekam semalam suntuk.',
+      unlockHint: 'Buka dengan tantangan opsional atau komponen langka pada Pedal Efek Gitar.',
+    },
+  },
+  dekoder_sinyal: {
+    f1: {
+      title: 'Kotak Penjaga Frekuensi',
+      authorLabel: 'Pak Hendra — Ruang Dengar',
+      text: 'Dulu diletakkan tepat di atas meja penyiar agar pembacaan sinyal tetap tenang meski badai petir lewat di atas atap seng.',
+    },
+    f2: {
+      title: 'Kunci Fase Sempurna',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Jarum indikator sinyalnya berdiri tegak tanpa getar di osiloskop; siaran lama tak pernah sejelas ini sebelumnya.',
+    },
+    f3: {
+      title: 'Catatan Tanggal Siaran Terakhir',
+      authorLabel: 'Arsip Studio RRI Lokal',
+      text: 'Di bagian dalam pelat penutup terdapat tanda tangan teknisi siaran disertai tanggal penutupan studio 1994.',
+      unlockHint: 'Buka lewat tantangan opsional atau komponen langka pada Dekoder Sinyal Analog.',
+    },
+  },
+  timbangan_digital: {
+    f1: {
+      title: 'Takaran Pas Tak Pernah Pelit',
+      authorLabel: 'Bu Sari — Rak Kopi',
+      text: 'Bu Sari mengaku lebih sering menambahkan setengah sendok ekstra daripada membiarkan angka layar turun satu gram.',
+    },
+    f2: {
+      title: 'Sensor Beban Stabil',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Angka gramnya diam tenang saat cangkir diletakkan; tidak lagi melompat liar karena kelembapan uap kopi.',
+    },
+    f3: {
+      title: 'Goresan Nomor Seri Lama',
+      authorLabel: 'Bekas Pasar Pagi',
+      text: 'Di balik baki baja ada cap toko peralatan dapur tua yang tutup dua dekade silam — saksi setia tiap pagi.',
+      unlockHint: 'Tuntaskan tantangan opsional atau pasang komponen langka pada Timbangan Digital.',
+    },
+  },
+  gps_handheld: {
+    f1: {
+      title: 'Penunjuk Arah Kabut',
+      authorLabel: 'Raka — Rute Menara Utara',
+      text: 'Kompasnya sering berputar bingung kalau hujan lebat menutup bukit, membuat Raka hapal nama setiap warung kopi di lereng.',
+    },
+    f2: {
+      title: 'Penguncian Satelit Cepat',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Jalur antenanya tersambung rapi tanpa hambatan; peta monokromnya menampilkan koordinat mantap dalam sekejap.',
+    },
+    f3: {
+      title: 'Titik Koordinat Favorit',
+      authorLabel: 'Waypoint "TEH PANAS"',
+      text: 'Satu-satunya titik tersimpan di luar daftar menara bernama "TEH PANAS", berkoordinat tepat di gang bengkel ini.',
+      unlockHint: 'Selesaikan tantangan opsional atau komponen langka pada GPS Handheld.',
+    },
+  },
+  pemancar_fm: {
+    f1: {
+      title: 'Siaran Lima Ratus Meter',
+      authorLabel: 'Pak Hendra — Siaran Lingkungan',
+      text: 'Jangkauannya mungkin hanya dua blok gang, namun cukup untuk menemani mereka yang masih terjaga di balik tirai hujan.',
+    },
+    f2: {
+      title: 'Modulasi Bersih & Hangat',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Gelombang pembawanya rapi tepat di titik tengah osiloskop; lagu pelan mengalir tanpa bocor ke saluran sebelah.',
+    },
+    f3: {
+      title: 'Pesan Pembuka Siaran',
+      authorLabel: 'Kertas Catatan Pak Hendra',
+      text: 'Terlipat di dekat trafo kecil: "Kalau ada yang dengar jam satu malam, semoga kopimu masih hangat."',
+      unlockHint: 'Raih via tantangan opsional atau komponen langka pada Pemancar Mini FM.',
+    },
+  },
+  hard_drive_tua: {
+    f1: {
+      title: 'Desing Piringan Tahun 2004',
+      authorLabel: 'Pelanggan Lama Kota Ini',
+      text: 'Di dalamnya tersimpan foto acara perpisahan beresolusi rendah dan daftar lagu yang dulu butuh tiga jam untuk diunduh.',
+    },
+    f2: {
+      title: 'Putaran Spindle Hening',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Kepala bacanya tak lagi mengetuk bingkai; seluruh arsip tua terbaca mulus tanpa satu pun sektor gagal baru.',
+    },
+    f3: {
+      title: 'Folder "Jangan Dihapus"',
+      authorLabel: 'Label Bakti Data',
+      text: 'Pemilik sebelumnya sempat menempelkan isolasi kertas bertuliskan "Surat Untuk Aku Lima Tahun Lagi" tepat di papan kontrolnya.',
+      unlockHint: 'Buka dengan tantangan opsional atau komponen langka pada Hard Drive / Modul Memori Tua.',
+    },
+  },
+};
+
+export const MEMORY_FRAGMENTS: readonly MemoryFragment[] = Object.keys(DEVICES).flatMap(
+  (deviceId) => {
+    const devName = DEVICES[deviceId]?.name ?? deviceId;
+    const entry = RAW_DEVICE_MEMORIES[deviceId];
+    if (!entry) return [];
+
+    return [
+      {
+        id: `mem_${deviceId}_1`,
+        deviceId,
+        orderIndex: 1 as const,
+        title: entry.f1.title,
+        text: entry.f1.text,
+        authorLabel: entry.f1.authorLabel,
+        unlockHint: `Selesaikan perbaikan ${devName} tanpa hasil Botched.`,
+        triggerType: 'NON_BOTCHED' as const,
+      },
+      {
+        id: `mem_${deviceId}_2`,
+        deviceId,
+        orderIndex: 2 as const,
+        title: entry.f2.title,
+        text: entry.f2.text,
+        authorLabel: entry.f2.authorLabel,
+        unlockHint: `Raih kualitas Masterwork (Q >= 90) pada ${devName}.`,
+        triggerType: 'MASTERWORK' as const,
+      },
+      {
+        id: `mem_${deviceId}_3`,
+        deviceId,
+        orderIndex: 3 as const,
+        title: entry.f3.title,
+        text: entry.f3.text,
+        authorLabel: entry.f3.authorLabel,
+        unlockHint: entry.f3.unlockHint,
+        triggerType: 'SECRET' as const,
+      },
+    ];
+  }
+);
+
+export const MEMORIES_BY_ID: Record<string, MemoryFragment> = MEMORY_FRAGMENTS.reduce(
+  (acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  },
+  {} as Record<string, MemoryFragment>
+);
+
+export function getMemoriesForDevice(deviceId: string): MemoryFragment[] {
+  return MEMORY_FRAGMENTS.filter((m) => m.deviceId === deviceId);
+}
+
+export function validateMemoriesRegistry(): { valid: boolean; errors: string[] } {
+  const errors: string[] = [];
+  if (MEMORY_FRAGMENTS.length < 60) {
+    errors.push(`Jumlah fragmen minimal 60, saat ini ${MEMORY_FRAGMENTS.length}.`);
+  }
+
+  const seenIds = new Set<string>();
+  for (const frag of MEMORY_FRAGMENTS) {
+    if (seenIds.has(frag.id)) {
+      errors.push(`ID fragmen duplikat: ${frag.id}`);
+    }
+    seenIds.add(frag.id);
+    if (!DEVICES[frag.deviceId]) {
+      errors.push(`Fragmen ${frag.id} merujuk deviceId tidak dikenal: ${frag.deviceId}`);
+    }
+    if (!frag.title.trim() || !frag.text.trim() || !frag.unlockHint.trim()) {
+      errors.push(`Fragmen ${frag.id} memiliki teks kosong.`);
+    }
+  }
+
+  for (const deviceId of Object.keys(DEVICES)) {
+    const count = MEMORY_FRAGMENTS.filter((m) => m.deviceId === deviceId).length;
+    if (count < 2 || count > 3) {
+      errors.push(`Perangkat ${deviceId} memiliki ${count} fragmen (harus 2-3).`);
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
+}
