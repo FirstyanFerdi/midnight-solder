@@ -7,6 +7,10 @@ import {
   generateOscilloscopePuzzle,
   WaveParams,
 } from '../../engine/OscilloscopeEngine';
+import {
+  computeMovingTargetWave,
+  isMovingOscilloscopeTarget,
+} from '../../engine/MiniGameVariationEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -175,6 +179,7 @@ export function OscilloscopeGame({
       (assistMode ? 4 : 0) -
       oscToleranceBonus
   );
+  const movingTarget = isMovingOscilloscopeTarget(module.difficulty, assistMode);
   const effectiveHoldSec = assistMode
     ? WORKBENCH_BALANCE.oscilloscope.lockHoldSeconds * 0.6
     : WORKBENCH_BALANCE.oscilloscope.lockHoldSeconds;
@@ -258,7 +263,14 @@ export function OscilloscopeGame({
       lastTime = now;
       const st = stateRef.current;
 
-      const currentAlign = calculateWaveAlignment(puzzle.target, st.playerWave);
+      const activeTarget = computeMovingTargetWave(
+        puzzle.target,
+        st.elapsed,
+        movingTarget,
+        st.reduceMotion
+      );
+      const currentAlign = calculateWaveAlignment(activeTarget, st.playerWave);
+      setAlignment(currentAlign);
 
       if (!st.done) {
         st.elapsed += dt;
@@ -308,9 +320,9 @@ export function OscilloscopeGame({
       // Gelombang target phosphor hijau (dengan echo glow CRT halus)
       ctx.save();
       ctx.globalAlpha = 0.28;
-      drawWave(puzzle.target, '#4EF0D0', 7, 0);
+      drawWave(activeTarget, '#4EF0D0', 7, 0);
       ctx.globalAlpha = 1;
-      drawWave(puzzle.target, '#4EF0D0', 2.5, 0);
+      drawWave(activeTarget, '#4EF0D0', 2.5, 0);
 
       // Gelombang pemain amber (dengan sedikit jitter statis bila belum selaras)
       const jitter = st.reduceMotion || st.done ? 0 : (1 - currentAlign / 100) * 5;
@@ -335,7 +347,7 @@ export function OscilloscopeGame({
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [puzzle.target, module.id, completeOscilloscopeModule, onClose]);
+  }, [puzzle.target, module.id, movingTarget, completeOscilloscopeModule, onClose]);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -346,7 +358,14 @@ export function OscilloscopeGame({
               <Activity className="w-3.5 h-3.5" />
               {ID_STRINGS.minigames.oscilloscope.title}
             </div>
-            <h3 className="text-base font-bold text-[#F5A623]">{module.label}</h3>
+            <h3 className="text-base font-bold text-[#F5A623]">
+              {module.label}
+              {movingTarget && (
+                <span className="ml-2 px-1.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/45 text-[10px] font-mono text-[#4EF0D0]">
+                  Gelombang Bergerak
+                </span>
+              )}
+            </h3>
           </div>
 
           <button

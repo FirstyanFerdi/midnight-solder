@@ -148,6 +148,9 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 36. **Pelanggan Langganan, 10 Sifat Unik & 20 Mikro-Cerita (Fase 5 — M7)**
     - Pelanggan generik mempertahankan sistem `affinity` terpisah berskala `0–10`; pada `affinity 5` memberi hadiah komponen/kopi satu kali dan pada `affinity 10` memutar salah satu mikro-cerita yang belum ditonton lewat `StoryEngine` yang sama tanpa menambah flag baru.
 
+37. **Variasi Mini-Game Tier 2–3 Ramah Aksesibilitas (Fase 5 — M8)**
+    - Variasi *Solder Beruntun*, *Pin Bergeser*, dan *Gelombang Bergerak* ditentukan deterministik dari ID modul + `difficulty` di `MiniGameVariationEngine.ts`, nonaktif otomatis saat `assistMode` aktif agar pemain tetap punya opsi aksesibilitas penuh, serta memperlambat osilasi ketika `reduceMotion` menyala.
+
 32. **Level Bengkel (1–10), 12 Spesialisasi & Respec Gratis Pagi (Fase 5 — M3)**
     - Kurva XP Level 1–10 ditetapkan bertahap di `XP_LEVEL_BALANCE.xpThresholds` dengan 1 Poin Keahlian per kenaikan level dan maks 3 rank per spesialisasi melalui `getEffectiveStats` agar efek tetap membantu tanpa merusak keseimbangan ekonomi utama.
     - Respec 100% gratis diizinkan setiap `MORNING_PREP` (dikunci selama shift malam aktif) untuk mendorong eksperimen *build* Tangan/Mata/Hati tanpa penalti biaya.

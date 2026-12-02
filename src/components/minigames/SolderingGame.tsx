@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Flame, X } from 'lucide-react';
 import { ParticlePool } from '../../art/Particles';
 import { WORKBENCH_BALANCE } from '../../data/balance';
+import {
+  computeDriftingGoldBounds,
+  computeSerialPinCoords,
+  pickSolderingVariation,
+} from '../../engine/MiniGameVariationEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { isTutorialPracticeMode } from '../../engine/TutorialEngine';
 import {
@@ -55,7 +60,9 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
   const scaledHalf = Math.min(26, baseHalf * goldWidthScale);
   const goldMin = Math.round(baseCenter - scaledHalf);
   const goldMax = Math.round(baseCenter + scaledHalf);
+  const variationSpec = pickSolderingVariation(module.id, module.difficulty, assistMode);
 
+  const [activePinUi, setActivePinUi] = useState(0);
   const [statusText, setStatusText] = useState<string>(ID_STRINGS.minigames.soldering.instruction);
   const [statusTone, setStatusTone] = useState<'normal' | 'good' | 'warn' | 'bad'>('normal');
   const [isDone, setIsDone] = useState(false);
@@ -65,6 +72,9 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
     pointerY: 160,
     isHolding: false,
     temp: 0,
+    elapsed: 0,
+    activePinIdx: 0,
+    pinAccuracies: [] as number[],
     scorchMarks: 0,
     lastSizzleAt: 0,
     pool: new ParticlePool(64),
@@ -93,9 +103,17 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
 
     const width = 520;
     const height = 280;
-    const pinX = width * 0.5;
-    const pinY = height * 0.44;
-    const pinHitRadius = 46;
+    const baseY = height * 0.44;
+    const pinCoords =
+      variationSpec.variation === 'SERIAL_PINS'
+        ? computeSerialPinCoords(variationSpec.pinCount, width, baseY)
+        : [{ x: width * 0.5, y: baseY }];
+    const pinHitRadius = variationSpec.variation === 'SERIAL_PINS' ? 32 : 46;
+
+    const getGoldRange = (elapsedSec: number) =>
+      variationSpec.variation === 'DRIFTING_GOLD'
+        ? computeDriftingGoldBounds(goldMin, goldMax, elapsedSec, stateRef.current.reduceMotion)
+        : { min: goldMin, max: goldMax };
 
     const heatSpeed =
       WORKBENCH_BALANCE.solder.heatRatePerSec *
@@ -122,31 +140,52 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         return;
       }
 
-      if (st.temp >= goldMin && st.temp <= goldMax) {
-        const center = (goldMin + goldMax) / 2;
-        const halfWidth = (goldMax - goldMin) / 2;
+      const activePin = pinCoords[st.activePinIdx] ?? pinCoords[0];
+      const activeGold = getGoldRange(st.elapsed);
+
+      if (st.temp >= activeGold.min && st.temp <= activeGold.max) {
+        const center = (activeGold.min + activeGold.max) / 2;
+        const halfWidth = (activeGold.max - activeGold.min) / 2;
         const distFromCenter = Math.abs(st.temp - center) / Math.max(1, halfWidth);
         const accuracy = Math.round(
           WORKBENCH_BALANCE.solder.centerAccuracy -
             distFromCenter *
               (WORKBENCH_BALANCE.solder.centerAccuracy - WORKBENCH_BALANCE.solder.edgeAccuracy)
         );
+        st.pool.spawn('TIN_SPARKLE', activePin.x, activePin.y, 12, st.reduceMotion);
+        st.pool.spawn('LED_FLASH', activePin.x, activePin.y, 8, st.reduceMotion);
+
+        if (st.activePinIdx + 1 < pinCoords.length) {
+          st.pinAccuracies.push(accuracy);
+          st.activePinIdx += 1;
+          st.temp = 0;
+          setActivePinUi(st.activePinIdx);
+          SoundEngine.playScrewClick();
+          setStatusTone('good');
+          setStatusText(
+            `Pin ${st.activePinIdx}/${pinCoords.length} selesai (${accuracy}%)! Lanjut pin menyala berikutnya.`
+          );
+          return;
+        }
+
+        const allAccs = [...st.pinAccuracies, accuracy];
+        const avgAccuracy = Math.round(
+          allAccs.reduce((sum, v) => sum + v, 0) / Math.max(1, allAccs.length)
+        );
         st.finished = true;
-        st.pool.spawn('TIN_SPARKLE', pinX, pinY, 14, st.reduceMotion);
-        st.pool.spawn('LED_FLASH', pinX, pinY, 10, st.reduceMotion);
-        if (!st.reduceMotion && accuracy >= 90) {
+        if (!st.reduceMotion && avgAccuracy >= 90) {
           st.hitstopRemaining = 0.05; // 50ms hitstop momen sempurna
         }
         setIsDone(true);
         setStatusTone('good');
         setStatusText(
-          accuracy >= 92
-            ? `${ID_STRINGS.minigames.soldering.perfect} (${accuracy}%)`
-            : `${ID_STRINGS.minigames.soldering.good} (${accuracy}%)`
+          avgAccuracy >= 92
+            ? `${ID_STRINGS.minigames.soldering.perfect} (${avgAccuracy}%)`
+            : `${ID_STRINGS.minigames.soldering.good} (${avgAccuracy}%)`
         );
-        completeSolderingModule(module.id, accuracy, true);
+        completeSolderingModule(module.id, avgAccuracy, true);
         window.setTimeout(() => onClose(), 520);
-      } else if (st.temp < goldMin) {
+      } else if (st.temp < activeGold.min) {
         consumeSolderTin();
         setStatusTone('warn');
         setStatusText(ID_STRINGS.minigames.soldering.coldJoint);
@@ -154,7 +193,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         st.temp = 0;
       } else {
         st.scorchMarks += 1;
-        st.pool.spawn('SCORCH_EMBER', pinX, pinY, 12, st.reduceMotion);
+        st.pool.spawn('SCORCH_EMBER', activePin.x, activePin.y, 12, st.reduceMotion);
         if (!st.reduceMotion) st.hitstopRemaining = 0.045;
         recordSolderOverheat();
         setStatusTone('bad');
@@ -224,13 +263,19 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         st.jitterY = 0;
       }
 
+      if (!st.finished) {
+        st.elapsed += dt;
+      }
+
+      const activePin = pinCoords[st.activePinIdx] ?? pinCoords[0];
+      const activeGold = getGoldRange(st.elapsed);
       const tipX = st.pointerX + st.jitterX;
       const tipY = st.pointerY + st.jitterY;
-      const distToPin = Math.hypot(tipX - pinX, tipY - pinY);
+      const distToPin = Math.hypot(tipX - activePin.x, tipY - activePin.y);
       const onPin = distToPin <= pinHitRadius;
 
       if (!st.finished) {
-        if (st.isHolding && onPin && st.solderTinCount > 0) {
+        if (st.isHolding && onPin && (st.solderTinCount > 0 || practiceFreeTin)) {
           st.temp = clamp(st.temp + heatSpeed * dt, 0, 100);
           if (now - st.lastSizzleAt > 240) {
             st.lastSizzleAt = now;
@@ -239,8 +284,8 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
           if (Math.random() < 0.45) {
             st.pool.spawn(
               'SOLDER_SMOKE',
-              pinX + (Math.random() - 0.5) * 10,
-              pinY - 6,
+              activePin.x + (Math.random() - 0.5) * 10,
+              activePin.y - 6,
               1,
               st.reduceMotion
             );
@@ -248,7 +293,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
           if (st.temp >= WORKBENCH_BALANCE.solder.overheatThreshold) {
             st.isHolding = false;
             st.scorchMarks += 1;
-            st.pool.spawn('SCORCH_EMBER', pinX, pinY, 12, st.reduceMotion);
+            st.pool.spawn('SCORCH_EMBER', activePin.x, activePin.y, 12, st.reduceMotion);
             if (!st.reduceMotion) st.hitstopRemaining = 0.045;
             recordSolderOverheat();
             setStatusTone('bad');
@@ -286,54 +331,60 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       ctx.strokeStyle = '#D99B38';
       ctx.lineWidth = 8;
       ctx.beginPath();
-      ctx.moveTo(40, pinY);
-      ctx.lineTo(pinX - 24, pinY);
-      ctx.moveTo(pinX + 24, pinY);
-      ctx.lineTo(width - 40, pinY);
+      ctx.moveTo(40, baseY);
+      ctx.lineTo(width - 40, baseY);
       ctx.stroke();
 
       // Noda hangus jika overheat
       if (st.scorchMarks > 0) {
         ctx.fillStyle = `rgba(20, 14, 10, ${Math.min(0.65, st.scorchMarks * 0.25)})`;
         ctx.beginPath();
-        ctx.arc(pinX, pinY, 36, 0, Math.PI * 2);
+        ctx.arc(activePin.x, activePin.y, 36, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Pad & Pin target + timah mencair
-      ctx.beginPath();
-      ctx.arc(pinX, pinY, pinHitRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = onPin ? '#4EF0D0' : 'rgba(234, 228, 211, 0.35)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      // Render semua pin (Solder Beruntun atau Klasik)
+      for (let idx = 0; idx < pinCoords.length; idx++) {
+        const pt = pinCoords[idx];
+        const isCurrent = idx === st.activePinIdx && !st.finished;
+        const isCompletedPin = idx < st.activePinIdx || st.finished;
 
-      // Kolam timah mencair (membesar & berkilau saat suhu mendekati zona emas)
-      const meltRatio = clamp(st.temp / Math.max(1, goldMax), 0, 1.1);
-      const meltRadius = 11 + meltRatio * 10;
-      ctx.beginPath();
-      ctx.arc(pinX, pinY, meltRadius, 0, Math.PI * 2);
-      ctx.fillStyle = st.finished
-        ? '#4EF0D0'
-        : st.temp >= goldMin && st.temp <= goldMax
-          ? '#E2E8F5'
-          : '#ADB8CC';
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#F5A623';
-      ctx.stroke();
+        if (isCurrent) {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pinHitRadius, 0, Math.PI * 2);
+          ctx.strokeStyle = onPin ? '#4EF0D0' : 'rgba(245, 166, 35, 0.75)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
 
-      // Kilau timah cair
-      if (st.temp > 25 || st.finished) {
-        ctx.fillStyle = '#FFFDF5';
-        ctx.fillRect(pinX - 6, pinY - 6, 4, 4);
+        const meltRatio = isCurrent ? clamp(st.temp / Math.max(1, activeGold.max), 0, 1.1) : 0;
+        const meltRadius = isCurrent ? 11 + meltRatio * 10 : 12;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, meltRadius, 0, Math.PI * 2);
+        ctx.fillStyle = isCompletedPin
+          ? '#4EF0D0'
+          : isCurrent && st.temp >= activeGold.min && st.temp <= activeGold.max
+            ? '#E2E8F5'
+            : isCurrent
+              ? '#ADB8CC'
+              : '#3A465C';
+        ctx.fill();
+        ctx.lineWidth = isCurrent ? 3 : 2;
+        ctx.strokeStyle = isCurrent ? '#F5A623' : '#7A8599';
+        ctx.stroke();
+
+        if (isCompletedPin || (isCurrent && st.temp > 25)) {
+          ctx.fillStyle = '#FFFDF5';
+          ctx.fillRect(pt.x - 5, pt.y - 5, 3, 3);
+        }
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#0F1423';
+        ctx.fill();
       }
-
-      ctx.beginPath();
-      ctx.arc(pinX, pinY, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#0F1423';
-      ctx.fill();
 
       // Asap solder, kilau timah & serbuk gosong (zero-allocation pool)
       st.pool.render(ctx);
@@ -383,15 +434,19 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       ctx.beginPath();
       ctx.arc(barX - 8, barY + barH / 2, 8, 0, Math.PI * 2);
       ctx.fillStyle =
-        st.temp > goldMax ? '#E05A47' : st.temp >= goldMin ? '#4EF0D0' : '#F5A623';
+        st.temp > activeGold.max
+          ? '#E05A47'
+          : st.temp >= activeGold.min
+            ? '#4EF0D0'
+            : '#F5A623';
       ctx.fill();
 
       ctx.fillStyle = '#0F1423';
       ctx.fillRect(barX, barY, barW, barH);
 
-      // Zona emas bersinar
-      const gx = barX + (goldMin / 100) * barW;
-      const gw = ((goldMax - goldMin) / 100) * barW;
+      // Zona emas bersinar (ikut bergeser pada variasi Pin Bergeser)
+      const gx = barX + (activeGold.min / 100) * barW;
+      const gw = ((activeGold.max - activeGold.min) / 100) * barW;
       ctx.fillStyle = 'rgba(245, 166, 35, 0.32)';
       ctx.fillRect(gx, barY, gw, barH);
       ctx.strokeStyle = '#F5A623';
@@ -399,17 +454,17 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       ctx.strokeRect(gx, barY, gw, barH);
 
       // Zona overheat
-      const ox = barX + (goldMax / 100) * barW;
-      const ow = ((100 - goldMax) / 100) * barW;
+      const ox = barX + (activeGold.max / 100) * barW;
+      const ow = ((100 - activeGold.max) / 100) * barW;
       ctx.fillStyle = 'rgba(224, 90, 71, 0.32)';
       ctx.fillRect(ox, barY, ow, barH);
 
       // Merkuri/raksa suhu saat ini
       const fillW = (st.temp / 100) * barW;
       ctx.fillStyle =
-        st.temp >= goldMin && st.temp <= goldMax
+        st.temp >= activeGold.min && st.temp <= activeGold.max
           ? '#4EF0D0'
-          : st.temp > goldMax
+          : st.temp > activeGold.max
             ? '#E05A47'
             : '#EAE4D3';
       ctx.fillRect(barX, barY + 4, fillW, barH - 8);
@@ -473,7 +528,16 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
               <Flame className="w-3.5 h-3.5" />
               {ID_STRINGS.minigames.soldering.title}
             </div>
-            <h3 className="text-base font-bold text-[#F5A623]">{module.label}</h3>
+            <h3 className="text-base font-bold text-[#F5A623]">
+              {module.label}
+              {variationSpec.variation !== 'CLASSIC' && (
+                <span className="ml-2 px-1.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/45 text-[10px] font-mono text-[#4EF0D0]">
+                  {variationSpec.variation === 'SERIAL_PINS'
+                    ? `${variationSpec.label} (${Math.min(activePinUi + 1, variationSpec.pinCount)}/${variationSpec.pinCount})`
+                    : variationSpec.label}
+                </span>
+              )}
+            </h3>
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/40">
