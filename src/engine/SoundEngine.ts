@@ -726,6 +726,28 @@ class SoundEngineClass {
     osc.stop(now + 0.06);
   }
 
+  public playRubberCreak(tensionRatio = 0.5): void {
+    this.emitCaption('[derit karet sabuk]');
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    const base = 110 + Math.max(0, Math.min(1, tensionRatio)) * 180;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.linearRampToValueAtTime(base * 1.18, now + 0.08);
+    g.gain.setValueAtTime(0.035, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(g);
+    g.connect(this.sfxMasterGain);
+    osc.onended = () => {
+      osc.disconnect();
+      g.disconnect();
+    };
+    osc.start(now);
+    osc.stop(now + 0.095);
+  }
+
   public dispose(): void {
     this.sfxDuckCallback = null;
     for (const id of this.pendingTimeouts) {

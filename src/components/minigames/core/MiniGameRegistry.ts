@@ -1,6 +1,8 @@
+import { BeltPulleyMiniGameDef } from '../BeltPulleyGame';
 import { CircuitRouteMiniGameDef } from '../CircuitGridGame';
 import { ColorCodeMiniGameDef } from '../ColorCodeGame';
 import { ComponentSwapMiniGameDef } from '../ComponentSwapGame';
+import { FlowTilesMiniGameDef } from '../FlowTilesGame';
 import { OscilloscopeMiniGameDef } from '../OscilloscopeGame';
 import { ProbeHuntMiniGameDef } from '../ProbeHuntGame';
 import { SolderingMiniGameDef } from '../SolderingGame';
@@ -57,3 +59,5 @@ registerMiniGame(CircuitRouteMiniGameDef);
 registerMiniGame(OscilloscopeMiniGameDef);
 registerMiniGame(ProbeHuntMiniGameDef);
 registerMiniGame(ColorCodeMiniGameDef);
+registerMiniGame(FlowTilesMiniGameDef);
+registerMiniGame(BeltPulleyMiniGameDef);
