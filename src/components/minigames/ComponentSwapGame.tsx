@@ -19,6 +19,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
   const rareParts = useGameStore((s) => s.rareParts);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const completeComponentSwapModule = useGameStore((s) => s.completeComponentSwapModule);
+  const recordComponentSwapError = useGameStore((s) => s.recordComponentSwapError);
   const pushFeedback = useGameStore((s) => s.pushFeedback);
 
   const requiredPart: ComponentKey = module.requiredPart ?? 'resistor';
@@ -151,6 +152,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
         st.pool.spawn('ELECTRIC_SPARK', slotX, slotY, 16, st.reduceMotion);
         if (!st.reduceMotion) st.hitstopRemaining = 0.05; // 50ms hitstop saat percikan salah polaritas
         setWrongAttempts((w) => w + 1);
+        recordComponentSwapError();
         setStatusTone('bad');
         setStatusText(ID_STRINGS.minigames.swap.sparkError);
         pushFeedback(ID_STRINGS.minigames.swap.sparkError, 'error', true);

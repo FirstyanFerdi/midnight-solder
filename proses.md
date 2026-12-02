@@ -271,3 +271,8 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Membuat `docs/DESIGN_PRINCIPLES.md` yang menetapkan aturan anti *dark pattern* serta kerangka aturan kesulitan adaptif lembut.
 - Menambahkan tipe replayability di `src/types/game.ts` (`OrderChallenge`, `MemoryFragment`, `PerkId`, `DecorSlot`, `NightCardDefinition`, `DailyShiftHistoryEntry`, `PlayerStats`, `NightTelemetryEntry`, `DifficultyPreset`, `CustomerTrait`, `MusicTrackId`) dan konstanta ekonomi/level/preset di `src/data/balance.ts`.
 - Menaikkan `SAVE_VERSION` ke `6` di `src/engine/SaveManager.ts` beserta migrasi berantai `v1..v5 -> v6` dan pengujian unit di `tests/SaveManager.test.ts`.
+
+## Fase 5 — M2: FlowEngine, ChallengeEngine & Integrasi HUD
+- Membuat `src/engine/FlowEngine.ts` (tingkat 0–5, bonus tip +4%/tingkat non-Zen, batas awal hari `min(flow, 2)`, kehangatan lampu meja, dan lapisan musik lo-fi) + `tests/FlowEngine.test.ts`.
+- Membuat `src/engine/ChallengeEngine.ts` dengan 12 jenis tantangan opsional seeded (`NO_OVERHEAT`, `CLEAN_100`, `FAST_90S`, `SCRAP_ONLY`, `MIN_ACC_85`, `NO_MULTIMETER`, `TIN_SAVER_3`, `OPTIMAL_ROUTING`, `ZERO_WRONG_SWAP`, `QUICK_OSCILLOSCOPE`, `SINGLE_PASS_BRUSH`, `PERFECT_POWER_TEST`) tanpa penalti bila gagal + `tests/ChallengeEngine.test.ts`.
+- Mengintegrasikan Aliran & Tantangan ke `EconomyEngine.ts`, `useGameStore.ts`, `TopBarHUD.tsx`, `InspectionOverlay.tsx`, `WorkbenchView.tsx`, dan `ComponentSwapGame.tsx`.

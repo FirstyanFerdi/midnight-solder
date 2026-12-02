@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { CheckCircle2, Clock, Percent, Wrench, XCircle } from 'lucide-react';
+import { Award, CheckCircle2, Clock, Percent, Wrench, XCircle } from 'lucide-react';
 import { ParticlePool } from '../../art/Particles';
 import { ECONOMY_BALANCE, WEATHER_BALANCE } from '../../data/balance';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { getCustomerProfile } from '../../data/customers';
 import { DEVICES } from '../../data/devices';
 import { STORY_FLAGS } from '../../data/storyFlags';
+import { rollOrderChallenge } from '../../engine/ChallengeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
@@ -21,6 +22,9 @@ export function InspectionOverlay() {
   const lastPayoutPreview = useGameStore((s) => s.lastPayoutPreview);
   const storyFlags = useGameStore((s) => s.storyFlags);
   const weather = useGameStore((s) => s.weather);
+  const seed = useGameStore((s) => s.seed);
+  const day = useGameStore((s) => s.day);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
 
   const acceptCustomerOrder = useGameStore((s) => s.acceptCustomerOrder);
@@ -123,6 +127,24 @@ export function InspectionOverlay() {
               <span className="text-[#EAE4D3]/75">{ID_STRINGS.counter.handover.tipLabel}</span>
               <span className="text-[#4EF0D0]">+{formatRupiah(lastPayoutPreview.tip)}</span>
             </div>
+            {order.challenge && (
+              <div className="flex justify-between">
+                <span className="text-[#EAE4D3]/75">
+                  Tantangan ({order.challenge.label})
+                </span>
+                <span
+                  className={
+                    lastPayoutPreview.challengeCompleted
+                      ? 'text-[#4EF0D0] font-bold'
+                      : 'text-[#EAE4D3]/50'
+                  }
+                >
+                  {lastPayoutPreview.challengeCompleted
+                    ? `Berhasil (+${formatRupiah(lastPayoutPreview.challengeBonus)})`
+                    : 'Terlewat (tanpa penalti)'}
+                </span>
+              </div>
+            )}
             {lastPayoutPreview.penaltyRefund > 0 && (
               <div className="flex justify-between text-[#E05A47]">
                 <span>{ID_STRINGS.counter.handover.penaltyLabel}</span>
@@ -169,6 +191,17 @@ export function InspectionOverlay() {
   const negoPay = Math.round(
     effectiveBasePay * (1 - ECONOMY_BALANCE.negotiationDiscountRate)
   );
+  const previewChallenge = !qc.isWarrantyReturn
+    ? rollOrderChallenge({
+        seed,
+        day,
+        queueId: qc.queueId,
+        deviceId: qc.deviceId,
+        ownedUpgrades,
+        inventory,
+        isCarryOver: false,
+      })
+    : undefined;
 
   return (
     <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
@@ -247,6 +280,21 @@ export function InspectionOverlay() {
         {qc.requiresSameNight && (
           <div className="px-3 py-1.5 rounded bg-[#3D2E15] border border-[#F5A623]/60 text-xs font-mono text-[#F5A623]">
             Malam Minggu: pelanggan butuh selesai malam ini (opsi Titip nonaktif).
+          </div>
+        )}
+
+        {previewChallenge && (
+          <div className="px-3 py-2 rounded-lg bg-[#1A3B3A]/75 border border-[#F5A623]/55 text-xs space-y-0.5">
+            <div className="font-mono font-bold text-[#F5A623] inline-flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5" />
+              <span>
+                Tantangan Opsional: {previewChallenge.label} (+
+                {Math.round(previewChallenge.rewardBonusRate * 100)}% bonus, +{previewChallenge.xpBonus} XP)
+              </span>
+            </div>
+            <div className="text-[#EAE4D3]/80">
+              {previewChallenge.description} <span className="text-[#4EF0D0]">(Gagal = tanpa penalti)</span>
+            </div>
           </div>
         )}
 

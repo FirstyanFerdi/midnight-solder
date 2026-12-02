@@ -21,6 +21,7 @@ import {
   TOOL_SCREWDRIVER_SPRITE,
 } from '../../art/sprites/workbenchSprites';
 import { WORKBENCH_BALANCE } from '../../data/balance';
+import { getFlowDeskWarmthIntensity } from '../../engine/FlowEngine';
 import { getEffectiveStats } from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -104,6 +105,8 @@ export function WorkbenchView() {
   const selectedTool = useGameStore((s) => s.selectedTool);
   const inventory = useGameStore((s) => s.inventory);
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const flow = useGameStore((s) => s.flow);
+  const deskWarmth = getFlowDeskWarmthIntensity(flow);
   const settings = useGameStore((s) => s.settings);
   const effectiveStats = getEffectiveStats(ownedUpgrades);
 
@@ -328,6 +331,17 @@ export function WorkbenchView() {
             backgroundSize: '24px 24px',
           }}
         />
+        {deskWarmth > 0 && (
+          <div
+            className="absolute inset-0 pointer-events-none transition-opacity duration-500"
+            style={{
+              opacity: 0.08 + deskWarmth * 0.14,
+              background:
+                'radial-gradient(circle at 50% 42%, rgba(245, 166, 35, 0.55), transparent 68%)',
+            }}
+            aria-hidden="true"
+          />
+        )}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none opacity-25"
           viewBox="0 0 800 500"
@@ -397,6 +411,11 @@ export function WorkbenchView() {
                   </span>
                 </div>
                 <p className="text-xs mt-1 italic">"{order.symptomText}"</p>
+                {order.challenge && (
+                  <div className="mt-1.5 px-2 py-0.5 rounded bg-[#1D1B16]/12 text-[11px] font-mono">
+                    Tantangan ({order.challenge.label}): {order.challenge.description}
+                  </div>
+                )}
                 <div className="mt-2 flex flex-wrap gap-3 text-[11px] font-mono">
                   <span>
                     Baut: {order.screwsRemoved}/{order.screwsTotal}

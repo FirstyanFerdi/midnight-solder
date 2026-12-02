@@ -1,6 +1,7 @@
 import {
   COMPONENT_PACK_SIZE,
   COMPONENT_PRICES,
+  DIFFICULTY_PRESETS,
   ECONOMY_BALANCE,
   OVERHEAT_PENALTY,
   PART_QUALITY_SCORES,
@@ -9,8 +10,17 @@ import {
   QUALITY_WEIGHTS,
   WEATHER_BALANCE,
 } from '../data/balance';
-import { ComponentKey, CustomerState, DailyStats, QualityTier, RepairOrder } from '../types/game';
+import {
+  ComponentKey,
+  CustomerState,
+  DailyStats,
+  DifficultyPreset,
+  QualityTier,
+  RepairOrder,
+} from '../types/game';
 import { clamp, lerp } from '../utils/math';
+import { evaluateOrderChallenge } from './ChallengeEngine';
+import { getFlowTipMultiplierBonus } from './FlowEngine';
 import { getEffectiveStats } from './UpgradeEngine';
 
 export interface QualityCalculationInput {
@@ -32,9 +42,19 @@ export interface RepairPayoutResult {
   serviceAndPartsBill: number;
   collectedServicePay: number;
   tip: number;
+  challengeBonus: number;
+  challengeCompleted: boolean;
   penaltyRefund: number;
   netDelta: number;
   reputationDelta: number;
+}
+
+export interface PayoutCalculationOptions {
+  flowLevel?: number;
+  zenMode?: boolean;
+  extraTipMultiplier?: number;
+  difficultyPreset?: DifficultyPreset;
+  completedAtRealMs?: number;
 }
 
 export function getUnitComponentValue(partKey: ComponentKey): number {
@@ -97,7 +117,8 @@ export function classifyQualityTier(qualityScore: number): QualityTier {
 
 export function calculateRepairPayout(
   order: RepairOrder,
-  tipRngUnit = 0.5
+  tipRngUnit = 0.5,
+  options?: PayoutCalculationOptions
 ): RepairPayoutResult {
   const cleanlinessScore = clamp(100 - order.dustLevel, 0, 100);
   const moduleAccuracies = order.modules.map((m) => m.accuracyScore);
@@ -154,18 +175,37 @@ export function calculateRepairPayout(
 
   const collectedServicePay = Math.round(serviceAndPartsBill * tierConfig.payMultiplier);
 
-  const tipRate =
+  const baseTipRate =
     tierConfig.tipMax > 0
       ? lerp(tierConfig.tipMin, tierConfig.tipMax, clamp(tipRngUnit, 0, 1))
       : 0;
-  const tip = Math.round(serviceAndPartsBill * tipRate);
+  const flowBonus = getFlowTipMultiplierBonus(
+    options?.flowLevel ?? 0,
+    Boolean(options?.zenMode)
+  );
+  const presetTipMultiplier =
+    DIFFICULTY_PRESETS[options?.difficultyPreset ?? 'NORMAL'].tipMultiplier;
+  const extraTipMultiplier = options?.extraTipMultiplier ?? 0;
+  const effectiveTipRate =
+    baseTipRate > 0
+      ? Math.max(0, baseTipRate * presetTipMultiplier + flowBonus + extraTipMultiplier)
+      : 0;
+  const tip = Math.round(serviceAndPartsBill * effectiveTipRate);
+
+  const challengeEval = evaluateOrderChallenge(
+    order,
+    serviceAndPartsBill,
+    options?.completedAtRealMs
+  );
+  const challengeBonus =
+    resultTier !== 'BOTCHED' && challengeEval.completed ? challengeEval.bonusMoney : 0;
 
   const penaltyRefund =
     resultTier === 'BOTCHED'
       ? Math.round(usedPartsValue * ECONOMY_BALANCE.botchedRefundRate)
       : 0;
 
-  const netDelta = collectedServicePay + tip - penaltyRefund;
+  const netDelta = collectedServicePay + tip + challengeBonus - penaltyRefund;
 
   return {
     qualityScore,
@@ -179,6 +219,8 @@ export function calculateRepairPayout(
     serviceAndPartsBill,
     collectedServicePay,
     tip,
+    challengeBonus,
+    challengeCompleted: resultTier !== 'BOTCHED' && challengeEval.completed,
     penaltyRefund,
     netDelta,
     reputationDelta: tierConfig.reputationDelta,

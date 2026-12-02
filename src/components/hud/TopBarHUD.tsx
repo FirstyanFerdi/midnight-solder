@@ -1,9 +1,10 @@
-import { BookOpen, CloudRain, Pause, Play, Settings, Sparkles, Wrench } from 'lucide-react';
+import { BookOpen, CloudRain, Flame, Pause, Play, Settings, Sparkles, Wrench } from 'lucide-react';
 import {
   ICON_CLOCK_SPRITE,
   ICON_COIN_SPRITE,
   ICON_REP_SPRITE,
 } from '../../art/sprites/foundationSprites';
+import { getFlowTipMultiplierBonus } from '../../engine/FlowEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
@@ -25,7 +26,9 @@ export function TopBarHUD({ onOpenSettings, onOpenJournal }: TopBarHUDProps) {
   const weather = useGameStore((s) => s.weather);
   const money = useGameStore((s) => s.money);
   const reputation = useGameStore((s) => s.reputation);
+  const flow = useGameStore((s) => s.flow);
   const settings = useGameStore((s) => s.settings);
+  const flowBonusPercent = Math.round(getFlowTipMultiplierBonus(flow, settings.zenMode) * 100);
   const queueCount = useGameStore((s) => s.queue.length);
   const readyCount = useGameStore(
     (s) => s.activeOrders.filter((o) => o.status === 'READY').length
@@ -60,6 +63,34 @@ export function TopBarHUD({ onOpenSettings, onOpenJournal }: TopBarHUDProps) {
           <SpriteIcon sprite={ICON_REP_SPRITE} scale={1} />
           <span className="text-[#EAE4D3]/75">{ID_STRINGS.hud.reputationLabel}:</span>
           <span className="font-mono font-bold text-[#4EF0D0]">{reputation}</span>
+        </div>
+
+        <div
+          className="hidden lg:flex items-center gap-1.5 px-2 py-1 rounded border border-[#F5A623]/35 bg-[#1A3B3A]/60 text-xs font-mono"
+          title={
+            settings.zenMode
+              ? `Aliran ${flow}/5 (Visual hangat saja di Zen Mode)`
+              : `Aliran ${flow}/5 (+${flowBonusPercent}% bonus tip). Naik tiap Q >= 65.`
+          }
+          aria-label={`Meter Aliran ${flow} dari 5`}
+        >
+          <Flame
+            className={`w-3.5 h-3.5 ${flow > 0 ? 'text-[#F5A623]' : 'text-[#EAE4D3]/40'}`}
+            aria-hidden="true"
+          />
+          <div className="flex items-center gap-0.5">
+            {[1, 2, 3, 4, 5].map((lv) => (
+              <span
+                key={lv}
+                className={`w-1.5 h-3 rounded-sm transition-colors ${
+                  lv <= flow ? 'bg-[#F5A623]' : 'bg-[#EAE4D3]/15'
+                }`}
+              />
+            ))}
+          </div>
+          <span className="text-[#EAE4D3]/80">
+            {flow}/5{flowBonusPercent > 0 ? ` +${flowBonusPercent}%` : ''}
+          </span>
         </div>
 
         {phase === 'NIGHT_SHIFT' && (

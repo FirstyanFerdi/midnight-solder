@@ -33,6 +33,14 @@ import {
   tryPickCatObservation,
 } from '../engine/CatEngine';
 import {
+  evaluateOrderChallenge,
+  rollOrderChallenge,
+} from '../engine/ChallengeEngine';
+import {
+  getNextDayStartingFlow,
+  updateFlowLevel,
+} from '../engine/FlowEngine';
+import {
   canEnqueueCustomer,
   createOrderFromDevice,
   createQueueCustomer,
@@ -138,6 +146,7 @@ export interface GameActions {
   ) => void;
   recordSolderOverheat: () => void;
   consumeSolderTin: () => boolean;
+  recordComponentSwapError: () => void;
   completeComponentSwapModule: (
     moduleId: string,
     accuracyScore: number,
@@ -924,7 +933,12 @@ export const useGameStore = create<GameStore>()(
         const readyOrder = findReadyOrderForQueue(state.activeOrders, customer);
         if (readyOrder) {
           const rng = createSeededRng(state.seed + state.day * 33 + state.dailyStats.repairsCompleted);
-          let payout = calculateRepairPayout(readyOrder, rng());
+          let payout = calculateRepairPayout(readyOrder, rng(), {
+            flowLevel: state.flow,
+            zenMode: state.settings.zenMode,
+            difficultyPreset: state.difficultyPreset,
+            completedAtRealMs: Date.now(),
+          });
           // Hari 1 (mode tutorial aktif): barang tidak bisa Botched
           if (isTutorialPracticeMode(state) && payout.resultTier === 'BOTCHED') {
             payout = {
@@ -933,7 +947,10 @@ export const useGameStore = create<GameStore>()(
               qualityScore: Math.max(65, payout.qualityScore),
               collectedServicePay: Math.max(readyOrder.basePay, payout.collectedServicePay),
               penaltyRefund: 0,
-              netDelta: Math.max(readyOrder.basePay, payout.collectedServicePay) + payout.tip,
+              netDelta:
+                Math.max(readyOrder.basePay, payout.collectedServicePay) +
+                payout.tip +
+                payout.challengeBonus,
               reputationDelta: 1,
             };
           }
@@ -998,7 +1015,19 @@ export const useGameStore = create<GameStore>()(
             ? ECONOMY_BALANCE.negotiationDiscountRate
             : undefined;
 
-        const newOrder = createOrderFromDevice({
+        const rolledChallenge = !qc.isWarrantyReturn
+          ? rollOrderChallenge({
+              seed: state.seed,
+              day: state.day,
+              queueId: qc.queueId,
+              deviceId: qc.deviceId,
+              ownedUpgrades: state.ownedUpgrades,
+              inventory: state.inventory,
+              isCarryOver,
+            })
+          : undefined;
+
+        const baseOrder = createOrderFromDevice({
           orderId,
           customerId: qc.customerId,
           customerName: qc.customerName,
@@ -1011,6 +1040,15 @@ export const useGameStore = create<GameStore>()(
           isStormPayBonus: state.weather === 'THUNDERSTORM',
           storyEventId: qc.storyEventId,
         });
+
+        const newOrder: RepairOrder = {
+          ...baseOrder,
+          challenge: rolledChallenge,
+          startedAtRealMs: Date.now(),
+          usedMultimeter: false,
+          tinUsedCount: 0,
+          wrongSwapCount: 0,
+        };
 
         SoundEngine.playSuccessTing();
         const clearedPendingK =
@@ -1078,6 +1116,13 @@ export const useGameStore = create<GameStore>()(
         const payout = state.lastPayoutPreview;
         const profile = getCustomerProfile(order.customerId);
         const line = profile.handoverLines[payout.resultTier];
+        const challengeResult = evaluateOrderChallenge(
+          order,
+          payout.serviceAndPartsBill,
+          Date.now()
+        );
+        const challengeSuccess =
+          payout.resultTier !== 'BOTCHED' && challengeResult.completed;
 
         if (payout.resultTier === 'BOTCHED') {
           SoundEngine.playErrorBuzz();
@@ -1092,6 +1137,12 @@ export const useGameStore = create<GameStore>()(
                 status: 'DELIVERED' as const,
                 finalQuality: payout.qualityScore,
                 resultTier: payout.resultTier,
+                challenge: o.challenge
+                  ? {
+                      ...o.challenge,
+                      status: challengeSuccess ? ('COMPLETED' as const) : ('FAILED' as const),
+                    }
+                  : undefined,
               }
             : o
         );
@@ -1116,33 +1167,92 @@ export const useGameStore = create<GameStore>()(
           }
         }
 
-        set((s) => ({
-          money: Math.max(0, s.money + payout.netDelta),
-          reputation: clamp(s.reputation + payout.reputationDelta, 0, 100),
-          shoddyReturnQueue: nextShoddyQueue,
-          lastResultTier: payout.resultTier,
-          activeOrders: updatedOrders,
-          selectedOrderId: remainingReady ? remainingReady.orderId : null,
-          queue: qc ? s.queue.filter((q) => q.queueId !== qc.queueId) : s.queue,
-          activeQueueCustomerId: null,
-          nightSubState: 'COUNTER_IDLE',
-          lastPayoutPreview: null,
-          lastHandoverMessage: `${profile.name}: "${line}"`,
-          dailyStats: {
-            ...s.dailyStats,
-            revenue: s.dailyStats.revenue + payout.collectedServicePay - payout.penaltyRefund,
-            tips: s.dailyStats.tips + payout.tip,
-            repairsCompleted: s.dailyStats.repairsCompleted + 1,
-          },
-          runStats: {
-            totalRevenue:
-              s.runStats.totalRevenue + payout.collectedServicePay - payout.penaltyRefund,
-            totalTips: s.runStats.totalTips + payout.tip,
-            masterworkCount:
-              s.runStats.masterworkCount + (payout.resultTier === 'MASTERWORK' ? 1 : 0),
-            totalRepairs: s.runStats.totalRepairs + 1,
-          },
-        }));
+        set((s) => {
+          const nextFlow = updateFlowLevel(s.flow, payout.resultTier);
+          const nextMwStreak =
+            payout.resultTier === 'MASTERWORK' ? s.stats.currentMasterworkStreak + 1 : 0;
+          const isCloseTimeFast =
+            challengeSuccess &&
+            order.challenge?.id === 'FAST_90S' &&
+            challengeResult.elapsedSeconds !== null &&
+            challengeResult.elapsedSeconds >= 87 &&
+            challengeResult.elapsedSeconds <= 90;
+          const currentBest = s.dailyStats.bestRepair;
+          const isNewBest = !currentBest || payout.qualityScore >= currentBest.qualityScore;
+
+          return {
+            money: Math.max(0, s.money + payout.netDelta),
+            reputation: clamp(s.reputation + payout.reputationDelta, 0, 100),
+            flow: nextFlow,
+            consecutiveBotched:
+              payout.resultTier === 'BOTCHED' ? s.consecutiveBotched + 1 : 0,
+            nightChallengeCount: s.nightChallengeCount + (challengeSuccess ? 1 : 0),
+            shoddyReturnQueue: nextShoddyQueue,
+            lastResultTier: payout.resultTier,
+            activeOrders: updatedOrders,
+            selectedOrderId: remainingReady ? remainingReady.orderId : null,
+            queue: qc ? s.queue.filter((q) => q.queueId !== qc.queueId) : s.queue,
+            activeQueueCustomerId: null,
+            nightSubState: 'COUNTER_IDLE',
+            lastPayoutPreview: null,
+            lastHandoverMessage: `${profile.name}: "${line}"`,
+            dailyStats: {
+              ...s.dailyStats,
+              revenue:
+                s.dailyStats.revenue +
+                payout.collectedServicePay +
+                payout.challengeBonus -
+                payout.penaltyRefund,
+              tips: s.dailyStats.tips + payout.tip,
+              repairsCompleted: s.dailyStats.repairsCompleted + 1,
+              challengesCompleted:
+                (s.dailyStats.challengesCompleted ?? 0) + (challengeSuccess ? 1 : 0),
+              bestRepair: isNewBest
+                ? {
+                    deviceName: order.deviceName,
+                    customerName: order.customerName,
+                    qualityScore: payout.qualityScore,
+                    tier: payout.resultTier,
+                    quote: line,
+                  }
+                : currentBest,
+            },
+            runStats: {
+              totalRevenue:
+                s.runStats.totalRevenue +
+                payout.collectedServicePay +
+                payout.challengeBonus -
+                payout.penaltyRefund,
+              totalTips: s.runStats.totalTips + payout.tip,
+              masterworkCount:
+                s.runStats.masterworkCount + (payout.resultTier === 'MASTERWORK' ? 1 : 0),
+              totalRepairs: s.runStats.totalRepairs + 1,
+            },
+            stats: {
+              ...s.stats,
+              totalRepairs: s.stats.totalRepairs + 1,
+              masterworkCount:
+                s.stats.masterworkCount + (payout.resultTier === 'MASTERWORK' ? 1 : 0),
+              functionalCount:
+                s.stats.functionalCount + (payout.resultTier === 'FUNCTIONAL' ? 1 : 0),
+              shoddyCount: s.stats.shoddyCount + (payout.resultTier === 'SHODDY' ? 1 : 0),
+              botchedCount: s.stats.botchedCount + (payout.resultTier === 'BOTCHED' ? 1 : 0),
+              maxFlowStreak: Math.max(s.stats.maxFlowStreak, nextFlow),
+              currentMasterworkStreak: nextMwStreak,
+              bestMasterworkStreak: Math.max(s.stats.bestMasterworkStreak, nextMwStreak),
+              totalTips: s.stats.totalTips + payout.tip,
+              totalRevenue:
+                s.stats.totalRevenue +
+                payout.collectedServicePay +
+                payout.challengeBonus -
+                payout.penaltyRefund,
+              totalChallengesCompleted:
+                s.stats.totalChallengesCompleted + (challengeSuccess ? 1 : 0),
+              closeTimeChallengeCount:
+                s.stats.closeTimeChallengeCount + (isCloseTimeFast ? 1 : 0),
+            },
+          };
+        });
 
         // Bila order berasal dari kalender cerita, putar dialog serah terima bercabang
         if (order.storyEventId) {
@@ -1313,6 +1423,7 @@ export const useGameStore = create<GameStore>()(
             o.orderId === order.orderId
               ? {
                   ...o,
+                  usedMultimeter: true,
                   modules: o.modules.map((m) =>
                     m.id === moduleId ? { ...m, isDiagnosed: true } : m
                   ),
@@ -1326,6 +1437,16 @@ export const useGameStore = create<GameStore>()(
       consumeSolderTin: () => {
         const state = get();
         if (isTutorialPracticeMode(state)) {
+          const orderId = state.selectedOrderId;
+          if (orderId) {
+            set((s) => ({
+              activeOrders: s.activeOrders.map((o) =>
+                o.orderId === orderId
+                  ? { ...o, tinUsedCount: (o.tinUsedCount ?? 0) + 1 }
+                  : o
+              ),
+            }));
+          }
           return true;
         }
         if (state.inventory.solderTin <= 0) {
@@ -1341,11 +1462,34 @@ export const useGameStore = create<GameStore>()(
           },
           activeOrders: orderId
             ? s.activeOrders.map((o) =>
-                o.orderId === orderId ? { ...o, partsUsed: [...o.partsUsed, 'solderTin'] } : o
+                o.orderId === orderId
+                  ? {
+                      ...o,
+                      tinUsedCount: (o.tinUsedCount ?? 0) + 1,
+                      partsUsed: [...o.partsUsed, 'solderTin'],
+                    }
+                  : o
               )
             : s.activeOrders,
         }));
         return true;
+      },
+
+      recordComponentSwapError: () => {
+        const orderId = get().selectedOrderId;
+        set((s) => ({
+          stats: {
+            ...s.stats,
+            polarityMistakesTonight: s.stats.polarityMistakesTonight + 1,
+          },
+          activeOrders: orderId
+            ? s.activeOrders.map((o) =>
+                o.orderId === orderId
+                  ? { ...o, wrongSwapCount: (o.wrongSwapCount ?? 0) + 1 }
+                  : o
+              )
+            : s.activeOrders,
+        }));
       },
 
       recordSolderOverheat: () => {
@@ -1741,6 +1885,12 @@ export const useGameStore = create<GameStore>()(
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
           isPaused: false,
+          flow: getNextDayStartingFlow(s.flow),
+          nightChallengeCount: 0,
+          stats: {
+            ...s.stats,
+            polarityMistakesTonight: 0,
+          },
           weather: nextWeather,
           weatherByDay: { ...s.weatherByDay, [nextDay]: nextWeather },
           isWeekendRush: nextWeekend,
@@ -1773,6 +1923,8 @@ export const useGameStore = create<GameStore>()(
             expenses: 0,
             repairsCompleted: 0,
             electricityCost: 0,
+            challengesCompleted: 0,
+            bestRepair: null,
           },
         }));
         saveStateToLocalStorage(extractGameState(get()));
