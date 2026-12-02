@@ -354,4 +354,48 @@ describe('SaveManager', () => {
     const res = parseAndValidateSave(future);
     expect(res.ok).toBe(false);
   });
+
+  it('migrates a v6 save cleanly to v7 with Phase 6 defaults', () => {
+    const template = createInitialGameState(7777);
+    const {
+      modulesSeen: _ms,
+      variantsSeen: _vs,
+      masteryStars: _mst,
+      masteryStats: _mstat,
+      practiceRecords: _pr,
+      varietyHistory: _vh,
+      mutatorsEnabled: _me,
+      adaptiveModuleDifficulty: _amd,
+      moduleConsecutiveResults: _mcr,
+      toolSkins: _ts,
+      dailyPracticeXpDate: _dpd,
+      dailyPracticeXpEarned: _dpe,
+      moduleTelemetry: _mt,
+      ...v6State
+    } = template;
+
+    const res = parseAndValidateSave(
+      JSON.stringify({
+        version: 6,
+        savedAt: '2026-12-02T00:00:00Z',
+        state: {
+          ...v6State,
+          day: 9,
+          money: 640_000,
+        },
+      })
+    );
+
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.day).toBe(9);
+    expect(res.save?.state.modulesSeen).toEqual([]);
+    expect(res.save?.state.variantsSeen).toEqual([]);
+    expect(res.save?.state.masteryStars).toEqual({});
+    expect(res.save?.state.practiceRecords).toEqual({});
+    expect(res.save?.state.varietyHistory).toEqual([]);
+    expect(res.save?.state.mutatorsEnabled).toBe(true);
+    expect(res.save?.state.adaptiveModuleDifficulty).toBe(true);
+    expect(res.save?.state.moduleTelemetry).toEqual({});
+  });
 });

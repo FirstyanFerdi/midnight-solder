@@ -3,7 +3,50 @@ import { StoryFlag } from '../data/storyFlags';
 export type GamePhase = 'TITLE' | 'MORNING_PREP' | 'NIGHT_SHIFT' | 'DAILY_LEDGER' | 'ENDING';
 export type ViewMode = 'COUNTER' | 'WORKBENCH';
 export type WeatherType = 'DRIZZLE' | 'HEAVY_RAIN' | 'THUNDERSTORM';
-export type MiniGameType = 'SOLDERING' | 'COMPONENT_SWAP' | 'CIRCUIT_ROUTE' | 'OSCILLOSCOPE';
+export type MiniGameType =
+  | 'SOLDERING'
+  | 'COMPONENT_SWAP'
+  | 'CIRCUIT_ROUTE'
+  | 'OSCILLOSCOPE'
+  | 'PROBE_HUNT'
+  | 'COLOR_CODE'
+  | 'FLOW_TILES'
+  | 'BELT_PULLEY'
+  | 'GEAR_MESH'
+  | 'TUBE_WARMUP'
+  | 'DISCHARGE'
+  | 'TUNER_DIAL'
+  | 'REFLOW'
+  | 'TWEEZER_SALVAGE'
+  | 'LENS_WIPE';
+
+export type ModuleMutatorId =
+  | 'REMANG'
+  | 'MEJA_GOYANG'
+  | 'TANGAN_LICIN'
+  | 'KABEL_KUSUT'
+  | 'BURU_BURU'
+  | 'KOPI_TUMPAH';
+
+export interface ModuleSpec {
+  type: MiniGameType;
+  variant?: string;
+  difficulty: 1 | 2 | 3;
+  seed: number;
+  mutator?: ModuleMutatorId;
+  partsRequired?: ComponentKey[];
+  tuning?: Record<string, number | boolean | string>;
+}
+
+export interface MiniGameResult {
+  accuracy: number; // 0..100
+  durationMs: number;
+  attempts: number;
+  mistakes: number;
+  usedAssist: boolean;
+  skipped: boolean;
+  flawless: boolean;
+}
 export type EndingId = 'A_LIGHTS_ON' | 'B_PROFESSIONAL' | 'C_MOVE_ALLEY';
 export type Tier = 1 | 2 | 3;
 export type QualityTier = 'MASTERWORK' | 'FUNCTIONAL' | 'SHODDY' | 'BOTCHED';
@@ -119,6 +162,9 @@ export interface RepairModule {
   id: string;
   label: string;
   type: MiniGameType;
+  variant?: string;
+  mutator?: ModuleMutatorId;
+  moduleSeed?: number;
   position: { x: number; y: number }; // % pada PCB
   requiredPart?: ComponentKey;
   difficulty: 1 | 2 | 3;
@@ -127,6 +173,7 @@ export interface RepairModule {
   accuracyScore: number; // 0-100
   partQuality?: number; // 0-100
   usedPartKey?: ComponentKey | 'rarePart';
+  resultSummary?: MiniGameResult;
 }
 
 export interface OrderChallenge {
@@ -239,6 +286,7 @@ export interface RepairOrder {
   finalQuality?: number;
   resultTier?: QualityTier;
   challenge?: OrderChallenge;
+  mutator?: ModuleMutatorId;
   startedAtRealMs?: number;
   usedMultimeter?: boolean;
   tinUsedCount?: number;
@@ -538,6 +586,52 @@ export interface GameState {
   telemetryOptIn: boolean;
   telemetryLogs: NightTelemetryEntry[];
   nightChallengeCount: number;
+  // Save v7 (Fase 6 - Variasi Modul, Penguasaan, Ruang Latihan)
+  modulesSeen: string[];
+  variantsSeen: string[];
+  masteryStars: Record<string, number>;
+  masteryStats: Record<
+    string,
+    {
+      completions: number;
+      masterworks: number;
+      flawlessCount: number;
+      bestAccuracy: number;
+    }
+  >;
+  practiceRecords: Record<
+    string,
+    {
+      bestAccuracy: number;
+      bestDurationMs: number;
+      attempts: number;
+    }
+  >;
+  varietyHistory: string[];
+  mutatorsEnabled: boolean;
+  adaptiveModuleDifficulty: boolean;
+  moduleConsecutiveResults: Record<
+    string,
+    {
+      streakFail: number;
+      streakFlawless: number;
+      offset: number;
+    }
+  >;
+  toolSkins: Record<string, string>;
+  dailyPracticeXpDate: string;
+  dailyPracticeXpEarned: number;
+  moduleTelemetry: Record<
+    string,
+    {
+      attempts: number;
+      fails: number;
+      skips: number;
+      assistUses: number;
+      totalDurationMs: number;
+      flawlessCount: number;
+    }
+  >;
 }
 
 export interface SaveFile {

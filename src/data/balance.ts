@@ -10,7 +10,7 @@ import {
   WeatherType,
 } from '../types/game';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const STORAGE_KEY = 'korslet_kenangan_save_v1';
 
 export const ECONOMY_BALANCE = {
@@ -425,4 +425,52 @@ export const DAILY_SHIFT_BALANCE = {
   startingMoney: 350_000,
   nightsCount: 3,
   maxHistoryEntries: 30,
+} as const;
+
+export const MINIGAME_SHELL_BALANCE = {
+  skipMaxAccuracy: 60,
+  flawlessMinAccuracy: 95,
+  enterAnimationMs: 220,
+  resultStepStars: {
+    oneStar: 40,
+    twoStars: 75,
+    threeStars: 92,
+  },
+} as const;
+
+export const VARIETY_BALANCE = {
+  historyWindowOrders: 3,
+  freshDecayPenalty: 0.25,
+  consecutiveSameWeightMultiplier: 0.02,
+  minTypesPerFiveOrders: 3,
+  specialModuleNightTarget: 1,
+  firstEncounterDifficulty: 1,
+  dayUnlockSchedule: {
+    classicOnlyMaxDay: 3,
+    batchOneMinDay: 4,
+    batchTwoMinDay: 7,
+    batchThreeMinDay: 10,
+  },
+} as const;
+
+export const MUTATOR_BALANCE = {
+  minDeviceTier: 2,
+  triggerChance: 0.3,
+  maxPerOrder: 1,
+  tipBonusRate: 0.12,
+  xpBonus: 6,
+  speedBonusSeconds: 30,
+  speedBonusTipRate: 0.15,
+} as const;
+
+export const MASTERY_BALANCE = {
+  starThresholds: [3, 8, 16] as readonly [number, number, number],
+  minAccuracyForStar2: 80,
+  minFlawlessForStar3: 3,
+} as const;
+
+export const PRACTICE_BALANCE = {
+  xpPerSession: 4,
+  dailyXpCap: 20,
+  minAccuracyForXp: 65,
 } as const;

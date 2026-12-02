@@ -1,0 +1,557 @@
+import {
+  Activity,
+  Cable,
+  Cog,
+  Cpu,
+  Disc,
+  Flame,
+  GitBranch,
+  HelpCircle,
+  Palette,
+  Pause,
+  Play,
+  Radio,
+  RotateCcw,
+  Search,
+  SkipForward,
+  Sparkles,
+  Star,
+  Syringe,
+  Thermometer,
+  Volume2,
+  Wrench,
+  X,
+  ZapOff,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MINIGAME_SHELL_BALANCE } from '../../../data/balance';
+import { SoundEngine } from '../../../engine/SoundEngine';
+import { useGameStore } from '../../../store/useGameStore';
+import { MiniGameResult, MiniGameType, ModuleSpec, RepairModule } from '../../../types/game';
+import { clamp } from '../../../utils/math';
+import { createSeededRng } from '../../../utils/rng';
+import { UnifiedInputController } from './InputAdapter';
+import type { MiniGameDefinition } from './types';
+
+function hashString(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+function getModuleIcon(type: MiniGameType) {
+  switch (type) {
+    case 'SOLDERING':
+      return Flame;
+    case 'COMPONENT_SWAP':
+      return Syringe;
+    case 'CIRCUIT_ROUTE':
+      return Cable;
+    case 'OSCILLOSCOPE':
+      return Activity;
+    case 'PROBE_HUNT':
+      return Search;
+    case 'COLOR_CODE':
+      return Palette;
+    case 'FLOW_TILES':
+      return GitBranch;
+    case 'BELT_PULLEY':
+      return Disc;
+    case 'GEAR_MESH':
+      return Cog;
+    case 'TUBE_WARMUP':
+      return Cpu;
+    case 'DISCHARGE':
+      return ZapOff;
+    case 'TUNER_DIAL':
+      return Radio;
+    case 'REFLOW':
+      return Thermometer;
+    case 'TWEEZER_SALVAGE':
+      return Wrench;
+    case 'LENS_WIPE':
+      return Sparkles;
+  }
+}
+
+function computeStarCount(accuracy: number): 1 | 2 | 3 {
+  if (accuracy >= MINIGAME_SHELL_BALANCE.resultStepStars.threeStars) return 3;
+  if (accuracy >= MINIGAME_SHELL_BALANCE.resultStepStars.twoStars) return 2;
+  return 1;
+}
+
+export interface MiniGameShellProps {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  definition: MiniGameDefinition<any, any>;
+  module: RepairModule;
+  orderSeedOffset?: number;
+  isPractice?: boolean;
+  onComplete?: (result: MiniGameResult) => void;
+  onClose: () => void;
+}
+
+export function MiniGameShell({
+  definition,
+  module,
+  orderSeedOffset = 0,
+  isPractice = false,
+  onComplete,
+  onClose,
+}: MiniGameShellProps) {
+  const seed = useGameStore((s) => s.seed);
+  const settings = useGameStore((s) => s.settings);
+  const completeModuleWithResult = useGameStore((s) => s.completeModuleWithResult);
+
+  const [isPaused, setIsPaused] = useState(false);
+  const [localAssist, setLocalAssist] = useState(settings.assistMode);
+  const [usedAssistEver, setUsedAssistEver] = useState(settings.assistMode);
+  const [resetNonce, setResetNonce] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [statusText, setStatusText] = useState(definition.shortHint);
+  const [statusTone, setStatusTone] = useState<'normal' | 'good' | 'warn' | 'bad'>('normal');
+  const [audioCaption, setAudioCaption] = useState('');
+  const [showTutorialTips, setShowTutorialTips] = useState(false);
+  const [resultState, setResultState] = useState<MiniGameResult | null>(null);
+
+  const mountedAtRef = useRef<number>(Date.now());
+  const onCloseRef = useRef(onClose);
+  const onCompleteRef = useRef(onComplete);
+  onCloseRef.current = onClose;
+  onCompleteRef.current = onComplete;
+
+  const inputControllerRef = useRef<UnifiedInputController>(new UnifiedInputController());
+  const inputHandle = useMemo(() => inputControllerRef.current.getHandle(), []);
+
+  useEffect(() => {
+    inputControllerRef.current.setToggleHoldMode(settings.toggleHoldMode);
+  }, [settings.toggleHoldMode]);
+
+  useEffect(() => {
+    mountedAtRef.current = Date.now();
+    inputControllerRef.current.reset();
+    setProgress(0);
+    setStatusText(definition.shortHint);
+    setStatusTone('normal');
+    setResultState(null);
+  }, [definition, module.id, resetNonce]);
+
+  // Binding keyboard terpadu pada shell (Arrow/WASD, Enter/Space, Q/E, Escape)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (resultState) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onCloseRef.current();
+        }
+        return;
+      }
+      if (isPaused) return;
+
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+      const res = inputControllerRef.current.handleKeyDown(e.key, e.code);
+      if (res.handled && (e.key.startsWith('Arrow') || e.key === ' ')) {
+        // Jangan biarkan Scroll/Button focus terpicu tidak sengaja saat main di canvas
+        if (activeTag !== 'BUTTON' && activeTag !== 'SELECT') {
+          e.preventDefault();
+        }
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      inputControllerRef.current.handleKeyUp(e.key, e.code);
+    };
+
+    const onBlur = () => {
+      inputControllerRef.current.reset();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [isPaused, resultState]);
+
+  // Spec deterministik per modul & seed
+  const spec: ModuleSpec = useMemo(() => {
+    const resolvedSeed =
+      module.moduleSeed ?? seed + orderSeedOffset + hashString(module.id) + module.difficulty * 97;
+    return {
+      type: definition.id,
+      variant: module.variant ?? definition.variants[0]?.id,
+      difficulty: module.difficulty,
+      seed: resolvedSeed,
+      mutator: settings.zenMode ? undefined : module.mutator,
+      partsRequired: module.requiredPart ? [module.requiredPart] : undefined,
+    };
+  }, [
+    definition.id,
+    definition.variants,
+    module.difficulty,
+    module.id,
+    module.moduleSeed,
+    module.mutator,
+    module.requiredPart,
+    orderSeedOffset,
+    seed,
+    settings.zenMode,
+  ]);
+
+  const instance = useMemo(() => {
+    const rng = createSeededRng(spec.seed);
+    return definition.generate(spec, rng);
+  }, [definition, spec]);
+
+  const variantMeta = useMemo(
+    () => definition.variants.find((v) => v.id === spec.variant),
+    [definition.variants, spec.variant]
+  );
+
+  const handleProgress = useCallback(
+    (
+      ratio: number,
+      text?: string,
+      tone: 'normal' | 'good' | 'warn' | 'bad' = 'normal'
+    ) => {
+      setProgress(clamp(ratio, 0, 1));
+      if (typeof text === 'string' && text.length > 0) {
+        setStatusText(text);
+        setStatusTone(tone);
+      }
+    },
+    []
+  );
+
+  const handleCaption = useCallback((caption: string) => {
+    setAudioCaption(caption);
+  }, []);
+
+  const handleComplete = useCallback(
+    (rawResult: MiniGameResult, storeCommit?: () => void) => {
+      if (resultState) return;
+      const finalResult: MiniGameResult = {
+        ...rawResult,
+        usedAssist: rawResult.usedAssist || usedAssistEver,
+        durationMs: Math.max(200, rawResult.durationMs || Date.now() - mountedAtRef.current),
+      };
+      setProgress(1);
+      setResultState(finalResult);
+      if (storeCommit) {
+        storeCommit();
+        if (!isPractice) {
+          completeModuleWithResult(module.id, finalResult, { preservePartMeta: true });
+        }
+      } else if (!isPractice) {
+        completeModuleWithResult(module.id, finalResult);
+      }
+      onCompleteRef.current?.(finalResult);
+    },
+    [completeModuleWithResult, isPractice, module.id, resultState, usedAssistEver]
+  );
+
+  const handleSkip = () => {
+    if (!definition.canSkip || resultState) return;
+    SoundEngine.playSwitchClick();
+    const skipResult: MiniGameResult = {
+      accuracy: MINIGAME_SHELL_BALANCE.skipMaxAccuracy,
+      durationMs: Math.max(200, Date.now() - mountedAtRef.current),
+      attempts: 1,
+      mistakes: 0,
+      usedAssist: usedAssistEver,
+      skipped: true,
+      flawless: false,
+    };
+    setProgress(1);
+    setResultState(skipResult);
+    if (!isPractice) {
+      completeModuleWithResult(module.id, skipResult);
+    }
+    onCompleteRef.current?.(skipResult);
+  };
+
+  // Tutup otomatis sebentar setelah hasil tampil (tetap bisa klik Lanjutkan segera)
+  useEffect(() => {
+    if (!resultState) return;
+    const delay = settings.reduceMotion ? 520 : 880;
+    const timer = window.setTimeout(() => {
+      onCloseRef.current();
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [resultState, settings.reduceMotion]);
+
+  const Icon = getModuleIcon(definition.id);
+  const Component = definition.Component;
+
+  const statusToneClass =
+    statusTone === 'good'
+      ? 'text-[#4EF0D0]'
+      : statusTone === 'warn'
+        ? 'text-[#F5A623]'
+        : statusTone === 'bad'
+          ? 'text-[#E05A47]'
+          : 'text-[#EAE4D3]/85';
+
+  const starCount = resultState ? computeStarCount(resultState.accuracy) : 0;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${definition.displayName}: ${module.label}`}
+      data-color-mode={settings.colorMode}
+    >
+      <div
+        className={`w-full max-w-xl max-h-[94vh] overflow-y-auto rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-4 sm:p-5 shadow-2xl space-y-3 ${
+          settings.reduceMotion ? '' : 'animate-pop-in'
+        }`}
+      >
+        {/* Header Seragam */}
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#EAE4D3]/15 pb-2.5">
+          <div className="min-w-0">
+            <div className="text-xs font-mono text-[#4EF0D0] flex flex-wrap items-center gap-1.5">
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{definition.displayName}</span>
+              {variantMeta && variantMeta.id !== 'CLASSIC' && (
+                <span className="px-1.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/45 text-[10px] text-[#4EF0D0]">
+                  {variantMeta.label}
+                </span>
+              )}
+              {spec.mutator && (
+                <span className="px-1.5 py-0.5 rounded bg-[#521C29] border border-[#E05A47]/70 text-[10px] text-[#FFC4A8]">
+                  Kondisi: {spec.mutator}
+                </span>
+              )}
+              {settings.zenMode && (
+                <span className="px-1.5 py-0.5 rounded bg-[#1E5631] border border-[#4EF0D0]/45 text-[10px] text-[#EAE4D3]">
+                  Zen
+                </span>
+              )}
+              {isPractice && (
+                <span className="px-1.5 py-0.5 rounded bg-[#28365C] border border-[#4EF0D0]/40 text-[10px] text-[#EAE4D3]">
+                  Latihan
+                </span>
+              )}
+            </div>
+            <h3 className="text-base font-bold text-[#F5A623] truncate">{module.label}</h3>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                SoundEngine.playSwitchClick();
+                setIsPaused((p) => !p);
+              }}
+              disabled={Boolean(resultState)}
+              className="px-2 py-1 rounded border border-[#EAE4D3]/25 bg-[#19223B] hover:border-[#4EF0D0] text-[11px] font-mono text-[#EAE4D3] inline-flex items-center gap-1 disabled:opacity-40"
+              aria-label={isPaused ? 'Lanjut modul' : 'Jeda modul'}
+            >
+              {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+              <span>{isPaused ? 'Lanjut' : 'Jeda'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                SoundEngine.playSwitchClick();
+                setIsPaused(false);
+                setResetNonce((n) => n + 1);
+              }}
+              disabled={Boolean(resultState)}
+              className="px-2 py-1 rounded border border-[#EAE4D3]/25 bg-[#19223B] hover:border-[#F5A623] text-[11px] font-mono text-[#EAE4D3] inline-flex items-center gap-1 disabled:opacity-40"
+              aria-label="Reset modul"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                SoundEngine.playSwitchClick();
+                setLocalAssist((prev) => {
+                  const next = !prev;
+                  if (next) setUsedAssistEver(true);
+                  return next;
+                });
+              }}
+              disabled={Boolean(resultState)}
+              className={`px-2 py-1 rounded border text-[11px] font-mono inline-flex items-center gap-1 disabled:opacity-40 ${
+                localAssist
+                  ? 'bg-[#1E5631] border-[#4EF0D0] text-[#4EF0D0]'
+                  : 'bg-[#19223B] border-[#EAE4D3]/25 text-[#EAE4D3]/80 hover:border-[#4EF0D0]'
+              }`}
+              aria-pressed={localAssist}
+            >
+              <span>Assist: {localAssist ? 'ON' : 'OFF'}</span>
+            </button>
+
+            {definition.canSkip && (
+              <button
+                type="button"
+                onClick={handleSkip}
+                disabled={Boolean(resultState)}
+                className="px-2 py-1 rounded border border-[#F5A623]/40 bg-[#4D2D18]/60 hover:bg-[#4D2D18] text-[11px] font-mono text-[#FFE099] inline-flex items-center gap-1 disabled:opacity-40"
+                title={`Lewati modul (akurasi dibatasi maks ${MINIGAME_SHELL_BALANCE.skipMaxAccuracy}%)`}
+              >
+                <SkipForward className="w-3 h-3" />
+                <span>Lewati</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowTutorialTips((v) => !v)}
+              className="p-1 rounded border border-[#EAE4D3]/20 hover:border-[#4EF0D0] text-[#EAE4D3]/80"
+              aria-label="Panduan langkah modul"
+              title="Panduan singkat modul"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onCloseRef.current()}
+              className="p-1 rounded hover:bg-[#EAE4D3]/10 text-[#EAE4D3]"
+              aria-label="Tutup modul"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Bar Kemajuan Seragam */}
+        <div className="space-y-1">
+          <div className="h-1.5 w-full rounded-full bg-[#19223B] overflow-hidden border border-[#EAE4D3]/15">
+            <div
+              className="h-full bg-[#4EF0D0] transition-all duration-150"
+              style={{ width: `${Math.round(clamp(progress, 0, 1) * 100)}%` }}
+            />
+          </div>
+          <p
+            aria-live="polite"
+            className={`text-xs font-mono min-h-[18px] ${statusToneClass}`}
+          >
+            {statusText}
+          </p>
+        </div>
+
+        {showTutorialTips && definition.tutorialSteps.length > 0 && (
+          <div className="rounded-lg border border-[#4EF0D0]/35 bg-[#19223B]/90 px-3 py-2 text-xs text-[#EAE4D3] space-y-1">
+            <div className="font-mono font-bold text-[#4EF0D0]">
+              Langkah Cepat:
+            </div>
+            <ol className="list-decimal list-inside space-y-0.5 text-[11px] text-[#EAE4D3]/85">
+              {definition.tutorialSteps.map((step, idx) => (
+                <li key={idx}>{step}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {settings.captionsEnabled && audioCaption && (
+          <div className="px-2.5 py-1 rounded bg-[#19223B] border border-[#4EF0D0]/35 text-[11px] font-mono text-[#4EF0D0] flex items-center gap-1.5">
+            <Volume2 className="w-3.5 h-3.5 shrink-0" />
+            <span>[Audio] {audioCaption}</span>
+          </div>
+        )}
+
+        {/* Area Interaksi Modul */}
+        <div className="relative">
+          <Component
+            key={`${module.id}_${resetNonce}`}
+            module={module}
+            spec={spec}
+            instance={instance}
+            orderSeedOffset={orderSeedOffset}
+            assistMode={localAssist}
+            zenMode={settings.zenMode}
+            reduceMotion={settings.reduceMotion}
+            toggleHoldMode={settings.toggleHoldMode}
+            snapRouting={settings.snapRouting}
+            colorMode={settings.colorMode}
+            captionsEnabled={settings.captionsEnabled}
+            isPaused={isPaused || Boolean(resultState)}
+            isPractice={isPractice}
+            resetNonce={resetNonce}
+            inputAdapter={inputHandle}
+            onProgress={handleProgress}
+            onCaption={handleCaption}
+            onComplete={handleComplete}
+            onRequestClose={() => onCloseRef.current()}
+          />
+
+          {isPaused && !resultState && (
+            <div className="absolute inset-0 z-20 rounded-lg bg-[#080B14]/88 backdrop-blur-xs flex flex-col items-center justify-center gap-2 p-4 text-center border border-[#F5A623]/40">
+              <div className="font-mono text-sm font-bold text-[#F5A623]">MODUL DIJEDA</div>
+              <p className="text-xs text-[#EAE4D3]/80 max-w-xs">
+                Istirahat sebentar, timer internal dan kesabaran bengkel tidak memaksamu terburu-buru.
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsPaused(false)}
+                className="px-4 py-1.5 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-xs hover:brightness-110"
+              >
+                Lanjutkan Modul
+              </button>
+            </div>
+          )}
+
+          {resultState && (
+            <div className="absolute inset-0 z-30 rounded-lg bg-[#080B14]/90 backdrop-blur-xs flex flex-col items-center justify-center gap-2.5 p-4 text-center border border-[#4EF0D0]/60">
+              <div className="flex items-center gap-1">
+                {[1, 2, 3].map((idx) => (
+                  <Star
+                    key={idx}
+                    className={`w-6 h-6 ${
+                      idx <= starCount
+                        ? 'text-[#F5A623] fill-[#F5A623]'
+                        : 'text-[#EAE4D3]/25'
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="font-mono text-base font-bold text-[#4EF0D0]">
+                {resultState.skipped
+                  ? `Dilewati · Akurasi ${resultState.accuracy}%`
+                  : `Selesai · Akurasi ${resultState.accuracy}%`}
+              </div>
+              {resultState.flawless && !resultState.skipped && (
+                <div className="px-2.5 py-0.5 rounded-full bg-[#1E5631] border border-[#4EF0D0] text-[11px] font-mono font-bold text-[#FFE099]">
+                  MOMEN SEMPURNA · Tanpa Kesalahan
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => onCloseRef.current()}
+                className="mt-1 px-4 py-1.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-xs hover:brightness-110"
+              >
+                Lanjutkan (Enter)
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#EAE4D3]/60 pt-1">
+          <span>{definition.captionAriaText}</span>
+          <span>Keyboard: Panah/WASD · Spasi/Enter · Q/E Putar · Esc Keluar</span>
+        </div>
+      </div>
+    </div>
+  );
+}

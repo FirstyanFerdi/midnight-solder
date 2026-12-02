@@ -28,10 +28,11 @@ import { useGameStore } from '../../store/useGameStore';
 import { RepairModule, RepairOrder, WorkbenchTool } from '../../types/game';
 import { CatBautWidget } from '../common/CatBautWidget';
 import { SpriteIcon } from '../common/SpriteIcon';
-import { CircuitGridGame } from '../minigames/CircuitGridGame';
-import { ComponentSwapGame } from '../minigames/ComponentSwapGame';
-import { OscilloscopeGame } from '../minigames/OscilloscopeGame';
-import { SolderingGame } from '../minigames/SolderingGame';
+import {
+  getMiniGameDefinition,
+  getWorkbenchToolPrompt,
+} from '../minigames/core/MiniGameRegistry';
+import { MiniGameShell } from '../minigames/core/MiniGameShell';
 import { ComponentDrawer } from './ComponentDrawer';
 import { DeviceBoardCanvas } from './DeviceBoardCanvas';
 import { ToolRack } from './ToolRack';
@@ -238,9 +239,12 @@ export function WorkbenchView() {
       return;
     }
 
+    const def = getMiniGameDefinition(mod.type);
+    const requiredTool = def?.requiredTool ?? 'MULTIMETER';
+
     if (selectedTool === 'MULTIMETER') {
       if (mod.isDiagnosed) {
-        if (mod.type === 'OSCILLOSCOPE') {
+        if (requiredTool === 'MULTIMETER') {
           setActiveMiniGameModule(mod);
           return;
         }
@@ -256,40 +260,17 @@ export function WorkbenchView() {
       return;
     }
 
-    if (mod.type === 'SOLDERING') {
-      if (selectedTool !== 'SOLDER') {
-        pushFeedback(ID_STRINGS.workbench.wrongToolForModule, 'warn', true);
-        return;
-      }
-      if (inventory.solderTin <= 0) {
-        pushFeedback(ID_STRINGS.workbench.noSolderTin, 'error', true);
-        return;
-      }
-      setActiveMiniGameModule(mod);
-      return;
-    }
-
-    if (mod.type === 'COMPONENT_SWAP') {
-      if (selectedTool !== 'DESOLDER_PUMP') {
-        pushFeedback(ID_STRINGS.workbench.wrongToolForModule, 'warn', true);
-        return;
-      }
-      setActiveMiniGameModule(mod);
-      return;
-    }
-
-    if (mod.type === 'CIRCUIT_ROUTE') {
-      if (selectedTool !== 'CABLE') {
-        pushFeedback(ID_STRINGS.workbench.wrongToolForModule, 'warn', true);
-        return;
-      }
-      setActiveMiniGameModule(mod);
-      return;
-    }
-
-    if (mod.type === 'OSCILLOSCOPE') {
+    if (selectedTool !== requiredTool) {
       pushFeedback(ID_STRINGS.workbench.wrongToolForModule, 'warn', true);
+      return;
     }
+
+    if (mod.type === 'SOLDERING' && inventory.solderTin <= 0) {
+      pushFeedback(ID_STRINGS.workbench.noSolderTin, 'error', true);
+      return;
+    }
+
+    setActiveMiniGameModule(mod);
   };
 
   const screws = order
@@ -583,15 +564,14 @@ export function WorkbenchView() {
                       >
                         {mod.isCompleted ? (
                           <CheckCircle2 className="w-4 h-4" />
-                        ) : mod.type === 'SOLDERING' ? (
-                          <Flame className="w-4 h-4" />
-                        ) : mod.type === 'COMPONENT_SWAP' ? (
-                          <Syringe className="w-4 h-4" />
-                        ) : mod.type === 'CIRCUIT_ROUTE' ? (
-                          <Cable className="w-4 h-4" />
-                        ) : (
-                          <Activity className="w-4 h-4" />
-                        )}
+                        ) : (() => {
+                            const reqTool =
+                              getMiniGameDefinition(mod.type)?.requiredTool ?? 'MULTIMETER';
+                            if (reqTool === 'SOLDER') return <Flame className="w-4 h-4" />;
+                            if (reqTool === 'DESOLDER_PUMP') return <Syringe className="w-4 h-4" />;
+                            if (reqTool === 'CABLE') return <Cable className="w-4 h-4" />;
+                            return <Activity className="w-4 h-4" />;
+                          })()}
                         <div className="text-left leading-tight">
                           <div className="flex items-center gap-1">
                             <span>{mod.isCompleted ? '✓' : mod.isDiagnosed ? '▲' : '?'}</span>
@@ -601,13 +581,9 @@ export function WorkbenchView() {
                             {mod.isCompleted
                               ? `SELESAI · ${mod.accuracyScore}%`
                               : mod.isDiagnosed
-                                ? mod.type === 'SOLDERING'
-                                  ? 'RUSAK · Solder (4)'
-                                  : mod.type === 'COMPONENT_SWAP'
-                                    ? 'RUSAK · Sedot (5)'
-                                    : mod.type === 'CIRCUIT_ROUTE'
-                                      ? 'RUSAK · Kabel (6)'
-                                      : 'RUSAK · Multi (3)'
+                                ? `RUSAK · ${getWorkbenchToolPrompt(
+                                    getMiniGameDefinition(mod.type)?.requiredTool ?? 'MULTIMETER'
+                                  )}`
                                 : 'PERIKSA · Multi (3)'}
                           </div>
                         </div>
@@ -669,33 +645,19 @@ export function WorkbenchView() {
 
       <ComponentDrawer />
 
-      {/* Modal Mini-Game Taktil */}
-      {activeMiniGameModule?.type === 'SOLDERING' && (
-        <SolderingGame
-          module={activeMiniGameModule}
-          onClose={closeMiniGame}
-        />
-      )}
-      {activeMiniGameModule?.type === 'COMPONENT_SWAP' && (
-        <ComponentSwapGame
-          module={activeMiniGameModule}
-          onClose={closeMiniGame}
-        />
-      )}
-      {activeMiniGameModule?.type === 'CIRCUIT_ROUTE' && order && (
-        <CircuitGridGame
-          module={activeMiniGameModule}
-          orderSeedOffset={order.orderId.length * 17 + order.tier * 101}
-          onClose={closeMiniGame}
-        />
-      )}
-      {activeMiniGameModule?.type === 'OSCILLOSCOPE' && order && (
-        <OscilloscopeGame
-          module={activeMiniGameModule}
-          orderSeedOffset={order.orderId.length * 31 + order.tier * 211}
-          onClose={closeMiniGame}
-        />
-      )}
+      {/* Modal Mini-Game Pluggable */}
+      {activeMiniGameModule && order && (() => {
+        const def = getMiniGameDefinition(activeMiniGameModule.type);
+        if (!def) return null;
+        return (
+          <MiniGameShell
+            definition={def}
+            module={activeMiniGameModule}
+            orderSeedOffset={order.orderId.length * 17 + order.tier * 101}
+            onClose={closeMiniGame}
+          />
+        );
+      })()}
     </div>
   );
 }

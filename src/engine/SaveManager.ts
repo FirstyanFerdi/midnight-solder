@@ -176,6 +176,19 @@ export function createInitialGameState(seed = 20261201): GameState {
     telemetryOptIn: false,
     telemetryLogs: [],
     nightChallengeCount: 0,
+    modulesSeen: [],
+    variantsSeen: [],
+    masteryStars: {},
+    masteryStats: {},
+    practiceRecords: {},
+    varietyHistory: [],
+    mutatorsEnabled: true,
+    adaptiveModuleDifficulty: true,
+    moduleConsecutiveResults: {},
+    toolSkins: {},
+    dailyPracticeXpDate: '',
+    dailyPracticeXpEarned: 0,
+    moduleTelemetry: {},
   };
 }
 
@@ -397,6 +410,50 @@ export function migrateSave(raw: SaveFile): SaveFile {
     };
   }
 
+  // Langkah migrasi v6 -> v7
+  if (sourceVersion < 7) {
+    state = {
+      ...state,
+      modulesSeen: Array.isArray(state.modulesSeen) ? [...state.modulesSeen] : [],
+      variantsSeen: Array.isArray(state.variantsSeen) ? [...state.variantsSeen] : [],
+      masteryStars: isPlainObject(state.masteryStars)
+        ? { ...(state.masteryStars as Record<string, number>) }
+        : {},
+      masteryStats: isPlainObject(state.masteryStats)
+        ? { ...(state.masteryStats as GameState['masteryStats']) }
+        : {},
+      practiceRecords: isPlainObject(state.practiceRecords)
+        ? { ...(state.practiceRecords as GameState['practiceRecords']) }
+        : {},
+      varietyHistory: Array.isArray(state.varietyHistory)
+        ? [...state.varietyHistory]
+        : [],
+      mutatorsEnabled:
+        typeof state.mutatorsEnabled === 'boolean' ? state.mutatorsEnabled : true,
+      adaptiveModuleDifficulty:
+        typeof state.adaptiveModuleDifficulty === 'boolean'
+          ? state.adaptiveModuleDifficulty
+          : true,
+      moduleConsecutiveResults: isPlainObject(state.moduleConsecutiveResults)
+        ? { ...(state.moduleConsecutiveResults as GameState['moduleConsecutiveResults']) }
+        : {},
+      toolSkins: isPlainObject(state.toolSkins)
+        ? { ...(state.toolSkins as Record<string, string>) }
+        : {},
+      dailyPracticeXpDate:
+        typeof state.dailyPracticeXpDate === 'string'
+          ? state.dailyPracticeXpDate
+          : '',
+      dailyPracticeXpEarned:
+        typeof state.dailyPracticeXpEarned === 'number'
+          ? state.dailyPracticeXpEarned
+          : 0,
+      moduleTelemetry: isPlainObject(state.moduleTelemetry)
+        ? { ...(state.moduleTelemetry as GameState['moduleTelemetry']) }
+        : {},
+    };
+  }
+
   const mergedState: GameState = {
     ...base,
     ...state,
@@ -495,6 +552,29 @@ export function migrateSave(raw: SaveFile): SaveFile {
       ? [...state.microStoriesSeen]
       : [],
     telemetryLogs: Array.isArray(state.telemetryLogs) ? [...state.telemetryLogs] : [],
+    modulesSeen: Array.isArray(state.modulesSeen) ? [...state.modulesSeen] : [],
+    variantsSeen: Array.isArray(state.variantsSeen) ? [...state.variantsSeen] : [],
+    masteryStars: isPlainObject(state.masteryStars)
+      ? { ...(state.masteryStars as Record<string, number>) }
+      : {},
+    masteryStats: isPlainObject(state.masteryStats)
+      ? { ...(state.masteryStats as GameState['masteryStats']) }
+      : {},
+    practiceRecords: isPlainObject(state.practiceRecords)
+      ? { ...(state.practiceRecords as GameState['practiceRecords']) }
+      : {},
+    varietyHistory: Array.isArray(state.varietyHistory)
+      ? [...state.varietyHistory]
+      : [],
+    moduleConsecutiveResults: isPlainObject(state.moduleConsecutiveResults)
+      ? { ...(state.moduleConsecutiveResults as GameState['moduleConsecutiveResults']) }
+      : {},
+    toolSkins: isPlainObject(state.toolSkins)
+      ? { ...(state.toolSkins as Record<string, string>) }
+      : {},
+    moduleTelemetry: isPlainObject(state.moduleTelemetry)
+      ? { ...(state.moduleTelemetry as GameState['moduleTelemetry']) }
+      : {},
   };
 
   return {

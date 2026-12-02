@@ -204,6 +204,15 @@ export interface GameActions {
     useScrapFallback: boolean
   ) => void;
   completeOscilloscopeModule: (moduleId: string, accuracyScore: number) => void;
+  completeModuleWithResult: (
+    moduleId: string,
+    result: import('../types/game').MiniGameResult,
+    options?: {
+      usedPartKey?: ComponentKey | 'rarePart';
+      partQuality?: number;
+      preservePartMeta?: boolean;
+    }
+  ) => void;
   runPowerTestOnSelected: () => void;
   closeShopToLedger: () => void;
   payRentNormal: () => void;
@@ -331,6 +340,19 @@ function extractGameState(store: GameStore): GameState {
     telemetryOptIn: store.telemetryOptIn,
     telemetryLogs: store.telemetryLogs,
     nightChallengeCount: store.nightChallengeCount,
+    modulesSeen: store.modulesSeen,
+    variantsSeen: store.variantsSeen,
+    masteryStars: store.masteryStars,
+    masteryStats: store.masteryStats,
+    practiceRecords: store.practiceRecords,
+    varietyHistory: store.varietyHistory,
+    mutatorsEnabled: store.mutatorsEnabled,
+    adaptiveModuleDifficulty: store.adaptiveModuleDifficulty,
+    moduleConsecutiveResults: store.moduleConsecutiveResults,
+    toolSkins: store.toolSkins,
+    dailyPracticeXpDate: store.dailyPracticeXpDate,
+    dailyPracticeXpEarned: store.dailyPracticeXpEarned,
+    moduleTelemetry: store.moduleTelemetry,
   };
 }
 
@@ -2026,6 +2048,122 @@ export const useGameStore = create<GameStore>()(
                           isCompleted: true,
                           accuracyScore: clamp(Math.round(accuracyScore), 0, 100),
                           partQuality: PART_QUALITY_SCORES.original,
+                        }
+                      : m
+                  ),
+                }
+              : o
+          ),
+        }));
+      },
+
+      completeModuleWithResult: (moduleId, result, options) => {
+        const state = get();
+        const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
+        if (!order) return;
+        const targetMod = order.modules.find((m) => m.id === moduleId);
+        if (!targetMod) return;
+
+        const cappedAccuracy = result.skipped
+          ? clamp(Math.min(60, Math.round(result.accuracy)), 0, 60)
+          : clamp(Math.round(result.accuracy), 0, 100);
+
+        if (!options?.preservePartMeta) {
+          SoundEngine.playSuccessTing();
+        }
+
+        const seenSet = new Set(state.modulesSeen);
+        seenSet.add(targetMod.type);
+        const variantSet = new Set(state.variantsSeen);
+        if (targetMod.variant) {
+          variantSet.add(`${targetMod.type}:${targetMod.variant}`);
+        }
+
+        const prevTel = state.moduleTelemetry[targetMod.type] ?? {
+          attempts: 0,
+          fails: 0,
+          skips: 0,
+          assistUses: 0,
+          totalDurationMs: 0,
+          flawlessCount: 0,
+        };
+
+        const prevStreak = state.moduleConsecutiveResults[targetMod.type] ?? {
+          streakFail: 0,
+          streakFlawless: 0,
+          offset: 0,
+        };
+        const isWeak = cappedAccuracy < 65 || result.skipped;
+        const nextStreakFail = isWeak ? prevStreak.streakFail + 1 : 0;
+        const nextStreakFlawless = result.flawless && !result.skipped ? prevStreak.streakFlawless + 1 : 0;
+        let nextOffset = prevStreak.offset;
+        if (nextStreakFail >= 2) {
+          nextOffset = -1;
+        } else if (nextStreakFlawless >= 3) {
+          nextOffset = Math.min(1, nextOffset + 1);
+        }
+
+        const prevMastery = state.masteryStats[targetMod.type] ?? {
+          completions: 0,
+          masterworks: 0,
+          flawlessCount: 0,
+          bestAccuracy: 0,
+        };
+
+        set((s) => ({
+          modulesSeen: Array.from(seenSet),
+          variantsSeen: Array.from(variantSet),
+          moduleTelemetry: {
+            ...s.moduleTelemetry,
+            [targetMod.type]: {
+              attempts: prevTel.attempts + Math.max(1, result.attempts),
+              fails: prevTel.fails + result.mistakes,
+              skips: prevTel.skips + (result.skipped ? 1 : 0),
+              assistUses: prevTel.assistUses + (result.usedAssist ? 1 : 0),
+              totalDurationMs: prevTel.totalDurationMs + Math.max(0, result.durationMs),
+              flawlessCount: prevTel.flawlessCount + (result.flawless ? 1 : 0),
+            },
+          },
+          moduleConsecutiveResults: {
+            ...s.moduleConsecutiveResults,
+            [targetMod.type]: {
+              streakFail: nextStreakFail,
+              streakFlawless: nextStreakFlawless,
+              offset: nextOffset,
+            },
+          },
+          masteryStats: {
+            ...s.masteryStats,
+            [targetMod.type]: {
+              completions: prevMastery.completions + 1,
+              masterworks: prevMastery.masterworks + (cappedAccuracy >= 90 ? 1 : 0),
+              flawlessCount: prevMastery.flawlessCount + (result.flawless ? 1 : 0),
+              bestAccuracy: Math.max(prevMastery.bestAccuracy, cappedAccuracy),
+            },
+          },
+          activeOrders: s.activeOrders.map((o) =>
+            o.orderId === order.orderId
+              ? {
+                  ...o,
+                  modules: o.modules.map((m) =>
+                    m.id === moduleId
+                      ? {
+                          ...m,
+                          isDiagnosed: true,
+                          isCompleted: true,
+                          accuracyScore: options?.preservePartMeta
+                            ? m.accuracyScore
+                            : cappedAccuracy,
+                          partQuality: options?.preservePartMeta
+                            ? m.partQuality ?? PART_QUALITY_SCORES.original
+                            : options?.partQuality ?? m.partQuality ?? PART_QUALITY_SCORES.original,
+                          usedPartKey: options?.preservePartMeta
+                            ? m.usedPartKey
+                            : options?.usedPartKey ?? m.usedPartKey,
+                          resultSummary: {
+                            ...result,
+                            accuracy: options?.preservePartMeta ? m.accuracyScore : cappedAccuracy,
+                          },
                         }
                       : m
                   ),

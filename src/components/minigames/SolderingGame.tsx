@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Flame, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { ParticlePool } from '../../art/Particles';
-import { WORKBENCH_BALANCE } from '../../data/balance';
+import {
+  SolderingInstance,
+  computeSinglePinSolderAccuracy,
+  computeSolderingAccuracy,
+  generateSolderingInstance,
+} from '../../engine/games/ClassicMiniGamesEngine';
 import {
   computeDriftingGoldBounds,
   computeSerialPinCoords,
-  pickSolderingVariation,
 } from '../../engine/MiniGameVariationEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { isTutorialPracticeMode } from '../../engine/TutorialEngine';
@@ -16,29 +19,38 @@ import {
 } from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
-import { RepairModule } from '../../types/game';
+import { MiniGameResult, RepairModule } from '../../types/game';
 import { clamp } from '../../utils/math';
+import { getCanvasCoords } from './core/InputAdapter';
+import { MiniGameShell } from './core/MiniGameShell';
+import type { MiniGameDefinition, MiniGameRenderProps } from './core/types';
 
-interface SolderingGameProps {
-  module: RepairModule;
-  onClose: () => void;
-}
-
-export function SolderingGame({ module, onClose }: SolderingGameProps) {
+function SolderingCanvas({
+  module,
+  spec,
+  instance,
+  assistMode,
+  zenMode,
+  reduceMotion,
+  toggleHoldMode,
+  isPaused,
+  isPractice,
+  inputAdapter,
+  onProgress,
+  onCaption,
+  onComplete,
+}: MiniGameRenderProps<SolderingInstance>) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const solderTin = useGameStore((s) => s.inventory.solderTin);
   const day = useGameStore((s) => s.day);
   const tutorialProgress = useGameStore((s) => s.tutorialProgress);
-  const practiceFreeTin = isTutorialPracticeMode({ day, tutorialProgress });
+  const practiceFreeTin =
+    isPractice || isTutorialPracticeMode({ day, tutorialProgress });
   const focus = useGameStore((s) => s.focus);
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
   const coffeeBuffDaysRemaining = useGameStore((s) => s.coffeeBuffDaysRemaining);
   const perks = useGameStore((s) => s.perks);
   const difficultyPreset = useGameStore((s) => s.difficultyPreset);
-  const zenMode = useGameStore((s) => s.settings.zenMode);
-  const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
-  const toggleHoldMode = useGameStore((s) => s.settings.toggleHoldMode);
-  const assistMode = useGameStore((s) => s.settings.assistMode);
   const isBlackout = useGameStore((s) => s.blackoutState.active);
   const consumeSolderTin = useGameStore((s) => s.consumeSolderTin);
   const recordSolderOverheat = useGameStore((s) => s.recordSolderOverheat);
@@ -51,38 +63,37 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
   const jitterAmplitude = getSolderJitterAmplitude(focus, zenMode);
   const focusGoldBonus = getSolderFocusGoldZoneBonus(focus, zenMode);
   const assistBonus = assistMode ? 0.45 : 0;
-  const goldWidthScale = effectiveStats.solderGoldZoneMultiplier + focusGoldBonus + assistBonus;
+  const goldWidthScale =
+    effectiveStats.solderGoldZoneMultiplier + focusGoldBonus + assistBonus;
 
   const baseCenter =
-    (WORKBENCH_BALANCE.solder.goldZoneBaseMin + WORKBENCH_BALANCE.solder.goldZoneBaseMax) / 2;
-  const baseHalf =
-    (WORKBENCH_BALANCE.solder.goldZoneBaseMax - WORKBENCH_BALANCE.solder.goldZoneBaseMin) / 2;
+    (instance.baseGoldMin + instance.baseGoldMax) / 2;
+  const baseHalf = Math.max(4, (instance.baseGoldMax - instance.baseGoldMin) / 2);
   const scaledHalf = Math.min(26, baseHalf * goldWidthScale);
   const goldMin = Math.round(baseCenter - scaledHalf);
   const goldMax = Math.round(baseCenter + scaledHalf);
-  const variationSpec = pickSolderingVariation(module.id, module.difficulty, assistMode);
-
-  const [activePinUi, setActivePinUi] = useState(0);
-  const [statusText, setStatusText] = useState<string>(ID_STRINGS.minigames.soldering.instruction);
-  const [statusTone, setStatusTone] = useState<'normal' | 'good' | 'warn' | 'bad'>('normal');
-  const [isDone, setIsDone] = useState(false);
 
   const stateRef = useRef({
     pointerX: 260,
-    pointerY: 160,
-    isHolding: false,
+    pointerY: 132,
+    isPointerDown: false,
+    wasActionActive: false,
     temp: 0,
     elapsed: 0,
     activePinIdx: 0,
     pinAccuracies: [] as number[],
     scorchMarks: 0,
+    attempts: 0,
+    mistakes: 0,
     lastSizzleAt: 0,
     pool: new ParticlePool(64),
     hitstopRemaining: 0,
     finished: false,
+    startedAtMs: Date.now(),
     solderTinCount: solderTin,
     reduceMotion,
     toggleHoldMode,
+    isPaused,
     isBlackout,
     jitterAmplitude,
     jitterX: 0,
@@ -91,25 +102,32 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
     goldMax,
     assistMode,
     practiceFreeTin,
+    inputAdapter,
     consumeSolderTin,
     recordSolderOverheat,
     completeSolderingModule,
-    onClose,
+    onProgress,
+    onCaption,
+    onComplete,
   });
 
   stateRef.current.solderTinCount = solderTin;
   stateRef.current.reduceMotion = reduceMotion;
   stateRef.current.toggleHoldMode = toggleHoldMode;
+  stateRef.current.isPaused = isPaused;
   stateRef.current.isBlackout = isBlackout;
   stateRef.current.jitterAmplitude = jitterAmplitude;
   stateRef.current.goldMin = goldMin;
   stateRef.current.goldMax = goldMax;
   stateRef.current.assistMode = assistMode;
   stateRef.current.practiceFreeTin = practiceFreeTin;
+  stateRef.current.inputAdapter = inputAdapter;
   stateRef.current.consumeSolderTin = consumeSolderTin;
   stateRef.current.recordSolderOverheat = recordSolderOverheat;
   stateRef.current.completeSolderingModule = completeSolderingModule;
-  stateRef.current.onClose = onClose;
+  stateRef.current.onProgress = onProgress;
+  stateRef.current.onCaption = onCaption;
+  stateRef.current.onComplete = onComplete;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -117,134 +135,169 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = 520;
-    const height = 280;
-    const baseY = height * 0.44;
-    const pinCoords =
-      variationSpec.variation === 'SERIAL_PINS'
-        ? computeSerialPinCoords(variationSpec.pinCount, width, baseY)
-        : [{ x: width * 0.5, y: baseY }];
-    const pinHitRadius = variationSpec.variation === 'SERIAL_PINS' ? 32 : 46;
-
-    const getGoldRange = (elapsedSec: number) => {
-      const cur = stateRef.current;
-      return variationSpec.variation === 'DRIFTING_GOLD'
-        ? computeDriftingGoldBounds(cur.goldMin, cur.goldMax, elapsedSec, cur.reduceMotion)
-        : { min: cur.goldMin, max: cur.goldMax };
-    };
-
-    const getHeatSpeed = () =>
-      WORKBENCH_BALANCE.solder.heatRatePerSec *
-      (1 + (module.difficulty - 1) * 0.16) *
-      (stateRef.current.assistMode ? 0.72 : 1);
-    const coolSpeed = WORKBENCH_BALANCE.solder.coolRatePerSec;
+    const width = canvas.width;
+    const height = canvas.height;
+    const baseY = 132;
+    const pinCoords = computeSerialPinCoords(instance.pinCount, width, baseY);
+    stateRef.current.pointerX = pinCoords[0]?.x ?? width * 0.5;
+    stateRef.current.pointerY = baseY;
+    const pinHitRadius = 40;
 
     let rafId = 0;
     let lastTime = performance.now();
 
-    const updatePointer = (clientX: number, clientY: number) => {
-      const rect = canvas.getBoundingClientRect();
-      stateRef.current.pointerX = ((clientX - rect.left) / rect.width) * width;
-      stateRef.current.pointerY = ((clientY - rect.top) / rect.height) * height;
+    const getHeatSpeed = () =>
+      instance.heatRatePerSec *
+      (stateRef.current.assistMode ? 0.65 : 1) *
+      (spec.mutator === 'TANGAN_LICIN' ? 1.15 : 1);
+    const coolSpeed = instance.coolRatePerSec;
+
+    const getGoldRange = (elapsedSec: number): { min: number; max: number } => {
+      const st = stateRef.current;
+      if (instance.variation !== 'DRIFTING_GOLD' || st.assistMode) {
+        return { min: st.goldMin, max: st.goldMax };
+      }
+      return computeDriftingGoldBounds(
+        st.goldMin,
+        st.goldMax,
+        elapsedSec,
+        st.reduceMotion
+      );
     };
 
     const handleRelease = () => {
       const st = stateRef.current;
-      if (!st.isHolding || st.finished) return;
-      st.isHolding = false;
+      if (st.finished) return;
+      const activePin = pinCoords[st.activePinIdx] ?? pinCoords[0];
+      const activeGold = getGoldRange(st.elapsed);
+      const distToPin = Math.hypot(
+        st.pointerX + st.jitterX - activePin.x,
+        st.pointerY + st.jitterY - activePin.y
+      );
 
-      if (st.temp <= 4) {
+      if (distToPin > pinHitRadius) {
         st.temp = 0;
         return;
       }
 
-      const activePin = pinCoords[st.activePinIdx] ?? pinCoords[0];
-      const activeGold = getGoldRange(st.elapsed);
+      st.attempts += 1;
 
       if (st.temp >= activeGold.min && st.temp <= activeGold.max) {
-        const center = (activeGold.min + activeGold.max) / 2;
-        const halfWidth = (activeGold.max - activeGold.min) / 2;
-        const distFromCenter = Math.abs(st.temp - center) / Math.max(1, halfWidth);
-        const accuracy = Math.round(
-          WORKBENCH_BALANCE.solder.centerAccuracy -
-            distFromCenter *
-              (WORKBENCH_BALANCE.solder.centerAccuracy - WORKBENCH_BALANCE.solder.edgeAccuracy)
+        const pinAcc = computeSinglePinSolderAccuracy(
+          st.temp,
+          activeGold.min,
+          activeGold.max
         );
         st.pool.spawn('TIN_SPARKLE', activePin.x, activePin.y, 12, st.reduceMotion);
         st.pool.spawn('LED_FLASH', activePin.x, activePin.y, 8, st.reduceMotion);
 
         if (st.activePinIdx + 1 < pinCoords.length) {
-          st.pinAccuracies.push(accuracy);
+          st.pinAccuracies.push(pinAcc);
           st.activePinIdx += 1;
           st.temp = 0;
-          setActivePinUi(st.activePinIdx);
           SoundEngine.playScrewClick();
-          setStatusTone('good');
-          setStatusText(
-            `Pin ${st.activePinIdx}/${pinCoords.length} selesai (${accuracy}%)! Lanjut pin menyala berikutnya.`
+          st.onCaption(`Timah pin ${st.activePinIdx} menempel rapi (${pinAcc}%)`);
+          st.onProgress(
+            st.activePinIdx / pinCoords.length,
+            `Pin ${st.activePinIdx}/${pinCoords.length} selesai (${pinAcc}%)! Lanjut pin berikutnya.`,
+            'good'
           );
           return;
         }
 
-        const allAccs = [...st.pinAccuracies, accuracy];
-        const avgAccuracy = Math.round(
-          allAccs.reduce((sum, v) => sum + v, 0) / Math.max(1, allAccs.length)
-        );
+        const allAccs = [...st.pinAccuracies, pinAcc];
+        const avgAccuracy = computeSolderingAccuracy({ pinAccuracies: allAccs });
         st.finished = true;
         if (!st.reduceMotion && avgAccuracy >= 90) {
-          st.hitstopRemaining = 0.05; // 50ms hitstop momen sempurna
+          st.hitstopRemaining = 0.05;
         }
-        setIsDone(true);
-        setStatusTone('good');
-        setStatusText(
+        const msg =
           avgAccuracy >= 92
             ? `${ID_STRINGS.minigames.soldering.perfect} (${avgAccuracy}%)`
-            : `${ID_STRINGS.minigames.soldering.good} (${avgAccuracy}%)`
-        );
-        st.completeSolderingModule(module.id, avgAccuracy, true);
-        window.setTimeout(() => stateRef.current.onClose(), 520);
+            : `${ID_STRINGS.minigames.soldering.good} (${avgAccuracy}%)`;
+        st.onCaption(`Sambungan solder matang sempurna (${avgAccuracy}%)`);
+        st.onProgress(1, msg, 'good');
+
+        const result: MiniGameResult = {
+          accuracy: avgAccuracy,
+          durationMs: Date.now() - st.startedAtMs,
+          attempts: st.attempts,
+          mistakes: st.mistakes,
+          usedAssist: st.assistMode,
+          skipped: false,
+          flawless: st.mistakes === 0 && avgAccuracy >= 92,
+        };
+        st.onComplete(result, () => {
+          if (!isPractice) {
+            st.completeSolderingModule(module.id, avgAccuracy, true);
+          }
+        });
       } else if (st.temp < activeGold.min) {
-        st.consumeSolderTin();
-        setStatusTone('warn');
-        setStatusText(ID_STRINGS.minigames.soldering.coldJoint);
+        st.mistakes += 1;
+        if (!isPractice) st.consumeSolderTin();
         SoundEngine.playErrorBuzz();
+        st.onCaption('Sambungan dingin! Panaskan lagi sampai zona emas');
+        st.onProgress(
+          st.activePinIdx / pinCoords.length,
+          ID_STRINGS.minigames.soldering.coldJoint,
+          'warn'
+        );
         st.temp = 0;
       } else {
+        st.mistakes += 1;
         st.scorchMarks += 1;
         st.pool.spawn('SCORCH_EMBER', activePin.x, activePin.y, 12, st.reduceMotion);
         if (!st.reduceMotion) st.hitstopRemaining = 0.045;
-        st.recordSolderOverheat();
-        setStatusTone('bad');
-        setStatusText(ID_STRINGS.minigames.soldering.overheat);
+        if (!isPractice) st.recordSolderOverheat();
+        st.onCaption('Terlalu panas! Suhu lewat zona aman');
+        st.onProgress(
+          st.activePinIdx / pinCoords.length,
+          ID_STRINGS.minigames.soldering.overheat,
+          'bad'
+        );
         st.temp = 0;
       }
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      updatePointer(e.clientX, e.clientY);
+      const coords = getCanvasCoords(canvas, e.clientX, e.clientY);
+      stateRef.current.pointerX = clamp(coords.x, 12, width - 12);
+      stateRef.current.pointerY = clamp(coords.y, 12, height - 12);
     };
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
       SoundEngine.unlock();
-      updatePointer(e.clientX, e.clientY);
+      const coords = getCanvasCoords(canvas, e.clientX, e.clientY);
       const st = stateRef.current;
-      if (st.finished) return;
-      if (st.toggleHoldMode && st.isHolding) {
-        handleRelease();
+      st.pointerX = clamp(coords.x, 12, width - 12);
+      st.pointerY = clamp(coords.y, 12, height - 12);
+      if (st.finished || st.isPaused) return;
+
+      if (st.toggleHoldMode) {
+        st.inputAdapter.setPointerActionDown(true);
+        if (!st.inputAdapter.isActionActive()) {
+          handleRelease();
+        }
         return;
       }
+
       if (st.solderTinCount <= 0 && !st.practiceFreeTin) {
         SoundEngine.playErrorBuzz();
-        setStatusTone('bad');
-        setStatusText(ID_STRINGS.workbench.noSolderTin);
+        st.onProgress(
+          st.activePinIdx / pinCoords.length,
+          ID_STRINGS.workbench.noSolderTin,
+          'bad'
+        );
         return;
       }
-      st.isHolding = true;
+      st.isPointerDown = true;
     };
 
     const onPointerUp = () => {
-      if (!stateRef.current.toggleHoldMode) {
+      const st = stateRef.current;
+      if (!st.toggleHoldMode && st.isPointerDown) {
+        st.isPointerDown = false;
         handleRelease();
       }
     };
@@ -256,20 +309,38 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
     let cancelled = false;
     const draw = (now: number) => {
       if (cancelled) return;
-      const dt =
-        document.hidden || stateRef.current.isBlackout
-          ? 0
-          : Math.min(Math.max(0, (now - lastTime) / 1000), 0.05);
-      lastTime = now;
       const st = stateRef.current;
+      const paused = document.hidden || st.isBlackout || st.isPaused;
+      const dt = paused ? 0 : Math.min(Math.max(0, (now - lastTime) / 1000), 0.05);
+      lastTime = now;
 
+      // Dukungan Keyboard InputAdapter: Panah/WASD menggerakkan solder, Q/E lompat ke pin aktif, Spasi/Enter tahan panas
+      if (!paused && !st.finished) {
+        const dir = st.inputAdapter.getDirection();
+        if (dir.dx !== 0 || dir.dy !== 0) {
+          st.pointerX = clamp(st.pointerX + dir.dx * 210 * dt, 12, width - 12);
+          st.pointerY = clamp(st.pointerY + dir.dy * 210 * dt, 12, height - 12);
+        }
+        const rot = st.inputAdapter.consumeRotate();
+        if (rot !== 0) {
+          const targetPin = pinCoords[st.activePinIdx] ?? pinCoords[0];
+          st.pointerX = targetPin.x;
+          st.pointerY = targetPin.y;
+        }
+        const keyHold = st.inputAdapter.isActionActive();
+        if (st.wasActionActive && !keyHold && !st.isPointerDown) {
+          handleRelease();
+        }
+        st.wasActionActive = keyHold;
+      }
+
+      const isHolding = st.isPointerDown || st.inputAdapter.isActionActive();
       const hitstopActive = st.hitstopRemaining > 0;
       if (hitstopActive) {
         st.hitstopRemaining = Math.max(0, st.hitstopRemaining - dt);
       }
 
-      // Getaran kursor solder saat Fokus < 40 (maks 6 px)
-      if (st.jitterAmplitude > 0 && !st.finished && !hitstopActive) {
+      if (st.jitterAmplitude > 0 && !st.finished && !hitstopActive && !paused) {
         st.jitterX =
           Math.sin(now * 0.028) * st.jitterAmplitude +
           (Math.random() - 0.5) * st.jitterAmplitude * 0.5;
@@ -281,7 +352,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         st.jitterY = 0;
       }
 
-      if (!st.finished && !hitstopActive) {
+      if (!st.finished && !hitstopActive && !paused) {
         st.elapsed += dt;
       }
 
@@ -292,8 +363,8 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       const distToPin = Math.hypot(tipX - activePin.x, tipY - activePin.y);
       const onPin = distToPin <= pinHitRadius;
 
-      if (!st.finished && !hitstopActive) {
-        if (st.isHolding && onPin && (st.solderTinCount > 0 || st.practiceFreeTin)) {
+      if (!st.finished && !hitstopActive && !paused) {
+        if (isHolding && onPin && (st.solderTinCount > 0 || st.practiceFreeTin)) {
           st.temp = clamp(st.temp + getHeatSpeed() * dt, 0, 100);
           if (now - st.lastSizzleAt > 240) {
             st.lastSizzleAt = now;
@@ -308,14 +379,21 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
               st.reduceMotion
             );
           }
-          if (st.temp >= WORKBENCH_BALANCE.solder.overheatThreshold) {
-            st.isHolding = false;
+          if (st.temp >= instance.overheatThreshold) {
+            st.isPointerDown = false;
+            st.inputAdapter.reset();
+            st.wasActionActive = false;
+            st.mistakes += 1;
             st.scorchMarks += 1;
             st.pool.spawn('SCORCH_EMBER', activePin.x, activePin.y, 12, st.reduceMotion);
             if (!st.reduceMotion) st.hitstopRemaining = 0.045;
-            st.recordSolderOverheat();
-            setStatusTone('bad');
-            setStatusText(ID_STRINGS.minigames.soldering.overheat);
+            if (!isPractice) st.recordSolderOverheat();
+            st.onCaption('Overheat! Timah terbakar di papan PCB');
+            st.onProgress(
+              st.activePinIdx / pinCoords.length,
+              ID_STRINGS.minigames.soldering.overheat,
+              'bad'
+            );
             st.temp = 0;
           }
         } else {
@@ -325,11 +403,10 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
 
       st.pool.update(dt);
 
-      // Background PCB
+      // Render papan PCB
       ctx.fillStyle = '#1E5631';
       ctx.fillRect(0, 0, width, height);
 
-      // Grid PCB
       ctx.strokeStyle = 'rgba(78, 240, 208, 0.12)';
       ctx.lineWidth = 1;
       for (let gx = 0; gx <= width; gx += 26) {
@@ -345,7 +422,6 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         ctx.stroke();
       }
 
-      // Trace tembaga menuju pin
       ctx.strokeStyle = '#D99B38';
       ctx.lineWidth = 8;
       ctx.beginPath();
@@ -353,7 +429,6 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       ctx.lineTo(width - 40, baseY);
       ctx.stroke();
 
-      // Noda hangus jika overheat
       if (st.scorchMarks > 0) {
         ctx.fillStyle = `rgba(20, 14, 10, ${Math.min(0.65, st.scorchMarks * 0.25)})`;
         ctx.beginPath();
@@ -361,7 +436,6 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         ctx.fill();
       }
 
-      // Render semua pin (Solder Beruntun atau Klasik)
       for (let idx = 0; idx < pinCoords.length; idx++) {
         const pt = pinCoords[idx];
         const isCurrent = idx === st.activePinIdx && !st.finished;
@@ -404,30 +478,26 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         ctx.fill();
       }
 
-      // Asap solder, kilau timah & serbuk gosong (zero-allocation pool)
       st.pool.render(ctx);
 
-      // Ujung solder retro membara mengikuti kursor + getaran Fokus
+      // Ujung solder retro membara
       ctx.save();
       ctx.translate(tipX, tipY);
       ctx.rotate(-0.45);
-      // Bayangan solder
       ctx.fillStyle = 'rgba(8, 11, 20, 0.45)';
       ctx.fillRect(10, -2, 48, 12);
-      // Gagang teal & leher tembaga
       ctx.fillStyle = '#1A3B3A';
       ctx.fillRect(28, -7, 30, 14);
       ctx.fillStyle = '#C87D1C';
       ctx.fillRect(12, -5, 16, 10);
-      // Ujung membara
-      ctx.fillStyle = st.isHolding && onPin ? '#FFE099' : '#ADB8CC';
+      ctx.fillStyle = isHolding && onPin ? '#FFE099' : '#ADB8CC';
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(13, -5);
       ctx.lineTo(13, 5);
       ctx.closePath();
       ctx.fill();
-      if (st.isHolding && onPin) {
+      if (isHolding && onPin) {
         ctx.fillStyle = 'rgba(245, 166, 35, 0.45)';
         ctx.beginPath();
         ctx.arc(2, 0, 9, 0, Math.PI * 2);
@@ -435,13 +505,12 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       }
       ctx.restore();
 
-      // Bar suhu bergaya termometer retro dengan bohlam di kiri
+      // Bar suhu bergaya termometer retro
       const barX = 64;
       const barY = height - 46;
       const barW = width - 112;
       const barH = 18;
 
-      // Bohlam termometer kiri
       ctx.beginPath();
       ctx.arc(barX - 8, barY + barH / 2, 13, 0, Math.PI * 2);
       ctx.fillStyle = '#0F1423';
@@ -462,7 +531,6 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       ctx.fillStyle = '#0F1423';
       ctx.fillRect(barX, barY, barW, barH);
 
-      // Zona emas bersinar (ikut bergeser pada variasi Pin Bergeser)
       const gx = barX + (activeGold.min / 100) * barW;
       const gw = ((activeGold.max - activeGold.min) / 100) * barW;
       ctx.fillStyle = 'rgba(245, 166, 35, 0.32)';
@@ -471,13 +539,11 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       ctx.lineWidth = 2;
       ctx.strokeRect(gx, barY, gw, barH);
 
-      // Zona overheat
       const ox = barX + (activeGold.max / 100) * barW;
       const ow = ((100 - activeGold.max) / 100) * barW;
       ctx.fillStyle = 'rgba(224, 90, 71, 0.32)';
       ctx.fillRect(ox, barY, ow, barH);
 
-      // Merkuri/raksa suhu saat ini
       const fillW = (st.temp / 100) * barW;
       ctx.fillStyle =
         st.temp >= activeGold.min && st.temp <= activeGold.max
@@ -487,7 +553,6 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
             : '#EAE4D3';
       ctx.fillRect(barX, barY + 4, fillW, barH - 8);
 
-      // Garis skala termometer
       ctx.strokeStyle = 'rgba(234, 228, 211, 0.45)';
       ctx.lineWidth = 1;
       for (let tick = 10; tick < 100; tick += 10) {
@@ -505,6 +570,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       ctx.fillStyle = '#F5A623';
       ctx.font = 'bold 11px monospace';
       ctx.fillText(`▲ ${ID_STRINGS.minigames.soldering.goldZone}`, gx + 4, barY - 6);
+
       if (!cancelled) {
         rafId = window.requestAnimationFrame(draw);
       }
@@ -519,85 +585,77 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
     };
-  }, [module.id, module.difficulty, variationSpec.variation, variationSpec.pinCount]);
-
-  const statusColor =
-    statusTone === 'good'
-      ? 'text-[#4EF0D0]'
-      : statusTone === 'warn'
-        ? 'text-[#F5A623]'
-        : statusTone === 'bad'
-          ? 'text-[#E05A47]'
-          : 'text-[#EAE4D3]/85';
+  }, [instance, module.id, isPractice, spec.mutator]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-3">
-        <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-2.5">
-          <div>
-            <div className="text-xs font-mono text-[#4EF0D0] flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5" />
-              {ID_STRINGS.minigames.soldering.title}
-            </div>
-            <h3 className="text-base font-bold text-[#F5A623]">
-              {module.label}
-              {variationSpec.variation !== 'CLASSIC' && (
-                <span className="ml-2 px-1.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/45 text-[10px] font-mono text-[#4EF0D0]">
-                  {variationSpec.variation === 'SERIAL_PINS'
-                    ? `${variationSpec.label} (${Math.min(activePinUi + 1, variationSpec.pinCount)}/${variationSpec.pinCount})`
-                    : variationSpec.label}
-                </span>
-              )}
-            </h3>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/40">
-              {practiceFreeTin ? 'Latihan: Timah Gratis' : `Timah: ${solderTin}x`}
-            </span>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isDone}
-              className="p-1 rounded hover:bg-[#EAE4D3]/10 text-[#EAE4D3]"
-              aria-label={ID_STRINGS.minigames.soldering.cancel}
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        <p className={`text-xs font-mono min-h-[20px] ${statusColor}`}>
-          {statusText}
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#EAE4D3]/80">
+        <span className="px-2 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/40 text-[#4EF0D0]">
+          {practiceFreeTin ? 'Latihan: Timah Gratis' : `Timah: ${solderTin}x`}
+        </span>
+        <div className="flex flex-wrap gap-2">
           {jitterAmplitude > 0 && (
-            <span className="ml-2 text-[#E05A47]">
-              ({ID_STRINGS.focus.lowWarning})
-            </span>
+            <span className="text-[#E05A47]">({ID_STRINGS.focus.lowWarning})</span>
           )}
           {focusGoldBonus > 0 && (
-            <span className="ml-2 text-[#4EF0D0]">
-              ({ID_STRINGS.focus.highBonus})
-            </span>
+            <span className="text-[#4EF0D0]">({ID_STRINGS.focus.highBonus})</span>
           )}
-        </p>
-
-        <canvas
-          ref={canvasRef}
-          width={520}
-          height={280}
-          className="w-full rounded-lg border border-[#EAE4D3]/25 cursor-none select-none"
-        />
-
-        <div className="flex justify-between items-center text-[11px] font-mono text-[#EAE4D3]/65">
-          <span>{ID_STRINGS.minigames.soldering.tempLabel}: arahkan ke pin & tahan klik kiri</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1 rounded border border-[#EAE4D3]/25 hover:border-[#F5A623] text-[#EAE4D3]"
-          >
-            {ID_STRINGS.minigames.soldering.cancel}
-          </button>
         </div>
       </div>
+
+      <canvas
+        ref={canvasRef}
+        width={520}
+        height={260}
+        className="w-full rounded-lg border border-[#EAE4D3]/25 cursor-none select-none"
+      />
+      <p className="text-[11px] font-mono text-[#EAE4D3]/65">
+        {ID_STRINGS.minigames.soldering.tempLabel}: tahan klik / Spasi saat di pin hingga Zona Emas (Q untuk pusatkan ke pin)
+      </p>
     </div>
   );
+}
+
+export const SolderingMiniGameDef: MiniGameDefinition<
+  SolderingInstance,
+  { pinAccuracies: number[] }
+> = {
+  id: 'SOLDERING',
+  displayName: ID_STRINGS.minigames.soldering.title,
+  shortHint: ID_STRINGS.minigames.soldering.instruction,
+  requiredTool: 'SOLDER',
+  needsDiagnosisFirst: true,
+  difficultyRange: [1, 3],
+  variants: [
+    { id: 'CLASSIC', label: 'Klasik', minDifficulty: 1, description: 'Solder satu pin utama dengan presisi zona emas.' },
+    { id: 'SERIAL_PINS', label: 'Solder Beruntun', minDifficulty: 2, description: 'Solder beberapa kaki komponen berurutan.' },
+    { id: 'DRIFTING_GOLD', label: 'Pin Bergeser', minDifficulty: 3, description: 'Zona suhu ideal bergerak pelan mengikuti ritme.' },
+    { id: 'TIGHT_PINS', label: 'Pin Rapat', minDifficulty: 2, description: 'Deretan 4 pin jarak rapat tanpa menyentuh sebelah.' },
+    { id: 'BROKEN_WIRE', label: 'Kabel Putus', minDifficulty: 1, description: 'Sambung dua ujung kabel terputus pada papan.' },
+  ],
+  assistOptions: ['Zona emas +45%', 'Laju panas lebih lambat', 'Zona berhenti bergeser'],
+  tutorialSteps: [
+    'Arahkan ujung solder ke pin bercahaya (atau tekan Q untuk memusatkan).',
+    'Tahan klik kiri / Spasi hingga raksa naik masuk ke kotak Zona Emas.',
+    'Lepas sebelum melewati batas merah agar tidak overheat.',
+  ],
+  captionAriaText: 'Mini-game Solder Presisi: panaskan timah ke Zona Emas lalu lepas.',
+  requiredTools: ['SOLDER'],
+  estimatedSeconds: 22,
+  minDayUnlock: 1,
+  canUseInPractice: true,
+  canSkip: true,
+  generate: generateSolderingInstance,
+  computeAccuracy: computeSolderingAccuracy,
+  Component: SolderingCanvas,
+};
+
+export function SolderingGame({
+  module,
+  onClose,
+}: {
+  module: RepairModule;
+  onClose: () => void;
+}) {
+  return <MiniGameShell definition={SolderingMiniGameDef} module={module} onClose={onClose} />;
 }
