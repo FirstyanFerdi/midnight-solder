@@ -1,11 +1,14 @@
-import { useRef } from 'react';
-import { Clock, Package, Recycle, Sparkles, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Clock, Package, Recycle, Sparkles, Wrench, X } from 'lucide-react';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
+import { JunkItem, RepairModule } from '../../types/game';
 import { formatRupiah } from '../../utils/format';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 import { ContextualHintBanner } from '../hud/ContextualHintBanner';
+import { MiniGameShell } from '../minigames/core/MiniGameShell';
+import { TweezerSalvageMiniGameDef } from '../minigames/TweezerSalvageGame';
 
 interface JunkBinModalProps {
   isOpen: boolean;
@@ -20,10 +23,35 @@ export function JunkBinModal({ isOpen, mode, onClose }: JunkBinModalProps) {
   const queueCount = useGameStore((s) => s.queue.length);
   const buyJunkItem = useGameStore((s) => s.buyJunkItem);
   const disassembleOwnedJunk = useGameStore((s) => s.disassembleOwnedJunk);
+  const [salvagingJunk, setSalvagingJunk] = useState<JunkItem | null>(null);
   const modalRef = useRef<HTMLDivElement | null>(null);
-  useModalFocusTrap(isOpen, modalRef, onClose);
+  useModalFocusTrap(isOpen && !salvagingJunk, modalRef, onClose);
 
   if (!isOpen) return null;
+
+  const salvageModule: RepairModule | null = salvagingJunk
+    ? {
+        id: `junk_salvage_${salvagingJunk.id}`,
+        label: `Pinset · ${salvagingJunk.name}`,
+        type: 'TWEEZER_SALVAGE',
+        variant:
+          salvagingJunk.tier >= 3
+            ? 'MAGNET_TRAY'
+            : salvagingJunk.tier === 2
+              ? 'STICKY_FLUX'
+              : 'CLASSIC',
+        moduleSeed:
+          salvagingJunk.id
+            .split('')
+            .reduce((acc, ch) => acc + ch.charCodeAt(0), 0) * 31 +
+          salvagingJunk.tier * 97,
+        position: { x: 50, y: 50 },
+        difficulty: salvagingJunk.tier,
+        isDiagnosed: true,
+        isCompleted: false,
+        accuracyScore: 0,
+      }
+    : null;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -142,28 +170,42 @@ export function JunkBinModal({ isOpen, mode, onClose }: JunkBinModalProps) {
                   </div>
 
                   {mode === 'WORKBENCH' ? (
-                    <button
-                      type="button"
-                      disabled={queueCount > 0}
-                      onClick={() => {
-                        const res = disassembleOwnedJunk(item.id);
-                        if (res) {
-                          const names = res.parts
-                            .map((k) => COMPONENT_CATALOG[k].shortName)
-                            .join(', ');
-                          // Feedback ditangani oleh store
-                          void names;
-                        }
-                      }}
-                      className={`px-3 py-1.5 rounded font-bold text-xs inline-flex items-center gap-1.5 shrink-0 ${
-                        queueCount === 0
-                          ? 'bg-[#4EF0D0] text-[#0F1423] hover:brightness-110'
-                          : 'bg-[#2C353D] text-[#EAE4D3]/40 cursor-not-allowed'
-                      }`}
-                    >
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>{ID_STRINGS.junk.disassembleButton}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={queueCount > 0}
+                        onClick={() => setSalvagingJunk(item)}
+                        className={`px-3 py-1.5 rounded font-bold text-xs inline-flex items-center gap-1.5 ${
+                          queueCount === 0
+                            ? 'bg-[#F5A623] text-[#0F1423] hover:brightness-110'
+                            : 'bg-[#2C353D] text-[#EAE4D3]/40 cursor-not-allowed'
+                        }`}
+                      >
+                        <Wrench className="w-3.5 h-3.5" />
+                        <span>Pinset (+Bonus)</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={queueCount > 0}
+                        onClick={() => {
+                          const res = disassembleOwnedJunk(item.id);
+                          if (res) {
+                            const names = res.parts
+                              .map((k) => COMPONENT_CATALOG[k].shortName)
+                              .join(', ');
+                            void names;
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded font-bold text-xs inline-flex items-center gap-1.5 ${
+                          queueCount === 0
+                            ? 'bg-[#4EF0D0] text-[#0F1423] hover:brightness-110'
+                            : 'bg-[#2C353D] text-[#EAE4D3]/40 cursor-not-allowed'
+                        }`}
+                      >
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{ID_STRINGS.junk.disassembleButton}</span>
+                      </button>
+                    </div>
                   ) : (
                     <span className="text-[11px] font-mono text-[#EAE4D3]/65">
                       Bongkar di Meja Kerja
@@ -186,6 +228,22 @@ export function JunkBinModal({ isOpen, mode, onClose }: JunkBinModalProps) {
           </button>
         </div>
       </div>
+
+      {salvagingJunk && salvageModule && (
+        <MiniGameShell
+          definition={TweezerSalvageMiniGameDef}
+          module={salvageModule}
+          isPractice={true}
+          onComplete={(res) => {
+            disassembleOwnedJunk(salvagingJunk.id, {
+              accuracy: res.accuracy,
+              flawless: res.flawless,
+              skipped: res.skipped,
+            });
+          }}
+          onClose={() => setSalvagingJunk(null)}
+        />
+      )}
     </div>
   );
 }

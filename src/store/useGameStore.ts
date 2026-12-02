@@ -55,6 +55,7 @@ import {
   rollOrderChallenge,
 } from '../engine/ChallengeEngine';
 import { evaluateMutatorRewardBonus, rollOrderMutator } from '../engine/MutatorEngine';
+import { computeSalvageLootBonus } from '../engine/games/TweezerSalvageEngine';
 import { getRegisteredMiniGameTypeSet } from '../components/minigames/core/MiniGameRegistry';
 import { CLASSIC_MODULE_TYPES } from '../data/deviceModules';
 import {
@@ -173,8 +174,13 @@ export interface GameActions {
   buyUpgrade: (upgradeId: UpgradeId) => boolean;
   buyJunkItem: (junkId: string) => boolean;
   disassembleOwnedJunk: (
-    junkId: string
-  ) => { parts: ComponentKey[]; rareFound: boolean } | null;
+    junkId: string,
+    interactiveSalvage?: {
+      accuracy: number;
+      flawless: boolean;
+      skipped?: boolean;
+    }
+  ) => { parts: ComponentKey[]; rareFound: boolean; bonusPartsAdded?: number } | null;
   drinkBeverage: (kind: 'TEA' | 'COFFEE' | 'FREE_TUBRUK') => boolean;
   openShopNightShift: () => void;
   resolveBlackoutBackupSwitch: () => void;
@@ -731,7 +737,7 @@ export const useGameStore = create<GameStore>()(
         return true;
       },
 
-      disassembleOwnedJunk: (junkId) => {
+      disassembleOwnedJunk: (junkId, interactiveSalvage) => {
         SoundEngine.unlock();
         const state = get();
         if (state.phase !== 'NIGHT_SHIFT' || state.queue.length > 0) {
@@ -746,13 +752,41 @@ export const useGameStore = create<GameStore>()(
         const item = state.ownedJunkItems.find((j) => j.id === junkId);
         if (!item) return null;
 
-        const res = disassembleJunkItem(
+        const baseRes = disassembleJunkItem(
           item,
           state.seed + state.day * 71,
           state.ownedJunkItems.length + state.dailyStats.repairsCompleted
         );
         const guaranteedRare = state.guaranteedRareJunkPending;
-        const rareFound = res.rareFound || guaranteedRare;
+
+        let finalParts = baseRes.parts;
+        let rareFound = baseRes.rareFound || guaranteedRare;
+        let bonusPartsAdded = 0;
+
+        if (interactiveSalvage && !interactiveSalvage.skipped) {
+          const salvageRng = createSeededRng(
+            state.seed + state.day * 131 + item.id.length * 17
+          );
+          const bonusOutcome = computeSalvageLootBonus({
+            baseParts: baseRes.parts,
+            baseRareFound: rareFound,
+            accuracy: interactiveSalvage.accuracy,
+            goodPicked: interactiveSalvage.accuracy >= 85 ? 4 : 3,
+            totalGood: 4,
+            rarePicked: interactiveSalvage.flawless && interactiveSalvage.accuracy >= 96,
+            tier: item.tier,
+            rng: salvageRng,
+          });
+          finalParts = bonusOutcome.parts;
+          rareFound = bonusOutcome.rareFound;
+          bonusPartsAdded = bonusOutcome.bonusPartsAdded;
+        }
+
+        const res = {
+          parts: finalParts,
+          rareFound,
+          bonusPartsAdded,
+        };
 
         SoundEngine.playScrewClick();
         SoundEngine.playSuccessTing();
@@ -762,6 +796,10 @@ export const useGameStore = create<GameStore>()(
           for (const key of res.parts) {
             nextInventory[key] = (nextInventory[key] ?? 0) + 1;
           }
+          const nextSeen =
+            interactiveSalvage && !s.modulesSeen.includes('TWEEZER_SALVAGE')
+              ? [...s.modulesSeen, 'TWEEZER_SALVAGE']
+              : s.modulesSeen;
           return {
             clockMinutes: Math.min(
               TIME_BALANCE.nightDurationMinutes,
@@ -773,6 +811,7 @@ export const useGameStore = create<GameStore>()(
               ? false
               : s.guaranteedRareJunkPending,
             ownedJunkItems: s.ownedJunkItems.filter((j) => j.id !== junkId),
+            modulesSeen: nextSeen,
             stats: {
               ...s.stats,
               junkDisassembledCount: s.stats.junkDisassembledCount + 1,
@@ -783,8 +822,8 @@ export const useGameStore = create<GameStore>()(
         const partLabels = res.parts.map((k) => COMPONENT_CATALOG[k].shortName).join(', ');
         get().pushFeedback(
           rareFound
-            ? `Dapat: ${partLabels} + 1 Komponen Langka (K=100)!`
-            : `Berhasil dikanibal: ${partLabels}.`,
+            ? `Dapat${bonusPartsAdded > 0 ? ' +Bonus Pinset' : ''}: ${partLabels} + 1 Komponen Langka (K=100)!`
+            : `Berhasil dikanibal${bonusPartsAdded > 0 ? ' (+Bonus Pinset)' : ''}: ${partLabels}.`,
           'success'
         );
         get().refreshAchievements();
