@@ -47,6 +47,7 @@ function ComponentSwapCanvas({
   const [polarity, setPolarity] = useState<'LEFT_PLUS' | 'RIGHT_PLUS'>(
     instance.initialPolarity
   );
+  const [selectedSlotIdx, setSelectedSlotIdx] = useState(0);
   const [wrongAttempts, setWrongAttempts] = useState(0);
   const [done, setDone] = useState(false);
 
@@ -72,6 +73,7 @@ function ComponentSwapCanvas({
     rareParts: isPractice ? Math.max(1, rareParts) : rareParts,
     partMeta,
     targetPolarity: instance.targetPolarity,
+    selectedSlotIdx: 0,
     inputAdapter,
     completeComponentSwapModule,
     recordComponentSwapError,
@@ -94,6 +96,7 @@ function ComponentSwapCanvas({
   refState.current.rareParts = isPractice ? Math.max(1, rareParts) : rareParts;
   refState.current.partMeta = partMeta;
   refState.current.targetPolarity = instance.targetPolarity;
+  refState.current.selectedSlotIdx = selectedSlotIdx;
   refState.current.inputAdapter = inputAdapter;
   refState.current.completeComponentSwapModule = completeComponentSwapModule;
   refState.current.recordComponentSwapError = recordComponentSwapError;
@@ -157,6 +160,21 @@ function ComponentSwapCanvas({
       if (!hasStock) {
         SoundEngine.playErrorBuzz();
         st.onProgress(0.5, ID_STRINGS.minigames.swap.noStock, 'bad');
+        return;
+      }
+
+      const slotWrong =
+        instance.slotCount > 1 && st.selectedSlotIdx !== instance.correctSlotIdx;
+      if (slotWrong && !st.assistMode) {
+        SoundEngine.playErrorBuzz();
+        const nextWrong = st.wrongAttempts + 1;
+        setWrongAttempts(nextWrong);
+        st.onCaption('Slot salah! Cocokkan konektor komponen');
+        st.onProgress(
+          0.5,
+          `Slot #${st.selectedSlotIdx + 1} tidak sesuai! Pilih Slot #${instance.correctSlotIdx + 1}.`,
+          'warn'
+        );
         return;
       }
 
@@ -467,8 +485,32 @@ function ComponentSwapCanvas({
         className="w-full rounded-lg border border-[#EAE4D3]/25 cursor-pointer select-none"
       />
       <p className="text-[11px] font-mono text-[#EAE4D3]/65">
-        {ID_STRINGS.minigames.swap.requiredLabel}: {partMeta.name} · Klik kanan atau Q/E memutar polaritas
+        {ID_STRINGS.minigames.swap.requiredLabel}: {partMeta.name}
+        {instance.slotCount > 1 && ` · Slot Spesifikasi Tepat: #${instance.correctSlotIdx + 1}`}
+        {' · '}Klik kanan atau Q/E memutar polaritas
       </p>
+      {instance.slotCount > 1 && (
+        <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
+          {Array.from({ length: instance.slotCount }).map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              disabled={done}
+              onClick={() => {
+                SoundEngine.playSwitchClick();
+                setSelectedSlotIdx(idx);
+              }}
+              className={`px-2 py-0.5 rounded border ${
+                selectedSlotIdx === idx
+                  ? 'bg-[#1E5631] border-[#4EF0D0] text-[#4EF0D0]'
+                  : 'bg-[#19223B] border-[#EAE4D3]/20 text-[#EAE4D3]/75'
+              }`}
+            >
+              Slot #{idx + 1} {idx === instance.correctSlotIdx ? `(${partMeta.shortName})` : '(Konektor Lain)'}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

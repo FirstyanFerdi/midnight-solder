@@ -141,7 +141,7 @@ function SolderingCanvas({
     const pinCoords = computeSerialPinCoords(instance.pinCount, width, baseY);
     stateRef.current.pointerX = pinCoords[0]?.x ?? width * 0.5;
     stateRef.current.pointerY = baseY;
-    const pinHitRadius = 40;
+    const pinHitRadius = instance.variation === 'TIGHT_PINS' && !stateRef.current.assistMode ? 24 : 40;
 
     let rafId = 0;
     let lastTime = performance.now();

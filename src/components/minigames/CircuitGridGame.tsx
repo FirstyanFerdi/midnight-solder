@@ -590,6 +590,9 @@ function CircuitGridCanvas({
           </span>
           <span className="px-2 py-1 rounded bg-[#1A3B3A] border border-[#F5A623]/40">
             {ID_STRINGS.minigames.routing.lengthLabel}: {totalUsedCells} petak
+            {instance.variant === 'LIMITED_WIRE'
+              ? ` (Batas hemat ${level.optimalTotalLength + instance.wireBudgetBuffer})`
+              : ''}
           </span>
           <span
             className={`px-2 py-1 rounded border ${

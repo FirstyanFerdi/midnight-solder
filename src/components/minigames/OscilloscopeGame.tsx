@@ -400,6 +400,12 @@ function OscilloscopeCanvas({
       ctx.stroke();
 
       drawWave(activeTarget, '#F5A623', 2.5, 0);
+      if (instance.secondaryTarget) {
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        drawWave(instance.secondaryTarget, 'rgba(168, 85, 247, 0.7)', 1.8, 0);
+        ctx.restore();
+      }
 
       const jitter = st.reduceMotion ? 0 : Math.max(0, (95 - currentAlign) * 0.12);
       drawWave(st.playerWave, '#4EF0D0', 3, jitter);
