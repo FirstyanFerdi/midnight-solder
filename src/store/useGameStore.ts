@@ -105,6 +105,11 @@ import {
   respecAllPerks,
   upgradePerkRank,
 } from '../engine/LevelEngine';
+import {
+  computeAllMasteryStars,
+  computePracticeXpAward,
+  evaluateUnlockedToolSkins,
+} from '../engine/MasteryEngine';
 import { evaluateGenericCustomerLoyalty } from '../engine/LoyaltyEngine';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
 import { isTutorialPracticeMode } from '../engine/TutorialEngine';
@@ -245,6 +250,8 @@ export interface GameActions {
   setAdaptiveDifficulty: (enabled: boolean) => void;
   setMutatorsEnabled: (enabled: boolean) => void;
   setAdaptiveModuleDifficulty: (enabled: boolean) => void;
+  markModuleSeen: (moduleType: string) => void;
+  recordPracticeResult: (moduleType: string, result: import('../types/game').MiniGameResult) => void;
   startDailyShift: (dateKey?: string) => void;
   exitDailyShiftToTitle: () => void;
   setTelemetryOptIn: (enabled: boolean) => void;
@@ -2177,6 +2184,17 @@ export const useGameStore = create<GameStore>()(
           flawlessCount: 0,
           bestAccuracy: 0,
         };
+        const nextMasteryStats = {
+          ...state.masteryStats,
+          [targetMod.type]: {
+            completions: prevMastery.completions + 1,
+            masterworks: prevMastery.masterworks + (cappedAccuracy >= 90 ? 1 : 0),
+            flawlessCount: prevMastery.flawlessCount + (result.flawless ? 1 : 0),
+            bestAccuracy: Math.max(prevMastery.bestAccuracy, cappedAccuracy),
+          },
+        };
+        const nextMasteryStars = computeAllMasteryStars(nextMasteryStats);
+        const nextToolSkins = evaluateUnlockedToolSkins(nextMasteryStars);
 
         set((s) => ({
           modulesSeen: Array.from(seenSet),
@@ -2200,15 +2218,9 @@ export const useGameStore = create<GameStore>()(
               offset: nextOffset,
             },
           },
-          masteryStats: {
-            ...s.masteryStats,
-            [targetMod.type]: {
-              completions: prevMastery.completions + 1,
-              masterworks: prevMastery.masterworks + (cappedAccuracy >= 90 ? 1 : 0),
-              flawlessCount: prevMastery.flawlessCount + (result.flawless ? 1 : 0),
-              bestAccuracy: Math.max(prevMastery.bestAccuracy, cappedAccuracy),
-            },
-          },
+          masteryStats: nextMasteryStats,
+          masteryStars: nextMasteryStars,
+          toolSkins: nextToolSkins,
           activeOrders: s.activeOrders.map((o) =>
             o.orderId === order.orderId
               ? {
@@ -2978,6 +2990,60 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         SoundEngine.playSwitchClick();
         set({ adaptiveModuleDifficulty: enabled });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      markModuleSeen: (moduleType) => {
+        const state = get();
+        if (state.modulesSeen.includes(moduleType)) return;
+        set({ modulesSeen: [...state.modulesSeen, moduleType] });
+      },
+
+      recordPracticeResult: (moduleType, result) => {
+        const state = get();
+        const todayKey = formatDateKey();
+        const xpAwardInfo = computePracticeXpAward(
+          result,
+          state.dailyPracticeXpDate,
+          state.dailyPracticeXpEarned,
+          todayKey
+        );
+        const xpUpdate =
+          xpAwardInfo.xpGain > 0
+            ? applyXpAward(state.xp, state.level, state.skillPoints, xpAwardInfo.xpGain)
+            : {
+                nextXp: state.xp,
+                nextLevel: state.level,
+                nextSkillPoints: state.skillPoints,
+                leveledUpBy: 0,
+              };
+
+        const prevRec = state.practiceRecords[moduleType];
+        const nextBestAcc = prevRec
+          ? Math.max(prevRec.bestAccuracy, result.accuracy)
+          : result.accuracy;
+        const nextBestDur = prevRec
+          ? Math.min(prevRec.bestDurationMs, result.durationMs)
+          : result.durationMs;
+
+        set((s) => ({
+          xp: xpUpdate.nextXp,
+          level: xpUpdate.nextLevel,
+          skillPoints: xpUpdate.nextSkillPoints,
+          dailyPracticeXpDate: xpAwardInfo.nextDateKey,
+          dailyPracticeXpEarned: xpAwardInfo.nextEarnedToday,
+          practiceRecords: {
+            ...s.practiceRecords,
+            [moduleType]: {
+              bestAccuracy: nextBestAcc,
+              bestDurationMs: nextBestDur,
+              attempts: (prevRec?.attempts ?? 0) + 1,
+            },
+          },
+        }));
+        if (xpAwardInfo.xpGain > 0) {
+          get().pushFeedback(`Latihan selesai! +${xpAwardInfo.xpGain} XP Latihan.`, 'success');
+        }
         saveStateToLocalStorage(extractGameState(get()));
       },
 

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Heart, Users, X } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Heart, Users, Wrench, X } from 'lucide-react';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers';
 import { MICRO_STORIES } from '../../data/dialogue/microStories';
+import { TECHNICIAN_TIPS, TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
@@ -15,7 +16,10 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
   const customers = useGameStore((s) => s.customers);
   const journalEntries = useGameStore((s) => s.journalEntries);
   const microStoriesSeen = useGameStore((s) => s.microStoriesSeen);
-  const [tab, setTab] = useState<'MAIN' | 'LOYAL'>('MAIN');
+  const modulesSeen = useGameStore((s) => s.modulesSeen);
+  const masteryStars = useGameStore((s) => s.masteryStars);
+  const toolSkins = useGameStore((s) => s.toolSkins);
+  const [tab, setTab] = useState<'MAIN' | 'LOYAL' | 'TIPS'>('MAIN');
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(isOpen, modalRef, onClose);
@@ -80,10 +84,57 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
               Langganan &amp; Mikro-Cerita ({microStoriesSeen.length}/{MICRO_STORIES.length})
             </span>
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'TIPS'}
+            onClick={() => setTab('TIPS')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'TIPS'
+                ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Catatan Teknisi ({modulesSeen.length})</span>
+          </button>
         </div>
 
         <div className="space-y-3 flex-1 overflow-y-auto p-6">
-          {tab === 'MAIN'
+          {tab === 'TIPS' ? (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-[#F5A623]/30 bg-[#161B2C] p-3 text-xs font-mono text-[#EAE4D3]/85">
+                <span className="text-[#F5A623] font-bold">Skin Alat Terbuka:</span>{' '}
+                {TOOL_SKIN_CATALOG.filter((sk) => toolSkins[sk.tool])
+                  .map((sk) => sk.name)
+                  .join(', ') || 'Belum ada (capai penguasaan bintang modul)'}
+              </div>
+              {Object.entries(TECHNICIAN_TIPS).map(([modType, info]) => {
+                const unlocked = modulesSeen.includes(modType);
+                const stars = masteryStars[modType] ?? 0;
+                return (
+                  <div
+                    key={modType}
+                    className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-1"
+                  >
+                    <div className="flex items-center justify-between text-xs font-mono">
+                      <span className="font-bold text-[#4EF0D0]">
+                        {unlocked ? info.title : '??? (Belum Ditemui)'}
+                      </span>
+                      {unlocked && stars > 0 && (
+                        <span className="text-[#F5A623]">{'★'.repeat(stars)}</span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#EAE4D3]/85 italic">
+                      {unlocked
+                        ? `"${info.dryTip}"`
+                        : 'Temui modul ini saat memperbaiki barang pelanggan untuk membuka catatan lapangan.'}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          ) : tab === 'MAIN'
             ? MAIN_CHARACTER_PROFILES.map((profile) => {
                 const cState = customers[profile.id];
                 const arcStage = cState?.arcStage ?? 0;

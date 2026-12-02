@@ -11,6 +11,9 @@ import { SupplierCatalog } from './SupplierCatalog';
 const SpecializationModal = lazy(() =>
   import('./SpecializationModal').then((m) => ({ default: m.SpecializationModal }))
 );
+const PracticeRoomModal = lazy(() =>
+  import('./PracticeRoomModal').then((m) => ({ default: m.PracticeRoomModal }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -32,6 +35,7 @@ export function MorningPrepModal() {
 
   const [junkOpen, setJunkOpen] = useState(false);
   const [specOpen, setSpecOpen] = useState(false);
+  const [practiceOpen, setPracticeOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -110,6 +114,15 @@ export function MorningPrepModal() {
                   Lv.{level}
                   {skillPoints > 0 ? ` · +${skillPoints} Poin` : ''}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPracticeOpen(true)}
+                className="col-span-2 w-full min-h-[36px] py-1.5 px-3 rounded-lg bg-[#19223B] border border-[#4EF0D0]/40 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-2 transition-colors"
+              >
+                <span className="text-[#4EF0D0] font-bold">🔧 Ruang Latihan Modul</span>
+                <span className="text-[10px] text-[#EAE4D3]/70">Gratis · Tanpa Penalti</span>
               </button>
             </div>
 
@@ -205,6 +218,11 @@ export function MorningPrepModal() {
       {specOpen && (
         <Suspense fallback={null}>
           <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
+        </Suspense>
+      )}
+      {practiceOpen && (
+        <Suspense fallback={null}>
+          <PracticeRoomModal isOpen={practiceOpen} onClose={() => setPracticeOpen(false)} />
         </Suspense>
       )}
     </div>

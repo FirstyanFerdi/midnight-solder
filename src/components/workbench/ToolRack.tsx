@@ -8,6 +8,7 @@ import {
   TOOL_SCREWDRIVER_SPRITE,
 } from '../../art/sprites/workbenchSprites';
 import { getEffectiveStats } from '../../engine/UpgradeEngine';
+import { TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { WorkbenchTool } from '../../types/game';
@@ -35,6 +36,7 @@ export function ToolRack() {
   const activeOrders = useGameStore((s) => s.activeOrders);
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
   const keyBindings = useGameStore((s) => s.keyBindings);
+  const toolSkins = useGameStore((s) => s.toolSkins);
 
   const effectiveStats = getEffectiveStats(ownedUpgrades);
   const hasBlower = effectiveStats.brushCleanMultiplier > 1;
@@ -84,6 +86,10 @@ export function ToolRack() {
           const hotkey = keyBindings.tools[idx] ?? tool.defaultHotkey;
           const displayName =
             tool.id === 'BRUSH' && hasBlower ? 'Blower Kompresor' : meta.name;
+          const skinId = toolSkins[tool.id];
+          const skinMeta = skinId
+            ? TOOL_SKIN_CATALOG.find((sk) => sk.id === skinId)
+            : undefined;
 
           return (
             <button
@@ -91,6 +97,12 @@ export function ToolRack() {
               type="button"
               onClick={() => setSelectedTool(tool.id)}
               aria-pressed={active}
+              title={skinMeta ? `${displayName} · Skin: ${skinMeta.name}` : displayName}
+              style={
+                skinMeta && !active
+                  ? { borderColor: skinMeta.accentHex }
+                  : undefined
+              }
               className={`text-left px-2.5 py-2 rounded-lg border-2 transition-all flex items-center gap-2.5 shadow-[2px_2px_0_#080B14] active:translate-y-0.5 ${
                 active
                   ? 'bg-[#1E5631]/80 border-[#F5A623] text-[#EAE4D3]'

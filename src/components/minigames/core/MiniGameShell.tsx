@@ -103,8 +103,21 @@ export function MiniGameShell({
 }: MiniGameShellProps) {
   const seed = useGameStore((s) => s.seed);
   const settings = useGameStore((s) => s.settings);
+  const modulesSeen = useGameStore((s) => s.modulesSeen);
+  const hintsSeen = useGameStore((s) => s.hintsSeen);
+  const markHintSeen = useGameStore((s) => s.markHintSeen);
+  const markModuleSeen = useGameStore((s) => s.markModuleSeen);
   const completeModuleWithResult = useGameStore((s) => s.completeModuleWithResult);
 
+  const introHintKey = `mod_intro_${definition.id}`;
+  const shouldOfferFirstIntro =
+    !isPractice &&
+    settings.hintsEnabled &&
+    !modulesSeen.includes(definition.id) &&
+    !hintsSeen.includes(introHintKey);
+
+  const [introDismissed, setIntroDismissed] = useState(false);
+  const [introStepIdx, setIntroStepIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [localAssist, setLocalAssist] = useState(settings.assistMode);
   const [usedAssistEver, setUsedAssistEver] = useState(settings.assistMode);
@@ -139,7 +152,10 @@ export function MiniGameShell({
     setStatusTone('normal');
     setResultState(null);
     setUntangledWire(false);
-  }, [definition, module.id, resetNonce]);
+    if (!isPractice) {
+      markModuleSeen(definition.id);
+    }
+  }, [definition, module.id, resetNonce, isPractice, markModuleSeen]);
 
   // Binding keyboard terpadu pada shell (Arrow/WASD, Enter/Space, Q/E, Escape)
   useEffect(() => {
@@ -490,6 +506,51 @@ export function MiniGameShell({
               : ''
           }`}
         >
+          {shouldOfferFirstIntro && !introDismissed && !resultState && definition.tutorialSteps.length > 0 && (
+            <div className="mb-2 rounded-lg border-2 border-[#4EF0D0] bg-[#19223B]/95 p-3 space-y-2 shadow-lg">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                <span className="text-[#F5A623] font-bold">
+                  Panduan Pertama Kali · Langkah {introStepIdx + 1}/{definition.tutorialSteps.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    markHintSeen(introHintKey);
+                    setIntroDismissed(true);
+                  }}
+                  className="text-[11px] text-[#EAE4D3]/75 underline hover:text-[#4EF0D0]"
+                >
+                  Lewati Panduan
+                </button>
+              </div>
+              <p className="text-xs text-[#EAE4D3]">
+                {definition.tutorialSteps[introStepIdx] ?? definition.tutorialSteps[0]}
+              </p>
+              <div className="flex justify-end gap-2">
+                {introStepIdx + 1 < definition.tutorialSteps.length ? (
+                  <button
+                    type="button"
+                    onClick={() => setIntroStepIdx((i) => i + 1)}
+                    className="px-3 py-1 rounded bg-[#4EF0D0] text-[#0F1423] font-bold text-xs"
+                  >
+                    Langkah Berikutnya
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markHintSeen(introHintKey);
+                      setIntroDismissed(true);
+                    }}
+                    className="px-3 py-1 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs"
+                  >
+                    Mengerti, Mulai!
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           <Component
             key={`${module.id}_${resetNonce}`}
             module={module}

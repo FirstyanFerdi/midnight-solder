@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { BookOpen, CalendarCheck, Camera, CloudRain, Download, Palette, Play, RotateCcw, Settings, Trophy } from 'lucide-react';
+import { BookOpen, CalendarCheck, Camera, CloudRain, Download, Palette, Play, RotateCcw, Settings, Trophy, Wrench } from 'lucide-react';
 import { CounterView } from './components/counter/CounterView';
 import { RainCanvas } from './components/counter/RainCanvas';
 import { StorySceneOverlay } from './components/counter/StorySceneOverlay';
@@ -57,6 +57,11 @@ const DailyShiftModal = lazy(() =>
 const MorningPrepModal = lazy(() =>
   import('./components/shop/MorningPrepModal').then((m) => ({
     default: m.MorningPrepModal,
+  }))
+);
+const PracticeRoomModal = lazy(() =>
+  import('./components/shop/PracticeRoomModal').then((m) => ({
+    default: m.PracticeRoomModal,
   }))
 );
 const LedgerModal = lazy(() =>
@@ -188,6 +193,7 @@ export function App() {
   const [decorOpen, setDecorOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [dailyShiftOpen, setDailyShiftOpen] = useState(false);
+  const [practiceOpen, setPracticeOpen] = useState(false);
   const [galleryMode, setGalleryMode] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -406,6 +412,7 @@ export function App() {
           onOpenAlbum={() => setAlbumOpen(true)}
           onOpenDecor={() => setDecorOpen(true)}
           onOpenAchievements={() => setAchievementsOpen(true)}
+          onOpenPractice={() => setPracticeOpen(true)}
         />
       )}
 
@@ -503,7 +510,15 @@ export function App() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-0.5">
+              <div className="grid grid-cols-3 sm:grid-cols-7 gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPracticeOpen(true)}
+                  className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1E5631]/75 text-[#4EF0D0] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                >
+                  <Wrench className="w-3.5 h-3.5 shrink-0" />
+                  <span>Latihan</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setJournalOpen(true)}
@@ -715,6 +730,14 @@ export function App() {
           <DailyShiftModal
             isOpen={dailyShiftOpen}
             onClose={() => setDailyShiftOpen(false)}
+          />
+        </Suspense>
+      )}
+      {practiceOpen && (
+        <Suspense fallback={null}>
+          <PracticeRoomModal
+            isOpen={practiceOpen}
+            onClose={() => setPracticeOpen(false)}
           />
         </Suspense>
       )}
