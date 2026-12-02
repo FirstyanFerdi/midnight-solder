@@ -32,6 +32,8 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   const ngPlusCount = useGameStore((s) => s.ngPlusCount);
   const difficultyPreset = useGameStore((s) => s.difficultyPreset);
   const adaptiveDifficulty = useGameStore((s) => s.adaptiveDifficulty);
+  const mutatorsEnabled = useGameStore((s) => s.mutatorsEnabled);
+  const adaptiveModuleDifficulty = useGameStore((s) => s.adaptiveModuleDifficulty);
   const consecutiveBotched = useGameStore((s) => s.consecutiveBotched);
   const money = useGameStore((s) => s.money);
   const telemetryOptIn = useGameStore((s) => s.telemetryOptIn);
@@ -40,6 +42,8 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   const selectMusicTrack = useGameStore((s) => s.selectMusicTrack);
   const setDifficultyPreset = useGameStore((s) => s.setDifficultyPreset);
   const setAdaptiveDifficulty = useGameStore((s) => s.setAdaptiveDifficulty);
+  const setMutatorsEnabled = useGameStore((s) => s.setMutatorsEnabled);
+  const setAdaptiveModuleDifficulty = useGameStore((s) => s.setAdaptiveModuleDifficulty);
   const setTelemetryOptIn = useGameStore((s) => s.setTelemetryOptIn);
   const clearTelemetryLogs = useGameStore((s) => s.clearTelemetryLogs);
   const exportTelemetryLogsJson = useGameStore((s) => s.exportTelemetryLogsJson);
@@ -285,6 +289,40 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                 <div className="rounded bg-[#161B2C] border border-[#EAE4D3]/15 px-2.5 py-1.5 text-[11px] font-mono text-[#4EF0D0]">
                   Status Adaptif ({adaptiveAssessment.mode}): {adaptiveAssessment.reason}
                 </div>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer pt-1">
+                  <div>
+                    <div className="font-semibold text-xs text-[#EAE4D3]">
+                      Kondisi Meja Dinamis (Mutator)
+                    </div>
+                    <div className="text-[11px] text-[#EAE4D3]/70">
+                      Menambahkan tantangan atmosfer ringan di Tier 2-3 (+tip & XP). Mati otomatis di Zen/Santai.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={mutatorsEnabled}
+                    onChange={(e) => setMutatorsEnabled(e.target.checked)}
+                    className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer pt-1">
+                  <div>
+                    <div className="font-semibold text-xs text-[#EAE4D3]">
+                      Kesulitan Adaptif per Modul
+                    </div>
+                    <div className="text-[11px] text-[#EAE4D3]/70">
+                      Menurunkan level modul secara halus jika sering keliru, atau menaikkannya saat beruntun sempurna.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={adaptiveModuleDifficulty}
+                    onChange={(e) => setAdaptiveModuleDifficulty(e.target.checked)}
+                    className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
               </div>
 
               <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">

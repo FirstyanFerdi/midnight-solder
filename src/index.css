@@ -105,6 +105,17 @@ body {
   animation: microShake 140ms ease-in-out;
 }
 
+@keyframes wobbleSubtle {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-1.5px, 1px); }
+  50% { transform: translate(1.5px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+}
+
+.animate-wobble-subtle {
+  animation: wobbleSubtle 2.4s ease-in-out infinite;
+}
+
 @keyframes popIn {
   0% { transform: scale(0.95); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
@@ -145,7 +156,8 @@ body {
 
 .reduce-motion .neon-flicker-k,
 .reduce-motion .animate-pop-in,
-.reduce-motion .animate-micro-shake {
+.reduce-motion .animate-micro-shake,
+.reduce-motion .animate-wobble-subtle {
   animation: none !important;
 }
 

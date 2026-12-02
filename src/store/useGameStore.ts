@@ -54,6 +54,7 @@ import {
   evaluateOrderChallenge,
   rollOrderChallenge,
 } from '../engine/ChallengeEngine';
+import { evaluateMutatorRewardBonus, rollOrderMutator } from '../engine/MutatorEngine';
 import { getRegisteredMiniGameTypeSet } from '../components/minigames/core/MiniGameRegistry';
 import { CLASSIC_MODULE_TYPES } from '../data/deviceModules';
 import {
@@ -242,6 +243,8 @@ export interface GameActions {
   selectNightCard: (cardId: string) => void;
   setDifficultyPreset: (preset: DifficultyPreset) => void;
   setAdaptiveDifficulty: (enabled: boolean) => void;
+  setMutatorsEnabled: (enabled: boolean) => void;
+  setAdaptiveModuleDifficulty: (enabled: boolean) => void;
   startDailyShift: (dateKey?: string) => void;
   exitDailyShiftToTitle: () => void;
   setTelemetryOptIn: (enabled: boolean) => void;
@@ -1219,19 +1222,7 @@ export const useGameStore = create<GameStore>()(
 
         const adaptive = evaluateAdaptiveDifficulty(state);
         const cardMods = getNightCardModifiers(state.activeNightCardId);
-        const rolledChallenge = !qc.isWarrantyReturn
-          ? rollOrderChallenge({
-              seed: state.seed,
-              day: state.day,
-              queueId: qc.queueId,
-              deviceId: qc.deviceId,
-              ownedUpgrades: state.ownedUpgrades,
-              inventory: state.inventory,
-              isCarryOver,
-              spawnChanceBoost: adaptive.challengeChanceBoost,
-            })
-          : undefined;
-
+        const orderNum = state.stats.totalRepairs + state.activeOrders.length + 1;
         const specialModulesTonight = state.activeOrders
           .filter((o) => o.dueDay === state.day)
           .reduce(
@@ -1256,7 +1247,7 @@ export const useGameStore = create<GameStore>()(
           varietyContext: {
             seed: state.seed,
             day: state.day,
-            orderNumber: state.stats.totalRepairs + state.activeOrders.length + 1,
+            orderNumber: orderNum,
             endlessMode: state.endlessMode,
             workshopLevel: state.level,
             modulesSeen: state.modulesSeen,
@@ -1269,6 +1260,39 @@ export const useGameStore = create<GameStore>()(
           },
         });
 
+        const rolledChallenge = !qc.isWarrantyReturn
+          ? rollOrderChallenge({
+              seed: state.seed,
+              day: state.day,
+              queueId: qc.queueId,
+              deviceId: qc.deviceId,
+              ownedUpgrades: state.ownedUpgrades,
+              inventory: state.inventory,
+              isCarryOver,
+              spawnChanceBoost: adaptive.challengeChanceBoost,
+              orderModules: baseOrder.modules,
+            })
+          : undefined;
+
+        const rolledMutator = !qc.isWarrantyReturn
+          ? rollOrderMutator({
+              seed: state.seed,
+              day: state.day,
+              orderNumber: orderNum,
+              tier: baseOrder.tier,
+              mutatorsEnabled: state.mutatorsEnabled,
+              zenMode: state.settings.zenMode,
+              assistMode: state.settings.assistMode,
+              difficultyPreset: state.difficultyPreset,
+            })
+          : undefined;
+
+        const mutatedModules = rolledMutator
+          ? baseOrder.modules.map((m, idx) =>
+              idx === 0 ? { ...m, mutator: rolledMutator } : m
+            )
+          : baseOrder.modules;
+
         const nextVarietyHistory = [
           ...state.varietyHistory,
           ...baseOrder.modules.map((m) => m.type),
@@ -1276,7 +1300,9 @@ export const useGameStore = create<GameStore>()(
 
         const newOrder: RepairOrder = {
           ...baseOrder,
+          modules: mutatedModules,
           challenge: rolledChallenge,
+          mutator: rolledMutator,
           startedAtRealMs: Date.now(),
           usedMultimeter: false,
           tinUsedCount: 0,
@@ -1421,13 +1447,24 @@ export const useGameStore = create<GameStore>()(
           const currentBest = s.dailyStats.bestRepair;
           const isNewBest = !currentBest || payout.qualityScore >= currentBest.qualityScore;
           const cardMods = getNightCardModifiers(s.activeNightCardId);
-          const gainedXp = calculateRepairXp({
-            tier: order.tier,
-            resultTier: payout.resultTier,
-            challengeCompleted: challengeSuccess,
-            challengeXpBonus: challengeResult.xpBonus,
-            xpMultiplier: 1 + cardMods.xpMultiplierDelta,
-          });
+          const mutatorBonus =
+            payout.resultTier !== 'BOTCHED'
+              ? evaluateMutatorRewardBonus(order, payout.serviceAndPartsBill, Date.now())
+              : { tipBonus: 0, xpBonus: 0 };
+          const flawlessModulesCount = order.modules.filter(
+            (m) => m.resultSummary?.flawless && !m.resultSummary?.skipped
+          ).length;
+          const flawlessXpBonus = Math.min(4, flawlessModulesCount * 2);
+          const gainedXp =
+            calculateRepairXp({
+              tier: order.tier,
+              resultTier: payout.resultTier,
+              challengeCompleted: challengeSuccess,
+              challengeXpBonus: challengeResult.xpBonus,
+              xpMultiplier: 1 + cardMods.xpMultiplierDelta,
+            }) +
+            mutatorBonus.xpBonus +
+            flawlessXpBonus;
           const xpAward = applyXpAward(s.xp, s.level, s.skillPoints, gainedXp);
           if (xpAward.leveledUpBy > 0) {
             leveledUpNotice = {
@@ -1526,7 +1563,7 @@ export const useGameStore = create<GameStore>()(
           }
 
           return {
-            money: Math.max(0, s.money + payout.netDelta),
+            money: Math.max(0, s.money + payout.netDelta + mutatorBonus.tipBonus),
             reputation: clamp(s.reputation + payout.reputationDelta, 0, 100),
             customers: nextCustomers,
             inventory: nextInventory,
@@ -2927,6 +2964,20 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         SoundEngine.playSwitchClick();
         set({ adaptiveDifficulty: enabled });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      setMutatorsEnabled: (enabled) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set({ mutatorsEnabled: enabled });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      setAdaptiveModuleDifficulty: (enabled) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set({ adaptiveModuleDifficulty: enabled });
         saveStateToLocalStorage(extractGameState(get()));
       },
 

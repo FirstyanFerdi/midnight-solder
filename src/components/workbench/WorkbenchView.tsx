@@ -22,6 +22,7 @@ import {
 } from '../../art/sprites/workbenchSprites';
 import { WORKBENCH_BALANCE } from '../../data/balance';
 import { getFlowDeskWarmthIntensity } from '../../engine/FlowEngine';
+import { MUTATOR_CATALOG } from '../../engine/MutatorEngine';
 import { getEffectiveStats } from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -402,6 +403,12 @@ export function WorkbenchView() {
                 {order.challenge && (
                   <div className="mt-1 px-2 py-0.5 rounded bg-[#1D1B16]/12 text-[11px] font-mono">
                     Tantangan ({order.challenge.label}): {order.challenge.description}
+                  </div>
+                )}
+                {order.mutator && (
+                  <div className="mt-1 px-2 py-0.5 rounded bg-[#521C29]/15 border border-[#942F36]/40 text-[11px] font-mono text-[#521C29]">
+                    Kondisi Meja ({MUTATOR_CATALOG[order.mutator].name}):{' '}
+                    {MUTATOR_CATALOG[order.mutator].description}
                   </div>
                 )}
                 <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono">

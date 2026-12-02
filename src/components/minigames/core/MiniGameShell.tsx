@@ -115,6 +115,8 @@ export function MiniGameShell({
   const [audioCaption, setAudioCaption] = useState('');
   const [showTutorialTips, setShowTutorialTips] = useState(false);
   const [resultState, setResultState] = useState<MiniGameResult | null>(null);
+  const [untangledWire, setUntangledWire] = useState(false);
+  const [spotlightPos, setSpotlightPos] = useState({ x: 50, y: 50 });
 
   const mountedAtRef = useRef<number>(Date.now());
   const onCloseRef = useRef(onClose);
@@ -136,6 +138,7 @@ export function MiniGameShell({
     setStatusText(definition.shortHint);
     setStatusTone('normal');
     setResultState(null);
+    setUntangledWire(false);
   }, [definition, module.id, resetNonce]);
 
   // Binding keyboard terpadu pada shell (Arrow/WASD, Enter/Space, Q/E, Escape)
@@ -472,7 +475,21 @@ export function MiniGameShell({
         )}
 
         {/* Area Interaksi Modul */}
-        <div className="relative">
+        <div
+          onPointerMove={(e) => {
+            if (spec.mutator !== 'REMANG') return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            setSpotlightPos({
+              x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100,
+              y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100,
+            });
+          }}
+          className={`relative ${
+            spec.mutator === 'MEJA_GOYANG' && !settings.reduceMotion && !isPaused
+              ? 'animate-wobble-subtle'
+              : ''
+          }`}
+        >
           <Component
             key={`${module.id}_${resetNonce}`}
             module={module}
@@ -495,6 +512,43 @@ export function MiniGameShell({
             onComplete={handleComplete}
             onRequestClose={() => onCloseRef.current()}
           />
+
+          {spec.mutator === 'KABEL_KUSUT' && !untangledWire && !resultState && (
+            <div className="absolute inset-0 z-15 rounded-lg bg-[#080B14]/80 flex flex-col items-center justify-center gap-2 p-4 text-center border border-[#F5A623]/50">
+              <div className="font-mono text-xs text-[#F5A623] font-bold">
+                Kondisi Meja: Kabel Kusut!
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  SoundEngine.playSnapPart(2);
+                  setUntangledWire(true);
+                }}
+                className="px-4 py-1.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-xs hover:brightness-110"
+              >
+                Rapikan Simpul Kabel
+              </button>
+            </div>
+          )}
+
+          {spec.mutator === 'REMANG' && !settings.highContrast && !resultState && (
+            <div
+              className="absolute inset-0 pointer-events-none rounded-lg z-10"
+              style={{
+                background: `radial-gradient(circle 125px at ${spotlightPos.x}% ${spotlightPos.y}%, transparent 0%, rgba(8, 11, 20, 0.72) 100%)`,
+              }}
+              aria-hidden="true"
+            />
+          )}
+
+          {spec.mutator === 'KOPI_TUMPAH' && !resultState && (
+            <div
+              className="absolute top-2 right-2 w-12 h-10 rounded-full bg-[#4A2E20]/70 border border-[#8F5319] pointer-events-none flex items-center justify-center text-[9px] font-mono text-[#FFE099]/80"
+              aria-hidden="true"
+            >
+              ☕ Noda
+            </div>
+          )}
 
           {isPaused && !resultState && (
             <div className="absolute inset-0 z-20 rounded-lg bg-[#080B14]/88 backdrop-blur-xs flex flex-col items-center justify-center gap-2 p-4 text-center border border-[#F5A623]/40">

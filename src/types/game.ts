@@ -101,7 +101,10 @@ export type ChallengeType =
   | 'ZERO_WRONG_SWAP'
   | 'QUICK_OSCILLOSCOPE'
   | 'SINGLE_PASS_BRUSH'
-  | 'PERFECT_POWER_TEST';
+  | 'PERFECT_POWER_TEST'
+  | 'FLAWLESS_STREAK'
+  | 'ZERO_ASSIST'
+  | 'PROBE_MASTER';
 export type CatState =
   | 'SLEEP'
   | 'IDLE_SIT'

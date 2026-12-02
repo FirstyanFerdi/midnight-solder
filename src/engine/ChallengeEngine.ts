@@ -115,6 +115,30 @@ export const CHALLENGE_POOL: readonly ChallengeBlueprint[] = [
     xpBonus: CHALLENGE_BALANCE.xpBonus,
     memoryChanceBonus: 0.12,
   },
+  {
+    id: 'FLAWLESS_STREAK',
+    label: 'Tanpa Cacat',
+    description: 'Semua modul selesai sempurna (0 kesalahan dan akurasi >= 92%).',
+    rewardBonusRate: 0.24,
+    xpBonus: CHALLENGE_BALANCE.xpBonus + 6,
+    memoryChanceBonus: 0.2,
+  },
+  {
+    id: 'ZERO_ASSIST',
+    label: 'Mandiri Penuh',
+    description: 'Tuntaskan seluruh modul tanpa menyalakan Assist ataupun Lewati.',
+    rewardBonusRate: 0.16,
+    xpBonus: CHALLENGE_BALANCE.xpBonus + 3,
+    memoryChanceBonus: 0.14,
+  },
+  {
+    id: 'PROBE_MASTER',
+    label: 'Detektif Andal',
+    description: 'Selesaikan modul pencarian/tala dengan 0 kesalahan.',
+    rewardBonusRate: 0.2,
+    xpBonus: CHALLENGE_BALANCE.xpBonus + 4,
+    memoryChanceBonus: 0.16,
+  },
 ];
 
 export interface ChallengeRollInput {
@@ -126,6 +150,7 @@ export interface ChallengeRollInput {
   inventory: ComponentStock;
   isCarryOver?: boolean;
   spawnChanceBoost?: number;
+  orderModules?: readonly import('../types/game').RepairModule[];
 }
 
 function hashString(input: string): number {
@@ -141,15 +166,20 @@ export function getEligibleChallengesForDevice(
   deviceId: string,
   ownedUpgrades: readonly string[],
   inventory: ComponentStock,
-  isCarryOver = false
+  isCarryOver = false,
+  orderModules?: readonly import('../types/game').RepairModule[]
 ): ChallengeBlueprint[] {
   const device = DEVICES[deviceId];
   if (!device) return [];
+  const mods = orderModules && orderModules.length > 0 ? orderModules : device.modules;
 
-  const hasSolder = device.modules.some((m) => m.type === 'SOLDERING');
-  const hasSwap = device.modules.some((m) => m.type === 'COMPONENT_SWAP');
-  const hasRoute = device.modules.some((m) => m.type === 'CIRCUIT_ROUTE');
-  const hasOsc = device.modules.some((m) => m.type === 'OSCILLOSCOPE');
+  const hasSolder = mods.some((m) => m.type === 'SOLDERING' || m.type === 'REFLOW');
+  const hasSwap = mods.some((m) => m.type === 'COMPONENT_SWAP');
+  const hasRoute = mods.some((m) => m.type === 'CIRCUIT_ROUTE' || m.type === 'FLOW_TILES');
+  const hasOsc = mods.some((m) => m.type === 'OSCILLOSCOPE' || m.type === 'TUNER_DIAL');
+  const hasDetective = mods.some(
+    (m) => m.type === 'PROBE_HUNT' || m.type === 'COLOR_CODE' || m.type === 'TUNER_DIAL'
+  );
   const hasMagnifier = ownedUpgrades.includes('kaca_pembesar');
   const hasAnyConsumableModule = hasSwap || hasRoute;
 
@@ -161,13 +191,15 @@ export function getEligibleChallengesForDevice(
       case 'ZERO_WRONG_SWAP':
         return hasSwap;
       case 'OPTIMAL_ROUTING':
-        return hasRoute;
+        return mods.some((m) => m.type === 'CIRCUIT_ROUTE');
       case 'QUICK_OSCILLOSCOPE':
         return hasOsc;
+      case 'PROBE_MASTER':
+        return hasDetective;
       case 'SCRAP_ONLY':
-        return hasAnyConsumableModule && inventory.scrapPart >= device.modules.filter((m) => m.type === 'COMPONENT_SWAP' || m.type === 'CIRCUIT_ROUTE').length;
+        return hasAnyConsumableModule && inventory.scrapPart >= mods.filter((m) => m.type === 'COMPONENT_SWAP' || m.type === 'CIRCUIT_ROUTE').length;
       case 'NO_MULTIMETER':
-        return hasMagnifier && device.modules.length <= 2;
+        return hasMagnifier && mods.length <= 2;
       case 'FAST_90S':
         return !isCarryOver && device.tier <= 2;
       case 'SINGLE_PASS_BRUSH':
@@ -195,7 +227,8 @@ export function rollOrderChallenge(input: ChallengeRollInput): OrderChallenge | 
     input.deviceId,
     input.ownedUpgrades,
     input.inventory,
-    input.isCarryOver
+    input.isCarryOver,
+    input.orderModules
   );
   if (eligible.length === 0) return undefined;
 
@@ -283,7 +316,9 @@ export function isChallengeSatisfied(
     case 'ZERO_WRONG_SWAP':
       return { satisfied: (order.wrongSwapCount ?? 0) === 0, elapsedSeconds };
     case 'QUICK_OSCILLOSCOPE': {
-      const oscs = order.modules.filter((m) => m.type === 'OSCILLOSCOPE');
+      const oscs = order.modules.filter(
+        (m) => m.type === 'OSCILLOSCOPE' || m.type === 'TUNER_DIAL'
+      );
       return {
         satisfied: oscs.length > 0 && oscs.every((m) => m.accuracyScore >= 90),
         elapsedSeconds,
@@ -296,6 +331,43 @@ export function isChallengeSatisfied(
         satisfied: order.powerTested && order.overheatCount === 0 && order.dustLevel <= 10,
         elapsedSeconds,
       };
+    case 'FLAWLESS_STREAK':
+      return {
+        satisfied: order.modules.every(
+          (m) =>
+            m.isCompleted &&
+            !m.resultSummary?.skipped &&
+            m.accuracyScore >= 92 &&
+            (m.resultSummary?.mistakes ?? 0) === 0
+        ),
+        elapsedSeconds,
+      };
+    case 'ZERO_ASSIST':
+      return {
+        satisfied: order.modules.every(
+          (m) =>
+            m.isCompleted &&
+            !m.resultSummary?.skipped &&
+            !m.resultSummary?.usedAssist
+        ),
+        elapsedSeconds,
+      };
+    case 'PROBE_MASTER': {
+      const targets = order.modules.filter(
+        (m) =>
+          m.type === 'PROBE_HUNT' ||
+          m.type === 'COLOR_CODE' ||
+          m.type === 'TUNER_DIAL'
+      );
+      return {
+        satisfied:
+          targets.length > 0 &&
+          targets.every(
+            (m) => m.isCompleted && (m.resultSummary?.mistakes ?? 0) === 0
+          ),
+        elapsedSeconds,
+      };
+    }
     default:
       return { satisfied: false, elapsedSeconds };
   }
