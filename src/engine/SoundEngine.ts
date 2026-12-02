@@ -677,6 +677,55 @@ class SoundEngineClass {
     osc.stop(now + 0.045);
   }
 
+  public playProbeBeep(adjacentBrokenCount: number, isShock = false): void {
+    if (isShock) {
+      this.emitCaption('[kejut listrik ringan]');
+      this.playSparkError();
+      return;
+    }
+    this.emitCaption(`[bip probe: ${adjacentBrokenCount}]`);
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const tones = [340, 460, 610, 780];
+    const freq = tones[Math.max(0, Math.min(tones.length - 1, adjacentBrokenCount))];
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(g);
+    g.connect(this.sfxMasterGain);
+    osc.onended = () => {
+      osc.disconnect();
+      g.disconnect();
+    };
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+
+  public playSnapPart(pitchIndex = 0): void {
+    this.emitCaption('[klik mekanik]');
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    const base = 360 + Math.min(8, Math.max(0, pitchIndex)) * 45;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.045);
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(g);
+    g.connect(this.sfxMasterGain);
+    osc.onended = () => {
+      osc.disconnect();
+      g.disconnect();
+    };
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
   public dispose(): void {
     this.sfxDuckCallback = null;
     for (const id of this.pendingTimeouts) {

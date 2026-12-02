@@ -1,6 +1,8 @@
 import { CircuitRouteMiniGameDef } from '../CircuitGridGame';
+import { ColorCodeMiniGameDef } from '../ColorCodeGame';
 import { ComponentSwapMiniGameDef } from '../ComponentSwapGame';
 import { OscilloscopeMiniGameDef } from '../OscilloscopeGame';
+import { ProbeHuntMiniGameDef } from '../ProbeHuntGame';
 import { SolderingMiniGameDef } from '../SolderingGame';
 import type { MiniGameType, WorkbenchTool } from '../../../types/game';
 import type { MiniGameDefinition } from './types';
@@ -53,3 +55,5 @@ registerMiniGame(SolderingMiniGameDef);
 registerMiniGame(ComponentSwapMiniGameDef);
 registerMiniGame(CircuitRouteMiniGameDef);
 registerMiniGame(OscilloscopeMiniGameDef);
+registerMiniGame(ProbeHuntMiniGameDef);
+registerMiniGame(ColorCodeMiniGameDef);
