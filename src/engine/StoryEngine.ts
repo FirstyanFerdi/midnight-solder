@@ -12,6 +12,7 @@ import {
   StoryCharacterId,
 } from '../types/game';
 import { clamp } from '../utils/math';
+import { createSeededRng } from '../utils/rng';
 import { weatherSatisfiesRequirement } from './WeatherEngine';
 
 export function evaluateCondition(
@@ -276,7 +277,42 @@ export function getScheduledStoryOrders(
     return [];
   }
 
-  const todayEntries = calendar.filter(
+  let effectiveCalendar = calendar;
+  if (state.ngPlusCount > 0) {
+    // Dalam New Game+, urutan kemunculan pelanggan utama non-K diacak per putaran
+    const orderableChars: StoryCharacterId[] = ['char_sari', 'char_hendra', 'char_mira', 'char_raka'];
+    const rng = createSeededRng(state.seed + state.ngPlusCount * 997);
+    const shuffled = [...orderableChars];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1)) % (i + 1);
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const charRemap = new Map<string, StoryCharacterId>();
+    orderableChars.forEach((orig, idx) => charRemap.set(orig, shuffled[idx]));
+    effectiveCalendar = calendar.map((entry) => {
+      if (entry.customerId === 'char_k') return entry;
+      const mappedChar = charRemap.get(entry.customerId);
+      if (!mappedChar || mappedChar === entry.customerId) return entry;
+      return entry;
+    });
+    // Acak pula distribusi hari non-K lintas kalender NG+
+    const daySlots = calendar
+      .filter((e) => e.customerId !== 'char_k' && !e.isFollowUpOnly)
+      .map((e) => e.day);
+    const shuffledDays = [...daySlots];
+    for (let i = shuffledDays.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1)) % (i + 1);
+      [shuffledDays[i], shuffledDays[j]] = [shuffledDays[j], shuffledDays[i]];
+    }
+    let slotIdx = 0;
+    effectiveCalendar = calendar.map((entry) => {
+      if (entry.customerId === 'char_k' || entry.isFollowUpOnly) return entry;
+      const assignedDay = shuffledDays[slotIdx++] ?? entry.day;
+      return { ...entry, day: assignedDay };
+    });
+  }
+
+  const todayEntries = effectiveCalendar.filter(
     (entry) =>
       entry.day === day &&
       weatherSatisfiesRequirement(state.weather, entry.requiresWeather) &&
@@ -285,7 +321,7 @@ export function getScheduledStoryOrders(
 
   // Fallback penjadwalan ulang K bila terlewat sebelumnya (syarat cuaca >= HEAVY_RAIN dan batas Hari 13)
   if (state.pendingKStoryId && day <= 13) {
-    const pendingEntry = calendar.find((e) => e.id === state.pendingKStoryId);
+    const pendingEntry = effectiveCalendar.find((e) => e.id === state.pendingKStoryId);
     const kArc = state.customers.char_k?.arcStage ?? 0;
     if (
       pendingEntry &&

@@ -257,6 +257,7 @@ export function EndingScene() {
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const enterEndlessMode = useGameStore((s) => s.enterEndlessMode);
   const startNewGame = useGameStore((s) => s.startNewGame);
+  const startNewGamePlus = useGameStore((s) => s.startNewGamePlus);
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
   const pushFeedback = useGameStore((s) => s.pushFeedback);
 
@@ -516,6 +517,19 @@ export function EndingScene() {
           >
             <Sparkles className="w-4 h-4" />
             <span>Lanjut ke Mode Santai</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              SoundEngine.setEndingSilence(false);
+              startNewGamePlus();
+            }}
+            title="Ulangi 14 hari dengan tantangan ekstra, simpan album & dekorasi"
+            className="py-3 px-4 rounded-xl border-2 border-[#F5A623] bg-[#3D2E15]/60 text-[#F5A623] font-bold text-sm hover:bg-[#3D2E15] inline-flex items-center justify-center gap-2 transition-transform active:scale-95"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>New Game+</span>
           </button>
 
           <button

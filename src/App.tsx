@@ -13,13 +13,13 @@ import { LedgerModal } from './components/shop/LedgerModal';
 import { MorningPrepModal } from './components/shop/MorningPrepModal';
 import { InspectionOverlay } from './components/workbench/InspectionOverlay';
 import { WorkbenchView } from './components/workbench/WorkbenchView';
-import { STORAGE_KEY } from './data/balance';
+import { STORAGE_KEY, DIFFICULTY_PRESETS } from './data/balance';
 import { createFpsMonitorState, recordFrameAndCheckDowngrade } from './engine/QualityEngine';
 import { MusicEngine } from './engine/MusicEngine';
 import { SoundEngine } from './engine/SoundEngine';
 import { ID_STRINGS } from './i18n/id';
 import { useGameStore } from './store/useGameStore';
-import { WorkbenchTool } from './types/game';
+import { DifficultyPreset, WorkbenchTool } from './types/game';
 
 const AssetGallery = lazy(() =>
   import('./components/dev/AssetGallery').then((m) => ({ default: m.AssetGallery }))
@@ -85,7 +85,9 @@ export function App() {
   const activeMemoryToast = useGameStore((s) => s.activeMemoryToast);
   const activeAchievementToast = useGameStore((s) => s.activeAchievementToast);
   const day = useGameStore((s) => s.day);
+  const difficultyPreset = useGameStore((s) => s.difficultyPreset);
 
+  const [titlePreset, setTitlePreset] = useState<DifficultyPreset>(difficultyPreset);
   const [audioCaption, setAudioCaption] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState<string>('');
 
@@ -398,9 +400,35 @@ export function App() {
                 </button>
               )}
 
+              <div className="rounded-lg bg-[#0F1423]/70 border border-[#EAE4D3]/15 p-2.5 text-left space-y-1.5">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#EAE4D3]/70">
+                  Preset Kesulitan (Mulai Baru)
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['SANTAI', 'NORMAL', 'TEKNISI_SEJATI'] as DifficultyPreset[]).map((pKey) => {
+                    const cfg = DIFFICULTY_PRESETS[pKey];
+                    const active = titlePreset === pKey;
+                    return (
+                      <button
+                        key={pKey}
+                        type="button"
+                        onClick={() => setTitlePreset(pKey)}
+                        className={`px-2 py-1.5 rounded border text-xs font-mono transition-colors ${
+                          active
+                            ? 'bg-[#1E5631]/75 border-[#4EF0D0] text-[#4EF0D0] font-bold'
+                            : 'bg-[#161B2C] border-[#EAE4D3]/15 text-[#EAE4D3]/80 hover:border-[#F5A623]'
+                        }`}
+                      >
+                        {cfg.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <button
                 type="button"
-                onClick={startNewGame}
+                onClick={() => startNewGame(titlePreset)}
                 className="retro-btn w-full py-3 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm inline-flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />

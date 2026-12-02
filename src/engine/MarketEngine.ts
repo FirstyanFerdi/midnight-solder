@@ -132,13 +132,18 @@ export function generateDailyMarketPrices(
   return { multipliers, rumor };
 }
 
-export function generateDailyJunkBin(day: number, seed: number): JunkItem[] {
+export function generateDailyJunkBin(
+  day: number,
+  seed: number,
+  extraItemsCount = 0
+): JunkItem[] {
   const rng = createSeededRng(seed + day * 4093 + 55);
-  const count = randomInt(
-    rng,
-    JUNK_BIN_BALANCE.minItems,
-    JUNK_BIN_BALANCE.maxItems
-  );
+  const count =
+    randomInt(
+      rng,
+      JUNK_BIN_BALANCE.minItems,
+      JUNK_BIN_BALANCE.maxItems
+    ) + Math.max(0, extraItemsCount);
 
   const pool = [...JUNK_TEMPLATES];
   const items: JunkItem[] = [];

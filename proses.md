@@ -321,3 +321,10 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Membuat `src/data/perks.ts` berisi 12 Spesialisasi dalam 3 cabang (`TANGAN`, `MATA`, `HATI`, masing-masing maks 3 rank) dan `src/engine/LevelEngine.ts` (kurva XP Level 1–10, `calculateRepairXp`, `upgradePerkRank`, dan `respecAllPerks`) + `tests/LevelEngine.test.ts`.
 - Memperluas `getEffectiveStats` di `src/engine/UpgradeEngine.ts` sebagai sumber kebenaran tunggal untuk seluruh bonus Spesialisasi, lalu memasangnya pada `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx` (`Mata Elang`), `OscilloscopeGame.tsx` (`Gelombang Jinak`), `InspectionOverlay.tsx` (`Pembaca Gejala` & `Tawar Menawar`), serta `useGameStore.ts`.
 - Membuat `src/components/shop/SpecializationModal.tsx` (pratinjau efek & Respec gratis di Persiapan Pagi) dan tombol akses dari `MorningPrepModal.tsx`, `TopBarHUD.tsx`, serta `App.tsx`.
+
+
+## Fase 5 — M10: Kartu Malam, Preset Kesulitan, Kesulitan Adaptif & New Game+
+- Membuat `src/data/nightCards.ts` (20 Kartu Malam berimbang *trade-off*), `src/engine/CardEngine.ts` (`drawNightCardOffers`, `getNightCardModifiers`, `simulateCardBalanceScore`), serta unit test `tests/CardEngine.test.ts`.
+- Membuat `src/engine/AdaptiveEngine.ts` (`evaluateAdaptiveDifficulty`: bantuan ringan transparan & tantangan lembut opsional tanpa *dark pattern*) serta menguji NG+ & adaptif di `tests/AdaptiveAndNGPlus.test.ts`.
+- Memperbarui `EconomyEngine.ts` (skala sewa berdasar `difficultyPreset` + siklus NG+), `StoryEngine.ts` (`getScheduledStoryOrders` pengacakan deterministik hari cerita non-K di NG+), `DayScheduler.ts`, `MarketEngine.ts`, `useGameStore.ts` (`buyPrestigeItem`, `selectNightCard`, `setDifficultyPreset`, `setAdaptiveDifficulty`, Bintang Bengkel ★ mingguan Endless), serta UI di `App.tsx`, `TopBarHUD.tsx`, `MorningPrepModal.tsx`, `DecorModal.tsx`, `LedgerModal.tsx`, `StorySceneOverlay.tsx`, `EndingScene.tsx`, dan `AudioControls.tsx`.
+- Hasil M10: `tsc -b && vite build` lulus (`630.24 kB` main chunk), `vitest run` lulus 111/111 test (28 file test), `check-secrets` aman (163 berkas).

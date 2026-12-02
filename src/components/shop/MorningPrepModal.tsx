@@ -1,5 +1,7 @@
 import { Suspense, lazy, useState } from 'react';
-import { Award, ClipboardList, CloudLightning, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
+import { Award, ClipboardList, CloudLightning, Layers, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
+import { NIGHT_CARDS_BY_ID } from '../../data/nightCards';
+import { drawNightCardOffers } from '../../engine/CardEngine';
 import { getWeatherForecastText } from '../../engine/WeatherEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -20,6 +22,12 @@ export function MorningPrepModal() {
   const activeOrders = useGameStore((s) => s.activeOrders);
   const level = useGameStore((s) => s.level);
   const skillPoints = useGameStore((s) => s.skillPoints);
+  const endlessMode = useGameStore((s) => s.endlessMode);
+  const dailyShiftState = useGameStore((s) => s.dailyShiftState);
+  const seed = useGameStore((s) => s.seed);
+  const activeNightCardId = useGameStore((s) => s.activeNightCardId);
+  const lastMorningCardOfferIds = useGameStore((s) => s.lastMorningCardOfferIds);
+  const selectNightCard = useGameStore((s) => s.selectNightCard);
   const openShopNightShift = useGameStore((s) => s.openShopNightShift);
 
   const [junkOpen, setJunkOpen] = useState(false);
@@ -28,6 +36,14 @@ export function MorningPrepModal() {
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
   const weatherForecast = getWeatherForecastText(weather, isWeekendRush, day);
+
+  const showNightCards = endlessMode || Boolean(dailyShiftState?.active);
+  const offeredCards =
+    lastMorningCardOfferIds.length > 0
+      ? lastMorningCardOfferIds
+          .map((id) => NIGHT_CARDS_BY_ID[id])
+          .filter((c): c is NonNullable<typeof c> => Boolean(c))
+      : drawNightCardOffers(seed, day, 3);
 
   const carryOverOrders = activeOrders.filter(
     (o) => o.isCarryOver && (o.status === 'IN_PROGRESS' || o.status === 'READY')
@@ -94,6 +110,50 @@ export function MorningPrepModal() {
                 {skillPoints > 0 ? ` · ${skillPoints} Poin!` : ''}
               </span>
             </button>
+
+            {showNightCards && offeredCards.length > 0 && (
+              <div className="pt-2 border-t border-[#EAE4D3]/15 space-y-2">
+                <div className="text-xs font-mono text-[#F5A623] flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Kartu Malam (Opsional)</span>
+                  </span>
+                  {activeNightCardId && (
+                    <span className="text-[10px] text-[#4EF0D0]">1 Aktif</span>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  {offeredCards.map((card) => {
+                    const isPicked = activeNightCardId === card.id;
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() => selectNightCard(card.id)}
+                        className={`w-full text-left p-2.5 rounded-lg border text-xs transition-colors ${
+                          isPicked
+                            ? 'bg-[#1E5631]/70 border-[#4EF0D0] text-[#EAE4D3]'
+                            : 'bg-[#0F1423] border-[#EAE4D3]/15 hover:border-[#F5A623]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 font-bold">
+                          <span className="text-[#EAE4D3]">{card.name}</span>
+                          {isPicked && (
+                            <span className="text-[10px] font-mono text-[#4EF0D0]">DIPILIH</span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-[#4EF0D0] mt-0.5 leading-snug">
+                          + {card.upsideText}
+                        </div>
+                        <div className="text-[11px] text-[#F5A623]/90 leading-snug">
+                          - {card.downsideText}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="pt-2 border-t border-[#EAE4D3]/15">
               <div className="text-xs font-mono text-[#EAE4D3]/80 flex items-center gap-1.5 mb-2">

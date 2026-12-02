@@ -155,10 +155,7 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Mode Dekorasi menggunakan pemilihan slot + item lewat keyboard/klik (tanpa drag bebas) dan membatasi akumulasi buff kosmetik maksimal `+10` Fokus awal serta `+10%` kesabaran agar tidak menggeser keseimbangan ekonomi.
     - Seluruh 42 lencana di `data/achievements.ts` dievaluasi oleh fungsi murni `AchievementEngine.evaluateAchievements(state)` dan dipicu otomatis pada milestone handover, elusan kucing, bongkar rongsokan, upgrade, dekorasi, respec, dan ending.
 
-32. **Level Bengkel (1–10), 12 Spesialisasi & Respec Gratis Pagi (Fase 5 — M3)**
-    - Kurva XP Level 1–10 ditetapkan bertahap di `XP_LEVEL_BALANCE.xpThresholds` dengan 1 Poin Keahlian per kenaikan level dan maks 3 rank per spesialisasi melalui `getEffectiveStats` agar efek tetap membantu tanpa merusak keseimbangan ekonomi utama.
-    - Respec 100% gratis diizinkan setiap `MORNING_PREP` (dikunci selama shift malam aktif) untuk mendorong eksperimen *build* Tangan/Mata/Hati tanpa penalti biaya.
-
-32. **XP, Level Bengkel (1–10) & 12 Spesialisasi Lewat `getEffectiveStats` (Fase 5 — M3)**
-    - Seluruh bonus 12 Spesialisasi dirangkum ke `EffectiveStats` (`UpgradeEngine.ts`) sehingga tidak ada logika terduplikasi antar komponen mini-game dan ekonomi.
-    - Respec Spesialisasi dibuat **gratis** khusus saat `MORNING_PREP` agar pemain bebas bereksperimen tanpa takut membuang poin keahlian permanen, namun tidak mengubah build di tengah malam aktif.
+39. **Kartu Malam, Preset Kesulitan, Adaptif Transparan & New Game+ (Fase 5 — M10)**
+    - Setiap pagi di Endless Mode (atau Shift Harian) ditawarkan 3 Kartu Malam opsional deterministik dengan *upside* dan *downside* seimbang; item Toko Loak ekstra kartu dibersihkan bila pilihan dibatalkan sebelum buka toko.
+    - Bintang Bengkel (`starsWorkshop`) diperoleh +1 setiap sewa mingguan Endless terbayar (`day > 14 && day % 7 === 0`) dan hanya membeli hadiah kosmetik/kaset permanen.
+    - New Game+ membawa Album Kenangan, Dekorasi, Kaset, Lencana, dan 50% level bengkel (`floor(level * 0.5)`), menaikkan sewa +15% per siklus, serta mengacak deterministik urutan malam non-K di `StoryEngine` sambil meringkas teks dialog agar terasa segar tanpa merusak alur K.

@@ -1,4 +1,4 @@
-import { BookOpen, Camera, CloudRain, Disc3, Flame, Palette, Pause, Play, Settings, Sparkles, Trophy, Wrench } from 'lucide-react';
+import { BookOpen, Camera, CloudRain, Disc3, Flame, Layers, Palette, Pause, Play, Settings, Sparkles, Star, Trophy, Wrench } from 'lucide-react';
 import {
   ICON_CLOCK_SPRITE,
   ICON_COIN_SPRITE,
@@ -7,6 +7,7 @@ import {
 import { ACHIEVEMENTS } from '../../data/achievements';
 import { MEMORY_FRAGMENTS } from '../../data/memories';
 import { MUSIC_CASSETTES_BY_ID } from '../../data/musicTracks';
+import { NIGHT_CARDS_BY_ID } from '../../data/nightCards';
 import { getFlowTipMultiplierBonus } from '../../engine/FlowEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -49,6 +50,10 @@ export function TopBarHUD({
   const selectedTrack = useGameStore((s) => s.selectedTrack);
   const selectMusicTrack = useGameStore((s) => s.selectMusicTrack);
   const flow = useGameStore((s) => s.flow);
+  const starsWorkshop = useGameStore((s) => s.starsWorkshop);
+  const ngPlusCount = useGameStore((s) => s.ngPlusCount);
+  const activeNightCardId = useGameStore((s) => s.activeNightCardId);
+  const activeNightCard = activeNightCardId ? NIGHT_CARDS_BY_ID[activeNightCardId] : null;
   const settings = useGameStore((s) => s.settings);
   const flowBonusPercent = Math.round(getFlowTipMultiplierBonus(flow, settings.zenMode) * 100);
   const queueCount = useGameStore((s) => s.queue.length);
@@ -64,12 +69,26 @@ export function TopBarHUD({
     <header className="h-16 px-5 border-b-2 border-[#080B14] bg-[#0F1423]/95 flex items-center justify-between gap-4 shrink-0 shadow-md">
       <div className="flex items-center gap-5">
         <div>
-          <div className="text-sm font-mono uppercase tracking-wider text-[#4EF0D0] leading-none">
-            {ID_STRINGS.hud.dayLabel} {day}
+          <div className="text-sm font-mono uppercase tracking-wider text-[#4EF0D0] leading-none flex items-center gap-1.5">
+            <span>{ID_STRINGS.hud.dayLabel} {day}</span>
+            {ngPlusCount > 0 && (
+              <span className="px-1 py-0.5 rounded bg-[#F5A623]/20 text-[#F5A623] text-[10px]">
+                NG+{ngPlusCount}
+              </span>
+            )}
           </div>
           <div className="text-sm font-bold text-[#F5A623] flex items-center gap-1.5 mt-0.5">
             <CloudRain className="w-4 h-4 text-[#4EF0D0]" aria-hidden="true" />
             <span>{ID_STRINGS.weather[weather]}</span>
+            {activeNightCard && (
+              <span
+                title={`${activeNightCard.name}: ${activeNightCard.upsideText} | ${activeNightCard.downsideText}`}
+                className="hidden xl:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/40 text-[10px] font-mono text-[#4EF0D0]"
+              >
+                <Layers className="w-3 h-3" aria-hidden="true" />
+                {activeNightCard.name}
+              </span>
+            )}
           </div>
         </div>
 
@@ -213,11 +232,17 @@ export function TopBarHUD({
         <button
           type="button"
           onClick={onOpenDecor}
-          title="Mode Dekorasi Toko"
+          title="Mode Dekorasi & Toko Bintang Bengkel"
           className="px-2 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1 hover:border-[#4EF0D0] transition-colors"
         >
           <Palette className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
           <span className="hidden 2xl:inline">Dekor</span>
+          {starsWorkshop > 0 && (
+            <span className="px-1 rounded bg-[#F5A623]/20 text-[#F5A623] font-mono text-[10px] inline-flex items-center gap-0.5">
+              <Star className="w-2.5 h-2.5 fill-[#F5A623]" aria-hidden="true" />
+              {starsWorkshop}
+            </span>
+          )}
         </button>
 
         <button

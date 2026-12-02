@@ -39,6 +39,8 @@ export function LedgerModal() {
   const xp = useGameStore((s) => s.xp);
   const level = useGameStore((s) => s.level);
   const endlessMode = useGameStore((s) => s.endlessMode);
+  const difficultyPreset = useGameStore((s) => s.difficultyPreset);
+  const ngPlusCount = useGameStore((s) => s.ngPlusCount);
   const rentPaidDay7 = useGameStore((s) => s.rentPaidDay7);
   const rentSettledForDay = useGameStore((s) => s.rentSettledForDay);
   const advanceHelpUsed = useGameStore((s) => s.advanceHelpUsed);
@@ -92,15 +94,26 @@ export function LedgerModal() {
 
   const animVal = (n: number) => Math.round(n * animProgress);
 
-  const rentDue = calculateRentDue(day, debt, endlessMode);
+  const rentDue = calculateRentDue(
+    day,
+    debt,
+    endlessMode,
+    difficultyPreset,
+    ngPlusCount
+  );
   const isRentDay = rentDue > 0;
   const isRentSettled =
     !isRentDay ||
     (day === 7 && rentPaidDay7) ||
     rentSettledForDay === day;
 
-  const targetRentDisplay =
-    day < 7 ? ECONOMY_BALANCE.rentDay7 : ECONOMY_BALANCE.rentDay14 + debt;
+  const targetRentDisplay = calculateRentDue(
+    day < 7 ? 7 : 14,
+    debt,
+    false,
+    difficultyPreset,
+    ngPlusCount
+  ) || (day < 7 ? ECONOMY_BALANCE.rentDay7 : ECONOMY_BALANCE.rentDay14 + debt);
   const rentProgress = Math.min(100, Math.round((money / Math.max(1, targetRentDisplay)) * 100));
   const mvpReached = day >= TIME_BALANCE.mvpTargetDays && day < 7;
   const advanceCandidate = findAdvanceHelpCandidate(customers, advanceHelpUsed);
@@ -137,6 +150,7 @@ export function LedgerModal() {
             <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
               {ID_STRINGS.hud.dayLabel} {day} · {ID_STRINGS.ledger.dayFinished}
               {endlessMode ? ` · ${ID_STRINGS.ledger.endlessBadge}` : ''}
+              {ngPlusCount > 0 ? ` · NG+${ngPlusCount}` : ''}
             </div>
             <h2 className="text-xl font-bold text-[#F5A623] flex items-center gap-2 mt-0.5 font-pixel-heading">
               <BookOpen className="w-5 h-5" />

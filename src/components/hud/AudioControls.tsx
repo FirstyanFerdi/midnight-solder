@@ -1,9 +1,11 @@
 import { ChangeEvent, useRef, useState } from 'react';
-import { Accessibility, Disc3, Download, Lock, RotateCcw, Upload, Volume2, X } from 'lucide-react';
+import { Accessibility, Disc3, Download, Lock, RotateCcw, Sliders, Upload, Volume2, X } from 'lucide-react';
+import { DIFFICULTY_PRESETS } from '../../data/balance';
 import { MUSIC_CASSETTES } from '../../data/musicTracks';
+import { evaluateAdaptiveDifficulty } from '../../engine/AdaptiveEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
-import { ColorBlindMode, GraphicsQuality } from '../../types/game';
+import { ColorBlindMode, DifficultyPreset, GraphicsQuality } from '../../types/game';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
 interface AudioControlsProps {
@@ -24,8 +26,28 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   const unlockedTracks = useGameStore((s) => s.unlockedTracks);
   const selectedTrack = useGameStore((s) => s.selectedTrack);
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const day = useGameStore((s) => s.day);
+  const debt = useGameStore((s) => s.debt);
+  const endlessMode = useGameStore((s) => s.endlessMode);
+  const ngPlusCount = useGameStore((s) => s.ngPlusCount);
+  const difficultyPreset = useGameStore((s) => s.difficultyPreset);
+  const adaptiveDifficulty = useGameStore((s) => s.adaptiveDifficulty);
+  const consecutiveBotched = useGameStore((s) => s.consecutiveBotched);
+  const money = useGameStore((s) => s.money);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const selectMusicTrack = useGameStore((s) => s.selectMusicTrack);
+  const setDifficultyPreset = useGameStore((s) => s.setDifficultyPreset);
+  const setAdaptiveDifficulty = useGameStore((s) => s.setAdaptiveDifficulty);
+  const adaptiveAssessment = evaluateAdaptiveDifficulty({
+    adaptiveDifficulty,
+    consecutiveBotched,
+    day,
+    money,
+    debt,
+    endlessMode,
+    difficultyPreset,
+    ngPlusCount,
+  });
   const updateKeyBinding = useGameStore((s) => s.updateKeyBinding);
   const resetKeyBindings = useGameStore((s) => s.resetKeyBindings);
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
@@ -205,6 +227,59 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                     />
                   </label>
                 )}
+              </div>
+
+              {/* Mode Kesulitan & Adaptif */}
+              <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#F5A623] inline-flex items-center gap-1.5">
+                  <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Mode Kesulitan &amp; Adaptif</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['SANTAI', 'NORMAL', 'TEKNISI_SEJATI'] as DifficultyPreset[]).map((pKey) => {
+                    const cfg = DIFFICULTY_PRESETS[pKey];
+                    const active = difficultyPreset === pKey;
+                    return (
+                      <button
+                        key={pKey}
+                        type="button"
+                        onClick={() => setDifficultyPreset(pKey)}
+                        className={`p-2 rounded-lg border text-left text-xs transition-colors ${
+                          active
+                            ? 'bg-[#1E5631]/75 border-[#4EF0D0] text-[#EAE4D3]'
+                            : 'bg-[#161B2C] border-[#EAE4D3]/20 hover:border-[#F5A623]'
+                        }`}
+                      >
+                        <div className="font-bold">{cfg.label}</div>
+                        <div className="text-[10px] font-mono text-[#EAE4D3]/70 mt-0.5">
+                          Tip {Math.round(cfg.tipMultiplier * 100)}% · Sewa{' '}
+                          {Math.round(cfg.rentMultiplier * 100)}%
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer pt-1">
+                  <div>
+                    <div className="font-semibold text-xs text-[#EAE4D3]">
+                      Kesulitan Adaptif Lembut
+                    </div>
+                    <div className="text-[11px] text-[#EAE4D3]/70">
+                      Menyesuaikan tantangan secara halus dan transparan tanpa menghukum pemain.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={adaptiveDifficulty}
+                    onChange={(e) => setAdaptiveDifficulty(e.target.checked)}
+                    className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
+
+                <div className="rounded bg-[#161B2C] border border-[#EAE4D3]/15 px-2.5 py-1.5 text-[11px] font-mono text-[#4EF0D0]">
+                  Status Adaptif ({adaptiveAssessment.mode}): {adaptiveAssessment.reason}
+                </div>
               </div>
 
               <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">

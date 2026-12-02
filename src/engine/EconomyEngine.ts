@@ -3,6 +3,7 @@ import {
   COMPONENT_PRICES,
   DIFFICULTY_PRESETS,
   ECONOMY_BALANCE,
+  NG_PLUS_BALANCE,
   OVERHEAT_PENALTY,
   PART_QUALITY_SCORES,
   QUALITY_RESULTS,
@@ -54,6 +55,7 @@ export interface PayoutCalculationOptions {
   flowLevel?: number;
   zenMode?: boolean;
   extraTipMultiplier?: number;
+  servicePayMultiplierDelta?: number;
   difficultyPreset?: DifficultyPreset;
   completedAtRealMs?: number;
   applyCustomerTraits?: boolean;
@@ -164,7 +166,11 @@ export function calculateRepairPayout(
     order.isStormPayBonus && order.tier >= 2
       ? 1 + WEATHER_BALANCE.thunderstormTier23PayBonus
       : 1;
-  const rawBasePay = Math.round(order.basePay * stormMultiplier);
+  const cardPayMultiplier = Math.max(
+    0.5,
+    1 + (options?.servicePayMultiplierDelta ?? 0)
+  );
+  const rawBasePay = Math.round(order.basePay * stormMultiplier * cardPayMultiplier);
   const basePay =
     discountRate > 0
       ? Math.round(rawBasePay * (1 - discountRate))
@@ -252,11 +258,18 @@ export function calculateDailyNetProfit(stats: DailyStats): number {
 export function calculateRentDue(
   day: number,
   debt: number,
-  endlessMode: boolean
+  endlessMode: boolean,
+  difficultyPreset: DifficultyPreset = 'NORMAL',
+  ngPlusCount = 0
 ): number {
+  const presetMult = DIFFICULTY_PRESETS[difficultyPreset]?.rentMultiplier ?? 1;
+  const ngMult = Math.pow(1 + NG_PLUS_BALANCE.rentMultiplierPerCycle, Math.max(0, ngPlusCount));
+
   if (!endlessMode) {
-    if (day === 7) return ECONOMY_BALANCE.rentDay7;
-    if (day === 14) return ECONOMY_BALANCE.rentDay14 + Math.max(0, debt);
+    if (day === 7) return Math.round(ECONOMY_BALANCE.rentDay7 * presetMult * ngMult);
+    if (day === 14) {
+      return Math.round(ECONOMY_BALANCE.rentDay14 * presetMult * ngMult) + Math.max(0, debt);
+    }
     return 0;
   }
 
@@ -264,6 +277,8 @@ export function calculateRentDue(
     const endlessWeeks = Math.max(1, Math.floor((day - 14) / 7));
     const base = Math.round(
       ECONOMY_BALANCE.rentDay14 *
+        presetMult *
+        ngMult *
         Math.pow(1 + ECONOMY_BALANCE.endlessWeeklyRentIncreaseRate, endlessWeeks)
     );
     return base + Math.max(0, debt);

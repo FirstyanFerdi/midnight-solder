@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, Lock, Sparkles, X } from 'lucide-react';
+import { CheckCircle2, Disc3, Lock, Sparkles, Star, X } from 'lucide-react';
 import { DECOR_SPRITE_BY_ID } from '../../art/sprites/decorSprites';
 import { DECOR_BALANCE } from '../../data/balance';
-import { DECOR_ITEMS, DECOR_SLOT_LABELS } from '../../data/decorations';
+import { DECOR_ITEMS, DECOR_SLOT_LABELS, PRESTIGE_SHOP_ITEMS } from '../../data/decorations';
 import { computeDecorBuffs } from '../../engine/DecorEngine';
 import { useGameStore } from '../../store/useGameStore';
 import { DecorSlot } from '../../types/game';
@@ -28,11 +28,15 @@ export function DecorModal({ isOpen, onClose }: DecorModalProps) {
   const money = useGameStore((s) => s.money);
   const ownedDecor = useGameStore((s) => s.ownedDecor);
   const decorSlots = useGameStore((s) => s.decorSlots);
+  const starsWorkshop = useGameStore((s) => s.starsWorkshop);
+  const unlockedPrestigeItems = useGameStore((s) => s.unlockedPrestigeItems);
   const phase = useGameStore((s) => s.phase);
   const nightSubState = useGameStore((s) => s.nightSubState);
   const buyAndEquipDecor = useGameStore((s) => s.buyAndEquipDecor);
   const equipDecorToSlot = useGameStore((s) => s.equipDecorToSlot);
+  const buyPrestigeItem = useGameStore((s) => s.buyPrestigeItem);
 
+  const [viewTab, setViewTab] = useState<'SLOTS' | 'PRESTIGE'>('SLOTS');
   const [activeSlot, setActiveSlot] = useState<DecorSlot>('WALL_SHELF');
   const modalRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(isOpen, modalRef, onClose);
@@ -76,9 +80,35 @@ export function DecorModal({ isOpen, onClose }: DecorModalProps) {
           </button>
         </div>
 
-        {/* Ringkasan buff dekorasi */}
+        {/* Ringkasan buff dekorasi & tab Toko Bintang Bengkel */}
         <div className="px-6 py-2.5 bg-[#161B2C] border-b border-[#EAE4D3]/10 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-lg border border-[#EAE4D3]/20 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setViewTab('SLOTS')}
+                className={`px-3 py-1.5 text-xs ${
+                  viewTab === 'SLOTS'
+                    ? 'bg-[#4EF0D0] text-[#0F1423] font-bold'
+                    : 'bg-[#0F1423] text-[#EAE4D3]/75'
+                }`}
+              >
+                6 Slot Toko
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewTab('PRESTIGE')}
+                className={`px-3 py-1.5 text-xs inline-flex items-center gap-1 ${
+                  viewTab === 'PRESTIGE'
+                    ? 'bg-[#F5A623] text-[#0F1423] font-bold'
+                    : 'bg-[#0F1423] text-[#F5A623]'
+                }`}
+              >
+                <Star className="w-3 h-3 fill-current" aria-hidden="true" />
+                <span>Toko Bintang (★ {starsWorkshop})</span>
+              </button>
+            </div>
+
             <span className="text-[#4EF0D0]">
               Bonus Fokus Awal: +{buffs.startingFocusBonus} / +{DECOR_BALANCE.maxStartingFocusBonus}
             </span>
@@ -94,6 +124,69 @@ export function DecorModal({ isOpen, onClose }: DecorModalProps) {
           )}
         </div>
 
+        {viewTab === 'PRESTIGE' ? (
+          <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="rounded-lg bg-[#1A3B3A]/60 border border-[#F5A623]/40 p-3.5 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[#EAE4D3]/85">
+                Bintang Bengkel (★) diperoleh tiap sewa mingguan Endless terbayar. Hadiah bersifat kosmetik &amp; audio permanen.
+              </span>
+              <span className="text-[#F5A623] font-bold">Saldo: ★ {starsWorkshop}</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {PRESTIGE_SHOP_ITEMS.map((item) => {
+                const owned = unlockedPrestigeItems.includes(item.id);
+                const canAfford = starsWorkshop >= item.costStars;
+                const sprite = item.kind === 'DECOR' ? DECOR_SPRITE_BY_ID[item.rewardId] : null;
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-lg border p-4 flex flex-col justify-between gap-3 ${
+                      owned
+                        ? 'bg-[#1E5631]/40 border-[#4EF0D0]'
+                        : 'bg-[#161B2C] border-[#EAE4D3]/15'
+                    }`}
+                  >
+                    <div className="flex gap-3 items-start">
+                      <div className="p-2 rounded bg-[#080B14] border border-[#EAE4D3]/20 shrink-0 w-12 h-12 flex items-center justify-center">
+                        {sprite ? (
+                          <SpriteIcon sprite={sprite} scale={2} />
+                        ) : (
+                          <Disc3 className="w-6 h-6 text-[#4EF0D0]" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-[#EAE4D3]">{item.name}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-[#0F1423] text-[10px] font-mono text-[#F5A623]">
+                            ★ {item.costStars}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#EAE4D3]/75 mt-1">{item.description}</p>
+                      </div>
+                    </div>
+
+                    {owned ? (
+                      <div className="w-full min-h-[34px] py-1.5 px-3 rounded bg-[#4EF0D0]/20 border border-[#4EF0D0] text-[#4EF0D0] font-bold text-xs inline-flex items-center justify-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Sudah Dimiliki</span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!canAfford}
+                        onClick={() => buyPrestigeItem(item.id)}
+                        className="w-full min-h-[34px] py-1.5 px-3 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs disabled:opacity-40"
+                      >
+                        Tukar ★ {item.costStars} Bintang
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
         <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-[230px_1fr] gap-5">
           {/* Daftar 6 Slot */}
           <div className="space-y-2" role="tablist" aria-label="Slot Dekorasi">
@@ -218,6 +311,7 @@ export function DecorModal({ isOpen, onClose }: DecorModalProps) {
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

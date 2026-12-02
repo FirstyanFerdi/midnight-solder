@@ -2,10 +2,12 @@ import { create } from 'zustand';
 import { PersistStorage, StorageValue, persist } from 'zustand/middleware';
 import {
   DEFAULT_KEYBINDINGS,
+  DIFFICULTY_PRESETS,
   ECONOMY_BALANCE,
   FOCUS_BALANCE,
   JUNK_BIN_BALANCE,
   MARKET_BALANCE,
+  NG_PLUS_BALANCE,
   PART_QUALITY_SCORES,
   SAVE_VERSION,
   STORAGE_KEY,
@@ -16,8 +18,9 @@ import {
 import { COMPONENT_CATALOG } from '../data/components';
 import { AchievementDefinition } from '../data/achievements';
 import { getCustomerProfile } from '../data/customers';
-import { DECOR_BY_ID } from '../data/decorations';
+import { DECOR_BY_ID, PRESTIGE_SHOP_ITEMS } from '../data/decorations';
 import { STORY_DIALOGUES } from '../data/dialogue';
+import { NIGHT_CARDS_BY_ID } from '../data/nightCards';
 import { STORY_CALENDAR } from '../data/storyCalendar';
 import { STORY_FLAGS } from '../data/storyFlags';
 import { PERKS_BY_ID } from '../data/perks';
@@ -31,6 +34,8 @@ import {
   tickBlackoutTimer,
 } from '../engine/BlackoutEngine';
 import { evaluateAchievements } from '../engine/AchievementEngine';
+import { evaluateAdaptiveDifficulty } from '../engine/AdaptiveEngine';
+import { drawNightCardOffers, getNightCardModifiers } from '../engine/CardEngine';
 import { computeDecorBuffs, equipDecorItem } from '../engine/DecorEngine';
 import {
   petCatBaut,
@@ -93,6 +98,7 @@ import {
 import {
   ComponentKey,
   DecorSlot,
+  DifficultyPreset,
   GameSettings,
   GameState,
   MemoryFragment,
@@ -125,7 +131,8 @@ export interface GameActions {
   newMemoriesTonight: MemoryFragment[];
   activeAchievementToast: AchievementDefinition | null;
   hasSavedProgress: () => boolean;
-  startNewGame: () => void;
+  startNewGame: (preset?: DifficultyPreset) => void;
+  startNewGamePlus: () => void;
   continueSavedGame: () => void;
   setViewMode: (viewMode: ViewMode) => void;
   toggleViewMode: () => void;
@@ -204,6 +211,10 @@ export interface GameActions {
   selectMusicTrack: (trackId: MusicTrackId) => boolean;
   buyAndEquipDecor: (itemId: string) => boolean;
   equipDecorToSlot: (slot: DecorSlot, itemId: string | null) => boolean;
+  buyPrestigeItem: (prestigeId: string) => boolean;
+  selectNightCard: (cardId: string) => void;
+  setDifficultyPreset: (preset: DifficultyPreset) => void;
+  setAdaptiveDifficulty: (enabled: boolean) => void;
   refreshAchievements: () => void;
   addPlayTimeSeconds: (deltaSec: number) => void;
   dismissAchievementToast: () => void;
@@ -365,15 +376,21 @@ export const useGameStore = create<GameStore>()(
         return s.phase !== 'TITLE' || s.day > 1 || s.dailyStats.repairsCompleted > 0;
       },
 
-      startNewGame: () => {
+      startNewGame: (preset) => {
         SoundEngine.unlock();
         SoundEngine.setEndingSilence(false);
         SoundEngine.playSwitchClick();
+        const chosenPreset = preset ?? get().difficultyPreset ?? 'NORMAL';
         clearLocalStorageSave();
         const fresh = createInitialGameState(Date.now() & 0x7fffffff);
         const forecast = generateDailyMarketPrices(1, fresh.seed);
         const day1Weather = getWeatherForDay(1, fresh.seed, false, {});
         fresh.phase = 'MORNING_PREP';
+        fresh.difficultyPreset = chosenPreset;
+        fresh.settings = {
+          ...fresh.settings,
+          assistMode: DIFFICULTY_PRESETS[chosenPreset].defaultAssist,
+        };
         fresh.weather = day1Weather;
         fresh.weatherByDay = { 1: day1Weather };
         fresh.isWeekendRush = isWeekendNight(1, false);
@@ -389,6 +406,65 @@ export const useGameStore = create<GameStore>()(
           feedback: null,
         });
         saveStateToLocalStorage(fresh);
+      },
+
+      startNewGamePlus: () => {
+        SoundEngine.unlock();
+        SoundEngine.setEndingSilence(false);
+        SoundEngine.playSuccessTing();
+        const prev = get();
+        const nextSeed = Date.now() & 0x7fffffff;
+        const fresh = createInitialGameState(nextSeed);
+        const carriedLevel = Math.max(1, Math.floor(prev.level * NG_PLUS_BALANCE.perkCarryRatio));
+        const carriedSkillPoints = Math.max(0, carriedLevel - 1);
+        const forecast = generateDailyMarketPrices(1, fresh.seed);
+        const day1Weather = getWeatherForDay(1, fresh.seed, false, {});
+
+        fresh.phase = 'MORNING_PREP';
+        fresh.ngPlusCount = prev.ngPlusCount + 1;
+        fresh.difficultyPreset = prev.difficultyPreset;
+        fresh.adaptiveDifficulty = prev.adaptiveDifficulty;
+        fresh.settings = { ...prev.settings };
+        fresh.keyBindings = { ...prev.keyBindings, tools: [...prev.keyBindings.tools] };
+        fresh.tutorialProgress = {
+          completed: true,
+          skipped: false,
+          currentStepIndex: 11,
+          completedSteps: [...prev.tutorialProgress.completedSteps],
+        };
+        fresh.level = carriedLevel;
+        fresh.skillPoints = carriedSkillPoints;
+        fresh.memoriesUnlocked = [...prev.memoriesUnlocked];
+        fresh.achievements = [...prev.achievements];
+        fresh.decorSlots = { ...prev.decorSlots };
+        fresh.ownedDecor = [...prev.ownedDecor];
+        fresh.unlockedTracks = [...prev.unlockedTracks];
+        fresh.selectedTrack = prev.selectedTrack;
+        fresh.seenEndings = [...prev.seenEndings];
+        fresh.starsWorkshop = prev.starsWorkshop;
+        fresh.unlockedPrestigeItems = [...prev.unlockedPrestigeItems];
+        fresh.stats = { ...prev.stats, polarityMistakesTonight: 0 };
+        fresh.telemetryOptIn = prev.telemetryOptIn;
+        fresh.weather = day1Weather;
+        fresh.weatherByDay = { 1: day1Weather };
+        fresh.isWeekendRush = isWeekendNight(1, false);
+        fresh.marketPriceMultiplier = forecast.multipliers;
+        fresh.marketRumor = forecast.rumor;
+        fresh.junkBinItems = generateDailyJunkBin(1, fresh.seed);
+
+        set({
+          ...fresh,
+          selectedTool: 'SCREWDRIVER',
+          activeQueueCustomerId: null,
+          lastPayoutPreview: null,
+          rentSettledForDay: null,
+          feedback: null,
+        });
+        get().pushFeedback(
+          `New Game+ #${fresh.ngPlusCount} dimulai! Sewa +15%/siklus, album & dekorasi terbawa.`,
+          'success'
+        );
+        saveStateToLocalStorage(extractGameState(get()));
       },
 
       continueSavedGame: () => {
@@ -710,6 +786,7 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.playDoorBell();
         const state = get();
         const decorBuffs = computeDecorBuffs(state.decorSlots);
+        const cardMods = getNightCardModifiers(state.activeNightCardId);
         const stats = getEffectiveStats(
           state.ownedUpgrades,
           state.coffeeBuffDaysRemaining,
@@ -720,6 +797,7 @@ export const useGameStore = create<GameStore>()(
             decorPatienceBonus: decorBuffs.patienceBonus,
           }
         );
+        const cardPatienceScale = Math.max(0.5, 1 + cardMods.patienceMultiplierDelta);
         const arrivals = generateDailyArrivals(
           state.day,
           state.seed,
@@ -743,7 +821,7 @@ export const useGameStore = create<GameStore>()(
             state.seed,
             90 + idx,
             order,
-            stats.customerPatienceMultiplier,
+            stats.customerPatienceMultiplier * cardPatienceScale,
             state.isWeekendRush
           )
         );
@@ -870,6 +948,7 @@ export const useGameStore = create<GameStore>()(
         }
 
         const decorBuffs = computeDecorBuffs(state.decorSlots);
+        const cardMods = getNightCardModifiers(state.activeNightCardId);
         const stats = getEffectiveStats(
           state.ownedUpgrades,
           state.coffeeBuffDaysRemaining,
@@ -897,7 +976,8 @@ export const useGameStore = create<GameStore>()(
                 state.focus -
                   clampedDelta *
                     FOCUS_BALANCE.decayPerRealSecond *
-                    stats.focusDecayMultiplier,
+                    stats.focusDecayMultiplier *
+                    cardMods.focusDecayMultiplier,
                 FOCUS_BALANCE.minFocus,
                 FOCUS_BALANCE.maxFocus
               )
@@ -993,10 +1073,14 @@ export const useGameStore = create<GameStore>()(
         const readyOrder = findReadyOrderForQueue(state.activeOrders, customer);
         if (readyOrder) {
           const rng = createSeededRng(state.seed + state.day * 33 + state.dailyStats.repairsCompleted);
+          const adaptive = evaluateAdaptiveDifficulty(state);
+          const cardMods = getNightCardModifiers(state.activeNightCardId);
           let payout = calculateRepairPayout(readyOrder, rng(), {
             flowLevel: state.flow,
             zenMode: state.settings.zenMode,
             difficultyPreset: state.difficultyPreset,
+            extraTipMultiplier: adaptive.tipBonus + cardMods.tipMultiplierDelta,
+            servicePayMultiplierDelta: cardMods.servicePayMultiplierDelta,
             completedAtRealMs: Date.now(),
             applyCustomerTraits: true,
           });
@@ -1083,6 +1167,8 @@ export const useGameStore = create<GameStore>()(
               )
             : undefined;
 
+        const adaptive = evaluateAdaptiveDifficulty(state);
+        const cardMods = getNightCardModifiers(state.activeNightCardId);
         const rolledChallenge = !qc.isWarrantyReturn
           ? rollOrderChallenge({
               seed: state.seed,
@@ -1092,6 +1178,7 @@ export const useGameStore = create<GameStore>()(
               ownedUpgrades: state.ownedUpgrades,
               inventory: state.inventory,
               isCarryOver,
+              spawnChanceBoost: adaptive.challengeChanceBoost,
             })
           : undefined;
 
@@ -1107,6 +1194,7 @@ export const useGameStore = create<GameStore>()(
           isWarrantyReturn: qc.isWarrantyReturn,
           isStormPayBonus: state.weather === 'THUNDERSTORM',
           storyEventId: qc.storyEventId,
+          initialDustDelta: cardMods.initialDustDelta,
         });
 
         const newOrder: RepairOrder = {
@@ -1253,11 +1341,13 @@ export const useGameStore = create<GameStore>()(
             challengeResult.elapsedSeconds <= 90;
           const currentBest = s.dailyStats.bestRepair;
           const isNewBest = !currentBest || payout.qualityScore >= currentBest.qualityScore;
+          const cardMods = getNightCardModifiers(s.activeNightCardId);
           const gainedXp = calculateRepairXp({
             tier: order.tier,
             resultTier: payout.resultTier,
             challengeCompleted: challengeSuccess,
             challengeXpBonus: challengeResult.xpBonus,
+            xpMultiplier: 1 + cardMods.xpMultiplierDelta,
           });
           const xpAward = applyXpAward(s.xp, s.level, s.skillPoints, gainedXp);
           if (xpAward.leveledUpBy > 0) {
@@ -1980,11 +2070,19 @@ export const useGameStore = create<GameStore>()(
       payRentNormal: () => {
         SoundEngine.unlock();
         const state = get();
-        const rentDue = calculateRentDue(state.day, state.debt, state.endlessMode);
+        const rentDue = calculateRentDue(
+          state.day,
+          state.debt,
+          state.endlessMode,
+          state.difficultyPreset,
+          state.ngPlusCount
+        );
         if (rentDue <= 0 || state.money < rentDue) {
           SoundEngine.playErrorBuzz();
           return;
         }
+        const earnedStar =
+          state.endlessMode && state.day > 14 && state.day % 7 === 0 ? 1 : 0;
         SoundEngine.playSuccessTing();
         set((s) => ({
           money: s.money - rentDue,
@@ -1992,19 +2090,31 @@ export const useGameStore = create<GameStore>()(
           rentPaidDay7: s.day === 7 ? true : s.rentPaidDay7,
           rentPaidDay14: s.day === 14 ? true : s.rentPaidDay14,
           rentSettledForDay: s.day,
+          starsWorkshop: s.starsWorkshop + earnedStar,
           dailyStats: {
             ...s.dailyStats,
             expenses: s.dailyStats.expenses + rentDue,
           },
         }));
         saveStateToLocalStorage(extractGameState(get()));
-        get().pushFeedback('Sewa ruko berhasil dilunasi!', 'success');
+        get().pushFeedback(
+          earnedStar > 0
+            ? 'Sewa mingguan lunas! +1 Bintang Bengkel ★ diraih!'
+            : 'Sewa ruko berhasil dilunasi!',
+          'success'
+        );
       },
 
       takeLandlordLoan: () => {
         SoundEngine.unlock();
         const state = get();
-        const rentDue = calculateRentDue(state.day, state.debt, state.endlessMode);
+        const rentDue = calculateRentDue(
+          state.day,
+          state.debt,
+          state.endlessMode,
+          state.difficultyPreset,
+          state.ngPlusCount
+        );
         if (rentDue <= 0 || state.day === 14) return;
         const shortfall = Math.max(0, rentDue - state.money);
         const addedDebt = calculateLandlordLoanDebt(shortfall);
@@ -2026,7 +2136,13 @@ export const useGameStore = create<GameStore>()(
       acceptCustomerAdvanceHelp: () => {
         SoundEngine.unlock();
         const state = get();
-        const rentDue = calculateRentDue(state.day, state.debt, state.endlessMode);
+        const rentDue = calculateRentDue(
+          state.day,
+          state.debt,
+          state.endlessMode,
+          state.difficultyPreset,
+          state.ngPlusCount
+        );
         const candidate = findAdvanceHelpCandidate(state.customers, state.advanceHelpUsed);
         if (rentDue <= 0 || !candidate || state.day === 14) return;
 
@@ -2096,6 +2212,10 @@ export const useGameStore = create<GameStore>()(
           state.weatherByDay
         );
         const nextWeekend = isWeekendNight(nextDay, state.endlessMode);
+        const offers =
+          state.endlessMode || state.dailyShiftState?.active
+            ? drawNightCardOffers(state.seed, nextDay, 3).map((c) => c.id)
+            : [];
 
         set((s) => ({
           day: nextDay,
@@ -2106,6 +2226,8 @@ export const useGameStore = create<GameStore>()(
           isPaused: false,
           flow: getNextDayStartingFlow(s.flow),
           nightChallengeCount: 0,
+          activeNightCardId: null,
+          lastMorningCardOfferIds: offers,
           stats: {
             ...s.stats,
             polarityMistakesTonight: 0,
@@ -2411,6 +2533,117 @@ export const useGameStore = create<GameStore>()(
         get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
         return true;
+      },
+
+      buyPrestigeItem: (prestigeId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const item = PRESTIGE_SHOP_ITEMS.find((p) => p.id === prestigeId);
+        if (!item) return false;
+        if (state.unlockedPrestigeItems.includes(prestigeId)) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Hadiah Bintang Bengkel ini sudah dibuka.', 'info');
+          return false;
+        }
+        if (state.starsWorkshop < item.costStars) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Bintang Bengkel (★) belum mencukupi.', 'warn', true);
+          return false;
+        }
+
+        SoundEngine.playSuccessTing();
+        if (item.kind === 'DECOR') {
+          const decorDef = DECOR_BY_ID[item.rewardId];
+          const nextOwned = state.ownedDecor.includes(item.rewardId)
+            ? state.ownedDecor
+            : [...state.ownedDecor, item.rewardId];
+          let nextSlots = state.decorSlots;
+          if (decorDef && !nextSlots[decorDef.slot]) {
+            const eq = equipDecorItem(nextSlots, nextOwned, item.rewardId, decorDef.slot);
+            if (eq.ok) nextSlots = eq.nextSlots;
+          }
+          set((s) => ({
+            starsWorkshop: s.starsWorkshop - item.costStars,
+            unlockedPrestigeItems: [...s.unlockedPrestigeItems, prestigeId],
+            ownedDecor: nextOwned,
+            decorSlots: nextSlots,
+          }));
+        } else {
+          const trackId = item.rewardId as MusicTrackId;
+          set((s) => ({
+            starsWorkshop: s.starsWorkshop - item.costStars,
+            unlockedPrestigeItems: [...s.unlockedPrestigeItems, prestigeId],
+            unlockedTracks: s.unlockedTracks.includes(trackId)
+              ? s.unlockedTracks
+              : [...s.unlockedTracks, trackId],
+            selectedTrack: trackId,
+          }));
+        }
+        get().pushFeedback(`Hadiah Prestise dibuka: ${item.name}!`, 'success');
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      selectNightCard: (cardId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (state.phase !== 'MORNING_PREP') {
+          SoundEngine.playErrorBuzz();
+          return;
+        }
+        const baseJunk = state.junkBinItems.filter((j) => !j.id.startsWith('junk_card_'));
+        if (state.activeNightCardId === cardId) {
+          SoundEngine.playSwitchClick();
+          set({
+            activeNightCardId: null,
+            junkBinItems: baseJunk,
+          });
+          saveStateToLocalStorage(extractGameState(get()));
+          return;
+        }
+
+        const card = NIGHT_CARDS_BY_ID[cardId];
+        if (!card) return;
+        const mods = getNightCardModifiers(cardId);
+        const extraJunk =
+          mods.junkExtraItems > 0
+            ? generateDailyJunkBin(state.day, state.seed + 777)
+                .slice(0, mods.junkExtraItems)
+                .map((item, idx) => ({
+                  ...item,
+                  id: `junk_card_${state.day}_${idx}`,
+                }))
+            : [];
+
+        SoundEngine.playSwitchClick();
+        set({
+          activeNightCardId: cardId,
+          junkBinItems: [...baseJunk, ...extraJunk],
+        });
+        get().pushFeedback(`Kartu Malam aktif: ${card.name}`, 'info');
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      setDifficultyPreset: (preset) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        const presetCfg = DIFFICULTY_PRESETS[preset];
+        set((s) => ({
+          difficultyPreset: preset,
+          settings: {
+            ...s.settings,
+            assistMode: presetCfg.defaultAssist,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      setAdaptiveDifficulty: (enabled) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set({ adaptiveDifficulty: enabled });
+        saveStateToLocalStorage(extractGameState(get()));
       },
 
       refreshAchievements: () => {

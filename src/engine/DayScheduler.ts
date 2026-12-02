@@ -25,6 +25,9 @@ import {
   WeatherType,
 } from '../types/game';
 import { createSeededRng, pickRandom, randomInt } from '../utils/rng';
+import { clamp } from '../utils/math';
+import { evaluateAdaptiveDifficulty } from './AdaptiveEngine';
+import { getNightCardModifiers } from './CardEngine';
 import {
   getCustomerTraitModifiers,
   pickCustomerWeightedByLoyalty,
@@ -40,33 +43,36 @@ import { getCustomerCountRange, isWeekendNight } from './WeatherEngine';
 export function selectDeviceTierForDay(
   day: number,
   rng: () => number,
-  weather: WeatherType = 'DRIZZLE'
+  weather: WeatherType = 'DRIZZLE',
+  tier3Bias = 0
 ): Tier {
-  const roll = rng();
+  const roll = clamp(rng() + (tier3Bias < 0 ? tier3Bias : 0), 0, 0.9999);
+  const boostRoll = clamp(rng() - Math.max(0, tier3Bias), 0, 0.9999);
+  const effectiveRoll = tier3Bias > 0 ? boostRoll : roll;
   const isStorm = weather === 'THUNDERSTORM';
 
   if (day <= 1) {
     return 1;
   }
   if (day <= 3) {
-    return roll < (isStorm ? 0.65 : 0.85) ? 1 : 2;
+    return effectiveRoll < (isStorm ? 0.65 : 0.85) ? 1 : 2;
   }
   if (day <= 7) {
     if (isStorm) {
-      if (roll < 0.2) return 1;
-      if (roll < 0.85) return 2;
+      if (effectiveRoll < 0.2) return 1;
+      if (effectiveRoll < 0.85) return 2;
       return 3;
     }
-    return roll < 0.4 ? 1 : 2;
+    return effectiveRoll < 0.4 ? 1 : 2;
   }
 
   if (isStorm) {
-    if (roll < 0.1) return 1;
-    if (roll < 0.45) return 2;
+    if (effectiveRoll < 0.1) return 1;
+    if (effectiveRoll < 0.45) return 2;
     return 3;
   }
-  if (roll < 0.2) return 1;
-  if (roll < 0.65) return 2;
+  if (effectiveRoll < 0.2) return 1;
+  if (effectiveRoll < 0.65) return 2;
   return 3;
 }
 
@@ -126,6 +132,11 @@ export function generateDailyArrivals(
       totalTargetCount += 1;
     }
   }
+  if (state?.activeNightCardId) {
+    const cardMods = getNightCardModifiers(state.activeNightCardId);
+    totalTargetCount = Math.max(2, totalTargetCount + cardMods.customerCountDelta);
+  }
+  const adaptive = state ? evaluateAdaptiveDifficulty(state) : null;
 
   const arrivals: ScheduledArrival[] = [];
   const dueReturns = shoddyReturns.filter((r) => r.returnDay === day);
@@ -173,7 +184,7 @@ export function generateDailyArrivals(
       const slotEnd = Math.min(318, slotStart + Math.max(6, slotWindow - 6));
       const minute = randomInt(rng, slotStart, Math.max(slotStart, slotEnd));
       const customer = pickCustomerWeightedByLoyalty(genericPool, state?.customers, rng);
-      const tier = selectDeviceTierForDay(day, rng, weather);
+      const tier = selectDeviceTierForDay(day, rng, weather, adaptive?.tier3Bias ?? 0);
       const deviceId = pickDeviceIdByTier(tier, rng, state?.memoriesUnlocked);
       const requiresSameNight = weekend && rng() < WEEKEND_BALANCE.sameNightProbability;
 
@@ -254,6 +265,7 @@ export function createOrderFromDevice(params: {
   isWarrantyReturn?: boolean;
   isStormPayBonus?: boolean;
   storyEventId?: string;
+  initialDustDelta?: number;
 }): RepairOrder {
   const blueprint = DEVICES[params.deviceId] ?? Object.values(DEVICES)[0];
 
@@ -280,7 +292,7 @@ export function createOrderFromDevice(params: {
     dueDay: params.dueDay,
     screwsTotal: blueprint.screwsTotal,
     screwsRemoved: 0,
-    dustLevel: blueprint.initialDust,
+    dustLevel: clamp(blueprint.initialDust + (params.initialDustDelta ?? 0), 0, 100),
     overheatCount: 0,
     modules,
     status: 'IN_PROGRESS',
