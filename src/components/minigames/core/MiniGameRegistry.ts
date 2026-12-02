@@ -3,9 +3,11 @@ import { CircuitRouteMiniGameDef } from '../CircuitGridGame';
 import { ColorCodeMiniGameDef } from '../ColorCodeGame';
 import { ComponentSwapMiniGameDef } from '../ComponentSwapGame';
 import { FlowTilesMiniGameDef } from '../FlowTilesGame';
+import { GearMeshMiniGameDef } from '../GearMeshGame';
 import { OscilloscopeMiniGameDef } from '../OscilloscopeGame';
 import { ProbeHuntMiniGameDef } from '../ProbeHuntGame';
 import { SolderingMiniGameDef } from '../SolderingGame';
+import { TubeWarmupMiniGameDef } from '../TubeWarmupGame';
 import type { MiniGameType, WorkbenchTool } from '../../../types/game';
 import type { MiniGameDefinition } from './types';
 
@@ -61,3 +63,5 @@ registerMiniGame(ProbeHuntMiniGameDef);
 registerMiniGame(ColorCodeMiniGameDef);
 registerMiniGame(FlowTilesMiniGameDef);
 registerMiniGame(BeltPulleyMiniGameDef);
+registerMiniGame(GearMeshMiniGameDef);
+registerMiniGame(TubeWarmupMiniGameDef);
