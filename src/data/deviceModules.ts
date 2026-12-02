@@ -283,6 +283,76 @@ export const DEVICE_MODULE_PROFILES: Record<string, DeviceModuleProfile> = {
       { type: 'PROBE_HUNT', weight: 1.2, variants: ['CLASSIC'], label: 'Pindai Sektor Pin Kontrol' },
     ],
   },
+  jam_kuku_antik: {
+    deviceId: 'jam_kuku_antik',
+    signatureTypes: ['GEAR_MESH', 'SOLDERING'],
+    pool: [
+      { type: 'GEAR_MESH', weight: 1.8, variants: ['CLASSIC', 'ReverseGear'], label: 'Susun Roda Gigi Lonceng' },
+      { type: 'SOLDERING', weight: 1.0, variants: ['CLASSIC', 'BROKEN_WIRE'], label: 'Kabel Sensor Pukul 12', requiredPart: 'solderTin' },
+      { type: 'BELT_PULLEY', weight: 1.1, variants: ['CLASSIC'], label: 'Tali Bandul Mekanik', requiredPart: 'batteryBelt' },
+      { type: 'COLOR_CODE', weight: 1.0, variants: ['CLASSIC'], label: 'Resistor Timer Bunyi', requiredPart: 'resistor' },
+    ],
+  },
+  lampu_lava_retro: {
+    deviceId: 'lampu_lava_retro',
+    signatureTypes: ['COLOR_CODE', 'TUBE_WARMUP', 'COMPONENT_SWAP'],
+    pool: [
+      { type: 'COLOR_CODE', weight: 1.6, variants: ['FuseLabel', 'CLASSIC'], label: 'Sekring Pembatas Panas', requiredPart: 'resistor' },
+      { type: 'TUBE_WARMUP', weight: 1.3, variants: ['CLASSIC'], label: 'Stabilkan Filamen Pemanas' },
+      { type: 'COMPONENT_SWAP', weight: 1.1, variants: ['CLASSIC'], label: 'Soket Pemanas Dasar', requiredPart: 'resistor' },
+      { type: 'SOLDERING', weight: 1.0, variants: ['CLASSIC'], label: 'Terminal Kabel Dimmer', requiredPart: 'solderTin' },
+    ],
+  },
+  mesin_jahit_mini: {
+    deviceId: 'mesin_jahit_mini',
+    signatureTypes: ['BELT_PULLEY', 'GEAR_MESH'],
+    pool: [
+      { type: 'BELT_PULLEY', weight: 1.7, variants: ['CLASSIC', 'DualBelt'], label: 'Sabuk Penggerak Roda', requiredPart: 'batteryBelt' },
+      { type: 'GEAR_MESH', weight: 1.6, variants: ['CLASSIC', 'CompactChamber'], label: 'Gir Kopling Jarum' },
+      { type: 'SOLDERING', weight: 1.0, variants: ['CLASSIC', 'BROKEN_WIRE'], label: 'Pedal Sakelar Kaki', requiredPart: 'solderTin' },
+      { type: 'FLOW_TILES', weight: 1.0, variants: ['CLASSIC'], label: 'Alur Motor Maju-Mundur' },
+    ],
+  },
+  kalkulator_tabung: {
+    deviceId: 'kalkulator_tabung',
+    signatureTypes: ['PROBE_HUNT', 'FLOW_TILES', 'COLOR_CODE'],
+    pool: [
+      { type: 'PROBE_HUNT', weight: 1.7, variants: ['KeypadMatrix', 'LampRow'], label: 'Matriks Tombol Angka' },
+      { type: 'FLOW_TILES', weight: 1.5, variants: ['CLASSIC', 'LockedTile'], label: 'Alur Driver Layar VFD' },
+      { type: 'COMPONENT_SWAP', weight: 1.0, variants: ['DRAWER_SORT', 'CLASSIC'], label: 'Resistor Pull-Up Keypad', requiredPart: 'resistor' },
+      { type: 'SOLDERING', weight: 1.0, variants: ['TIGHT_PINS', 'SERIAL_PINS'], label: 'Pin Kaki Tabung VFD', requiredPart: 'solderTin' },
+    ],
+  },
+  radio_mobil_tua: {
+    deviceId: 'radio_mobil_tua',
+    signatureTypes: ['TUNER_DIAL', 'BELT_PULLEY', 'OSCILLOSCOPE'],
+    pool: [
+      { type: 'TUNER_DIAL', weight: 1.7, variants: ['DriftingStation', 'CLASSIC'], label: 'Tuner Frekuensi AM/FM' },
+      { type: 'BELT_PULLEY', weight: 1.4, variants: ['CLASSIC', 'DualBelt'], label: 'Sabuk Mekanik Kaset', requiredPart: 'batteryBelt' },
+      { type: 'OSCILLOSCOPE', weight: 1.1, variants: ['CLASSIC', 'DUAL_CHANNEL'], label: 'Filter Derau Pengapian' },
+      { type: 'COLOR_CODE', weight: 1.0, variants: ['CLASSIC'], label: 'Kode Kapasitor Power', requiredPart: 'capacitor' },
+    ],
+  },
+  pemutar_piringan: {
+    deviceId: 'pemutar_piringan',
+    signatureTypes: ['BELT_PULLEY', 'TUBE_WARMUP', 'TUNER_DIAL'],
+    pool: [
+      { type: 'BELT_PULLEY', weight: 1.6, variants: ['MovingPulley', 'CLASSIC'], label: 'Sabuk Platter Piringan', requiredPart: 'batteryBelt' },
+      { type: 'TUBE_WARMUP', weight: 1.6, variants: ['DualTube', 'FluctuatingLoad'], label: 'Tabung Preamp Phono' },
+      { type: 'OSCILLOSCOPE', weight: 1.2, variants: ['MOVING_SIGNAL', 'CLASSIC'], label: 'Penyelaras Pitch 33 RPM' },
+      { type: 'DISCHARGE', weight: 1.1, variants: ['CLASSIC'], label: 'Buang Muatan Catu Daya' },
+    ],
+  },
+  proyektor_slide: {
+    deviceId: 'proyektor_slide',
+    signatureTypes: ['LENS_WIPE', 'DISCHARGE', 'REFLOW'],
+    pool: [
+      { type: 'DISCHARGE', weight: 1.5, variants: ['CLASSIC'], label: 'Kapasitor Ballast Lampu' },
+      { type: 'REFLOW', weight: 1.5, variants: ['BgaArray', 'LeadFreeRamp'], label: 'Kontroler Motor Slide BGA' },
+      { type: 'LENS_WIPE', weight: 1.7, variants: ['CLASSIC'], label: 'Bersihkan Lensa Kondensor' },
+      { type: 'GEAR_MESH', weight: 1.3, variants: ['ReverseGear', 'CLASSIC'], label: 'Mekanik Penggeser Bingkai' },
+    ],
+  },
 };
 
 export const FALLBACK_MODULE_POOL: readonly DeviceModuleOption[] = [

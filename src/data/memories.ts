@@ -422,6 +422,132 @@ const RAW_DEVICE_MEMORIES: Record<string, DeviceMemoryTuple> = {
       unlockHint: 'Buka dengan tantangan opsional atau komponen langka pada Hard Drive / Modul Memori Tua.',
     },
   },
+  jam_kuku_antik: {
+    f1: {
+      title: 'Detak Pukul Tujuh',
+      authorLabel: 'Kakek Pemilik Jam',
+      text: 'Dulu burung kayunya selalu keluar tiap cucu pulang sekolah. Kini bunyinya bukan "kuk-kuk", melainkan "krek-hengg" yang jujur.',
+    },
+    f2: {
+      title: 'Roda Gigi Senyap',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Seluruh gir kembali berputar presisi; jarum pendek dan panjang akhirnya sepakat menuju angka dua belas.',
+    },
+    f3: {
+      title: 'Inisial di Pintu Burung',
+      authorLabel: 'Ukir Kayu Kecil',
+      text: 'Di balik daun pintu burung terdapat coretan kapur: "Jangan telat makan siang lagi, Nak — Ibu 1998."',
+      unlockHint: 'Buka lewat tantangan opsional atau komponen langka pada Jam Beko Mekanik Mini.',
+    },
+  },
+  lampu_lava_retro: {
+    f1: {
+      title: 'Lilin Oranye Jam Dua Malam',
+      authorLabel: 'Mahasiswa Arsitektur',
+      text: 'Katanya gelembung lilin itu satu-satunya hal yang bergerak pelan saat deadline gambar teknik menuntut serba cepat.',
+    },
+    f2: {
+      title: 'Cahaya Pemanas Seimbang',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Sekring baru menjaga suhu pas; lilin naik turun anggun tanpa kepanasan di leher botol kaca.',
+    },
+    f3: {
+      title: 'Resep Kopi di Dasar Dudukan',
+      authorLabel: 'Stiker Bawah',
+      text: 'Tertempel stiker pudar: "Jika lampu ini mati, tandanya sudah saatnya tidur, bukan tambah kopi."',
+      unlockHint: 'Buka lewat tantangan opsional atau komponen langka pada Lampu Lava Retro.',
+    },
+  },
+  mesin_jahit_mini: {
+    f1: {
+      title: 'Jahitan Seragam Sekolah',
+      authorLabel: 'Penjahit Sudut Gang',
+      text: 'Mesin kecil ini menambal ratusan saku celana anak sekolah yang pulang terlalu riuh dari lapangan becek.',
+    },
+    f2: {
+      title: 'Jarum Stabil Tanpa Selip',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Sabuk karet dan kopling menggigit halus; ritme tusukannya rapat dan rata seperti detak jantung tenang.',
+    },
+    f3: {
+      title: 'Benang Sisa Warna Cyan',
+      authorLabel: 'Gulungan Dalam',
+      text: 'Terselip gulungan benang kecil yang dulu dipakai menjahit tirai pintu pertama kali bengkel ini buka.',
+      unlockHint: 'Buka lewat tantangan opsional atau komponen langka pada Mesin Jahit Meja Mini.',
+    },
+  },
+  kalkulator_tabung: {
+    f1: {
+      title: 'Pendar Hijau Toko Kelontong',
+      authorLabel: 'Kasir Pasar Pagi',
+      text: 'Angka delapan pendar hijaunya selalu menghibur tiap malam saat merekap nota hutang kerupuk dan minyak goreng.',
+    },
+    f2: {
+      title: 'Layar VFD Terang Utuh',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Semua segmen menyala serempak dan keypad empuk tanpa ketukan ganda.',
+    },
+    f3: {
+      title: 'Angka Favorit di Memori M+',
+      authorLabel: 'Catatan Dalam Tutup',
+      text: 'Di dalam tutup baterai tertempel nomor telepon rumah lama dengan pesan: "Telepon Ibu kalau hujan deras."',
+      unlockHint: 'Buka lewat tantangan opsional atau komponen langka pada Kalkulator Meja Hijau.',
+    },
+  },
+  radio_mobil_tua: {
+    f1: {
+      title: 'Teman Tol Tengah Malam',
+      authorLabel: 'Sopir Truk Lintas Kota',
+      text: 'Saat jalanan luar kota gelap gulita, hanya radio ini dan kaset campursari lusuh yang bikin mata tetap terbuka.',
+    },
+    f2: {
+      title: 'Bebas Derau Busi',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Filter pengapian redam sempurna; suara penyiar jernih tanpa suara berdesing mengikuti putaran mesin.',
+    },
+    f3: {
+      title: 'Koin Lima Ratus Terjepit',
+      authorLabel: 'Slot Kaset Dalam',
+      text: 'Ditemukan koin logam lama di celah mekanik kaset—konon jadi jimat keberuntungan agar tidak mogok di tanjakan.',
+      unlockHint: 'Buka lewat tantangan opsional atau komponen langka pada Radio Tape Mobil Klasik.',
+    },
+  },
+  pemutar_piringan: {
+    f1: {
+      title: 'Putaran 33 RPM Malam Hujan',
+      authorLabel: 'Kolektor Vinil Tua',
+      text: 'Ada hangat tersendiri dari suara jarum menyentuh piringan hitam yang tidak pernah bisa ditiru berkas digital.',
+    },
+    f2: {
+      title: 'Nada Hangat Tabung Preamp',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Kecepatan platter terkunci sempurna tanpa goyang, dan suara preamp tabung mengalun empuk.',
+    },
+    f3: {
+      title: 'Catatan di Bawah Karet Platter',
+      authorLabel: 'Kartu Kecil',
+      text: 'Kartu pos bertuliskan: "Putar sisi B di hari kau paling lelah; lagu ke-3 selalu menunggu."',
+      unlockHint: 'Buka lewat tantangan opsional atau komponen langka pada Turntable Piringan Hitam.',
+    },
+  },
+  proyektor_slide: {
+    f1: {
+      title: 'Dinding Putih Ruang Tamu',
+      authorLabel: 'Keluarga Pemilik Proyektor',
+      text: 'Dulu setiap lebaran sepuluh orang berdesakan di karpet menonton foto liburan tahun sembilan puluhan di dinding ruang tamu.',
+    },
+    f2: {
+      title: 'Sorot Lensa Jernih',
+      authorLabel: 'Catatan Bengkel',
+      text: 'Kapasitor aman, IC slide responsif, dan cahaya menembus optik bersih tanpa bayangan kabut.',
+    },
+    f3: {
+      title: 'Satu Slide Tertinggal di Rel',
+      authorLabel: 'Bingkai Plastik No. 14',
+      text: 'Tertinggal satu bingkai foto bengkel tua yang lampunya menyala sendirian di tengah gang saat hujan deras.',
+      unlockHint: 'Buka lewat tantangan opsional atau komponen langka pada Proyektor Slide Keluarga.',
+    },
+  },
 };
 
 export const MEMORY_FRAGMENTS: readonly MemoryFragment[] = Object.keys(DEVICES).flatMap(

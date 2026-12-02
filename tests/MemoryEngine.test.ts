@@ -10,12 +10,12 @@ import { evaluateMemoryUnlocks } from '../src/engine/MemoryEngine';
 import { createSeededRng } from '../src/utils/rng';
 
 describe('MemoryEngine & Data Registry', () => {
-  it('validates >= 60 unique memory fragments covering all 23 devices without broken references', () => {
+  it('validates >= 60 unique memory fragments covering all >= 30 devices without broken references', () => {
     const validation = validateMemoriesRegistry();
     expect(validation.errors).toEqual([]);
     expect(validation.valid).toBe(true);
     expect(MEMORY_FRAGMENTS.length).toBeGreaterThanOrEqual(60);
-    expect(Object.keys(DEVICES).length).toBe(23);
+    expect(Object.keys(DEVICES).length).toBeGreaterThanOrEqual(30);
   });
 
   it('unlocks fragment 1 on FUNCTIONAL, fragment 2 on MASTERWORK, and fragment 3 on challenge/rare part', () => {

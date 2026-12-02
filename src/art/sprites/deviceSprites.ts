@@ -52,20 +52,20 @@ type DeviceArchetype =
 
 function getArchetype(deviceId: string): DeviceArchetype {
   if (deviceId.includes('senter')) return 'FLASHLIGHT';
-  if (deviceId === 'radio_tabung') return 'TUBE_RADIO';
-  if (deviceId === 'radio_saku') return 'RADIO';
-  if (deviceId === 'jam_digital' || deviceId === 'pager' || deviceId === 'gps_handheld') {
+  if (deviceId === 'radio_tabung' || deviceId === 'pemutar_piringan') return 'TUBE_RADIO';
+  if (deviceId === 'radio_saku' || deviceId === 'radio_mobil_tua') return 'RADIO';
+  if (deviceId === 'jam_digital' || deviceId === 'pager' || deviceId === 'gps_handheld' || deviceId === 'kalkulator_tabung') {
     return 'WATCH_PAGER';
   }
-  if (deviceId === 'kipas_mini' || deviceId === 'blender' || deviceId === 'mesin_giling_kopi') {
+  if (deviceId === 'kipas_mini' || deviceId === 'blender' || deviceId === 'mesin_giling_kopi' || deviceId === 'mesin_jahit_mini') {
     return 'FAN_MOTOR';
   }
   if (deviceId === 'walkman' || deviceId === 'tape_recorder_k') return 'CASSETTE';
   if (deviceId === 'game_handheld') return 'HANDHELD_SCREEN';
   if (deviceId === 'mini_synth' || deviceId === 'pedal_efek_gitar') return 'SYNTH_PEDAL';
-  if (deviceId === 'crt_portable') return 'CRT_TV';
-  if (deviceId === 'kamera_film') return 'CAMERA';
-  if (deviceId === 'jam_dinding_neon') return 'WALL_CLOCK';
+  if (deviceId === 'crt_portable' || deviceId === 'lampu_lava_retro') return 'CRT_TV';
+  if (deviceId === 'kamera_film' || deviceId === 'proyektor_slide') return 'CAMERA';
+  if (deviceId === 'jam_dinding_neon' || deviceId === 'jam_kuku_antik') return 'WALL_CLOCK';
   if (deviceId === 'timbangan_digital') return 'SCALE';
   if (deviceId === 'pemancar_fm' || deviceId === 'dekoder_sinyal') return 'TRANSMITTER';
   return 'HDD';

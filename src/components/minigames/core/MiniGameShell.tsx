@@ -83,6 +83,16 @@ function computeStarCount(accuracy: number): 1 | 2 | 3 {
   return 1;
 }
 
+function pickResultMicrocopy(result: MiniGameResult): string {
+  if (result.skipped) return 'Dilewati aman — bengkel tidak menghukum hari yang pelan.';
+  if (result.flawless && result.accuracy >= 95) {
+    return 'Bersih, presisi, tanpa satu percikan pun. Kucing Baut sampai ikut mengangguk.';
+  }
+  if (result.accuracy >= 85) return 'Rapi seperti baru keluar dari buku manual.';
+  if (result.accuracy >= 65) return 'Bukan karya pameran, tapi cukup tangguh menerjang hujan malam ini.';
+  return 'Agak berliku jalannya, namun barang ini tetap kembali menyala.';
+}
+
 export interface MiniGameShellProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   definition: MiniGameDefinition<any, any>;
@@ -648,9 +658,12 @@ export function MiniGameShell({
               </div>
               {resultState.flawless && !resultState.skipped && (
                 <div className="px-2.5 py-0.5 rounded-full bg-[#1E5631] border border-[#4EF0D0] text-[11px] font-mono font-bold text-[#FFE099]">
-                  MOMEN SEMPURNA · Tanpa Kesalahan
+                  MOMEN SEMPURNA · Tanpa Kesalahan (+2 XP)
                 </div>
               )}
+              <p className="text-[11px] text-[#EAE4D3]/80 italic max-w-xs">
+                "{pickResultMicrocopy(resultState)}"
+              </p>
               <button
                 type="button"
                 onClick={() => onCloseRef.current()}
