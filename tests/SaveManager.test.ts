@@ -81,7 +81,7 @@ describe('SaveManager', () => {
 
     const result = parseAndValidateSave(v1Payload);
     expect(result.ok).toBe(true);
-    expect(result.save?.version).toBe(5);
+    expect(result.save?.version).toBe(SAVE_VERSION);
     expect(result.save?.state.day).toBe(3);
     expect(result.save?.state.money).toBe(480000);
     expect(result.save?.state.reputation).toBe(64);
@@ -161,7 +161,7 @@ describe('SaveManager', () => {
 
     const result = parseAndValidateSave(v2Payload);
     expect(result.ok).toBe(true);
-    expect(result.save?.version).toBe(5);
+    expect(result.save?.version).toBe(SAVE_VERSION);
     expect(result.save?.state.day).toBe(5);
     expect(result.save?.state.money).toBe(720000);
     expect(result.save?.state.rareParts).toBe(1);
@@ -193,7 +193,7 @@ describe('SaveManager', () => {
     });
     const res = parseAndValidateSave(v3Payload);
     expect(res.ok).toBe(true);
-    expect(res.save?.version).toBe(5);
+    expect(res.save?.version).toBe(SAVE_VERSION);
     expect(res.save?.state.storyFlags.Sari_Aware).toBe(true);
     expect(res.save?.state.weatherByDay[10]).toBe('DRIZZLE');
     expect(res.save?.state.pendingKStoryId).toBeNull();
@@ -234,7 +234,7 @@ describe('SaveManager', () => {
     );
 
     expect(res.ok).toBe(true);
-    expect(res.save?.version).toBe(5);
+    expect(res.save?.version).toBe(SAVE_VERSION);
     expect(res.save?.state.day).toBe(12);
     expect(res.save?.state.money).toBe(1_550_000);
     expect(res.save?.state.isWeekendRush).toBe(true);
@@ -246,6 +246,70 @@ describe('SaveManager', () => {
     expect(res.save?.state.tutorialProgress.completed).toBe(false);
     expect(res.save?.state.hintsSeen).toEqual([]);
     expect(res.save?.state.catState.lastPetNight).toBe(0);
+  });
+
+  it('migrates a v5 save file to v6 preserving v5 fields and filling v6 replayability defaults', () => {
+    const v6Template = createInitialGameState(1010);
+    const {
+      flow: _fl,
+      xp: _xp,
+      level: _lv,
+      skillPoints: _sp,
+      perks: _pk,
+      memoriesUnlocked: _mu,
+      achievements: _ac,
+      stats: _st,
+      decorSlots: _ds,
+      ownedDecor: _od,
+      unlockedTracks: _ut,
+      selectedTrack: _st2,
+      difficultyPreset: _dp,
+      adaptiveDifficulty: _ad,
+      consecutiveBotched: _cb,
+      activeNightCardId: _anc,
+      lastMorningCardOfferIds: _lmc,
+      dailyHistory: _dh,
+      dailyShiftState: _dss,
+      starsWorkshop: _sw,
+      unlockedPrestigeItems: _upi,
+      ngPlusCount: _ng,
+      microStoriesSeen: _mss,
+      telemetryOptIn: _toi,
+      telemetryLogs: _tl,
+      nightChallengeCount: _ncc,
+      ...v5Rest
+    } = v6Template;
+
+    const v5State = {
+      ...v5Rest,
+      day: 11,
+      money: 1_240_000,
+      runStats: {
+        totalRevenue: 980_000,
+        totalTips: 120_000,
+        masterworkCount: 9,
+        totalRepairs: 22,
+      },
+    };
+
+    const res = parseAndValidateSave(
+      JSON.stringify({
+        version: 5,
+        savedAt: '2026-12-02T00:00:00Z',
+        state: v5State,
+      })
+    );
+
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.day).toBe(11);
+    expect(res.save?.state.level).toBe(1);
+    expect(res.save?.state.flow).toBe(0);
+    expect(res.save?.state.difficultyPreset).toBe('NORMAL');
+    expect(res.save?.state.adaptiveDifficulty).toBe(true);
+    expect(res.save?.state.unlockedTracks).toEqual(['hujan_pertama']);
+    expect(res.save?.state.stats.totalRepairs).toBe(22);
+    expect(res.save?.state.stats.masterworkCount).toBe(9);
   });
 
   it('rejects malformed JSON strings', () => {

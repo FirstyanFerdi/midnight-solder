@@ -19,6 +19,7 @@ import {
 } from '../src/engine/EconomyEngine';
 import { composeEpilogue } from '../src/engine/EndingEngine';
 import { createInitialGameState, parseAndValidateSave, serializeSave } from '../src/engine/SaveManager';
+import { SAVE_VERSION } from '../src/data/balance';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../src/engine/StoryEngine';
 import { evaluateTutorialProgress } from '../src/engine/TutorialEngine';
 import { getWeatherForDay, isWeekendNight } from '../src/engine/WeatherEngine';
@@ -153,7 +154,7 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
 
     const parsed = parseAndValidateSave(serializeSave(state));
     expect(parsed.ok).toBe(true);
-    expect(parsed.save?.version).toBe(5);
+    expect(parsed.save?.version).toBe(SAVE_VERSION);
     expect(parsed.save?.state.runStats.totalRepairs).toBeGreaterThan(40);
   });
 

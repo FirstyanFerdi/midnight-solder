@@ -266,3 +266,8 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Memecah bundle dengan `React.lazy` + `Suspense` di `src/App.tsx` untuk `AssetGallery`, `EndingScene`, `AudioControls`, dan `JournalModal` sehingga chunk utama berada di bawah batas 500 kB Vite dan total aset produksi `dist/` tetap jauh di bawah batas 5 MB.
 - Menambahkan `tests/Playthrough14Days.test.ts` untuk memverifikasi simulasi penuh Hari 1–14 (tutorial, cuaca badai Hari 4/9/13, blackout, Malam Minggu Hari 6/12, kucing Baut, sewa Hari 7 & 14, Ending A + epilog, roundtrip Save v5) serta uji budget performa `ParticlePool` 1000 frame.
 - Memperbarui dokumentasi proyek (`README.md`, `CHANGELOG.md` ke `v0.95.0`, `DECISIONS.md`, dan `proses.md`) serta `dev.bat` (pengecekan paket `@fontsource/silkscreen` dan dukungan `dev.bat gallery`).
+
+## Fase 5 — M1: Tipe, Balance, Migrasi Save v6 & Prinsip Desain
+- Membuat `docs/DESIGN_PRINCIPLES.md` yang menetapkan aturan anti *dark pattern* serta kerangka aturan kesulitan adaptif lembut.
+- Menambahkan tipe replayability di `src/types/game.ts` (`OrderChallenge`, `MemoryFragment`, `PerkId`, `DecorSlot`, `NightCardDefinition`, `DailyShiftHistoryEntry`, `PlayerStats`, `NightTelemetryEntry`, `DifficultyPreset`, `CustomerTrait`, `MusicTrackId`) dan konstanta ekonomi/level/preset di `src/data/balance.ts`.
+- Menaikkan `SAVE_VERSION` ke `6` di `src/engine/SaveManager.ts` beserta migrasi berantai `v1..v5 -> v6` dan pengujian unit di `tests/SaveManager.test.ts`.

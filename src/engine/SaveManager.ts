@@ -127,8 +127,55 @@ export function createInitialGameState(seed = 20261201): GameState {
       expenses: 0,
       repairsCompleted: 0,
       electricityCost: 0,
+      challengesCompleted: 0,
+      bestRepair: null,
     },
     lastHandoverMessage: null,
+    flow: 0,
+    xp: 0,
+    level: 1,
+    skillPoints: 0,
+    perks: {},
+    memoriesUnlocked: [],
+    achievements: [],
+    stats: {
+      totalRepairs: 0,
+      masterworkCount: 0,
+      functionalCount: 0,
+      shoddyCount: 0,
+      botchedCount: 0,
+      maxFlowStreak: 0,
+      currentMasterworkStreak: 0,
+      bestMasterworkStreak: 0,
+      totalTips: 0,
+      totalRevenue: 0,
+      playTimeSeconds: 0,
+      junkDisassembledCount: 0,
+      catPetsTotal: 0,
+      polarityMistakesTonight: 0,
+      totalChallengesCompleted: 0,
+      closeTimeChallengeCount: 0,
+      totalRespecs: 0,
+      memoriesUnlockedCount: 0,
+    },
+    decorSlots: {},
+    ownedDecor: [],
+    unlockedTracks: ['hujan_pertama'],
+    selectedTrack: 'hujan_pertama',
+    difficultyPreset: 'NORMAL',
+    adaptiveDifficulty: true,
+    consecutiveBotched: 0,
+    activeNightCardId: null,
+    lastMorningCardOfferIds: [],
+    dailyHistory: [],
+    dailyShiftState: null,
+    starsWorkshop: 0,
+    unlockedPrestigeItems: [],
+    ngPlusCount: 0,
+    microStoriesSeen: [],
+    telemetryOptIn: false,
+    telemetryLogs: [],
+    nightChallengeCount: 0,
   };
 }
 
@@ -276,6 +323,80 @@ export function migrateSave(raw: SaveFile): SaveFile {
     };
   }
 
+  // Langkah migrasi v5 -> v6
+  if (sourceVersion < 6) {
+    const prevRunStats = isPlainObject(state.runStats)
+      ? state.runStats
+      : base.runStats;
+    const prevStats = isPlainObject(state.stats) ? state.stats : {};
+    state = {
+      ...state,
+      flow: typeof state.flow === 'number' ? state.flow : 0,
+      xp: typeof state.xp === 'number' ? state.xp : 0,
+      level: typeof state.level === 'number' && state.level >= 1 ? state.level : 1,
+      skillPoints: typeof state.skillPoints === 'number' ? state.skillPoints : 0,
+      perks: isPlainObject(state.perks) ? { ...state.perks } : {},
+      memoriesUnlocked: Array.isArray(state.memoriesUnlocked)
+        ? [...state.memoriesUnlocked]
+        : [],
+      achievements: Array.isArray(state.achievements) ? [...state.achievements] : [],
+      stats: {
+        ...base.stats,
+        totalRepairs:
+          typeof prevRunStats.totalRepairs === 'number' ? prevRunStats.totalRepairs : 0,
+        masterworkCount:
+          typeof prevRunStats.masterworkCount === 'number'
+            ? prevRunStats.masterworkCount
+            : 0,
+        totalTips:
+          typeof prevRunStats.totalTips === 'number' ? prevRunStats.totalTips : 0,
+        totalRevenue:
+          typeof prevRunStats.totalRevenue === 'number' ? prevRunStats.totalRevenue : 0,
+        ...prevStats,
+      },
+      decorSlots: isPlainObject(state.decorSlots) ? { ...state.decorSlots } : {},
+      ownedDecor: Array.isArray(state.ownedDecor) ? [...state.ownedDecor] : [],
+      unlockedTracks:
+        Array.isArray(state.unlockedTracks) && state.unlockedTracks.length > 0
+          ? [...state.unlockedTracks]
+          : ['hujan_pertama'],
+      selectedTrack:
+        typeof state.selectedTrack === 'string' ? state.selectedTrack : 'hujan_pertama',
+      difficultyPreset:
+        state.difficultyPreset === 'SANTAI' ||
+        state.difficultyPreset === 'NORMAL' ||
+        state.difficultyPreset === 'TEKNISI_SEJATI'
+          ? state.difficultyPreset
+          : 'NORMAL',
+      adaptiveDifficulty:
+        typeof state.adaptiveDifficulty === 'boolean' ? state.adaptiveDifficulty : true,
+      consecutiveBotched:
+        typeof state.consecutiveBotched === 'number' ? state.consecutiveBotched : 0,
+      activeNightCardId:
+        typeof state.activeNightCardId === 'string' ? state.activeNightCardId : null,
+      lastMorningCardOfferIds: Array.isArray(state.lastMorningCardOfferIds)
+        ? [...state.lastMorningCardOfferIds]
+        : [],
+      dailyHistory: Array.isArray(state.dailyHistory) ? [...state.dailyHistory] : [],
+      dailyShiftState: isPlainObject(state.dailyShiftState)
+        ? (state.dailyShiftState as GameState['dailyShiftState'])
+        : null,
+      starsWorkshop:
+        typeof state.starsWorkshop === 'number' ? state.starsWorkshop : 0,
+      unlockedPrestigeItems: Array.isArray(state.unlockedPrestigeItems)
+        ? [...state.unlockedPrestigeItems]
+        : [],
+      ngPlusCount: typeof state.ngPlusCount === 'number' ? state.ngPlusCount : 0,
+      microStoriesSeen: Array.isArray(state.microStoriesSeen)
+        ? [...state.microStoriesSeen]
+        : [],
+      telemetryOptIn: Boolean(state.telemetryOptIn),
+      telemetryLogs: Array.isArray(state.telemetryLogs) ? [...state.telemetryLogs] : [],
+      nightChallengeCount:
+        typeof state.nightChallengeCount === 'number' ? state.nightChallengeCount : 0,
+    };
+  }
+
   const mergedState: GameState = {
     ...base,
     ...state,
@@ -348,6 +469,32 @@ export function migrateSave(raw: SaveFile): SaveFile {
       : [],
     unlockedEvents: Array.isArray(state.unlockedEvents) ? state.unlockedEvents : [],
     journalEntries: Array.isArray(state.journalEntries) ? state.journalEntries : [],
+    perks: isPlainObject(state.perks) ? { ...state.perks } : {},
+    memoriesUnlocked: Array.isArray(state.memoriesUnlocked)
+      ? [...state.memoriesUnlocked]
+      : [],
+    achievements: Array.isArray(state.achievements) ? [...state.achievements] : [],
+    stats: {
+      ...base.stats,
+      ...(isPlainObject(state.stats) ? state.stats : {}),
+    },
+    decorSlots: isPlainObject(state.decorSlots) ? { ...state.decorSlots } : {},
+    ownedDecor: Array.isArray(state.ownedDecor) ? [...state.ownedDecor] : [],
+    unlockedTracks:
+      Array.isArray(state.unlockedTracks) && state.unlockedTracks.length > 0
+        ? [...state.unlockedTracks]
+        : [...base.unlockedTracks],
+    lastMorningCardOfferIds: Array.isArray(state.lastMorningCardOfferIds)
+      ? [...state.lastMorningCardOfferIds]
+      : [],
+    dailyHistory: Array.isArray(state.dailyHistory) ? [...state.dailyHistory] : [],
+    unlockedPrestigeItems: Array.isArray(state.unlockedPrestigeItems)
+      ? [...state.unlockedPrestigeItems]
+      : [],
+    microStoriesSeen: Array.isArray(state.microStoriesSeen)
+      ? [...state.microStoriesSeen]
+      : [],
+    telemetryLogs: Array.isArray(state.telemetryLogs) ? [...state.telemetryLogs] : [],
   };
 
   return {

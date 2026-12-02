@@ -1,6 +1,7 @@
 import {
   ComponentKey,
   ComponentStock,
+  DifficultyPreset,
   KeyBindings,
   MiniGameType,
   QualityTier,
@@ -9,7 +10,7 @@ import {
   WeatherType,
 } from '../types/game';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const STORAGE_KEY = 'korslet_kenangan_save_v1';
 
 export const ECONOMY_BALANCE = {
@@ -312,4 +313,116 @@ export const DEFAULT_SETTINGS = {
   captionsEnabled: false,
   monoAudio: false,
   hintsEnabled: true,
+} as const;
+
+export const FLOW_BALANCE = {
+  minLevel: 0,
+  maxLevel: 5,
+  tipBonusPerLevel: 0.04, // maks +20% di tingkat 5
+  dayStartCap: 2, // awal hari baru min(flow, 2)
+  minQualityToGain: 65,
+} as const;
+
+export const CHALLENGE_BALANCE = {
+  spawnChance: 0.4,
+  minBonusRate: 0.1,
+  maxBonusRate: 0.25,
+  xpBonus: 12,
+  fastOrderSeconds: 90,
+  minModuleAccuracy: 85,
+  maxSolderTinForSaver: 3,
+} as const;
+
+export const XP_LEVEL_BALANCE = {
+  maxLevel: 10,
+  maxPerkRank: 3,
+  baseXpByTier: {
+    1: 10,
+    2: 20,
+    3: 35,
+  } as Record<Tier, number>,
+  qualityMultipliers: {
+    BOTCHED: 0,
+    SHODDY: 0.5,
+    FUNCTIONAL: 1,
+    MASTERWORK: 1.5,
+  } as Record<QualityTier, number>,
+  // Ambang XP kumulatif untuk Level 1..10
+  xpThresholds: [0, 30, 80, 150, 240, 360, 510, 700, 930, 1200] as readonly number[],
+} as const;
+
+export const PERK_EFFECTS = {
+  solderGoldZonePerRank: 0.05,
+  screwSpeedPerRank: 0.15,
+  tinSaveChancePerRank: 0.1,
+  brushRadiusPerRank: 0.1,
+  falseReadingReductionPerRank: 0.25,
+  oscTolerancePerRank: 0.05,
+  patiencePerRank: 0.08,
+  coffeeRestorePerRank: 0.1,
+  negotiationBonusPerRank: 0.08,
+  secretMemoryChancePerRank: 0.05,
+  baseSecretMemoryChance: 0.18,
+} as const;
+
+export const DIFFICULTY_PRESETS: Record<
+  DifficultyPreset,
+  {
+    label: string;
+    description: string;
+    rentMultiplier: number;
+    goldZoneMultiplier: number;
+    tipMultiplier: number;
+    defaultAssist: boolean;
+  }
+> = {
+  SANTAI: {
+    label: 'Santai',
+    description: 'Mode Assist aktif bawaan dan biaya sewa -15%.',
+    rentMultiplier: 0.85,
+    goldZoneMultiplier: 1.1,
+    tipMultiplier: 1.0,
+    defaultAssist: true,
+  },
+  NORMAL: {
+    label: 'Normal',
+    description: 'Keseimbangan standar bengkel tengah malam.',
+    rentMultiplier: 1.0,
+    goldZoneMultiplier: 1.0,
+    tipMultiplier: 1.0,
+    defaultAssist: false,
+  },
+  TEKNISI_SEJATI: {
+    label: 'Teknisi Sejati',
+    description: 'Zona emas solder -15%, sewa +15%, tip +10%.',
+    rentMultiplier: 1.15,
+    goldZoneMultiplier: 0.85,
+    tipMultiplier: 1.1,
+    defaultAssist: false,
+  },
+};
+
+export const ADAPTIVE_BALANCE = {
+  botchedTriggerCount: 2,
+  lowCashRentRatio: 0.5,
+  highCashRentRatio: 2.0,
+  helpTipBonus: 0.08,
+  helpEasyDeviceBias: 0.2,
+  challengeTier3Bias: 0.15,
+} as const;
+
+export const DECOR_BALANCE = {
+  maxStartingFocusBonus: 10,
+  maxPatienceBonus: 0.1,
+} as const;
+
+export const NG_PLUS_BALANCE = {
+  rentMultiplierPerCycle: 0.15,
+  perkCarryRatio: 0.5,
+} as const;
+
+export const DAILY_SHIFT_BALANCE = {
+  startingMoney: 350_000,
+  nightsCount: 3,
+  maxHistoryEntries: 30,
 } as const;

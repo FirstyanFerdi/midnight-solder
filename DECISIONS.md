@@ -120,3 +120,8 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 
 29. **Optimasi Bundle & Lazy Code-Splitting (Fase 4 — M10)**
     - `AssetGallery` (`?gallery=1`) dan `EndingScene` dimuat secara *lazy* memakai `React.lazy` + `Suspense` agar chunk utama aplikasi tetap ringan dan bebas beban kode galeri developer maupun adegan ending saat Shift Malam reguler berlangsung.
+
+30. **Fondasi Tipe Replayability, Prinsip Etika & Migrasi Save v5 → v6 (Fase 5 — M1)**
+    - Seluruh aturan anti *dark pattern* dan transparansi *adaptive difficulty* didokumentasikan di `docs/DESIGN_PRINCIPLES.md`.
+    - `SAVE_VERSION` dinaikkan ke `6` dengan migrasi berantai `v1 -> v2 -> v3 -> v4 -> v5 -> v6` di `SaveManager.ts`; progres statistik lama dari `runStats` (`totalRepairs`, `masterworkCount`, `totalTips`, `totalRevenue`) disalin otomatis ke `stats` v6 agar pemain lama tidak kehilangan riwayat pencapaian.
+    - Kesulitan adaptif lembut diterapkan tanpa menghukum pemain (lihat `ADAPTIVE_BALANCE` di `balance.ts`): aktif membantu bila `consecutiveBotched >= 2` atau kas <= 50% tagihan sewa saat hari sewa mendekat, dan menaikkan tantangan ringan saat kas >= 200% tagihan sewa, serta dapat dinonaktifkan kapan saja.

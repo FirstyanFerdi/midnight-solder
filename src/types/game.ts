@@ -10,6 +10,55 @@ export type QualityTier = 'MASTERWORK' | 'FUNCTIONAL' | 'SHODDY' | 'BOTCHED';
 export type GraphicsQuality = 'LOW' | 'MEDIUM' | 'HIGH';
 export type ColorBlindMode = 'NORMAL' | 'PROTAN_DEUTAN' | 'TRITAN' | 'HIGH_CONTRAST';
 export type FontMode = 'PIXEL' | 'SIMPLE';
+export type DifficultyPreset = 'SANTAI' | 'NORMAL' | 'TEKNISI_SEJATI';
+export type MusicTrackId = 'hujan_pertama' | 'kopi_tubruk' | 'neon_basah' | 'jam_3_pagi';
+export type PerkBranch = 'TANGAN' | 'MATA' | 'HATI';
+export type PerkId =
+  | 'tangan_dingin'
+  | 'obeng_sakti'
+  | 'hemat_timah'
+  | 'kuas_lembut'
+  | 'telinga_multimeter'
+  | 'mata_elang'
+  | 'gelombang_jinak'
+  | 'pembaca_gejala'
+  | 'obrolan_hangat'
+  | 'seduhan_cermat'
+  | 'tawar_menawar'
+  | 'kenangan_tajam';
+export type PerkRanks = Partial<Record<PerkId, number>>;
+export type DecorSlot =
+  | 'WALL_SHELF'
+  | 'SIDE_TABLE'
+  | 'WINDOW'
+  | 'FLOOR'
+  | 'CEILING'
+  | 'COUNTER';
+export type DecorSlotsState = Partial<Record<DecorSlot, string | null>>;
+export type CustomerTrait =
+  | 'REWEL'
+  | 'DERMAWAN'
+  | 'PEMALU'
+  | 'TUKANG_CERITA'
+  | 'TELITI'
+  | 'SANTAI'
+  | 'TERBURU'
+  | 'NOSTALGIA'
+  | 'HEMAT'
+  | 'LOYAL';
+export type ChallengeType =
+  | 'NO_OVERHEAT'
+  | 'CLEAN_100'
+  | 'FAST_90S'
+  | 'SCRAP_ONLY'
+  | 'MIN_ACC_85'
+  | 'NO_MULTIMETER'
+  | 'TIN_SAVER_3'
+  | 'OPTIMAL_ROUTING'
+  | 'ZERO_WRONG_SWAP'
+  | 'QUICK_OSCILLOSCOPE'
+  | 'SINGLE_PASS_BRUSH'
+  | 'PERFECT_POWER_TEST';
 export type CatState =
   | 'SLEEP'
   | 'IDLE_SIT'
@@ -80,6 +129,88 @@ export interface RepairModule {
   usedPartKey?: ComponentKey | 'rarePart';
 }
 
+export interface OrderChallenge {
+  id: ChallengeType;
+  label: string;
+  description: string;
+  rewardBonusRate: number;
+  xpBonus: number;
+  memoryChanceBonus: number;
+  status: 'ACTIVE' | 'COMPLETED' | 'FAILED';
+}
+
+export interface MemoryFragment {
+  id: string;
+  deviceId: string;
+  orderIndex: 1 | 2 | 3;
+  title: string;
+  text: string;
+  unlockHint: string;
+  authorLabel: string;
+  triggerType: 'NON_BOTCHED' | 'MASTERWORK' | 'SECRET';
+}
+
+export interface NightCardModifiers {
+  tipMultiplierDelta?: number;
+  patienceMultiplierDelta?: number;
+  junkExtraItems?: number;
+  initialDustDelta?: number;
+  customerCountDelta?: number;
+  focusDecayMultiplier?: number;
+  servicePayMultiplierDelta?: number;
+  xpMultiplierDelta?: number;
+}
+
+export interface NightCardDefinition {
+  id: string;
+  name: string;
+  upsideText: string;
+  downsideText: string;
+  modifiers: NightCardModifiers;
+}
+
+export interface DailyShiftHistoryEntry {
+  dateKey: string;
+  seed: number;
+  score: number;
+  finalMoney: number;
+  avgQuality: number;
+  challengesCompleted: number;
+  code: string;
+}
+
+export interface PlayerStats {
+  totalRepairs: number;
+  masterworkCount: number;
+  functionalCount: number;
+  shoddyCount: number;
+  botchedCount: number;
+  maxFlowStreak: number;
+  currentMasterworkStreak: number;
+  bestMasterworkStreak: number;
+  totalTips: number;
+  totalRevenue: number;
+  playTimeSeconds: number;
+  junkDisassembledCount: number;
+  catPetsTotal: number;
+  polarityMistakesTonight: number;
+  totalChallengesCompleted: number;
+  closeTimeChallengeCount: number;
+  totalRespecs: number;
+  memoriesUnlockedCount: number;
+}
+
+export interface NightTelemetryEntry {
+  day: number;
+  mode: 'STORY' | 'ENDLESS' | 'DAILY_SHIFT';
+  revenue: number;
+  repairsByTier: Record<QualityTier, number>;
+  avgModuleDurationSec: number;
+  avgFocus: number;
+  failReasons: string[];
+  selectedCardId: string | null;
+}
+
 export interface RepairOrder {
   orderId: string;
   customerId: string;
@@ -107,6 +238,11 @@ export interface RepairOrder {
   powerTested: boolean;
   finalQuality?: number;
   resultTier?: QualityTier;
+  challenge?: OrderChallenge;
+  startedAtRealMs?: number;
+  usedMultimeter?: boolean;
+  tinUsedCount?: number;
+  wrongSwapCount?: number;
 }
 
 export interface BlackoutState {
@@ -300,6 +436,14 @@ export interface DailyStats {
   expenses: number;
   repairsCompleted: number;
   electricityCost: number;
+  challengesCompleted?: number;
+  bestRepair?: {
+    deviceName: string;
+    customerName: string;
+    qualityScore: number;
+    tier: QualityTier;
+    quote: string;
+  } | null;
 }
 
 export interface GameState {
@@ -360,6 +504,37 @@ export interface GameState {
   seed: number;
   dailyStats: DailyStats;
   lastHandoverMessage: string | null;
+  flow: number;
+  xp: number;
+  level: number;
+  skillPoints: number;
+  perks: PerkRanks;
+  memoriesUnlocked: string[];
+  achievements: string[];
+  stats: PlayerStats;
+  decorSlots: DecorSlotsState;
+  ownedDecor: string[];
+  unlockedTracks: MusicTrackId[];
+  selectedTrack: MusicTrackId;
+  difficultyPreset: DifficultyPreset;
+  adaptiveDifficulty: boolean;
+  consecutiveBotched: number;
+  activeNightCardId: string | null;
+  lastMorningCardOfferIds: string[];
+  dailyHistory: DailyShiftHistoryEntry[];
+  dailyShiftState: {
+    active: boolean;
+    dateKey: string;
+    nightIndex: number;
+    score: number;
+  } | null;
+  starsWorkshop: number;
+  unlockedPrestigeItems: string[];
+  ngPlusCount: number;
+  microStoriesSeen: string[];
+  telemetryOptIn: boolean;
+  telemetryLogs: NightTelemetryEntry[];
+  nightChallengeCount: number;
 }
 
 export interface SaveFile {
