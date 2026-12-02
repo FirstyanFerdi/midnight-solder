@@ -657,6 +657,26 @@ class SoundEngineClass {
     this.sfxDuckCallback?.();
   }
 
+  public playLedgerTick(progressRatio: number): void {
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    const freq = 420 + Math.max(0, Math.min(1, progressRatio)) * 320;
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.05, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    osc.connect(g);
+    g.connect(this.sfxMasterGain);
+    osc.onended = () => {
+      osc.disconnect();
+      g.disconnect();
+    };
+    osc.start(now);
+    osc.stop(now + 0.045);
+  }
+
   public dispose(): void {
     this.sfxDuckCallback = null;
     for (const id of this.pendingTimeouts) {

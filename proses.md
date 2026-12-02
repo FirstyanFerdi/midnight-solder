@@ -293,6 +293,11 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Membuat `src/engine/MusicEngine.ts` (piano Rhodes triangle+LPF, sine bass, drum sintetis kick/snare/hat, vinyl crackle, tape wobble LFO, ducking saat SFX/dialog cerita, serta pelepasan node bersih di `stop`/`dispose`).
 - Mengintegrasikan sinkronisasi musik reaktif Aliran/cuaca/jam malam/Ending B ke `SoundEngine.ts`, `useGameStore.ts`, `AudioControls.tsx`, `TopBarHUD.tsx`, dan `App.tsx`.
 
+## Fase 5 — M6: Rekap Malam 2.0 (`LedgerSummaryEngine` & `LedgerModal`)
+- Membuat `src/engine/LedgerSummaryEngine.ts` (rating 1–5 bintang malam, kalkulasi 3 bilah progres target terdekat, serta teaser hari esok tanpa spoiler) + `tests/LedgerSummaryEngine.test.ts`.
+- Menambahkan `SoundEngine.playLedgerTick()` dan aksi `saveAndExitToTitle()` di `useGameStore.ts` agar tombol *"Simpan & Keluar"* keluar bersih tanpa pop-up bersalah.
+- Memperbarui `src/components/shop/LedgerModal.tsx` dengan animasi hitung naik (`requestAnimationFrame` + hormati `Reduce Motion`), kartu bintang 1–5, Highlight Malam, daftar Kenangan baru malam ini, bilah progres target terdekat, dan teaser besok.
+
 ## Fase 5 — M3: XP/Level Bengkel & 12 Spesialisasi
 - Membuat katalog 12 Spesialisasi di `src/data/perks.ts` (3 cabang: `TANGAN`, `MATA`, `HATI`; maks 3 rank per perk) dan mesin XP/level/respec murni `src/engine/LevelEngine.ts` + `tests/LevelEngine.test.ts`.
 - Memperluas `UpgradeEngine.getEffectiveStats` agar seluruh efek upgrade, preset kesulitan, dan ke-12 Spesialisasi terhitung terpusat dan terhubung ke `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx` (petunjuk `Mata Elang`), `OscilloscopeGame.tsx` (`Gelombang Jinak`), `InspectionOverlay.tsx` (`Pembaca Gejala` & `Tawar Menawar`), serta `useGameStore.ts`.

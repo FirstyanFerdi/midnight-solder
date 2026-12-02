@@ -142,6 +142,9 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Pembangkit progresi & bar (`MusicGenerator.ts`) dipisahkan murni dari lapisan Web Audio (`MusicEngine.ts`) sehingga pengetesan tangga nada dan kepadatan per layer Aliran/cuaca/jam berjalan deterministik tanpa browser audio.
     - `MusicEngine` meminjam `AudioContext` tunggal milik `SoundEngine` (tanpa membuat konteks ganda), menerapkan *ducking* halus saat dialog cerita (`0.35×`) dan SFX penting (`0.55×`), serta membuang seluruh node/interval di `dispose()`.
 
+35. **Rekap Malam 2.0 & Simpan & Keluar Tanpa Penalti (Fase 5 — M6)**
+    - `saveAndExitToTitle` mempersiapkan hari berikutnya (`proceedToNextDay`) lalu keluar langsung ke layar judul (`TITLE`) tanpa dialog konfirmasi bersalah sehingga ketika pemain menekan *Lanjut*, permainan berlanjut tepat di Persiapan Pagi berikutnya.
+
 32. **Level Bengkel (1–10), 12 Spesialisasi & Respec Gratis Pagi (Fase 5 — M3)**
     - Kurva XP Level 1–10 ditetapkan bertahap di `XP_LEVEL_BALANCE.xpThresholds` dengan 1 Poin Keahlian per kenaikan level dan maks 3 rank per spesialisasi melalui `getEffectiveStats` agar efek tetap membantu tanpa merusak keseimbangan ekonomi utama.
     - Respec 100% gratis diizinkan setiap `MORNING_PREP` (dikunci selama shift malam aktif) untuk mendorong eksperimen *build* Tangan/Mata/Hati tanpa penalti biaya.

@@ -183,6 +183,7 @@ export interface GameActions {
   finishDay14ToEnding: () => void;
   enterEndlessMode: () => void;
   proceedToNextDay: () => void;
+  saveAndExitToTitle: () => void;
   exportSaveJson: () => string;
   importSaveJson: (jsonText: string) => { ok: boolean; error?: string };
   petCat: () => { rewarded: boolean; line: string | null };
@@ -2055,6 +2056,20 @@ export const useGameStore = create<GameStore>()(
           },
         }));
         saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      saveAndExitToTitle: () => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        const state = get();
+        if (state.phase === 'DAILY_LEDGER') {
+          if (state.day === 14 && !state.endlessMode) {
+            saveStateToLocalStorage(extractGameState(state));
+          } else {
+            get().proceedToNextDay();
+          }
+        }
+        set({ phase: 'TITLE' });
       },
 
       exportSaveJson: () => {

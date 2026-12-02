@@ -1,11 +1,16 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   Award,
   BookOpen,
+  Camera,
   CheckCircle2,
   HandCoins,
   Home,
+  LogOut,
+  Sparkles,
+  Star,
 } from 'lucide-react';
 import { ICON_POWER_SPRITE } from '../../art/sprites/foundationSprites';
 import { ECONOMY_BALANCE, TIME_BALANCE } from '../../data/balance';
@@ -15,6 +20,12 @@ import {
   calculateRentDue,
   findAdvanceHelpCandidate,
 } from '../../engine/EconomyEngine';
+import {
+  buildTomorrowTeaser,
+  computeClosestTargets,
+  computeNightStarRating,
+} from '../../engine/LedgerSummaryEngine';
+import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
@@ -22,14 +33,23 @@ import { SpriteIcon } from '../common/SpriteIcon';
 
 export function LedgerModal() {
   const day = useGameStore((s) => s.day);
+  const seed = useGameStore((s) => s.seed);
   const money = useGameStore((s) => s.money);
   const debt = useGameStore((s) => s.debt);
+  const xp = useGameStore((s) => s.xp);
+  const level = useGameStore((s) => s.level);
   const endlessMode = useGameStore((s) => s.endlessMode);
   const rentPaidDay7 = useGameStore((s) => s.rentPaidDay7);
   const rentSettledForDay = useGameStore((s) => s.rentSettledForDay);
   const advanceHelpUsed = useGameStore((s) => s.advanceHelpUsed);
   const customers = useGameStore((s) => s.customers);
   const dailyStats = useGameStore((s) => s.dailyStats);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const memoriesUnlockedCount = useGameStore((s) => s.memoriesUnlocked.length);
+  const newMemoriesTonight = useGameStore((s) => s.newMemoriesTonight);
+  const weatherByDay = useGameStore((s) => s.weatherByDay);
+  const pendingKStoryId = useGameStore((s) => s.pendingKStoryId);
+  const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
 
   const payRentNormal = useGameStore((s) => s.payRentNormal);
   const takeLandlordLoan = useGameStore((s) => s.takeLandlordLoan);
@@ -37,8 +57,41 @@ export function LedgerModal() {
   const failDay14Rent = useGameStore((s) => s.failDay14Rent);
   const finishDay14ToEnding = useGameStore((s) => s.finishDay14ToEnding);
   const proceedToNextDay = useGameStore((s) => s.proceedToNextDay);
+  const saveAndExitToTitle = useGameStore((s) => s.saveAndExitToTitle);
 
   const netProfit = calculateDailyNetProfit(dailyStats);
+  const [animProgress, setAnimProgress] = useState(reduceMotion ? 1 : 0);
+  const lastTickBucketRef = useRef(-1);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setAnimProgress(1);
+      return;
+    }
+    setAnimProgress(0);
+    lastTickBucketRef.current = -1;
+    let rafId = 0;
+    const start = performance.now();
+    const durationMs = 700;
+
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / durationMs);
+      setAnimProgress(p);
+      const bucket = Math.floor(p * 7);
+      if (bucket > lastTickBucketRef.current && p < 1) {
+        lastTickBucketRef.current = bucket;
+        SoundEngine.playLedgerTick(p);
+      }
+      if (p < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [day, reduceMotion]);
+
+  const animVal = (n: number) => Math.round(n * animProgress);
+
   const rentDue = calculateRentDue(day, debt, endlessMode);
   const isRentDay = rentDue > 0;
   const isRentSettled =
@@ -54,85 +107,190 @@ export function LedgerModal() {
   const shortfall = Math.max(0, rentDue - money);
   const loanDebtAdded = calculateLandlordLoanDebt(shortfall);
 
+  const stars = computeNightStarRating({
+    day,
+    netProfit,
+    repairsCompleted: dailyStats.repairsCompleted,
+    challengesCompleted: dailyStats.challengesCompleted ?? 0,
+    bestQualityScore: dailyStats.bestRepair?.qualityScore,
+  });
+  const closestTargets = computeClosestTargets({
+    money,
+    ownedUpgrades,
+    memoriesUnlockedCount,
+    xp,
+    level,
+  });
+  const tomorrowTeaser = buildTomorrowTeaser({
+    day,
+    seed,
+    endlessMode,
+    weatherByDay,
+    pendingKStoryId,
+  });
+
   return (
-    <div className="flex-1 bg-[#0F1423] px-8 py-6 flex items-center justify-center">
-      <div className="w-full max-w-xl rounded-xl border-2 border-[#F5A623] bg-[#161B2C] p-6 shadow-2xl animate-pop-in space-y-4">
-        <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3">
+    <div className="flex-1 bg-[#0F1423] px-6 py-5 flex items-center justify-center overflow-y-auto">
+      <div className="w-full max-w-3xl rounded-xl border-2 border-[#F5A623] bg-[#161B2C] p-6 shadow-2xl animate-pop-in space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE4D3]/15 pb-3">
           <div>
             <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
               {ID_STRINGS.hud.dayLabel} {day} · {ID_STRINGS.ledger.dayFinished}
               {endlessMode ? ` · ${ID_STRINGS.ledger.endlessBadge}` : ''}
             </div>
-            <h2 className="text-xl font-bold text-[#F5A623] flex items-center gap-2 mt-0.5">
+            <h2 className="text-xl font-bold text-[#F5A623] flex items-center gap-2 mt-0.5 font-pixel-heading">
               <BookOpen className="w-5 h-5" />
               {ID_STRINGS.ledger.title}
             </h2>
           </div>
-          <div className="text-right font-mono text-xs text-[#EAE4D3]/75">
-            <div>{ID_STRINGS.ledger.repairsCount}</div>
-            <div className="text-lg font-bold text-[#4EF0D0]">{dailyStats.repairsCompleted}</div>
-          </div>
-        </div>
 
-        <div className="rounded-lg bg-[#0F1423] border border-[#EAE4D3]/15 p-4 space-y-2 text-sm font-mono">
-          <div className="flex justify-between">
-            <span className="text-[#EAE4D3]/75">{ID_STRINGS.ledger.revenue}</span>
-            <span className="text-[#4EF0D0]">+{formatRupiah(dailyStats.revenue)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[#EAE4D3]/75">{ID_STRINGS.ledger.tips}</span>
-            <span className="text-[#4EF0D0]">+{formatRupiah(dailyStats.tips)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[#EAE4D3]/75">{ID_STRINGS.ledger.expenses}</span>
-            <span className="text-[#E05A47]">-{formatRupiah(dailyStats.expenses)}</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-[#EAE4D3]/75 inline-flex items-center gap-1.5">
-              <SpriteIcon sprite={ICON_POWER_SPRITE} scale={1} />
-              <span>{ID_STRINGS.ledger.electricity}</span>
-            </span>
-            <span className="text-[#E05A47]">-{formatRupiah(dailyStats.electricityCost)}</span>
-          </div>
-
-          <div className="border-t border-[#EAE4D3]/15 pt-2 flex justify-between text-base font-bold">
-            <span>{ID_STRINGS.ledger.netProfit}</span>
-            <span className={netProfit >= 0 ? 'text-[#4EF0D0]' : 'text-[#E05A47]'}>
-              {netProfit >= 0 ? '+' : ''}
-              {formatRupiah(netProfit)}
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-lg bg-[#1A3B3A]/60 border border-[#4EF0D0]/30 p-4 space-y-2">
-          <div className="flex justify-between items-center text-sm font-mono">
-            <span className="text-[#EAE4D3]/80">{ID_STRINGS.ledger.currentMoney}</span>
-            <span className="text-lg font-bold text-[#F5A623]">{formatRupiah(money)}</span>
-          </div>
-
-          {debt > 0 && (
-            <div className="flex justify-between items-center text-xs font-mono text-[#E05A47]">
-              <span>{ID_STRINGS.ledger.debtCarriedLabel}</span>
-              <span>{formatRupiah(debt)}</span>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1" aria-label={`Rating malam ${stars} dari 5 bintang`}>
+              {[1, 2, 3, 4, 5].map((idx) => (
+                <Star
+                  key={idx}
+                  className={`w-4 h-4 ${
+                    idx <= stars ? 'text-[#F5A623] fill-[#F5A623]' : 'text-[#EAE4D3]/20'
+                  }`}
+                />
+              ))}
             </div>
-          )}
+            <div className="text-right font-mono text-xs text-[#EAE4D3]/75">
+              <div>{ID_STRINGS.ledger.repairsCount}</div>
+              <div className="text-lg font-bold text-[#4EF0D0]">{dailyStats.repairsCompleted}</div>
+            </div>
+          </div>
+        </div>
 
-          {!isRentDay && (
-            <div>
-              <div className="flex justify-between text-xs font-mono text-[#EAE4D3]/70 mb-1">
-                <span>{day < 7 ? ID_STRINGS.ledger.rentProgress : 'Progres Sewa Berikutnya'}</span>
-                <span>
-                  {formatRupiah(money)} / {formatRupiah(targetRentDisplay)} ({rentProgress}%)
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Kiri: Hitung Keuangan & Kas */}
+          <div className="space-y-3">
+            <div className="rounded-lg bg-[#0F1423] border border-[#EAE4D3]/15 p-4 space-y-2 text-sm font-mono">
+              <div className="flex justify-between">
+                <span className="text-[#EAE4D3]/75">{ID_STRINGS.ledger.revenue}</span>
+                <span className="text-[#4EF0D0]">+{formatRupiah(animVal(dailyStats.revenue))}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#EAE4D3]/75">{ID_STRINGS.ledger.tips}</span>
+                <span className="text-[#4EF0D0]">+{formatRupiah(animVal(dailyStats.tips))}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#EAE4D3]/75">{ID_STRINGS.ledger.expenses}</span>
+                <span className="text-[#E05A47]">-{formatRupiah(animVal(dailyStats.expenses))}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#EAE4D3]/75 inline-flex items-center gap-1.5">
+                  <SpriteIcon sprite={ICON_POWER_SPRITE} scale={1} />
+                  <span>{ID_STRINGS.ledger.electricity}</span>
+                </span>
+                <span className="text-[#E05A47]">-{formatRupiah(animVal(dailyStats.electricityCost))}</span>
+              </div>
+
+              <div className="border-t border-[#EAE4D3]/15 pt-2 flex justify-between text-base font-bold">
+                <span>{ID_STRINGS.ledger.netProfit}</span>
+                <span className={netProfit >= 0 ? 'text-[#4EF0D0]' : 'text-[#E05A47]'}>
+                  {netProfit >= 0 ? '+' : ''}
+                  {formatRupiah(animVal(netProfit))}
                 </span>
               </div>
-              <div className="h-2 w-full rounded-full bg-[#0F1423] overflow-hidden">
-                <div
-                  className="h-full bg-[#F5A623] transition-all duration-300"
-                  style={{ width: `${rentProgress}%` }}
-                />
-              </div>
             </div>
-          )}
+
+            <div className="rounded-lg bg-[#1A3B3A]/60 border border-[#4EF0D0]/30 p-3.5 space-y-2">
+              <div className="flex justify-between items-center text-sm font-mono">
+                <span className="text-[#EAE4D3]/80">{ID_STRINGS.ledger.currentMoney}</span>
+                <span className="text-lg font-bold text-[#F5A623]">{formatRupiah(money)}</span>
+              </div>
+
+              {debt > 0 && (
+                <div className="flex justify-between items-center text-xs font-mono text-[#E05A47]">
+                  <span>{ID_STRINGS.ledger.debtCarriedLabel}</span>
+                  <span>{formatRupiah(debt)}</span>
+                </div>
+              )}
+
+              {!isRentDay && (
+                <div>
+                  <div className="flex justify-between text-xs font-mono text-[#EAE4D3]/70 mb-1">
+                    <span>{day < 7 ? ID_STRINGS.ledger.rentProgress : 'Progres Sewa Berikutnya'}</span>
+                    <span>
+                      {formatRupiah(money)} / {formatRupiah(targetRentDisplay)} ({rentProgress}%)
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-[#0F1423] overflow-hidden">
+                    <div
+                      className="h-full bg-[#F5A623] transition-all duration-300"
+                      style={{ width: `${rentProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Kanan: Highlight Malam, Kenangan Baru, Progres Target & Teaser Besok */}
+          <div className="space-y-3">
+            {dailyStats.bestRepair ? (
+              <div className="rounded-lg bg-[#0F1423] border border-[#F5A623]/40 p-3.5 space-y-1">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#F5A623] inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Highlight Malam · Q {dailyStats.bestRepair.qualityScore}</span>
+                </div>
+                <div className="text-sm font-bold text-[#EAE4D3]">
+                  {dailyStats.bestRepair.deviceName} ({dailyStats.bestRepair.customerName})
+                </div>
+                <p className="text-xs italic text-[#EAE4D3]/80">
+                  "{dailyStats.bestRepair.quote}"
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-lg bg-[#0F1423] border border-[#EAE4D3]/15 p-3.5 text-xs font-mono text-[#EAE4D3]/65">
+                Malam yang tenang — belum ada servis tercatat malam ini.
+              </div>
+            )}
+
+            {newMemoriesTonight.length > 0 && (
+              <div className="rounded-lg bg-[#1E5631]/40 border border-[#4EF0D0]/50 p-3 space-y-1">
+                <div className="text-[11px] font-mono text-[#4EF0D0] inline-flex items-center gap-1.5 font-bold">
+                  <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Kenangan Baru ({newMemoriesTonight.length})</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {newMemoriesTonight.map((m) => (
+                    <span
+                      key={m.id}
+                      className="px-2 py-0.5 rounded bg-[#0F1423] border border-[#4EF0D0]/30 text-[11px] font-mono text-[#EAE4D3]"
+                    >
+                      {m.title}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-lg bg-[#0F1423] border border-[#EAE4D3]/15 p-3.5 space-y-2">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[#4EF0D0]">
+                Progres Terdekat
+              </div>
+              {closestTargets.map((t) => (
+                <div key={t.id} className="space-y-1">
+                  <div className="text-xs text-[#EAE4D3]/85 font-mono truncate">{t.label}</div>
+                  <div className="h-1.5 w-full rounded-full bg-[#161B2C] overflow-hidden">
+                    <div
+                      className="h-full bg-[#4EF0D0]"
+                      style={{ width: `${Math.round(t.progressRatio * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-lg bg-[#F5D67B] text-[#1D1B16] p-3 border-l-4 border-[#B88218] text-xs leading-snug">
+              <span className="font-bold font-mono uppercase text-[10px] block text-[#8F5319]">
+                Teaser Besok
+              </span>
+              {tomorrowTeaser}
+            </div>
+          </div>
         </div>
 
         {/* Tagihan Sewa Hari 7, Hari 14, & Mingguan Endless */}
@@ -219,33 +377,45 @@ export function LedgerModal() {
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <span className="text-xs font-mono text-[#4EF0D0]/85 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
             {ID_STRINGS.ledger.autoSaveNote}
           </span>
 
-          {day === 14 && !endlessMode ? (
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               disabled={!isRentSettled}
-              onClick={finishDay14ToEnding}
-              className="px-5 py-2.5 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm hover:brightness-110 disabled:opacity-40 inline-flex items-center gap-2"
+              onClick={saveAndExitToTitle}
+              className="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#0F1423] border border-[#EAE4D3]/30 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] disabled:opacity-40 inline-flex items-center gap-1.5"
             >
-              <span>{ID_STRINGS.ledger.finishDay14Button}</span>
-              <ArrowRight className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Simpan & Keluar</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              disabled={!isRentSettled}
-              onClick={proceedToNextDay}
-              className="px-5 py-2.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm hover:brightness-110 disabled:opacity-40 inline-flex items-center gap-2 transition-transform active:scale-95"
-            >
-              <span>{ID_STRINGS.ledger.nextDayButton}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          )}
+
+            {day === 14 && !endlessMode ? (
+              <button
+                type="button"
+                disabled={!isRentSettled}
+                onClick={finishDay14ToEnding}
+                className="min-h-[38px] px-5 py-2.5 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm hover:brightness-110 disabled:opacity-40 inline-flex items-center gap-2"
+              >
+                <span>{ID_STRINGS.ledger.finishDay14Button}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!isRentSettled}
+                onClick={proceedToNextDay}
+                className="min-h-[38px] px-5 py-2.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm hover:brightness-110 disabled:opacity-40 inline-flex items-center gap-2 transition-transform active:scale-95"
+              >
+                <span>Malam Berikutnya</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
