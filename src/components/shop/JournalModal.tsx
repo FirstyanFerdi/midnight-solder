@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { Award, BookOpen, CheckCircle2, Heart } from 'lucide-react';
 import { MAIN_CHARACTER_PROFILES } from '../../data/customers';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
+import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
 interface JournalModalProps {
   isOpen: boolean;
@@ -11,12 +13,20 @@ interface JournalModalProps {
 export function JournalModal({ isOpen, onClose }: JournalModalProps) {
   const customers = useGameStore((s) => s.customers);
   const journalEntries = useGameStore((s) => s.journalEntries);
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(isOpen, modalRef, onClose);
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] p-6 shadow-2xl animate-pop-in space-y-4">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={ID_STRINGS.journal.title}
+        className="w-full max-w-2xl rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] p-6 shadow-2xl animate-pop-in space-y-4"
+      >
         <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3">
           <div>
             <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2">

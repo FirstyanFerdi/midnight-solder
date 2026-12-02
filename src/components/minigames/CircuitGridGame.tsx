@@ -11,6 +11,7 @@ import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { RepairModule } from '../../types/game';
+import { ContextualHintBanner } from '../hud/ContextualHintBanner';
 
 interface CircuitGridGameProps {
   module: RepairModule;
@@ -50,6 +51,8 @@ export function CircuitGridGame({
   const seed = useGameStore((s) => s.seed);
   const copperWire = useGameStore((s) => s.inventory.copperWire);
   const scrapPart = useGameStore((s) => s.inventory.scrapPart);
+  const snapRouting = useGameStore((s) => s.settings.snapRouting);
+  const colorMode = useGameStore((s) => s.settings.colorMode);
   const completeCircuitRouteModule = useGameStore(
     (s) => s.completeCircuitRouteModule
   );
@@ -76,11 +79,15 @@ export function CircuitGridGame({
     done: false,
     copperWire,
     scrapPart,
+    snapRouting,
+    colorMode,
     pulsePhase: 0,
   });
 
   stateRef.current.copperWire = copperWire;
   stateRef.current.scrapPart = scrapPart;
+  stateRef.current.snapRouting = snapRouting;
+  stateRef.current.colorMode = colorMode;
 
   const totalUsedCells = paths.reduce(
     (sum, p) => sum + Math.max(0, p.length - 1),
@@ -202,6 +209,48 @@ export function CircuitGridGame({
           return;
         }
       }
+
+      // Snap Routing (aksesibilitas): klik sel lurus sejajar untuk menyambung otomatis langkah demi langkah
+      if (stateRef.current.snapRouting && stateRef.current.activePairId !== null) {
+        const pairId = stateRef.current.activePairId;
+        const curPath = stateRef.current.paths[pairId];
+        if (curPath.length > 0 && !isPairComplete(pairId, curPath)) {
+          const head = curPath[curPath.length - 1];
+          const dr = cell.r === head.r ? 0 : cell.r > head.r ? 1 : -1;
+          const dc = cell.c === head.c ? 0 : cell.c > head.c ? 1 : -1;
+          if ((dr === 0) !== (dc === 0)) {
+            const stepped = [...curPath];
+            let r = head.r;
+            let c = head.c;
+            while (r !== cell.r || c !== cell.c) {
+              r += dr;
+              c += dc;
+              const nextPt = { r, c };
+              if (
+                obstacleSet.has(`${r},${c}`) ||
+                isCellOccupiedByOtherPair(nextPt, pairId) ||
+                stepped.some((p) => samePoint(p, nextPt))
+              ) {
+                break;
+              }
+              stepped.push(nextPt);
+              if (isPairComplete(pairId, stepped)) break;
+            }
+            if (stepped.length > curPath.length) {
+              SoundEngine.playScrewClick();
+              const next = stateRef.current.paths.map((p, idx) =>
+                idx === pairId ? stepped : p
+              );
+              stateRef.current.paths = next;
+              setPaths([...next]);
+              if (isPairComplete(pairId, stepped)) {
+                stateRef.current.activePairId = null;
+                checkAllCompleted();
+              }
+            }
+          }
+        }
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -321,13 +370,23 @@ export function CircuitGridGame({
         }
       }
 
-      // Jalur kabel pemain
+      const getPairColor = (pairId: number, defaultColor: string): string => {
+        if (st.colorMode === 'PROTAN_DEUTAN') {
+          return ['#38BDF8', '#F5A623', '#EAE4D3'][pairId % 3] ?? defaultColor;
+        }
+        if (st.colorMode === 'TRITAN') {
+          return ['#34D399', '#FB7185', '#EAE4D3'][pairId % 3] ?? defaultColor;
+        }
+        return defaultColor;
+      };
+
+      // Jalur kabel tembaga berkilau + pola berbeda per pasangan (ramah buta warna)
+      const dashPatterns: number[][] = [[], [6, 4], [2, 4]];
       for (const pair of level.pairs) {
+        const pairColor = getPairColor(pair.id, pair.colorHex);
         const path = st.paths[pair.id];
         if (path.length >= 2) {
           ctx.save();
-          ctx.strokeStyle = pair.colorHex;
-          ctx.lineWidth = Math.max(6, cellPx * 0.22);
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           ctx.beginPath();
@@ -337,12 +396,21 @@ export function CircuitGridGame({
             if (idx === 0) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
           });
+
+          // Outline gelap jalur tembaga
+          ctx.strokeStyle = '#0B0F1A';
+          ctx.lineWidth = Math.max(10, cellPx * 0.28);
           ctx.stroke();
 
-          // Garis putus-putus tengah agar ramah buta warna
-          ctx.strokeStyle = '#0F1423';
+          // Inti tembaga / warna pasangan
+          ctx.strokeStyle = pairColor;
+          ctx.lineWidth = Math.max(6, cellPx * 0.2);
+          ctx.stroke();
+
+          // Kilau & pola garis unik per pair
+          ctx.strokeStyle = '#FFFDF5';
           ctx.lineWidth = 2;
-          ctx.setLineDash([4, 5]);
+          ctx.setLineDash(dashPatterns[pair.id % dashPatterns.length]);
           ctx.stroke();
           ctx.restore();
         }
@@ -350,6 +418,7 @@ export function CircuitGridGame({
 
       // Titik A dan B per pasangan (warna + simbol unik)
       for (const pair of level.pairs) {
+        const pairColor = getPairColor(pair.id, pair.colorHex);
         const connected = isPairComplete(pair.id, st.paths[pair.id]);
         for (const pt of [pair.start, pair.end]) {
           const cx = pad + (pt.c + 0.5) * cellPx;
@@ -358,11 +427,11 @@ export function CircuitGridGame({
           ctx.beginPath();
           ctx.arc(cx, cy, cellPx * 0.34, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = pair.colorHex;
+          ctx.strokeStyle = pairColor;
           ctx.lineWidth = connected ? 3.5 : 2.2;
           ctx.stroke();
 
-          drawSymbol(ctx, pair.symbol, cx, cy, cellPx * 0.16, pair.colorHex);
+          drawSymbol(ctx, pair.symbol, cx, cy, cellPx * 0.16, pairColor);
         }
       }
     };
@@ -408,6 +477,7 @@ export function CircuitGridGame({
         </div>
 
         <p className={`text-xs font-mono min-h-[20px] ${statusColor}`}>{statusText}</p>
+        <ContextualHintBanner hintId="circuit_routing" />
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
           <div className="flex items-center gap-3">

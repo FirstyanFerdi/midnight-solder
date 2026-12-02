@@ -1,71 +1,131 @@
+import { SpriteDefinition } from '../../art/SpriteFactory';
+import { TOOL_SOLDER_SPRITE } from '../../art/sprites/foundationSprites';
 import {
-  Activity,
-  Cable,
-  Flame,
-  Paintbrush,
-  Syringe,
-  Wrench,
-} from 'lucide-react';
-import { ReactNode } from 'react';
+  TOOL_BRUSH_SPRITE,
+  TOOL_CABLE_SPOOL_SPRITE,
+  TOOL_DESOLDER_PUMP_SPRITE,
+  TOOL_MULTIMETER_SPRITE,
+  TOOL_SCREWDRIVER_SPRITE,
+} from '../../art/sprites/workbenchSprites';
+import { getEffectiveStats } from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { WorkbenchTool } from '../../types/game';
+import { SpriteIcon } from '../common/SpriteIcon';
 
 interface ToolDefinition {
   id: WorkbenchTool;
-  hotkey: string;
-  icon: ReactNode;
+  sprite: SpriteDefinition;
+  defaultHotkey: string;
 }
 
 const TOOL_LIST: ToolDefinition[] = [
-  { id: 'SCREWDRIVER', hotkey: '1', icon: <Wrench className="w-5 h-5" /> },
-  { id: 'BRUSH', hotkey: '2', icon: <Paintbrush className="w-5 h-5" /> },
-  { id: 'MULTIMETER', hotkey: '3', icon: <Activity className="w-5 h-5" /> },
-  { id: 'SOLDER', hotkey: '4', icon: <Flame className="w-5 h-5" /> },
-  { id: 'DESOLDER_PUMP', hotkey: '5', icon: <Syringe className="w-5 h-5" /> },
-  { id: 'CABLE', hotkey: '6', icon: <Cable className="w-5 h-5" /> },
+  { id: 'SCREWDRIVER', sprite: TOOL_SCREWDRIVER_SPRITE, defaultHotkey: '1' },
+  { id: 'BRUSH', sprite: TOOL_BRUSH_SPRITE, defaultHotkey: '2' },
+  { id: 'MULTIMETER', sprite: TOOL_MULTIMETER_SPRITE, defaultHotkey: '3' },
+  { id: 'SOLDER', sprite: TOOL_SOLDER_SPRITE, defaultHotkey: '4' },
+  { id: 'DESOLDER_PUMP', sprite: TOOL_DESOLDER_PUMP_SPRITE, defaultHotkey: '5' },
+  { id: 'CABLE', sprite: TOOL_CABLE_SPOOL_SPRITE, defaultHotkey: '6' },
 ];
 
 export function ToolRack() {
   const selectedTool = useGameStore((s) => s.selectedTool);
   const setSelectedTool = useGameStore((s) => s.setSelectedTool);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const activeOrders = useGameStore((s) => s.activeOrders);
+  const selectedOrderId = useGameStore((s) => s.selectedOrderId);
+  const keyBindings = useGameStore((s) => s.keyBindings);
+
+  const effectiveStats = getEffectiveStats(ownedUpgrades);
+  const hasBlower = effectiveStats.brushCleanMultiplier > 1;
+  const order = activeOrders.find((o) => o.orderId === selectedOrderId) ?? null;
+
+  const diagnosedPendingCount = order
+    ? order.modules.filter((m) => m.isDiagnosed && !m.isCompleted).length
+    : 0;
+  const multimeterReadout = !order
+    ? '---'
+    : diagnosedPendingCount > 0
+      ? `ERR ${diagnosedPendingCount}`
+      : order.modules.every((m) => m.isCompleted)
+        ? '5.0V'
+        : 'STBY';
 
   return (
-    <aside className="w-60 shrink-0 border-r border-[#EAE4D3]/15 bg-[#0F1423]/90 p-4 flex flex-col gap-3">
-      <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
-        {ID_STRINGS.workbench.toolsTitle} (1–6)
+    <aside
+      aria-label="Tray alat teknisi"
+      className="w-64 shrink-0 border-r-2 border-[#080B14] bg-[#0F1423]/95 p-4 flex flex-col gap-3 shadow-xl"
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
+          {ID_STRINGS.workbench.toolsTitle}
+        </span>
+        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/30 text-[#4EF0D0]">
+          {keyBindings.tools.join('·')}
+        </span>
+      </div>
+
+      {/* Layar Mini Multimeter */}
+      <div className="rounded-lg border-2 border-[#080B14] bg-[#102A22] px-3 py-1.5 flex items-center justify-between shadow-inner">
+        <span className="text-[10px] font-mono uppercase text-[#7CD689]">LCD METER</span>
+        <span
+          className={`font-mono text-xs font-bold tracking-widest ${
+            diagnosedPendingCount > 0 ? 'text-[#E05A47]' : 'text-[#4EF0D0]'
+          }`}
+        >
+          {multimeterReadout}
+        </span>
       </div>
 
       <div className="flex flex-col gap-2">
-        {TOOL_LIST.map((tool) => {
+        {TOOL_LIST.map((tool, idx) => {
           const meta = ID_STRINGS.workbench.tools[tool.id];
           const active = selectedTool === tool.id;
+          const hotkey = keyBindings.tools[idx] ?? tool.defaultHotkey;
+          const displayName =
+            tool.id === 'BRUSH' && hasBlower ? 'Blower Kompresor' : meta.name;
+
           return (
             <button
               key={tool.id}
               type="button"
               onClick={() => setSelectedTool(tool.id)}
-              className={`text-left px-3 py-2.5 rounded-lg border transition-all flex items-start gap-2.5 ${
+              aria-pressed={active}
+              className={`text-left px-2.5 py-2 rounded-lg border-2 transition-all flex items-center gap-2.5 shadow-[2px_2px_0_#080B14] active:translate-y-0.5 ${
                 active
-                  ? 'bg-[#1E5631]/70 border-[#F5A623] text-[#EAE4D3] shadow-[0_0_12px_rgba(245,166,35,0.25)]'
-                  : 'bg-[#1A3B3A]/45 border-[#EAE4D3]/15 text-[#EAE4D3]/80 hover:border-[#4EF0D0]/50'
+                  ? 'bg-[#1E5631]/80 border-[#F5A623] text-[#EAE4D3]'
+                  : 'bg-[#1A3B3A]/55 border-[#28365C] text-[#EAE4D3]/85 hover:border-[#4EF0D0]/60'
               }`}
             >
               <div
-                className={`mt-0.5 p-1.5 rounded ${
-                  active ? 'bg-[#F5A623] text-[#0F1423]' : 'bg-[#0F1423] text-[#4EF0D0]'
+                className={`w-12 h-9 rounded border flex items-center justify-center shrink-0 overflow-hidden ${
+                  active
+                    ? 'bg-[#291918] border-[#F5A623]/70'
+                    : 'bg-[#080B14]/80 border-[#28365C]'
                 }`}
               >
-                {tool.icon}
+                <SpriteIcon
+                  sprite={tool.sprite}
+                  scale={tool.sprite.width > 20 ? 1 : 1}
+                  frame={tool.id === 'BRUSH' && hasBlower ? 1 : 0}
+                  variant={
+                    tool.id === 'BRUSH' && hasBlower
+                      ? 'blower'
+                      : tool.id === 'SOLDER' && active
+                        ? 'hot'
+                        : 'default'
+                  }
+                />
               </div>
+
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-semibold text-sm truncate">{meta.name}</span>
-                  <span className="font-mono text-[11px] px-1.5 py-0.2 rounded bg-[#0F1423] text-[#F5A623]">
-                    {tool.hotkey}
+                  <span className="font-semibold text-xs truncate">{displayName}</span>
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#080B14] border border-[#F5A623]/40 text-[#F5A623]">
+                    {hotkey}
                   </span>
                 </div>
-                <p className="text-[11px] leading-snug text-[#EAE4D3]/65 mt-0.5">
+                <p className="text-[10px] leading-snug text-[#EAE4D3]/70 mt-0.5 line-clamp-2">
                   {meta.hint}
                 </p>
               </div>

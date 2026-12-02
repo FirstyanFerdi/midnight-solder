@@ -102,3 +102,21 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - `PixelGridBuilder` (`src/art/sprites/pixelBuilder.ts`) memproduksi array string `SpriteDefinition` persis sesuai dimensi (`48×64` dan `64×64`) saat inisialisasi modul, sehingga tetap mematuhi format teks piksel `SpriteFactory`, di-cache `OffscreenCanvas`, dan lolos validasi Vitest otomatis tanpa rawan kesalahan lebar baris manual.
     - Bu Sari memakai celemek warung & kerudung sederhana netral; Pak Hendra memakai kemeja kotak-kotak + headphone radio; Mira memakai hoodie + tas gitar; Raka memakai helm kurir + jas hujan basah bertetesan air; "K" memakai jas hujan gelap bertudung yang menutupi wajah dalam bayangan.
     - `StorySceneOverlay` menafsirkan ekspresi potret (`neutral`/`happy`/`anxious`) secara deterministik dari ID node dialog atau `lastResultTier` tanpa perlu menambah skema field baru pada seluruh file data dialog.
+
+25. **Workbench 3× Scale, 23 Perangkat `192×112` 2-State & Restyle Mini-Game (Fase 4 — M4)**
+    - Seluruh 23 perangkat pada `src/data/devices.ts` memiliki sprite `192×112` ber-2 frame (`casing tertutup` & `PCB terbuka`) yang dibentuk secara deterministik dari kategori/tier dan ID perangkat, lalu dirender oleh `DeviceBoardCanvas` pada skala piksel bulat (`3×` -> `576×336`).
+    - Penanda status modul menggunakan kombinasi ikon + warna (`?` belum dicek, `▲` rusak, `✓` selesai) dan kursor alat aktif mengikuti pointer langsung di DOM ref agar terbebas dari re-render React setiap pergerakan mouse.
+
+26. **Tipografi Piksel Self-Hosted (`@fontsource/silkscreen`) & Skin Retro (Fase 4 — M5)**
+    - Font `@fontsource/silkscreen` (OFL, ~8.4 kB `woff2`) dibundel secara lokal untuk heading/angka HUD dan dapat diganti seketika dengan font sans/mono standar via opsi *Font Sederhana*, sedangkan isi dialog tetap memakai font sans/mono bersih agar mudah dibaca pada ukuran 100%–150%.
+
+27. **Zero-Allocation `ParticlePool` & Kucing Baut `CatEngine` (Fase 4 — M6 & M7)**
+    - `ParticlePool` mengalokasikan objek slot tetap di awal pembuatan pool agar 9 jenis efek partikel berjalan tanpa GC pressure pada 60 FPS; jeda *hitstop* `45–50 ms` otomatis dilewati saat `Reduce Motion` aktif.
+    - `CatEngine` mengelola 8 state kucing Baut secara murni, disembunyikan otomatis saat `STORY_SCENE` agar tidak menutupi dialog cerita, dan membatasi bonus elus `+3 Fokus` (1x/malam) serta gelembung komentar (2x/malam) agar tidak merusak keseimbangan ekonomi Fokus.
+
+28. **Tutorial Hari 1 Berbasis Observasi State & Mode Aksesibilitas (Fase 4 — M8 & M9)**
+    - `TutorialEngine` memajukan 11 langkah tutorial dengan mengamati perubahan state nyata (`COUNTER`/`WORKBENCH`, debu, sekrup, multimeter, solder, hasil servis) tanpa mengunci interaksi lain; pada Hari 1 tutorial, solder gratis timah dan hasil minimal *Shoddy* agar pemain tidak langsung bangkrut di malam pertama.
+    - Penggantian mode tahan menjadi *Toggle* diterapkan khusus pada pencabutan sekrup dan pemanasan solder, sedangkan *Assist Mode* dan *Snap Routing* membantu akurasi tanpa meniadakan mekanik utama mini-game.
+
+29. **Optimasi Bundle & Lazy Code-Splitting (Fase 4 — M10)**
+    - `AssetGallery` (`?gallery=1`) dan `EndingScene` dimuat secara *lazy* memakai `React.lazy` + `Suspense` agar chunk utama aplikasi tetap ringan dan bebas beban kode galeri developer maupun adegan ending saat Shift Malam reguler berlangsung.

@@ -6,6 +6,7 @@ import { UPGRADES } from '../../data/upgrades';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
+import { ContextualHintBanner } from '../hud/ContextualHintBanner';
 
 export function SupplierCatalog() {
   const money = useGameStore((s) => s.money);
@@ -56,6 +57,8 @@ export function SupplierCatalog() {
           <strong className="text-[#F5A623]">{formatRupiah(money)}</strong>
         </span>
       </div>
+
+      {tab === 'UPGRADES' && <ContextualHintBanner hintId="upgrades" />}
 
       {tab === 'COMPONENTS' ? (
         <div className="grid grid-cols-2 gap-3 max-h-[430px] overflow-y-auto pr-1">

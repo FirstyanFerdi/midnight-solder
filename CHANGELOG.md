@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.95.0] — Fase 4: Peningkatan Visual Piksel, Kucing Baut, Tutorial & Aksesibilitas
+
+### Ditambahkan
+- **Fondasi Hi-Bit Pixel Art (`src/art/`, `docs/ART_GUIDE.md`)**: palet malam hangat (`palette.ts`), `SpriteFactory` berbasis grid teks dengan cache `OffscreenCanvas` dan validasi registry (`tests/SpriteFactory.test.ts`), kompositor cahaya 3-tier (`Lighting.ts`), serta penyesuaian kualitas otomatis `QualityEngine.ts` + Galeri Aset (`?gallery=1`).
+- **Counter View Piksel 480×270 (`CounterSceneCanvas.tsx`)**: upscaling integer + *letterbox* `#080B14`, paralaks kursor 3 lapis, kota jauh + kendaraan lewat, papan neon *"WARUNG SARI"* berkedip, embun kaca dapat diusap (grid `48×24`), tumpukan kotak titipan, jam analog, mug kopi beruap, dan genangan air.
+- **Karakter 48×64, Potret 64×64 & Generator Generik (`characterSprites.ts`, `genericCustomerSprites.ts`)**: sprite animasi idle/bicara + 3 ekspresi untuk 5 tokoh utama dan generator berlapis (`composeSpriteLayers`) untuk 13 profil pelanggan generik.
+- **Workbench & 23 Perangkat 192×112 (`workbenchSprites.ts`, `deviceSprites.ts`, `DeviceBoardCanvas.tsx`)**: sprite alat/komponen/sekrup dan seluruh 23 perangkat dengan 2 state (casing tertutup & PCB terbuka dengan jalur tembaga, debu, korosi, dan LED nyala), plus restyle 4 mini-game bertema CRT/PCB retro.
+- **Skin UI Retro & Tipografi OFL (`@fontsource/silkscreen`, `src/index.css`)**: header/tombol bergaya retro 9-slice, layar judul berlatar hujan dengan neon huruf K berkedip, opsi **Font Sederhana**, dan **Ukuran Teks Dialog** (100%–150%).
+- **Partikel Pool & Game Feel (`Particles.ts`, `tests/Particles.test.ts`)**: `ParticlePool` tanpa alokasi per frame untuk 9 tipe partikel (asap solder, kilau timah, percikan korslet, debu, uap teh, konfeti Masterwork, dll.) dan jeda mikro *hitstop* `45–50 ms`.
+- **Kucing Kampung "Baut" (`CatEngine.ts`, `catSprites.ts`, `CatBautWidget.tsx`)**: 8 state perilaku (`SLEEP`, `IDLE_SIT`, `STRETCH`, `GROOM`, `WATCH_RAIN`, `STARTLED`, `PURR`, `WALK`), reaksi petir, elus `+3 Fokus` (1x/malam), suara dengkuran `playCatPurr()`, dan celoteh acak maks 2x/malam.
+- **Tutorial Hari 1 & Petunjuk Kontekstual (`TutorialEngine.ts`, `TutorialOverlay.tsx`, `ContextualHintBanner.tsx`)**: 11 langkah pengamatan state tanpa memblokir input, mode latihan solder gratis timah Hari 1, pelindung anti-Botched Hari 1, pesan *"Tersesat?"* setelah 20 detik, tombol *Putar Ulang Tutorial*, dan 6 banner petunjuk sekali muncul.
+- **Aksesibilitas Lengkap (`docs/ACCESSIBILITY.md`, `useModalFocusTrap.ts`, `AudioControls.tsx`)**: navigasi keyboard + fokus trap dialog, kustomisasi tombol, mode *Toggle* sebagai pengganti *Hold* (sekrup & solder), *Assist Mode*, *Snap Routing*, 3 mode buta warna + bentuk pembeda, audio mono + teks keterangan suara `[petir]`/`[lonceng pintu]`, serta wilayah `aria-live` pembaca layar.
+- **Optimasi & Simulasi 14 Hari (`tests/Playthrough14Days.test.ts`)**: code-splitting `AssetGallery` & `EndingScene` dengan `React.lazy`/`Suspense` dan verifikasi playthrough penuh Hari 1–14 + migrasi Save `v5`.
+
+---
+
 ## [0.9.0] — Fase 3b: Cuaca, Event Malam Spesial & Layar Ending
 
 ### Ditambahkan

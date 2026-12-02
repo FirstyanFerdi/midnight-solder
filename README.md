@@ -1,4 +1,4 @@
-# Korslet Kenangan — Bengkel Setrum Tengah Malam (v0.9)
+# Korslet Kenangan — Bengkel Setrum Tengah Malam (v0.95)
 
 Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal.
 
@@ -31,22 +31,23 @@ npm test
 npm run check:secrets
 ```
 
-## Kontrol & Shortcut
+## Kontrol & Shortcut (Dapat Dikustomisasi)
 
-- **Mouse / Trackpad**: seluruh permainan, dialog bercabang, dan 4 mini-game dapat dimainkan dengan klik, klik-tahan, seret, scroll wheel (knob osiloskop), dan klik kanan (putar polaritas pada Component Swapping).
+- **Mouse / Trackpad**: seluruh permainan, dialog bercabang, dan 4 mini-game dapat dimainkan dengan klik, klik-tahan, seret, scroll wheel / tombol knob, dan klik kanan (putar polaritas pada Component Swapping).
 - **`1`–`3`** (saat kotak dialog bercabang aktif): pilih opsi dialog secara langsung; **`Enter`**: lanjutkan kotak dialog cerita.
-- **`TAB`**: berpindah antara **Konter Depan** (`COUNTER`) dan **Meja Kerja** (`WORKBENCH`).
-- **`1`–`6`** (di Meja Kerja):
-  - `1`: Obeng (klik & tahan sekrup hingga masuk mangkuk magnet)
+- **`TAB`** *(dapat diubah)*: berpindah antara **Konter Depan** (`COUNTER`) dan **Meja Kerja** (`WORKBENCH`).
+- **`1`–`6`** *(dapat diubah)* di Meja Kerja:
+  - `1`: Obeng (klik atau toggle-tahan sekrup hingga masuk mangkuk magnet)
   - `2`: Kuas / Blower (tahan klik & usap PCB untuk membersihkan debu)
   - `3`: Multimeter (diagnosis semua modul & buka kalibrasi **Osiloskop** setelah terdiagnosis)
   - `4`: Solder (buka **Precision Soldering** untuk modul solder terdiagnosis)
   - `5`: Sedot Timah (buka **Component Swapping** untuk modul tukar komponen terdiagnosis)
   - `6`: Kabel Jumper (buka **PCB Trace Routing** untuk modul jalur PCB terdiagnosis)
-- **`Space`**: Jeda / lanjutkan waktu saat Shift Malam.
-- **`Esc`**: Buka / tutup menu Pengaturan, Audio, Zen Mode, dan Ekspor/Impor Save JSON.
+- **`Space`** *(dapat diubah)*: Jeda / lanjutkan waktu saat Shift Malam.
+- **`Esc`**: Buka / tutup menu Pengaturan, Audio, Aksesibilitas, Kustomisasi Tombol, Tutorial, dan Ekspor/Impor Save JSON.
+- **`?gallery=1`**: tambahkan `?gallery=1` ke URL dev/preview untuk membuka **Galeri Aset Piksel**.
 
-## Struktur Proyek (v0.9)
+## Struktur Proyek (v0.95)
 
 ```text
 ├── dev.bat
@@ -59,14 +60,24 @@ npm run check:secrets
 ├── DECISIONS.md
 ├── CHANGELOG.md
 ├── SECURITY.md
+├── docs/
+│   ├── ART_GUIDE.md
+│   └── ACCESSIBILITY.md
 ├── proses.md
 ├── scripts/check-secrets.mjs
 ├── src/
+│   ├── art/
+│   │   ├── palette.ts
+│   │   ├── SpriteFactory.ts
+│   │   ├── Lighting.ts
+│   │   ├── Particles.ts
+│   │   └── sprites/ (pixelBuilder, foundationSprites, counterSprites, characterSprites, genericCustomerSprites, workbenchSprites, deviceSprites, catSprites, index)
 │   ├── i18n/id.ts
 │   ├── types/game.ts
-│   ├── utils/ (format, math, rng)
+│   ├── utils/ (format, math, rng, useModalFocusTrap)
 │   ├── data/
 │   │   ├── balance.ts
+│   │   ├── catLines.ts
 │   │   ├── components.ts
 │   │   ├── customers.ts
 │   │   ├── devices.ts
@@ -77,34 +88,45 @@ npm run check:secrets
 │   │   └── dialogue/ (sari, hendra, mira, raka, k, epilogues, index)
 │   ├── engine/
 │   │   ├── BlackoutEngine.ts
+│   │   ├── CatEngine.ts
 │   │   ├── CircuitRoutingEngine.ts
 │   │   ├── DayScheduler.ts
 │   │   ├── EconomyEngine.ts
 │   │   ├── EndingEngine.ts
 │   │   ├── MarketEngine.ts
 │   │   ├── OscilloscopeEngine.ts
+│   │   ├── QualityEngine.ts
 │   │   ├── SaveManager.ts
 │   │   ├── SoundEngine.ts
 │   │   ├── StoryEngine.ts
+│   │   ├── TutorialEngine.ts
 │   │   ├── UpgradeEngine.ts
 │   │   └── WeatherEngine.ts
 │   ├── store/useGameStore.ts
 │   └── components/
-│       ├── counter/ (CounterView, RainCanvas, CustomerSprite, DialogueBox, StorySceneOverlay)
-│       ├── workbench/ (WorkbenchView, ToolRack, ComponentDrawer, InspectionOverlay)
+│       ├── common/ (CatBautWidget, SpriteIcon)
+│       ├── dev/ (AssetGallery)
+│       ├── counter/ (CounterView, CounterSceneCanvas, RainCanvas, CustomerSprite, DialogueBox, StorySceneOverlay)
+│       ├── workbench/ (WorkbenchView, DeviceBoardCanvas, ToolRack, ComponentDrawer, InspectionOverlay)
 │       ├── minigames/ (SolderingGame, ComponentSwapGame, CircuitGridGame, OscilloscopeGame)
 │       ├── shop/ (MorningPrepModal, SupplierCatalog, JunkBinModal, LedgerModal, JournalModal, EndingScene)
-│       └── hud/ (TopBarHUD, ClockWidget, FocusCoffeeWidget, AudioControls, BlackoutOverlay)
+│       └── hud/ (TopBarHUD, ClockWidget, FocusCoffeeWidget, AudioControls, BlackoutOverlay, TutorialOverlay, ContextualHintBanner)
 └── tests/
     ├── BlackoutEngine.test.ts
+    ├── CatEngine.test.ts
     ├── CircuitRoutingEngine.test.ts
     ├── DayScheduler.test.ts
     ├── EconomyEngine.test.ts
     ├── EndingEngine.test.ts
     ├── MarketEngine.test.ts
     ├── OscilloscopeEngine.test.ts
+    ├── Particles.test.ts
+    ├── Playthrough14Days.test.ts
+    ├── QualityEngine.test.ts
     ├── SaveManager.test.ts
+    ├── SpriteFactory.test.ts
     ├── StoryEngine.test.ts
+    ├── TutorialEngine.test.ts
     ├── UpgradeEngine.test.ts
     └── WeatherEngine.test.ts
 ```

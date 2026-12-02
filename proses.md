@@ -224,3 +224,45 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
   - Potret dialog `64x64` untuk kelima karakter utama dalam 3 ekspresi dan 2 frame bicara.
 - Membuat `src/art/sprites/genericCustomerSprites.ts` menggunakan `composeSpriteLayers` (lapisan pakaian, badan/kulit, rambut, dan aksesori seeded + frame bicara) sehingga seluruh 12 pelanggan generik (`cust_darma`–`cust_wati`) + `cust_galih` tampil unik.
 - Memperbarui `CustomerSprite.tsx`, `DialogueBox.tsx`, `StorySceneOverlay.tsx`, `CounterView.tsx`, `src/art/sprites/index.ts`, dan menambahkan test validasi 5 karakter utama + 12 pelanggan generik unik di `tests/SpriteFactory.test.ts`.
+- Hasil M3: `tsc -b && vite build` lulus (~512.1 kB), `vitest run` lulus 62/62 test (13 file test), `check-secrets` aman, di-commit ke `3ab6de4`.
+
+## M4: Workbench Piksel, 23 Perangkat, Alat, Laci, Mangkuk Magnet & Restyle Mini-Game
+- Membuat `src/art/sprites/workbenchSprites.ts` (sprite alat obeng, kuas/blower, multimeter berlayar LCD, sedot timah, gulungan kabel, 7 komponen stok + langka, serta sekrup `10x10`).
+- Membuat `src/art/sprites/deviceSprites.ts` berisi ilustrasi piksel `192x112` untuk seluruh 23 perangkat di `data/devices.ts` dengan 2 state: casing tertutup (frame 0) dan PCB terbuka (frame 1: jalur tembaga, via berkilau, IC berkaki, resistor berpita warna, kapasitor polaritas, tabung vakum berfilamen, trafo, baterai koin).
+- Membuat `src/components/common/SpriteIcon.tsx` dan `src/components/workbench/DeviceBoardCanvas.tsx` (upscale 3x + drop shadow konsisten + debu berkurang saat disapu + korosi/gosong/retak + LED uji nyala).
+- Memperbarui `WorkbenchView.tsx` (cutting mat teal bergoresan & noda solder, kursor piksel alat aktif tanpa re-render React, mangkuk magnet bersprite sekrup & efek `*TING!*`, label modul ramah colorblind `?`/`▲`/`✓`), `ToolRack.tsx` (LCD Meter), dan `ComponentDrawer.tsx` (animasi buka/tutup laci, simbol & harga kualitas komponen).
+- Me-restyle 4 mini-game (`SolderingGame.tsx` termometer retro + timah cair, `ComponentSwapGame.tsx` kaki pin & slot berkilau + penanda `[+]/[-]`, `CircuitGridGame.tsx` kabel tembaga ber-outline & pola garis berbeda per pasangan, `OscilloscopeGame.tsx` CRT cyan phosphor glow & scanline).
+- Memperbarui `src/art/sprites/index.ts` dan menambah validasi 23 perangkat di `tests/SpriteFactory.test.ts`.
+- Hasil M4: `tsc -b && vite build` lulus (~528.4 kB), `vitest run` lulus 63/63 test (13 file test).
+
+## M5: Skin UI Retro, Tipografi Piksel OFL, Layar Judul & Transisi View
+- Menambahkan ikon piksel HUD kustom (`ui_icon_clock`, `ui_icon_rep`, `ui_icon_power`) ke `src/art/sprites/foundationSprites.ts`.
+- Menginstal `@fontsource/silkscreen` (OFL self-hosted) dan memperbarui `src/main.tsx` & `src/index.css` dengan `.retro-panel`, `.retro-btn`, `.font-pixel-heading`, `.font-simple-ui`, animasi `.neon-flicker-k` (berhenti saat `Reduce Motion`), serta `.view-transition-enter` (`200ms`).
+- Memperbarui `TopBarHUD.tsx`, `FocusCoffeeWidget.tsx`, `LedgerModal.tsx`, `DialogueBox.tsx` (skala dialog 100%–150%), `AudioControls.tsx`, dan `App.tsx` (Layar Judul dengan `RainCanvas`, huruf K berkedip lembut, tombol Mulai/Lanjut/Jurnal/Pengaturan/Ekspor).
+- Hasil M5: `tsc -b && vite build` lulus (`silkscreen` woff2 `8.40 kB`), `vitest run` lulus 63/63 test.
+
+## M6: Sistem Partikel Pool (`ParticlePool`) & Game Feel
+- Membuat `src/art/Particles.ts` dengan `ParticlePool` kapasitas tetap (zero per-frame allocations) untuk `SOLDER_SMOKE`, `TIN_SPARKLE`, `ELECTRIC_SPARK`, `DUST_PUFF`, `TEA_STEAM`, `RAIN_SPLASH`, `MASTERWORK_CONFETTI`, `SCORCH_EMBER`, dan `LED_FLASH`.
+- Membuat `tests/Particles.test.ts` serta mengintegrasikan `ParticlePool` + `hitstop` `45–50 ms` pada `SolderingGame.tsx`, `ComponentSwapGame.tsx`, dan konfeti hangat Masterwork + potret dialog pada `InspectionOverlay.tsx`.
+- Hasil M6: `tsc -b && vite build` lulus, `vitest run` lulus 65/65 test (14 file test).
+
+## M7: Kucing Kampung "Baut" (`CatEngine`, `32x24` Sprite & Interaksi)
+- Membuat `src/art/sprites/catSprites.ts` (`cat_baut` `32x24`, 11 frame animasi untuk 8 state `SLEEP`/`IDLE_SIT`/`STRETCH`/`GROOM`/`WATCH_RAIN`/`STARTLED`/`PURR`/`WALK` + varian `blackout` mata bersinar) dan `src/data/catLines.ts`.
+- Membuat state machine murni `src/engine/CatEngine.ts` + unit test `tests/CatEngine.test.ts`, efek suara dengkuran `SoundEngine.playCatPurr()`, serta komponen `src/components/common/CatBautWidget.tsx` di `CounterView` & `WorkbenchView` (`petCat` memberi `+3 Fokus` maks 1x/malam, gelembung komentar nyeleneh maks 2x/malam, tersembunyi saat `STORY_SCENE`).
+- Hasil M7: `tsc -b && vite build` lulus, `vitest run` lulus 68/68 test (15 file test).
+
+## M8: Tutorial Interaktif Hari 1 (`TutorialEngine`) & Petunjuk Kontekstual
+- Membuat `src/engine/TutorialEngine.ts` (murni tanpa React, 11 langkah berbasis observasi state game tanpa mengunci pemain, mode latihan solder gratis timah Hari 1, dan pelindung anti-Botched Hari 1) + unit test `tests/TutorialEngine.test.ts`.
+- Membuat `src/components/hud/TutorialOverlay.tsx` (petunjuk singkat, tombol *Lewati*, serta info `"Tersesat?"` setelah 20 detik diam) dan `src/components/hud/ContextualHintBanner.tsx` (petunjuk sekali muncul untuk Junk Bin, Upgrade, Fokus, Trace Routing, Osiloskop, dan Blackout, serta tombol *Putar Ulang Tutorial* di `AudioControls.tsx`).
+- Hasil M8: `tsc -b && vite build` lulus (~579 kB total), `vitest run` lulus 70/70 test (16 file test).
+
+## M9: Aksesibilitas Penuh & `docs/ACCESSIBILITY.md`
+- Membuat `src/utils/useModalFocusTrap.ts` dan menerapkannya pada dialog `AudioControls.tsx`, `JournalModal.tsx`, dan `JunkBinModal.tsx` agar fokus keyboard tertahan di dalam modal dan kembali ke elemen pemicu saat ditutup.
+- Menambahkan dukungan *Audio Mono* (`setMonoAudio`) dan sistem *Visual Captions* (`subscribeCaption`) di `src/engine/SoundEngine.ts` untuk `[petir]`, `[lonceng pintu]`, `[percikan korslet]`, `[modul selesai]`, `[peringatan/overheat]`, `[statis mereda]`, dan `[dengkuran Baut]`.
+- Menambahkan mode *Toggle-Hold* pada sekrup (`WorkbenchView.tsx`) & solder (`SolderingGame.tsx`), *Assist Mode* pada solder & osiloskop (+ dukungan panah keyboard dan tombol `-`/`+` minimal `32×32 px`), *Snap Routing* & palet kabel ramah buta warna di `CircuitGridGame.tsx`, tema `.color-protan-deutan` / `.color-tritan` / `focus-visible` di `src/index.css`, kustomisasi tombol (`keyBindings`) & tab Aksesibilitas lengkap di `AudioControls.tsx`, region `aria-live` di `src/App.tsx`, serta audit lengkap di `docs/ACCESSIBILITY.md`.
+- Hasil M9: `tsc -b && vite build` lulus, `vitest run` lulus 70/70 test (16 file test).
+
+## M10: Optimasi Bundle, Playthrough 14 Hari & Dokumentasi Final v0.95
+- Memecah bundle dengan `React.lazy` + `Suspense` di `src/App.tsx` untuk `AssetGallery`, `EndingScene`, `AudioControls`, dan `JournalModal` sehingga chunk utama berada di bawah batas 500 kB Vite dan total aset produksi `dist/` tetap jauh di bawah batas 5 MB.
+- Menambahkan `tests/Playthrough14Days.test.ts` untuk memverifikasi simulasi penuh Hari 1–14 (tutorial, cuaca badai Hari 4/9/13, blackout, Malam Minggu Hari 6/12, kucing Baut, sewa Hari 7 & 14, Ending A + epilog, roundtrip Save v5) serta uji budget performa `ParticlePool` 1000 frame.
+- Memperbarui dokumentasi proyek (`README.md`, `CHANGELOG.md` ke `v0.95.0`, `DECISIONS.md`, dan `proses.md`) serta `dev.bat` (pengecekan paket `@fontsource/silkscreen` dan dukungan `dev.bat gallery`).

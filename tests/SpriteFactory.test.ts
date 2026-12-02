@@ -11,8 +11,10 @@ import {
   getMainCharacterSprite,
   getMainPortraitSprite,
 } from '../src/art/sprites/characterSprites';
+import { getDeviceSprite } from '../src/art/sprites/deviceSprites';
 import { getGenericCustomerSprite } from '../src/art/sprites/genericCustomerSprites';
 import { GENERIC_CUSTOMERS } from '../src/data/customers';
+import { DEVICES } from '../src/data/devices';
 
 describe('SpriteFactory & Palette', () => {
   it('all foundation, counter, character, portrait & generic sprites pass validation', () => {
@@ -49,6 +51,16 @@ describe('SpriteFactory & Palette', () => {
       signatures.add(signature);
     }
     expect(signatures.size).toBe(GENERIC_CUSTOMERS.length);
+  });
+
+  it('every device in data/devices.ts has a 2-state (closed + open PCB) pixel sprite', () => {
+    for (const id of Object.keys(DEVICES)) {
+      const sp = getDeviceSprite(id);
+      expect(sp.id).toBe(`device_${id}`);
+      expect(sp.width).toBe(192);
+      expect(sp.height).toBe(112);
+      expect(sp.frames.length).toBe(2);
+    }
   });
 
   it('rejects malformed sprites (row width mismatch, height mismatch, unknown palette char, duplicate id)', () => {

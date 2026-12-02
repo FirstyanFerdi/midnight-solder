@@ -1,8 +1,11 @@
+import { useRef } from 'react';
 import { Clock, Package, Recycle, Sparkles, X } from 'lucide-react';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
+import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
+import { ContextualHintBanner } from '../hud/ContextualHintBanner';
 
 interface JunkBinModalProps {
   isOpen: boolean;
@@ -17,12 +20,20 @@ export function JunkBinModal({ isOpen, mode, onClose }: JunkBinModalProps) {
   const queueCount = useGameStore((s) => s.queue.length);
   const buyJunkItem = useGameStore((s) => s.buyJunkItem);
   const disassembleOwnedJunk = useGameStore((s) => s.disassembleOwnedJunk);
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(isOpen, modalRef, onClose);
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={ID_STRINGS.junk.title}
+        className="w-full max-w-2xl rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4"
+      >
         <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3">
           <div>
             <h3 className="text-lg font-bold text-[#F5A623] flex items-center gap-2">
@@ -41,6 +52,8 @@ export function JunkBinModal({ isOpen, mode, onClose }: JunkBinModalProps) {
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        <ContextualHintBanner hintId="junk_bin" />
 
         {mode === 'SHOP' && (
           <div className="space-y-3">

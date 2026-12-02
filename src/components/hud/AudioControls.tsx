@@ -1,21 +1,38 @@
 import { ChangeEvent, useRef, useState } from 'react';
-import { Download, Upload, Volume2, X } from 'lucide-react';
+import { Accessibility, Download, RotateCcw, Upload, Volume2, X } from 'lucide-react';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
-import { GraphicsQuality } from '../../types/game';
+import { ColorBlindMode, GraphicsQuality } from '../../types/game';
+import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
 interface AudioControlsProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+const TOOL_NAMES = ['Obeng', 'Kuas/Blower', 'Multimeter', 'Solder', 'Sedot Timah', 'Kabel'];
+
+function formatKeyDisplay(key: string): string {
+  if (key === ' ') return 'Space';
+  return key;
+}
+
 export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   const settings = useGameStore((s) => s.settings);
+  const keyBindings = useGameStore((s) => s.keyBindings);
   const updateSettings = useGameStore((s) => s.updateSettings);
+  const updateKeyBinding = useGameStore((s) => s.updateKeyBinding);
+  const resetKeyBindings = useGameStore((s) => s.resetKeyBindings);
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
   const importSaveJson = useGameStore((s) => s.importSaveJson);
+  const replayTutorial = useGameStore((s) => s.replayTutorial);
+
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(isOpen, modalRef, onClose);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [tab, setTab] = useState<'GENERAL' | 'ACCESSIBILITY'>('GENERAL');
+  const [capturingTarget, setCapturingTarget] = useState<string | null>(null);
   const [importMessage, setImportMessage] = useState<{
     text: string;
     ok: boolean;
@@ -58,9 +75,25 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
     }
   };
 
+  const captureKey = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    target: 'toggleView' | 'pause' | 'menu' | { toolIndex: number }
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    updateKeyBinding(target, e.key);
+    setCapturingTarget(null);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-lg rounded-xl border-2 border-[#F5A623]/60 bg-[#0F1423] p-6 shadow-2xl animate-pop-in">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={ID_STRINGS.settings.title}
+        className="w-full max-w-xl rounded-xl border-2 border-[#F5A623]/75 bg-[#0F1423] p-6 shadow-2xl animate-pop-in max-h-[90vh] flex flex-col"
+      >
         <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3">
           <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2">
             <Volume2 className="w-5 h-5" />
@@ -69,210 +102,477 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-[#EAE4D3]/10 text-[#EAE4D3]"
+            className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded hover:bg-[#EAE4D3]/10 text-[#EAE4D3]"
             aria-label={ID_STRINGS.settings.close}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="mt-4 space-y-4">
-          <label className="flex items-start justify-between gap-4 cursor-pointer">
-            <div>
-              <div className="font-semibold text-sm text-[#EAE4D3]">
-                {ID_STRINGS.settings.zenModeLabel}
-              </div>
-              <div className="text-xs text-[#EAE4D3]/70">
-                {ID_STRINGS.settings.zenModeDesc}
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={settings.zenMode}
-              onChange={(e) => updateSettings({ zenMode: e.target.checked })}
-              className="mt-1 h-4 w-4 accent-[#4EF0D0]"
-            />
-          </label>
-
-          <label className="flex items-start justify-between gap-4 cursor-pointer">
-            <div>
-              <div className="font-semibold text-sm text-[#EAE4D3]">
-                {ID_STRINGS.settings.reduceMotionLabel}
-              </div>
-              <div className="text-xs text-[#EAE4D3]/70">
-                {ID_STRINGS.settings.reduceMotionDesc}
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={settings.reduceMotion}
-              onChange={(e) => updateSettings({ reduceMotion: e.target.checked })}
-              className="mt-1 h-4 w-4 accent-[#F5A623]"
-            />
-          </label>
-
-          <label className="flex items-start justify-between gap-4 cursor-pointer">
-            <div>
-              <div className="font-semibold text-sm text-[#EAE4D3]">
-                {ID_STRINGS.settings.highContrastLabel}
-              </div>
-              <div className="text-xs text-[#EAE4D3]/70">
-                {ID_STRINGS.settings.highContrastDesc}
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={settings.highContrast}
-              onChange={(e) => updateSettings({ highContrast: e.target.checked })}
-              className="mt-1 h-4 w-4 accent-[#F5A623]"
-            />
-          </label>
-
-          <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="font-semibold text-sm text-[#EAE4D3]">
-                  {ID_STRINGS.settings.qualityLabel}
-                </div>
-                <div className="text-xs text-[#EAE4D3]/70">
-                  {ID_STRINGS.settings.qualityDesc}
-                </div>
-              </div>
-              <div className="flex gap-1.5">
-                {(['LOW', 'MEDIUM', 'HIGH'] as GraphicsQuality[]).map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => updateSettings({ qualityLevel: lvl })}
-                    className={`px-2.5 py-1 rounded text-xs font-mono border ${
-                      settings.qualityLevel === lvl
-                        ? 'border-[#4EF0D0] bg-[#4EF0D0]/20 text-[#4EF0D0] font-bold'
-                        : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75 hover:border-[#EAE4D3]/45'
-                    }`}
-                  >
-                    {lvl}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {settings.qualityLevel === 'HIGH' && (
-              <label className="flex items-center justify-between gap-4 cursor-pointer text-xs text-[#EAE4D3]/85 pt-1">
-                <span>{ID_STRINGS.settings.filmGrainLabel}</span>
-                <input
-                  type="checkbox"
-                  checked={settings.filmGrain}
-                  onChange={(e) => updateSettings({ filmGrain: e.target.checked })}
-                  className="h-4 w-4 accent-[#4EF0D0]"
-                />
-              </label>
-            )}
-          </div>
-
-          <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">
-            <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
-              {ID_STRINGS.settings.audioTitle}
-            </div>
-
-            <div className="grid grid-cols-[140px_1fr_44px] items-center gap-3 text-sm">
-              <span>{ID_STRINGS.settings.volumeMusic}</span>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={settings.volumeMusic}
-                onChange={(e) => updateSettings({ volumeMusic: Number(e.target.value) })}
-                className="accent-[#F5A623]"
-              />
-              <span className="font-mono text-xs text-right">
-                {Math.round(settings.volumeMusic * 100)}%
-              </span>
-            </div>
-
-            <div className="grid grid-cols-[140px_1fr_44px] items-center gap-3 text-sm">
-              <span>{ID_STRINGS.settings.volumeAmbience}</span>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={settings.volumeAmbience}
-                onChange={(e) => updateSettings({ volumeAmbience: Number(e.target.value) })}
-                className="accent-[#4EF0D0]"
-              />
-              <span className="font-mono text-xs text-right">
-                {Math.round(settings.volumeAmbience * 100)}%
-              </span>
-            </div>
-
-            <div className="grid grid-cols-[140px_1fr_44px] items-center gap-3 text-sm">
-              <span>{ID_STRINGS.settings.volumeSfx}</span>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={settings.volumeSfx}
-                onChange={(e) => updateSettings({ volumeSfx: Number(e.target.value) })}
-                className="accent-[#F5A623]"
-              />
-              <span className="font-mono text-xs text-right">
-                {Math.round(settings.volumeSfx * 100)}%
-              </span>
-            </div>
-          </div>
-
-          <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
-            <div className="text-xs font-mono uppercase tracking-wider text-[#F5A623]">
-              {ID_STRINGS.settings.saveTitle}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={handleExport}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/50 text-sm hover:bg-[#1E5631] transition-colors"
-              >
-                <Download className="w-4 h-4 text-[#4EF0D0]" />
-                {ID_STRINGS.settings.exportButton}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1A3B3A] border border-[#F5A623]/50 text-sm hover:bg-[#1E5631] transition-colors"
-              >
-                <Upload className="w-4 h-4 text-[#F5A623]" />
-                {ID_STRINGS.settings.importButton}
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={handleImportFile}
-                className="hidden"
-              />
-            </div>
-
-            {importMessage && (
-              <div
-                className={`text-xs font-mono px-2.5 py-1.5 rounded ${
-                  importMessage.ok
-                    ? 'bg-[#1E5631]/60 text-[#4EF0D0]'
-                    : 'bg-[#E05A47]/20 text-[#E05A47]'
-                }`}
-              >
-                {importMessage.text}
-              </div>
-            )}
-          </div>
+        {/* Tab Navigasi Pengaturan */}
+        <div className="flex gap-2 mt-3" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'GENERAL'}
+            onClick={() => setTab('GENERAL')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-mono border min-h-[32px] inline-flex items-center gap-1.5 ${
+              tab === 'GENERAL'
+                ? 'border-[#F5A623] bg-[#F5A623]/20 text-[#F5A623] font-bold'
+                : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75'
+            }`}
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            <span>Umum, Audio & Save</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'ACCESSIBILITY'}
+            onClick={() => setTab('ACCESSIBILITY')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-mono border min-h-[32px] inline-flex items-center gap-1.5 ${
+              tab === 'ACCESSIBILITY'
+                ? 'border-[#4EF0D0] bg-[#4EF0D0]/20 text-[#4EF0D0] font-bold'
+                : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75'
+            }`}
+          >
+            <Accessibility className="w-3.5 h-3.5" />
+            <span>Aksesibilitas & Tombol</span>
+          </button>
         </div>
 
-        <div className="mt-5 flex justify-end">
+        <div className="mt-4 space-y-4 overflow-y-auto pr-1 flex-1">
+          {tab === 'GENERAL' ? (
+            <>
+              <label className="flex items-start justify-between gap-4 cursor-pointer">
+                <div>
+                  <div className="font-semibold text-sm text-[#EAE4D3]">
+                    {ID_STRINGS.settings.zenModeLabel}
+                  </div>
+                  <div className="text-xs text-[#EAE4D3]/70">
+                    {ID_STRINGS.settings.zenModeDesc}
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.zenMode}
+                  onChange={(e) => updateSettings({ zenMode: e.target.checked })}
+                  className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                />
+              </label>
+
+              <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-sm text-[#EAE4D3]">
+                      {ID_STRINGS.settings.qualityLabel}
+                    </div>
+                    <div className="text-xs text-[#EAE4D3]/70">
+                      {ID_STRINGS.settings.qualityDesc}
+                    </div>
+                  </div>
+                  <div className="flex gap-1.5">
+                    {(['LOW', 'MEDIUM', 'HIGH'] as GraphicsQuality[]).map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() => updateSettings({ qualityLevel: lvl })}
+                        className={`px-2.5 py-1 min-h-[32px] rounded text-xs font-mono border ${
+                          settings.qualityLevel === lvl
+                            ? 'border-[#4EF0D0] bg-[#4EF0D0]/20 text-[#4EF0D0] font-bold'
+                            : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75 hover:border-[#EAE4D3]/45'
+                        }`}
+                      >
+                        {lvl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {settings.qualityLevel === 'HIGH' && (
+                  <label className="flex items-center justify-between gap-4 cursor-pointer text-xs text-[#EAE4D3]/85 pt-1">
+                    <span>{ID_STRINGS.settings.filmGrainLabel}</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.filmGrain}
+                      onChange={(e) => updateSettings({ filmGrain: e.target.checked })}
+                      className="h-4 w-4 accent-[#4EF0D0]"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
+                  {ID_STRINGS.settings.audioTitle}
+                </div>
+
+                <div className="grid grid-cols-[140px_1fr_44px] items-center gap-3 text-sm">
+                  <span>{ID_STRINGS.settings.volumeMusic}</span>
+                  <input
+                    type="range"
+                    aria-label={ID_STRINGS.settings.volumeMusic}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={settings.volumeMusic}
+                    onChange={(e) => updateSettings({ volumeMusic: Number(e.target.value) })}
+                    className="accent-[#F5A623]"
+                  />
+                  <span className="font-mono text-xs text-right">
+                    {Math.round(settings.volumeMusic * 100)}%
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-[140px_1fr_44px] items-center gap-3 text-sm">
+                  <span>{ID_STRINGS.settings.volumeAmbience}</span>
+                  <input
+                    type="range"
+                    aria-label={ID_STRINGS.settings.volumeAmbience}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={settings.volumeAmbience}
+                    onChange={(e) => updateSettings({ volumeAmbience: Number(e.target.value) })}
+                    className="accent-[#4EF0D0]"
+                  />
+                  <span className="font-mono text-xs text-right">
+                    {Math.round(settings.volumeAmbience * 100)}%
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-[140px_1fr_44px] items-center gap-3 text-sm">
+                  <span>{ID_STRINGS.settings.volumeSfx}</span>
+                  <input
+                    type="range"
+                    aria-label={ID_STRINGS.settings.volumeSfx}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={settings.volumeSfx}
+                    onChange={(e) => updateSettings({ volumeSfx: Number(e.target.value) })}
+                    className="accent-[#F5A623]"
+                  />
+                  <span className="font-mono text-xs text-right">
+                    {Math.round(settings.volumeSfx * 100)}%
+                  </span>
+                </div>
+
+                <label className="flex items-center justify-between gap-4 cursor-pointer text-xs pt-1">
+                  <span>Audio Mono (gabungkan kanal kiri/kanan)</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.monoAudio}
+                    onChange={(e) => updateSettings({ monoAudio: e.target.checked })}
+                    className="h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
+              </div>
+
+              <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#F5A623]">
+                  {ID_STRINGS.settings.saveTitle}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] rounded bg-[#1A3B3A] border border-[#4EF0D0]/50 text-sm hover:bg-[#1E5631] transition-colors"
+                  >
+                    <Download className="w-4 h-4 text-[#4EF0D0]" />
+                    {ID_STRINGS.settings.exportButton}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] rounded bg-[#1A3B3A] border border-[#F5A623]/50 text-sm hover:bg-[#1E5631] transition-colors"
+                  >
+                    <Upload className="w-4 h-4 text-[#F5A623]" />
+                    {ID_STRINGS.settings.importButton}
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleImportFile}
+                    className="hidden"
+                  />
+                </div>
+
+                {importMessage && (
+                  <div
+                    className={`text-xs font-mono px-2.5 py-1.5 rounded ${
+                      importMessage.ok
+                        ? 'bg-[#1E5631]/60 text-[#4EF0D0]'
+                        : 'bg-[#E05A47]/20 text-[#E05A47]'
+                    }`}
+                  >
+                    {importMessage.text}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="space-y-3">
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <div className="font-semibold text-sm text-[#EAE4D3]">
+                      {ID_STRINGS.settings.reduceMotionLabel}
+                    </div>
+                    <div className="text-xs text-[#EAE4D3]/70">
+                      {ID_STRINGS.settings.reduceMotionDesc}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.reduceMotion}
+                    onChange={(e) => updateSettings({ reduceMotion: e.target.checked })}
+                    className="mt-1 h-4 w-4 accent-[#F5A623]"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <div className="font-semibold text-sm text-[#EAE4D3]">
+                      Mode Toggle (Pengganti Tahan-Klik)
+                    </div>
+                    <div className="text-xs text-[#EAE4D3]/70">
+                      Klik sekali mulai / klik lagi berhenti untuk Solder & Buka Baut.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.toggleHoldMode}
+                    onChange={(e) => updateSettings({ toggleHoldMode: e.target.checked })}
+                    className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <div className="font-semibold text-sm text-[#EAE4D3]">
+                      Mode Assist Mini-Game
+                    </div>
+                    <div className="text-xs text-[#EAE4D3]/70">
+                      Zona emas solder lebih lebar & waktu kunci osiloskop lebih santai.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.assistMode}
+                    onChange={(e) => updateSettings({ assistMode: e.target.checked })}
+                    className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <div className="font-semibold text-sm text-[#EAE4D3]">
+                      Snap Jalur PCB (Trace Routing)
+                    </div>
+                    <div className="text-xs text-[#EAE4D3]/70">
+                      Klik sel lurus sejajar untuk menyambung otomatis tanpa harus menyeret.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.snapRouting}
+                    onChange={(e) => updateSettings({ snapRouting: e.target.checked })}
+                    className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <div className="font-semibold text-sm text-[#EAE4D3]">
+                      Keterangan Audio Visual
+                    </div>
+                    <div className="text-xs text-[#EAE4D3]/70">
+                      Tampilkan teks efek suara seperti [petir], [lonceng pintu], [statis mereda].
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.captionsEnabled}
+                    onChange={(e) => updateSettings({ captionsEnabled: e.target.checked })}
+                    className="mt-1 h-4 w-4 accent-[#F5A623]"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <div className="font-semibold text-sm text-[#EAE4D3]">
+                      {ID_STRINGS.settings.simpleFontLabel}
+                    </div>
+                    <div className="text-xs text-[#EAE4D3]/70">
+                      {ID_STRINGS.settings.simpleFontDesc}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.fontMode === 'SIMPLE'}
+                    onChange={(e) =>
+                      updateSettings({ fontMode: e.target.checked ? 'SIMPLE' : 'PIXEL' })
+                    }
+                    className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
+
+                <div className="grid grid-cols-[150px_1fr_44px] items-center gap-3 text-xs pt-1">
+                  <span>{ID_STRINGS.settings.dialogScaleLabel}</span>
+                  <input
+                    type="range"
+                    aria-label={ID_STRINGS.settings.dialogScaleLabel}
+                    min={1}
+                    max={1.5}
+                    step={0.1}
+                    value={settings.dialogScale}
+                    onChange={(e) => updateSettings({ dialogScale: Number(e.target.value) })}
+                    className="accent-[#F5A623]"
+                  />
+                  <span className="font-mono text-right">
+                    {Math.round(settings.dialogScale * 100)}%
+                  </span>
+                </div>
+
+                {/* Mode Warna & Kontras */}
+                <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
+                  <div className="text-xs font-mono text-[#4EF0D0] uppercase">Mode Warna</div>
+                  <div className="grid grid-cols-2 gap-1.5 text-xs font-mono">
+                    {(
+                      [
+                        ['NORMAL', 'Normal'],
+                        ['PROTAN_DEUTAN', 'Protanopia / Deutan'],
+                        ['TRITAN', 'Tritanopia'],
+                        ['HIGH_CONTRAST', 'Kontras Tinggi'],
+                      ] as [ColorBlindMode, string][]
+                    ).map(([modeId, label]) => (
+                      <button
+                        key={modeId}
+                        type="button"
+                        onClick={() =>
+                          updateSettings({
+                            colorMode: modeId,
+                            highContrast: modeId === 'HIGH_CONTRAST',
+                          })
+                        }
+                        className={`px-2.5 py-1.5 min-h-[32px] rounded border text-left ${
+                          settings.colorMode === modeId
+                            ? 'border-[#4EF0D0] bg-[#4EF0D0]/20 text-[#4EF0D0] font-bold'
+                            : 'border-[#EAE4D3]/20 text-[#EAE4D3]/80'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Petunjuk & Tutorial */}
+                <div className="border-t border-[#EAE4D3]/15 pt-3 flex items-center justify-between gap-3">
+                  <label className="flex items-center gap-2 text-xs text-[#EAE4D3]/85 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settings.hintsEnabled}
+                      onChange={(e) => updateSettings({ hintsEnabled: e.target.checked })}
+                      className="h-4 w-4 accent-[#4EF0D0]"
+                    />
+                    <span>Petunjuk Fitur Pertama Kali</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      replayTutorial();
+                      onClose();
+                    }}
+                    className="px-2.5 py-1 min-h-[32px] rounded border border-[#4EF0D0]/50 bg-[#1A3B3A] text-xs font-mono text-[#4EF0D0] hover:bg-[#1E5631]"
+                  >
+                    Putar Ulang Tutorial
+                  </button>
+                </div>
+
+                {/* Remap Tombol Keyboard */}
+                <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono text-[#F5A623] uppercase">
+                      Pemetaan Tombol
+                    </span>
+                    <button
+                      type="button"
+                      onClick={resetKeyBindings}
+                      className="px-2 py-1 min-h-[32px] rounded border border-[#EAE4D3]/25 text-[11px] font-mono text-[#EAE4D3]/80 hover:border-[#F5A623] inline-flex items-center gap-1"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Reset Default</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5 text-xs font-mono">
+                    {(
+                      [
+                        ['toggleView', 'Pindah Konter/Meja', keyBindings.toggleView],
+                        ['pause', 'Jeda Waktu', keyBindings.pause],
+                        ['menu', 'Menu Pengaturan', keyBindings.menu],
+                      ] as const
+                    ).map(([field, label, currentKey]) => (
+                      <div
+                        key={field}
+                        className="flex items-center justify-between bg-[#1A3B3A]/45 px-2.5 py-1.5 rounded border border-[#EAE4D3]/15"
+                      >
+                        <span className="truncate">{label}</span>
+                        <button
+                          type="button"
+                          data-keybind-capture="1"
+                          onClick={() => setCapturingTarget(field)}
+                          onKeyDown={(e) => {
+                            if (capturingTarget === field) captureKey(e, field);
+                          }}
+                          className="px-2 py-0.5 min-h-[28px] rounded bg-[#0F1423] border border-[#4EF0D0]/50 text-[#4EF0D0]"
+                        >
+                          {capturingTarget === field ? 'Tekan...' : formatKeyDisplay(currentKey)}
+                        </button>
+                      </div>
+                    ))}
+
+                    {TOOL_NAMES.map((toolName, idx) => {
+                      const tag = `tool_${idx}`;
+                      return (
+                        <div
+                          key={tag}
+                          className="flex items-center justify-between bg-[#1A3B3A]/45 px-2.5 py-1.5 rounded border border-[#EAE4D3]/15"
+                        >
+                          <span className="truncate">Alat {idx + 1}: {toolName}</span>
+                          <button
+                            type="button"
+                            data-keybind-capture="1"
+                            onClick={() => setCapturingTarget(tag)}
+                            onKeyDown={(e) => {
+                              if (capturingTarget === tag) captureKey(e, { toolIndex: idx });
+                            }}
+                            className="px-2 py-0.5 min-h-[28px] rounded bg-[#0F1423] border border-[#F5A623]/50 text-[#F5A623]"
+                          >
+                            {capturingTarget === tag
+                              ? 'Tekan...'
+                              : formatKeyDisplay(keyBindings.tools[idx] ?? String(idx + 1))}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-[#EAE4D3]/15 flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-semibold text-sm hover:brightness-110"
+            className="px-4 py-1.5 min-h-[36px] rounded bg-[#F5A623] text-[#0F1423] font-semibold text-sm hover:brightness-110"
           >
             {ID_STRINGS.settings.close}
           </button>

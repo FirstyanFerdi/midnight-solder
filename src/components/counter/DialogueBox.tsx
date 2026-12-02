@@ -5,6 +5,7 @@ import {
   CustomerExpression,
   getMainPortraitSprite,
 } from '../../art/sprites/characterSprites';
+import { useGameStore } from '../../store/useGameStore';
 import { DialogueChoice } from '../../types/game';
 
 interface DialogueBoxProps {
@@ -92,6 +93,7 @@ export function DialogueBox({
   onSelectChoice,
   onContinue,
 }: DialogueBoxProps) {
+  const dialogScale = useGameStore((s) => s.settings.dialogScale);
   const normalizedLines = lines && lines.length > 0 ? lines.slice(0, 3) : text ? [text] : [''];
   const fullText = normalizedLines.join('\n');
 
@@ -155,7 +157,10 @@ export function DialogueBox({
       onClick={() => {
         if (isTyping) setRevealedCount(fullText.length);
       }}
-      className="rounded-lg border-2 border-[#F5A623] bg-[#0F1423]/95 px-4 py-3 shadow-lg animate-pop-in space-y-2.5"
+      className="retro-panel rounded-lg px-4 py-3 animate-pop-in space-y-2.5"
+      role="region"
+      aria-live="polite"
+      aria-label={`Dialog ${speaker}`}
     >
       <div className="flex items-start gap-3">
         {portraitCustomerId && (
@@ -169,12 +174,15 @@ export function DialogueBox({
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-2">
             <span className="font-mono font-bold text-sm text-[#F5A623]">{speaker}</span>
-            {role && <span className="text-xs text-[#4EF0D0]/80">· {role}</span>}
+            {role && <span className="text-xs text-[#4EF0D0]/85">· {role}</span>}
           </div>
 
-          <div className="mt-1 space-y-1 min-h-[3.2rem]">
+          <div
+            className="mt-1 space-y-1 min-h-[3.2rem]"
+            style={{ fontSize: `${Math.round(14 * dialogScale)}px` }}
+          >
             {shownLines.map((line, i) => (
-              <p key={i} className="text-sm leading-snug text-[#EAE4D3]">
+              <p key={i} className="leading-snug text-[#EAE4D3]">
                 {line}
               </p>
             ))}

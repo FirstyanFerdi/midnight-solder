@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { CheckCircle2, Clock, Percent, Wrench, XCircle } from 'lucide-react';
+import { ParticlePool } from '../../art/Particles';
 import { ECONOMY_BALANCE, WEATHER_BALANCE } from '../../data/balance';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { getCustomerProfile } from '../../data/customers';
@@ -26,6 +28,34 @@ export function InspectionOverlay() {
   const cancelCustomerInteraction = useGameStore((s) => s.cancelCustomerInteraction);
   const completeHandover = useGameStore((s) => s.completeHandover);
 
+  const confettiCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isMasterworkHandover =
+    nightSubState === 'HANDOVER' && lastPayoutPreview?.resultTier === 'MASTERWORK';
+
+  useEffect(() => {
+    if (!isMasterworkHandover || reduceMotion) return;
+    const canvas = confettiCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const pool = new ParticlePool(32);
+    pool.spawn('MASTERWORK_CONFETTI', canvas.width * 0.5, 48, 18, false);
+    let rafId = 0;
+    let last = performance.now();
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      pool.update(dt);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pool.render(ctx);
+      if (pool.getActiveCount() > 0) {
+        rafId = requestAnimationFrame(loop);
+      }
+    };
+    rafId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafId);
+  }, [isMasterworkHandover, reduceMotion]);
+
   if (nightSubState !== 'INSPECTION' && nightSubState !== 'HANDOVER') {
     return null;
   }
@@ -47,7 +77,16 @@ export function InspectionOverlay() {
 
     return (
       <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="w-full max-w-lg rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
+        <div className="relative w-full max-w-lg rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4 overflow-hidden">
+          {isMasterworkHandover && !reduceMotion && (
+            <canvas
+              ref={confettiCanvasRef}
+              width={480}
+              height={160}
+              className="absolute inset-x-0 top-0 w-full h-40 pointer-events-none"
+              aria-hidden="true"
+            />
+          )}
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-bold text-[#F5A623]">
               {ID_STRINGS.counter.handover.title} — {order.deviceName}
@@ -60,6 +99,13 @@ export function InspectionOverlay() {
           <DialogueBox
             speaker={profile.name}
             role={profile.role}
+            portraitCustomerId={profile.id}
+            expression={
+              lastPayoutPreview.resultTier === 'MASTERWORK' ||
+              lastPayoutPreview.resultTier === 'FUNCTIONAL'
+                ? 'happy'
+                : 'anxious'
+            }
             text={profile.handoverLines[lastPayoutPreview.resultTier]}
             reduceMotion={reduceMotion}
           />
@@ -143,6 +189,7 @@ export function InspectionOverlay() {
         <DialogueBox
           speaker={profile.name}
           role={profile.role}
+          portraitCustomerId={profile.id}
           text={qc.greetingLine}
           reduceMotion={reduceMotion}
         />

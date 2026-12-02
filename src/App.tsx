@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
-import { CloudRain, Play, RotateCcw } from 'lucide-react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { BookOpen, CloudRain, Download, Play, RotateCcw, Settings } from 'lucide-react';
 import { CounterView } from './components/counter/CounterView';
+import { RainCanvas } from './components/counter/RainCanvas';
 import { StorySceneOverlay } from './components/counter/StorySceneOverlay';
-import { AssetGallery } from './components/dev/AssetGallery';
-import { AudioControls } from './components/hud/AudioControls';
 import { BlackoutOverlay } from './components/hud/BlackoutOverlay';
+import { ContextualHintBanner } from './components/hud/ContextualHintBanner';
 import { TopBarHUD } from './components/hud/TopBarHUD';
-import { EndingScene } from './components/shop/EndingScene';
-import { JournalModal } from './components/shop/JournalModal';
+import { TutorialOverlay } from './components/hud/TutorialOverlay';
 import { LedgerModal } from './components/shop/LedgerModal';
 import { MorningPrepModal } from './components/shop/MorningPrepModal';
 import { InspectionOverlay } from './components/workbench/InspectionOverlay';
@@ -19,14 +18,27 @@ import { ID_STRINGS } from './i18n/id';
 import { useGameStore } from './store/useGameStore';
 import { WorkbenchTool } from './types/game';
 
-const TOOL_HOTKEYS: Record<string, WorkbenchTool> = {
-  '1': 'SCREWDRIVER',
-  '2': 'BRUSH',
-  '3': 'MULTIMETER',
-  '4': 'SOLDER',
-  '5': 'DESOLDER_PUMP',
-  '6': 'CABLE',
-};
+const AssetGallery = lazy(() =>
+  import('./components/dev/AssetGallery').then((m) => ({ default: m.AssetGallery }))
+);
+const EndingScene = lazy(() =>
+  import('./components/shop/EndingScene').then((m) => ({ default: m.EndingScene }))
+);
+const AudioControls = lazy(() =>
+  import('./components/hud/AudioControls').then((m) => ({ default: m.AudioControls }))
+);
+const JournalModal = lazy(() =>
+  import('./components/shop/JournalModal').then((m) => ({ default: m.JournalModal }))
+);
+
+const TOOL_ORDER: readonly WorkbenchTool[] = [
+  'SCREWDRIVER',
+  'BRUSH',
+  'MULTIMETER',
+  'SOLDER',
+  'DESOLDER_PUMP',
+  'CABLE',
+];
 
 export function App() {
   const phase = useGameStore((s) => s.phase);
@@ -35,8 +47,15 @@ export function App() {
   const isWeekendRush = useGameStore((s) => s.isWeekendRush);
   const isPaused = useGameStore((s) => s.isPaused);
   const settings = useGameStore((s) => s.settings);
+  const keyBindings = useGameStore((s) => s.keyBindings);
+  const money = useGameStore((s) => s.money);
+  const blackoutActive = useGameStore((s) => s.blackoutState.active);
+  const focus = useGameStore((s) => s.focus);
   const feedback = useGameStore((s) => s.feedback);
   const day = useGameStore((s) => s.day);
+
+  const [audioCaption, setAudioCaption] = useState<string | null>(null);
+  const [liveAnnouncement, setLiveAnnouncement] = useState<string>('');
 
   const startNewGame = useGameStore((s) => s.startNewGame);
   const continueSavedGame = useGameStore((s) => s.continueSavedGame);
@@ -47,6 +66,7 @@ export function App() {
   const clearFeedback = useGameStore((s) => s.clearFeedback);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const pushFeedback = useGameStore((s) => s.pushFeedback);
+  const exportSaveJson = useGameStore((s) => s.exportSaveJson);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
@@ -64,6 +84,7 @@ export function App() {
     const unlockOnce = () => {
       SoundEngine.unlock();
       SoundEngine.updateVolumes(useGameStore.getState().settings);
+      SoundEngine.setMonoAudio(useGameStore.getState().settings.monoAudio);
     };
     window.addEventListener('pointerdown', unlockOnce, { once: true });
     window.addEventListener('keydown', unlockOnce, { once: true });
@@ -72,6 +93,34 @@ export function App() {
       window.removeEventListener('keydown', unlockOnce);
     };
   }, []);
+
+  // Keterangan audio visual ([petir], [lonceng pintu], [statis mereda], dll.)
+  useEffect(() => {
+    if (!settings.captionsEnabled) {
+      setAudioCaption(null);
+      return;
+    }
+    let timer = 0;
+    const unsub = SoundEngine.subscribeCaption((cap) => {
+      setAudioCaption(cap);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAudioCaption(null), 2200);
+    });
+    return () => {
+      unsub();
+      window.clearTimeout(timer);
+    };
+  }, [settings.captionsEnabled]);
+
+  useEffect(() => {
+    if (feedback?.message) {
+      setLiveAnnouncement(feedback.message);
+    }
+  }, [feedback]);
+
+  useEffect(() => {
+    setLiveAnnouncement(`Kas saat ini Rp${money.toLocaleString('id-ID')}`);
+  }, [money]);
 
   // Sinkronkan intensitas hujan & mode Malam Minggu SoundEngine
   useEffect(() => {
@@ -123,30 +172,39 @@ export function App() {
     return () => window.cancelAnimationFrame(rafId);
   }, [phase, galleryMode, tickNightShift, updateSettings, pushFeedback]);
 
-  // Global keyboard shortcuts (TAB, Space, 1-6, Esc)
+  // Global keyboard shortcuts berbasis keyBindings yang dapat diubah
   useEffect(() => {
+    const normalizeKey = (k: string) => (k === 'Space' ? ' ' : k.toLowerCase());
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        (e.target instanceof HTMLElement && e.target.dataset.keybindCapture === '1')
+      ) {
         return;
       }
-      if (e.key === 'Escape') {
+      const pressed = normalizeKey(e.key);
+      if (pressed === normalizeKey(keyBindings.menu)) {
         setSettingsOpen((prev) => !prev);
         return;
       }
       if (phase !== 'NIGHT_SHIFT') return;
-      if (e.key === 'Tab') {
+      if (pressed === normalizeKey(keyBindings.toggleView)) {
         e.preventDefault();
         toggleViewMode();
-      } else if (e.code === 'Space') {
+      } else if (pressed === normalizeKey(keyBindings.pause)) {
         e.preventDefault();
         togglePause();
-      } else if (viewMode === 'WORKBENCH' && TOOL_HOTKEYS[e.key]) {
-        setSelectedTool(TOOL_HOTKEYS[e.key]);
+      } else if (viewMode === 'WORKBENCH') {
+        const toolIdx = keyBindings.tools.findIndex((tk) => normalizeKey(tk) === pressed);
+        if (toolIdx >= 0 && TOOL_ORDER[toolIdx]) {
+          setSelectedTool(TOOL_ORDER[toolIdx]);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, viewMode, toggleViewMode, togglePause, setSelectedTool]);
+  }, [phase, viewMode, keyBindings, toggleViewMode, togglePause, setSelectedTool]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -165,23 +223,40 @@ export function App() {
 
   if (galleryMode) {
     return (
-      <AssetGallery
-        onExit={() => {
-          if (typeof window !== 'undefined') {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('gallery');
-            window.history.replaceState({}, '', url.toString());
-          }
-          setGalleryMode(false);
-        }}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#080B14] p-8 font-mono text-sm text-[#4EF0D0]">
+            Memuat Galeri Aset...
+          </div>
+        }
+      >
+        <AssetGallery
+          onExit={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('gallery');
+              window.history.replaceState({}, '', url.toString());
+            }
+            setGalleryMode(false);
+          }}
+        />
+      </Suspense>
     );
   }
+
+  const colorModeClass =
+    settings.colorMode === 'PROTAN_DEUTAN'
+      ? 'color-protan-deutan'
+      : settings.colorMode === 'TRITAN'
+        ? 'color-tritan'
+        : '';
 
   return (
     <div
       className={`min-h-screen min-w-[1280px] flex flex-col bg-[#0F1423] text-[#EAE4D3] ${
-        settings.highContrast ? 'high-contrast' : ''
+        settings.highContrast || settings.colorMode === 'HIGH_CONTRAST' ? 'high-contrast' : ''
+      } ${colorModeClass} ${settings.fontMode === 'SIMPLE' ? 'font-simple-ui' : ''} ${
+        settings.reduceMotion ? 'reduce-motion' : ''
       } ${feedback?.shake && !settings.reduceMotion ? 'animate-micro-shake' : ''}`}
     >
       <TopBarHUD
@@ -190,18 +265,23 @@ export function App() {
       />
 
       {phase === 'TITLE' && (
-        <main className="flex-1 flex flex-col items-center justify-center p-8">
-          <div className="max-w-lg w-full rounded-2xl border-2 border-[#F5A623]/60 bg-[#161B2C]/95 p-8 text-center shadow-2xl space-y-5 animate-pop-in">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1A3B3A] border border-[#4EF0D0]/40 text-xs font-mono text-[#4EF0D0]">
-              <CloudRain className="w-3.5 h-3.5" />
+        <main className="relative flex-1 flex flex-col items-center justify-center p-8 overflow-hidden">
+          <RainCanvas
+            weather="DRIZZLE"
+            reduceMotion={settings.reduceMotion}
+            seed={day * 101 + 7}
+          />
+          <div className="relative z-10 retro-panel max-w-xl w-full rounded-2xl p-8 text-center space-y-5 animate-pop-in">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1A3B3A] border border-[#4EF0D0]/45 text-xs font-mono text-[#4EF0D0]">
+              <CloudRain className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{ID_STRINGS.app.subtitle}</span>
             </div>
 
             <div>
-              <h1 className="text-4xl font-black tracking-tight text-[#F5A623]">
-                {ID_STRINGS.app.title}
+              <h1 className="font-pixel-heading text-3xl sm:text-4xl font-black tracking-wide text-[#F5A623]">
+                <span className="neon-flicker-k">K</span>ORSLET KENANGAN
               </h1>
-              <p className="mt-2 text-base font-mono text-[#4EF0D0]">
+              <p className="mt-2.5 text-base font-mono text-[#4EF0D0]">
                 "{ID_STRINGS.app.tagline}"
               </p>
             </div>
@@ -211,7 +291,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={continueSavedGame}
-                  className="w-full py-3 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm hover:brightness-110 inline-flex items-center justify-center gap-2"
+                  className="retro-btn w-full py-3 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm inline-flex items-center justify-center gap-2"
                 >
                   <Play className="w-4 h-4" />
                   <span>
@@ -223,15 +303,52 @@ export function App() {
               <button
                 type="button"
                 onClick={startNewGame}
-                className="w-full py-3 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm hover:brightness-110 inline-flex items-center justify-center gap-2"
+                className="retro-btn w-full py-3 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm inline-flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>{hasSavedGame ? ID_STRINGS.app.resetSave : ID_STRINGS.app.startGame}</span>
               </button>
+
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setJournalOpen(true)}
+                  className="retro-btn py-2 px-3 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-[#4EF0D0]" />
+                  <span>Jurnal</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  className="retro-btn py-2 px-3 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                >
+                  <Settings className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <span>Pengaturan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const json = exportSaveJson();
+                    const blob = new Blob([json], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `korslet-kenangan-h${day}.json`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    pushFeedback('Save berhasil diekspor.', 'success');
+                  }}
+                  className="retro-btn py-2 px-3 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#4EF0D0]" />
+                  <span>Ekspor</span>
+                </button>
+              </div>
             </div>
 
-            <p className="text-xs font-mono text-[#EAE4D3]/60 pt-1">
-              Shortcut: TAB (pindah konter/meja) · 1–6 (pilih alat) · Space (jeda) · Esc (menu)
+            <p className="text-xs font-mono text-[#EAE4D3]/65 pt-1">
+              Shortcut: TAB (konter/meja) · 1–6 (alat) · Space (jeda) · Esc (menu)
             </p>
           </div>
         </main>
@@ -241,10 +358,24 @@ export function App() {
 
       {phase === 'NIGHT_SHIFT' && (
         <main className="relative flex-1 flex flex-col overflow-hidden">
-          {viewMode === 'COUNTER' ? <CounterView /> : <WorkbenchView />}
+          <div key={viewMode} className="flex-1 flex flex-col overflow-hidden view-transition-enter">
+            {viewMode === 'COUNTER' ? <CounterView /> : <WorkbenchView />}
+          </div>
           <InspectionOverlay />
           <StorySceneOverlay />
           <BlackoutOverlay />
+          {blackoutActive && (
+            <ContextualHintBanner
+              hintId="blackout"
+              className="fixed top-20 left-1/2 -translate-x-1/2 z-[65] max-w-md"
+            />
+          )}
+          {!blackoutActive && !settings.zenMode && focus < 75 && (
+            <ContextualHintBanner
+              hintId="focus"
+              className="fixed top-20 right-5 z-30 max-w-sm"
+            />
+          )}
           {isPaused && (
             <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full border border-[#F5A623] bg-[#0F1423]/95 text-xs font-mono text-[#F5A623] shadow-lg animate-pop-in">
               {ID_STRINGS.hud.paused} · {ID_STRINGS.hud.pauseHint}
@@ -255,7 +386,34 @@ export function App() {
 
       {phase === 'DAILY_LEDGER' && <LedgerModal />}
 
-      {phase === 'ENDING' && <EndingScene />}
+      {phase === 'ENDING' && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#080B14] font-mono text-sm text-[#4EF0D0]">
+              Memuat Layar Ending...
+            </div>
+          }
+        >
+          <EndingScene />
+        </Suspense>
+      )}
+
+      <TutorialOverlay />
+
+      {/* Region ARIA Live untuk pembaca layar (dialog, notifikasi, hasil & perubahan uang) */}
+      <div className="sr-only" role="status" aria-live="polite">
+        {liveAnnouncement}
+      </div>
+
+      {/* Keterangan Audio Visual opsional */}
+      {settings.captionsEnabled && audioCaption && (
+        <div
+          aria-live="polite"
+          className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-3 py-1 rounded-full bg-[#080B14]/95 border border-[#4EF0D0]/60 text-xs font-mono text-[#4EF0D0] shadow-lg pointer-events-none"
+        >
+          {audioCaption}
+        </div>
+      )}
 
       {feedback && (
         <div className="fixed bottom-5 right-5 z-50 pointer-events-none">
@@ -267,8 +425,16 @@ export function App() {
         </div>
       )}
 
-      <AudioControls isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <JournalModal isOpen={journalOpen} onClose={() => setJournalOpen(false)} />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <AudioControls isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+        </Suspense>
+      )}
+      {journalOpen && (
+        <Suspense fallback={null}>
+          <JournalModal isOpen={journalOpen} onClose={() => setJournalOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

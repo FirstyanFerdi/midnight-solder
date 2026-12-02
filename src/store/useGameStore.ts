@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { PersistStorage, StorageValue, persist } from 'zustand/middleware';
 import {
+  DEFAULT_KEYBINDINGS,
   ECONOMY_BALANCE,
   FOCUS_BALANCE,
   JUNK_BIN_BALANCE,
@@ -26,6 +27,11 @@ import {
   shouldTriggerBlackoutNow,
   tickBlackoutTimer,
 } from '../engine/BlackoutEngine';
+import {
+  petCatBaut,
+  stepCatState,
+  tryPickCatObservation,
+} from '../engine/CatEngine';
 import {
   canEnqueueCustomer,
   createOrderFromDevice,
@@ -56,6 +62,7 @@ import {
 } from '../engine/SaveManager';
 import { SoundEngine } from '../engine/SoundEngine';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
+import { isTutorialPracticeMode } from '../engine/TutorialEngine';
 import { getEffectiveStats } from '../engine/UpgradeEngine';
 import {
   getWeatherForDay,
@@ -68,6 +75,7 @@ import {
   GameState,
   QueueCustomer,
   RepairOrder,
+  TutorialProgress,
   UpgradeId,
   ViewMode,
   WorkbenchTool,
@@ -97,6 +105,11 @@ export interface GameActions {
   setSelectedTool: (tool: WorkbenchTool) => void;
   selectOrder: (orderId: string | null) => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
+  updateKeyBinding: (
+    target: 'toggleView' | 'pause' | 'menu' | { toolIndex: number },
+    key: string
+  ) => void;
+  resetKeyBindings: () => void;
   buyComponent: (key: ComponentKey) => boolean;
   buyUpgrade: (upgradeId: UpgradeId) => boolean;
   buyJunkItem: (junkId: string) => boolean;
@@ -150,6 +163,12 @@ export interface GameActions {
   proceedToNextDay: () => void;
   exportSaveJson: () => string;
   importSaveJson: (jsonText: string) => { ok: boolean; error?: string };
+  petCat: () => { rewarded: boolean; line: string | null };
+  advanceCatBehavior: (lightningOrThunder?: boolean) => string | null;
+  syncTutorialProgress: (progress: TutorialProgress) => void;
+  skipTutorial: () => void;
+  replayTutorial: () => void;
+  markHintSeen: (hintId: string) => void;
   clearFeedback: () => void;
   pushFeedback: (message: string, tone: TransientFeedback['tone'], shake?: boolean) => void;
 }
@@ -310,6 +329,7 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.playSwitchClick();
         const state = get();
         SoundEngine.updateVolumes(state.settings);
+        SoundEngine.setMonoAudio(state.settings.monoAudio);
         const needMarketInit = Object.keys(state.marketPriceMultiplier).length === 0;
         const needJunkInit =
           state.phase === 'MORNING_PREP' &&
@@ -379,8 +399,48 @@ export const useGameStore = create<GameStore>()(
         set((s) => {
           const nextSettings = { ...s.settings, ...partial };
           SoundEngine.updateVolumes(nextSettings);
+          SoundEngine.setMonoAudio(nextSettings.monoAudio);
           return { settings: nextSettings };
         });
+      },
+
+      updateKeyBinding: (target, key) => {
+        if (!key) return;
+        SoundEngine.playSwitchClick();
+        set((s) => {
+          if (typeof target === 'string') {
+            return {
+              keyBindings: {
+                ...s.keyBindings,
+                [target]: key,
+              },
+            };
+          }
+          const nextTools: [string, string, string, string, string, string] = [
+            ...s.keyBindings.tools,
+          ];
+          nextTools[target.toolIndex] = key;
+          return {
+            keyBindings: {
+              ...s.keyBindings,
+              tools: nextTools,
+            },
+          };
+        });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      resetKeyBindings: () => {
+        SoundEngine.playSwitchClick();
+        set({
+          keyBindings: {
+            toggleView: DEFAULT_KEYBINDINGS.toggleView,
+            pause: DEFAULT_KEYBINDINGS.pause,
+            menu: DEFAULT_KEYBINDINGS.menu,
+            tools: [...DEFAULT_KEYBINDINGS.tools],
+          },
+        });
+        saveStateToLocalStorage(extractGameState(get()));
       },
 
       buyComponent: (key) => {
@@ -838,7 +898,19 @@ export const useGameStore = create<GameStore>()(
         const readyOrder = findReadyOrderForQueue(state.activeOrders, customer);
         if (readyOrder) {
           const rng = createSeededRng(state.seed + state.day * 33 + state.dailyStats.repairsCompleted);
-          const payout = calculateRepairPayout(readyOrder, rng());
+          let payout = calculateRepairPayout(readyOrder, rng());
+          // Hari 1 (mode tutorial aktif): barang tidak bisa Botched
+          if (isTutorialPracticeMode(state) && payout.resultTier === 'BOTCHED') {
+            payout = {
+              ...payout,
+              resultTier: 'FUNCTIONAL',
+              qualityScore: Math.max(65, payout.qualityScore),
+              collectedServicePay: Math.max(readyOrder.basePay, payout.collectedServicePay),
+              penaltyRefund: 0,
+              netDelta: Math.max(readyOrder.basePay, payout.collectedServicePay) + payout.tip,
+              reputationDelta: 1,
+            };
+          }
           set({
             activeQueueCustomerId: queueId,
             selectedOrderId: readyOrder.orderId,
@@ -1227,6 +1299,9 @@ export const useGameStore = create<GameStore>()(
 
       consumeSolderTin: () => {
         const state = get();
+        if (isTutorialPracticeMode(state)) {
+          return true;
+        }
         if (state.inventory.solderTin <= 0) {
           SoundEngine.playErrorBuzz();
           get().pushFeedback('Stok Timah Solder habis!', 'error', true);
@@ -1264,16 +1339,17 @@ export const useGameStore = create<GameStore>()(
         const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
         if (!order) return;
 
+        const consumeTin = usedTin && !isTutorialPracticeMode(state);
         SoundEngine.playSuccessTing();
         set((s) => ({
-          inventory: usedTin
+          inventory: consumeTin
             ? { ...s.inventory, solderTin: Math.max(0, s.inventory.solderTin - 1) }
             : s.inventory,
           activeOrders: s.activeOrders.map((o) =>
             o.orderId === order.orderId
               ? {
                   ...o,
-                  partsUsed: usedTin ? [...o.partsUsed, 'solderTin'] : o.partsUsed,
+                  partsUsed: consumeTin ? [...o.partsUsed, 'solderTin'] : o.partsUsed,
                   modules: o.modules.map((m) =>
                     m.id === moduleId
                       ? {
@@ -1657,6 +1733,10 @@ export const useGameStore = create<GameStore>()(
           activeQueueCustomerId: null,
           lastPayoutPreview: null,
           lastHandoverMessage: null,
+          catState: {
+            ...s.catState,
+            linesShownTonight: 0,
+          },
           // Order non-titipan yang tidak selesai hangus di pergantian hari; order titipan tetap tersimpan
           activeOrders: s.activeOrders.filter(
             (o) => o.isCarryOver && (o.status === 'IN_PROGRESS' || o.status === 'READY')
@@ -1691,6 +1771,102 @@ export const useGameStore = create<GameStore>()(
         });
         saveStateToLocalStorage(loaded);
         return { ok: true };
+      },
+
+      petCat: () => {
+        SoundEngine.unlock();
+        SoundEngine.playCatPurr();
+        const state = get();
+        const petRes = petCatBaut(state.catState, state.day);
+        const isStoryDialogueActive = state.nightSubState === 'STORY_SCENE';
+        const lineRes = tryPickCatObservation(petRes.nextCatState, {
+          day: state.day,
+          seed: state.seed + state.clockMinutes,
+          isStoryDialogueActive,
+        });
+
+        set((s) => ({
+          catState: lineRes.nextCatState,
+          focus:
+            petRes.focusReward > 0
+              ? clamp(s.focus + petRes.focusReward, FOCUS_BALANCE.minFocus, FOCUS_BALANCE.maxFocus)
+              : s.focus,
+        }));
+        if (petRes.rewarded) {
+          get().pushFeedback('Baut mendengkur hangat (+3 Fokus).', 'success');
+        }
+        return { rewarded: petRes.rewarded, line: lineRes.line };
+      },
+
+      advanceCatBehavior: (lightningOrThunder = false) => {
+        const state = get();
+        if (!state.ownedUpgrades.includes('kucing_baut')) return null;
+
+        const nextCat = stepCatState(state.catState, {
+          weather: state.weather,
+          blackoutActive: state.blackoutState.active,
+          lightningOrThunder,
+          hasWetCustomer: state.queue.length > 0,
+          queueCount: state.queue.length,
+          seed: state.seed,
+          stepTick: state.clockMinutes + state.day * 37,
+        });
+
+        // Komentar nyeleneh jarang (maks 2/malam, tidak saat dialog cerita)
+        const shouldSpeak =
+          !lightningOrThunder &&
+          !state.blackoutState.active &&
+          state.nightSubState !== 'STORY_SCENE' &&
+          (state.clockMinutes + state.day) % 11 === 0;
+
+        let line: string | null = null;
+        let finalCat = nextCat;
+        if (shouldSpeak) {
+          const picked = tryPickCatObservation(nextCat, {
+            day: state.day,
+            seed: state.seed + state.clockMinutes,
+            isStoryDialogueActive: state.nightSubState === 'STORY_SCENE',
+          });
+          line = picked.line;
+          finalCat = picked.nextCatState;
+        }
+
+        set({ catState: finalCat });
+        return line;
+      },
+
+      syncTutorialProgress: (progress) => {
+        set({ tutorialProgress: progress });
+      },
+
+      skipTutorial: () => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          tutorialProgress: {
+            ...s.tutorialProgress,
+            skipped: true,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      replayTutorial: () => {
+        SoundEngine.playSwitchClick();
+        set({
+          tutorialProgress: {
+            completed: false,
+            skipped: false,
+            currentStepIndex: 0,
+            completedSteps: [],
+          },
+        });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      markHintSeen: (hintId) => {
+        set((s) => ({
+          hintsSeen: s.hintsSeen.includes(hintId) ? s.hintsSeen : [...s.hintsSeen, hintId],
+        }));
       },
 
       clearFeedback: () => set({ feedback: null }),

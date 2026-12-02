@@ -12,6 +12,7 @@ import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { RepairModule } from '../../types/game';
 import { clamp } from '../../utils/math';
+import { ContextualHintBanner } from '../hud/ContextualHintBanner';
 
 interface OscilloscopeGameProps {
   module: RepairModule;
@@ -89,14 +90,25 @@ function RotaryKnob({
           const next = clamp(Number((value + dir * step).toFixed(3)), min, max);
           onChange(next);
         }}
-        className="w-16 h-16 rounded-full border-2 border-[#F5A623] bg-[#0F1423] relative cursor-ns-resize flex items-center justify-center shadow-inner select-none"
+        onKeyDown={(e) => {
+          if (disabled) return;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            onChange(clamp(Number((value + step).toFixed(3)), min, max));
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            onChange(clamp(Number((value - step).toFixed(3)), min, max));
+          }
+        }}
+        className="w-16 h-16 rounded-full border-2 border-[#F5A623] bg-[#0F1423] relative cursor-ns-resize flex items-center justify-center shadow-[3px_3px_0_#080B14] select-none"
         title="Seret atas/bawah atau gulir mouse wheel"
       >
+        <div className="absolute inset-1.5 rounded-full border border-[#4EF0D0]/30 pointer-events-none" />
         <div
           className="w-full h-full flex items-start justify-center pt-1.5"
           style={{ transform: `rotate(${angle}deg)` }}
         >
-          <span className="w-1.5 h-4 rounded-full bg-[#4EF0D0]" />
+          <span className="w-2 h-4 rounded-sm bg-[#4EF0D0] shadow-[0_0_6px_#4EF0D0]" />
         </div>
       </div>
 
@@ -104,8 +116,9 @@ function RotaryKnob({
         <button
           type="button"
           disabled={disabled}
+          aria-label={`Kurangi ${label}`}
           onClick={() => onChange(clamp(Number((value - step).toFixed(3)), min, max))}
-          className="px-2 py-0.5 rounded bg-[#0F1423] border border-[#EAE4D3]/25 text-xs font-mono hover:border-[#4EF0D0]"
+          className="min-w-[32px] min-h-[32px] rounded bg-[#0F1423] border border-[#EAE4D3]/25 text-xs font-mono hover:border-[#4EF0D0]"
         >
           -
         </button>
@@ -115,8 +128,9 @@ function RotaryKnob({
         <button
           type="button"
           disabled={disabled}
+          aria-label={`Tambah ${label}`}
           onClick={() => onChange(clamp(Number((value + step).toFixed(3)), min, max))}
-          className="px-2 py-0.5 rounded bg-[#0F1423] border border-[#EAE4D3]/25 text-xs font-mono hover:border-[#4EF0D0]"
+          className="min-w-[32px] min-h-[32px] rounded bg-[#0F1423] border border-[#EAE4D3]/25 text-xs font-mono hover:border-[#4EF0D0]"
         >
           +
         </button>
@@ -133,6 +147,7 @@ export function OscilloscopeGame({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const seed = useGameStore((s) => s.seed);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
+  const assistMode = useGameStore((s) => s.settings.assistMode);
   const isBlackout = useGameStore((s) => s.blackoutState.active);
   const completeOscilloscopeModule = useGameStore(
     (s) => s.completeOscilloscopeModule
@@ -152,6 +167,13 @@ export function OscilloscopeGame({
   const [lockProgress, setLockProgress] = useState(0);
   const [done, setDone] = useState(false);
 
+  const effectiveLockThreshold = assistMode
+    ? WORKBENCH_BALANCE.oscilloscope.lockThresholdPercent - 4
+    : WORKBENCH_BALANCE.oscilloscope.lockThresholdPercent;
+  const effectiveHoldSec = assistMode
+    ? WORKBENCH_BALANCE.oscilloscope.lockHoldSeconds * 0.6
+    : WORKBENCH_BALANCE.oscilloscope.lockHoldSeconds;
+
   const stateRef = useRef({
     playerWave: puzzle.initialPlayer,
     elapsed: 0,
@@ -159,11 +181,15 @@ export function OscilloscopeGame({
     done: false,
     reduceMotion,
     isBlackout,
+    effectiveLockThreshold,
+    effectiveHoldSec,
   });
 
   stateRef.current.playerWave = playerWave;
   stateRef.current.reduceMotion = reduceMotion;
   stateRef.current.isBlackout = isBlackout;
+  stateRef.current.effectiveLockThreshold = effectiveLockThreshold;
+  stateRef.current.effectiveHoldSec = effectiveHoldSec;
 
   useEffect(() => {
     SoundEngine.startOscilloscopeStatic();
@@ -231,12 +257,9 @@ export function OscilloscopeGame({
 
       if (!st.done) {
         st.elapsed += dt;
-        if (currentAlign >= WORKBENCH_BALANCE.oscilloscope.lockThresholdPercent) {
-          st.lockTimer = Math.min(
-            WORKBENCH_BALANCE.oscilloscope.lockHoldSeconds,
-            st.lockTimer + dt
-          );
-          if (st.lockTimer >= WORKBENCH_BALANCE.oscilloscope.lockHoldSeconds) {
+        if (currentAlign >= st.effectiveLockThreshold) {
+          st.lockTimer = Math.min(st.effectiveHoldSec, st.lockTimer + dt);
+          if (st.lockTimer >= st.effectiveHoldSec) {
             st.done = true;
             setDone(true);
             SoundEngine.stopOscilloscopeStatic();
@@ -247,9 +270,7 @@ export function OscilloscopeGame({
         } else {
           st.lockTimer = Math.max(0, st.lockTimer - dt * 1.5);
         }
-        setLockProgress(
-          st.lockTimer / WORKBENCH_BALANCE.oscilloscope.lockHoldSeconds
-        );
+        setLockProgress(st.lockTimer / st.effectiveHoldSec);
       }
 
       // Layar CRT
@@ -279,16 +300,27 @@ export function OscilloscopeGame({
       ctx.lineTo(width, height / 2);
       ctx.stroke();
 
-      // Gelombang target hijau
-      drawWave(puzzle.target, '#4ADE80', 3, 0);
+      // Gelombang target phosphor hijau (dengan echo glow CRT halus)
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      drawWave(puzzle.target, '#4EF0D0', 7, 0);
+      ctx.globalAlpha = 1;
+      drawWave(puzzle.target, '#4EF0D0', 2.5, 0);
 
-      // Gelombang pemain kuning (dengan sedikit jitter statis bila belum selaras)
+      // Gelombang pemain amber (dengan sedikit jitter statis bila belum selaras)
       const jitter = st.reduceMotion || st.done ? 0 : (1 - currentAlign / 100) * 5;
-      drawWave(st.playerWave, '#F5A623', 2.6, jitter);
+      ctx.globalAlpha = 0.24;
+      drawWave(st.playerWave, '#F5A623', 6, jitter);
+      ctx.globalAlpha = 1;
+      drawWave(st.playerWave, '#FFE099', 2.2, jitter);
+      ctx.restore();
 
-      // Scanlines halus
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
-      for (let sy = 0; sy < height; sy += 4) {
+      // Bingkai CRT sudut gelap + scanlines halus
+      ctx.strokeStyle = '#1A3B3A';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.20)';
+      for (let sy = 0; sy < height; sy += 3) {
         ctx.fillRect(0, sy, width, 1);
       }
     };
@@ -352,6 +384,8 @@ export function OscilloscopeGame({
             </div>
           </div>
         </div>
+
+        <ContextualHintBanner hintId="oscilloscope" />
 
         <canvas
           ref={canvasRef}

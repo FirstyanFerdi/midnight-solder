@@ -20,6 +20,8 @@ class SoundEngineClass {
   private weather: WeatherType = 'DRIZZLE';
   private isWeekendBusy = false;
   private isEndingSilent = false;
+  private monoAudio = false;
+  private captionListeners: Set<(caption: string) => void> = new Set();
   private pendingTimeouts: Set<number> = new Set();
   private settings: Pick<GameSettings, 'volumeMusic' | 'volumeAmbience' | 'volumeSfx'> = {
     volumeMusic: 0.35,
@@ -70,6 +72,38 @@ class SoundEngineClass {
     this.sfxMasterGain = this.ctx.createGain();
     this.sfxMasterGain.gain.value = this.settings.volumeSfx;
     this.sfxMasterGain.connect(this.ctx.destination);
+    this.applyMonoChannelCount();
+  }
+
+  private applyMonoChannelCount(): void {
+    if (!this.ctx) return;
+    try {
+      const dest = this.ctx.destination;
+      const target = this.monoAudio ? 1 : Math.min(2, dest.maxChannelCount || 2);
+      if (target >= 1 && target <= (dest.maxChannelCount || 2)) {
+        dest.channelCount = target;
+      }
+    } catch {
+      // Abaikan jika browser membatasi modifikasi channelCount
+    }
+  }
+
+  public setMonoAudio(mono: boolean): void {
+    this.monoAudio = mono;
+    this.applyMonoChannelCount();
+  }
+
+  public subscribeCaption(listener: (caption: string) => void): () => void {
+    this.captionListeners.add(listener);
+    return () => {
+      this.captionListeners.delete(listener);
+    };
+  }
+
+  private emitCaption(caption: string): void {
+    for (const fn of this.captionListeners) {
+      fn(caption);
+    }
   }
 
   public setWeatherIntensity(weather: WeatherType): void {
@@ -160,6 +194,7 @@ class SoundEngineClass {
         lp.disconnect();
         gain.disconnect();
       };
+      this.emitCaption('[petir]');
       src.start(now);
     }, actualDelay);
     this.pendingTimeouts.add(timerId);
@@ -218,6 +253,7 @@ class SoundEngineClass {
   }
 
   public playDoorBell(): void {
+    this.emitCaption('[lonceng pintu]');
     if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
     const now = this.ctx.currentTime;
     // FM bell 2 nada: E5 (659.25 Hz) -> C5 (523.25 Hz)
@@ -377,6 +413,7 @@ class SoundEngineClass {
   }
 
   public playSparkError(): void {
+    this.emitCaption('[percikan korslet]');
     if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
     const now = this.ctx.currentTime;
     const bufferSize = Math.floor(this.ctx.sampleRate * 0.14);
@@ -409,6 +446,7 @@ class SoundEngineClass {
   }
 
   public playSuccessTing(): void {
+    this.emitCaption('[modul selesai]');
     if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -432,6 +470,7 @@ class SoundEngineClass {
   }
 
   public playErrorBuzz(): void {
+    this.emitCaption('[peringatan/overheat]');
     if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -517,6 +556,7 @@ class SoundEngineClass {
 
   public stopOscilloscopeStatic(): void {
     if (this.oscStaticSrc) {
+      this.emitCaption('[statis mereda]');
       try {
         this.oscStaticSrc.stop();
         this.oscStaticSrc.disconnect();
@@ -533,6 +573,42 @@ class SoundEngineClass {
       this.oscStaticGain.disconnect();
       this.oscStaticGain = null;
     }
+  }
+
+  public playCatPurr(): void {
+    this.emitCaption('[dengkuran Baut]');
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const env = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(62, now);
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(24, now);
+    lfoGain.gain.setValueAtTime(14, now);
+
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.08, now + 0.08);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+    osc.connect(env);
+    env.connect(this.sfxMasterGain);
+
+    osc.onended = () => {
+      osc.disconnect();
+      lfo.disconnect();
+      lfoGain.disconnect();
+      env.disconnect();
+    };
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 0.56);
+    lfo.stop(now + 0.56);
   }
 
   public dispose(): void {

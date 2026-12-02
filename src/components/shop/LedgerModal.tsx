@@ -7,6 +7,7 @@ import {
   HandCoins,
   Home,
 } from 'lucide-react';
+import { ICON_POWER_SPRITE } from '../../art/sprites/foundationSprites';
 import { ECONOMY_BALANCE, TIME_BALANCE } from '../../data/balance';
 import {
   calculateDailyNetProfit,
@@ -17,6 +18,7 @@ import {
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
+import { SpriteIcon } from '../common/SpriteIcon';
 
 export function LedgerModal() {
   const day = useGameStore((s) => s.day);
@@ -85,8 +87,11 @@ export function LedgerModal() {
             <span className="text-[#EAE4D3]/75">{ID_STRINGS.ledger.expenses}</span>
             <span className="text-[#E05A47]">-{formatRupiah(dailyStats.expenses)}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[#EAE4D3]/75">{ID_STRINGS.ledger.electricity}</span>
+          <div className="flex justify-between items-center">
+            <span className="text-[#EAE4D3]/75 inline-flex items-center gap-1.5">
+              <SpriteIcon sprite={ICON_POWER_SPRITE} scale={1} />
+              <span>{ID_STRINGS.ledger.electricity}</span>
+            </span>
             <span className="text-[#E05A47]">-{formatRupiah(dailyStats.electricityCost)}</span>
           </div>
 

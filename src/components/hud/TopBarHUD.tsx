@@ -1,7 +1,13 @@
-import { BookOpen, CloudRain, Pause, Play, Settings, Sparkles, Star, Wallet, Wrench } from 'lucide-react';
+import { BookOpen, CloudRain, Pause, Play, Settings, Sparkles, Wrench } from 'lucide-react';
+import {
+  ICON_CLOCK_SPRITE,
+  ICON_COIN_SPRITE,
+  ICON_REP_SPRITE,
+} from '../../art/sprites/foundationSprites';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
+import { SpriteIcon } from '../common/SpriteIcon';
 import { ClockWidget } from './ClockWidget';
 import { FocusCoffeeWidget } from './FocusCoffeeWidget';
 
@@ -30,14 +36,14 @@ export function TopBarHUD({ onOpenSettings, onOpenJournal }: TopBarHUDProps) {
   const updateSettings = useGameStore((s) => s.updateSettings);
 
   return (
-    <header className="h-16 px-5 border-b border-[#EAE4D3]/15 bg-[#0F1423]/95 flex items-center justify-between gap-4 shrink-0">
+    <header className="h-16 px-5 border-b-2 border-[#080B14] bg-[#0F1423]/95 flex items-center justify-between gap-4 shrink-0 shadow-md">
       <div className="flex items-center gap-5">
         <div>
-          <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
+          <div className="text-sm font-mono uppercase tracking-wider text-[#4EF0D0] leading-none">
             {ID_STRINGS.hud.dayLabel} {day}
           </div>
-          <div className="text-sm font-bold text-[#F5A623] flex items-center gap-1.5">
-            <CloudRain className="w-4 h-4 text-[#4EF0D0]" />
+          <div className="text-sm font-bold text-[#F5A623] flex items-center gap-1.5 mt-0.5">
+            <CloudRain className="w-4 h-4 text-[#4EF0D0]" aria-hidden="true" />
             <span>{ID_STRINGS.weather[weather]}</span>
           </div>
         </div>
@@ -45,22 +51,23 @@ export function TopBarHUD({ onOpenSettings, onOpenJournal }: TopBarHUDProps) {
         <div className="h-8 w-px bg-[#EAE4D3]/15" />
 
         <div className="flex items-center gap-2 text-sm">
-          <Wallet className="w-4 h-4 text-[#F5A623]" />
-          <span className="text-[#EAE4D3]/70">{ID_STRINGS.hud.moneyLabel}:</span>
+          <SpriteIcon sprite={ICON_COIN_SPRITE} scale={1} />
+          <span className="text-[#EAE4D3]/75">{ID_STRINGS.hud.moneyLabel}:</span>
           <span className="font-mono font-bold text-[#F5A623]">{formatRupiah(money)}</span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-sm">
-          <Star className="w-4 h-4 text-[#4EF0D0]" />
-          <span className="text-[#EAE4D3]/70">{ID_STRINGS.hud.reputationLabel}:</span>
+        <div className="flex items-center gap-2 text-sm">
+          <SpriteIcon sprite={ICON_REP_SPRITE} scale={1} />
+          <span className="text-[#EAE4D3]/75">{ID_STRINGS.hud.reputationLabel}:</span>
           <span className="font-mono font-bold text-[#4EF0D0]">{reputation}</span>
         </div>
 
         {phase === 'NIGHT_SHIFT' && (
           <>
             <div className="h-8 w-px bg-[#EAE4D3]/15" />
-            <div className="text-xs font-mono flex items-center gap-3">
-              <span className="px-2 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/30">
+            <div className="text-sm font-mono flex items-center gap-2.5">
+              <span className="px-2 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/35 inline-flex items-center gap-1.5">
+                <SpriteIcon sprite={ICON_CLOCK_SPRITE} scale={1} />
                 {ID_STRINGS.hud.queueLabel}: {queueCount}/3
               </span>
               {readyCount > 0 && (

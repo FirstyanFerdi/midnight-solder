@@ -21,7 +21,45 @@ body {
   min-width: 1280px;
   background-color: var(--bg-indigo);
   color: var(--paper-cream);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.font-pixel-heading {
+  font-family: 'Silkscreen', ui-monospace, SFMono-Regular, monospace;
+}
+
+.font-simple-ui,
+.font-simple-ui * {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+/* Skin panel retro ala papan sirkuit & catatan piksel (9-slice CSS) */
+.retro-panel {
+  background-color: rgba(15, 20, 35, 0.94);
+  border: 2px solid rgba(245, 166, 35, 0.72);
+  box-shadow:
+    inset 0 0 0 2px rgba(78, 240, 208, 0.14),
+    4px 4px 0 #080B14;
+}
+
+.retro-btn {
+  border: 2px solid #28365C;
+  box-shadow: 2px 2px 0 #080B14;
+  transition: transform 110ms ease, filter 110ms ease, border-color 110ms ease;
+}
+
+.retro-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.retro-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #080B14;
+}
+
+.retro-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 @keyframes microShake {
@@ -44,6 +82,41 @@ body {
   animation: popIn 130ms ease-out;
 }
 
+@keyframes viewSlideIn {
+  0% { opacity: 0; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.view-transition-enter {
+  animation: viewSlideIn 200ms ease-out;
+}
+
+.reduce-motion .view-transition-enter {
+  animation: none;
+}
+
+@keyframes neonKFlicker {
+  0%, 19%, 21%, 63%, 65%, 100% {
+    opacity: 1;
+    text-shadow: 0 0 12px rgba(245, 166, 35, 0.75);
+  }
+  20%, 64% {
+    opacity: 0.42;
+    text-shadow: none;
+  }
+}
+
+.neon-flicker-k {
+  display: inline-block;
+  animation: neonKFlicker 4.5s infinite;
+}
+
+.reduce-motion .neon-flicker-k,
+.reduce-motion .animate-pop-in,
+.reduce-motion .animate-micro-shake {
+  animation: none !important;
+}
+
 .high-contrast {
   --paper-cream: #FFFFFF;
 }
@@ -51,4 +124,19 @@ body {
 .high-contrast body,
 .high-contrast .text-cream-muted {
   color: #FFFFFF !important;
+}
+
+.color-protan-deutan {
+  --crt-cyan: #38BDF8;
+  --coral-warn: #F97316;
+}
+
+.color-tritan {
+  --crt-cyan: #34D399;
+  --amber-glow: #FB7185;
+}
+
+*:focus-visible {
+  outline: 3px solid #4EF0D0;
+  outline-offset: 2px;
 }

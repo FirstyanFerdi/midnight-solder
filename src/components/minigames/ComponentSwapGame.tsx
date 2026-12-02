@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCw, Syringe, X } from 'lucide-react';
+import { ParticlePool } from '../../art/Particles';
 import { WORKBENCH_BALANCE } from '../../data/balance';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { SoundEngine } from '../../engine/SoundEngine';
@@ -16,6 +17,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inventory = useGameStore((s) => s.inventory);
   const rareParts = useGameStore((s) => s.rareParts);
+  const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const completeComponentSwapModule = useGameStore((s) => s.completeComponentSwapModule);
   const pushFeedback = useGameStore((s) => s.pushFeedback);
 
@@ -50,6 +52,9 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
     wrongAttempts,
     done,
     sparkTimer: 0,
+    hitstopRemaining: 0,
+    pool: new ParticlePool(48),
+    reduceMotion,
     originalStock,
     scrapStock,
     rareParts,
@@ -60,6 +65,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
   refState.current.polarity = polarity;
   refState.current.wrongAttempts = wrongAttempts;
   refState.current.done = done;
+  refState.current.reduceMotion = reduceMotion;
   refState.current.originalStock = originalStock;
   refState.current.scrapStock = scrapStock;
   refState.current.rareParts = rareParts;
@@ -142,6 +148,8 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
       if (st.polarity !== targetPolarity) {
         SoundEngine.playSparkError();
         st.sparkTimer = 0.45;
+        st.pool.spawn('ELECTRIC_SPARK', slotX, slotY, 16, st.reduceMotion);
+        if (!st.reduceMotion) st.hitstopRemaining = 0.05; // 50ms hitstop saat percikan salah polaritas
         setWrongAttempts((w) => w + 1);
         setStatusTone('bad');
         setStatusText(ID_STRINGS.minigames.swap.sparkError);
@@ -154,6 +162,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
         WORKBENCH_BALANCE.componentSwap.baseAccuracy -
           st.wrongAttempts * WORKBENCH_BALANCE.componentSwap.wrongAttemptPenalty
       );
+      st.pool.spawn('LED_FLASH', slotX, slotY, 12, st.reduceMotion);
       setDone(true);
       setStatusTone('good');
       setStatusText(`${ID_STRINGS.minigames.swap.success} (${accuracy}%)`);
@@ -180,9 +189,14 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
       const st = refState.current;
+      if (st.hitstopRemaining > 0) {
+        st.hitstopRemaining = Math.max(0, st.hitstopRemaining - dt);
+        return;
+      }
       if (st.sparkTimer > 0) {
         st.sparkTimer = Math.max(0, st.sparkTimer - dt);
       }
+      st.pool.update(dt);
 
       // Background PCB
       ctx.fillStyle = '#1E5631';
@@ -233,30 +247,60 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
         ctx.font = 'bold 12px monospace';
         ctx.fillText('TERPASANG', slotX, slotY);
       } else {
-        ctx.fillStyle = 'rgba(78, 240, 208, 0.25)';
+        const hoverSlot =
+          Math.abs(st.pointerX - slotX) <= slotW * 0.65 &&
+          Math.abs(st.pointerY - slotY) <= slotH * 0.7;
+        const polarityMatch = st.polarity === targetPolarity;
+
+        // Kaki pin slot PCB berkilau saat posisi & polaritas valid
+        ctx.fillStyle = hoverSlot && polarityMatch ? '#4EF0D0' : '#ADB8CC';
+        for (let pyOffset = -18; pyOffset <= 18; pyOffset += 12) {
+          ctx.fillRect(slotX - slotW / 2 - 12, slotY + pyOffset - 2, 12, 4);
+          ctx.fillRect(slotX + slotW / 2, slotY + pyOffset - 2, 12, 4);
+        }
+        if (hoverSlot && polarityMatch) {
+          ctx.strokeStyle = '#4EF0D0';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(slotX - slotW / 2 - 4, slotY - slotH / 2 - 4, slotW + 8, slotH + 8);
+        }
+
+        ctx.fillStyle = hoverSlot && polarityMatch ? '#4EF0D0' : 'rgba(78, 240, 208, 0.35)';
         ctx.font = '12px monospace';
         ctx.fillText('KLIK SLOT UNTUK PASANG', slotX, slotY);
 
-        // Preview komponen pengganti di kursor
+        // Preview komponen pengganti di kursor dengan kaki logam + strip katoda (-) jelas
         const cx = st.pointerX;
         const cy = st.pointerY;
-        ctx.fillStyle = st.selectedSource === 'SCRAP' ? '#9E8E72' : partMeta.colorHex;
+        ctx.fillStyle = '#E2E8F5';
+        for (let pyOffset = -12; pyOffset <= 12; pyOffset += 12) {
+          ctx.fillRect(cx - 50, cy + pyOffset - 2, 8, 4);
+          ctx.fillRect(cx + 42, cy + pyOffset - 2, 8, 4);
+        }
+
+        ctx.fillStyle = st.selectedSource === 'SCRAP' ? '#9B6B43' : partMeta.colorHex;
         ctx.fillRect(cx - 42, cy - 18, 84, 36);
-        ctx.strokeStyle = '#EAE4D3';
+        // Garis putih di sisi negatif (-) agar tidak tergantung warna saja
+        ctx.fillStyle = '#EAE4D3';
+        if (st.polarity === 'LEFT_PLUS') {
+          ctx.fillRect(cx + 34, cy - 18, 8, 36);
+        } else {
+          ctx.fillRect(cx - 42, cy - 18, 8, 36);
+        }
+        ctx.strokeStyle = '#0B0F1A';
         ctx.lineWidth = 2;
         ctx.strokeRect(cx - 42, cy - 18, 84, 36);
 
         ctx.fillStyle = '#0F1423';
         ctx.font = 'bold 14px monospace';
-        const pLeft = st.polarity === 'LEFT_PLUS' ? '+' : '-';
-        const pRight = st.polarity === 'RIGHT_PLUS' ? '+' : '-';
-        ctx.fillText(pLeft, cx - 28, cy);
-        ctx.fillText(pRight, cx + 28, cy);
+        const pLeft = st.polarity === 'LEFT_PLUS' ? '[+]' : '[-]';
+        const pRight = st.polarity === 'RIGHT_PLUS' ? '[+]' : '[-]';
+        ctx.fillText(pLeft, cx - 25, cy);
+        ctx.fillText(pRight, cx + 25, cy);
         ctx.font = 'bold 10px monospace';
         ctx.fillText(partMeta.shortName, cx, cy);
       }
 
-      // Percikan error polaritas
+      // Percikan error polaritas & LED sukses
       if (st.sparkTimer > 0) {
         ctx.strokeStyle = '#E05A47';
         ctx.lineWidth = 2.5;
@@ -268,6 +312,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
           ctx.stroke();
         }
       }
+      st.pool.render(ctx);
     };
 
     rafId = window.requestAnimationFrame(draw);

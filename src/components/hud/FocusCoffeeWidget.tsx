@@ -1,9 +1,11 @@
 import { Coffee, CupSoda, Sparkles } from 'lucide-react';
+import { ICON_FOCUS_SPRITE } from '../../art/sprites/foundationSprites';
 import { FOCUS_BALANCE } from '../../data/balance';
 import { getEffectiveStats } from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
+import { SpriteIcon } from '../common/SpriteIcon';
 
 export function FocusCoffeeWidget() {
   const focus = useGameStore((s) => s.focus);
@@ -36,7 +38,12 @@ export function FocusCoffeeWidget() {
   const hasFreeTubruk = stats.freeCoffeesPerNight > 0 && !freeCoffeeUsedTonight;
 
   return (
-    <div className="flex items-center gap-2 bg-[#1A3B3A]/70 border border-[#EAE4D3]/20 rounded-lg px-2.5 py-1">
+    <div className="flex items-center gap-2 bg-[#1A3B3A]/75 border-2 border-[#28365C] rounded-lg px-2.5 py-1 shadow-[2px_2px_0_#080B14]">
+      <SpriteIcon
+        sprite={ICON_FOCUS_SPRITE}
+        scale={1}
+        variant={roundedFocus < FOCUS_BALANCE.jitterThreshold ? 'low_focus' : 'default'}
+      />
       <div className="w-24">
         <div className="flex justify-between text-[10px] font-mono leading-none mb-1">
           <span className="text-[#EAE4D3]/75">

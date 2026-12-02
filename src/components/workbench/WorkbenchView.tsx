@@ -9,19 +9,40 @@ import {
   Power,
   Sparkles,
   Syringe,
-  Wrench,
 } from 'lucide-react';
+import { SpriteDefinition } from '../../art/SpriteFactory';
+import { TOOL_SOLDER_SPRITE } from '../../art/sprites/foundationSprites';
+import {
+  PROP_SCREW_SPRITE,
+  TOOL_BRUSH_SPRITE,
+  TOOL_CABLE_SPOOL_SPRITE,
+  TOOL_DESOLDER_PUMP_SPRITE,
+  TOOL_MULTIMETER_SPRITE,
+  TOOL_SCREWDRIVER_SPRITE,
+} from '../../art/sprites/workbenchSprites';
 import { WORKBENCH_BALANCE } from '../../data/balance';
 import { getEffectiveStats } from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
-import { RepairModule, RepairOrder } from '../../types/game';
+import { RepairModule, RepairOrder, WorkbenchTool } from '../../types/game';
+import { CatBautWidget } from '../common/CatBautWidget';
+import { SpriteIcon } from '../common/SpriteIcon';
 import { CircuitGridGame } from '../minigames/CircuitGridGame';
 import { ComponentSwapGame } from '../minigames/ComponentSwapGame';
 import { OscilloscopeGame } from '../minigames/OscilloscopeGame';
 import { SolderingGame } from '../minigames/SolderingGame';
 import { ComponentDrawer } from './ComponentDrawer';
+import { DeviceBoardCanvas } from './DeviceBoardCanvas';
 import { ToolRack } from './ToolRack';
+
+const CURSOR_SPRITES: Record<WorkbenchTool, SpriteDefinition> = {
+  SCREWDRIVER: TOOL_SCREWDRIVER_SPRITE,
+  BRUSH: TOOL_BRUSH_SPRITE,
+  MULTIMETER: TOOL_MULTIMETER_SPRITE,
+  SOLDER: TOOL_SOLDER_SPRITE,
+  DESOLDER_PUMP: TOOL_DESOLDER_PUMP_SPRITE,
+  CABLE: TOOL_CABLE_SPOOL_SPRITE,
+};
 
 interface DustParticle {
   id: number;
@@ -100,9 +121,12 @@ export function WorkbenchView() {
   const [holdProgress, setHoldProgress] = useState(0);
   const holdRafRef = useRef<number>(0);
 
-  // Partikel debu & jejak kuas
+  // Partikel debu, percikan baut & kursor alat kustom (update transform DOM langsung tanpa re-render)
   const [particles, setParticles] = useState<DustParticle[]>([]);
+  const [screwSpark, setScrewSpark] = useState(false);
   const lastBrushRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const cursorSpriteRef = useRef<HTMLDivElement | null>(null);
+  const matRef = useRef<HTMLElement | null>(null);
 
   // Hook modal mini-game (diisi penuh di Milestone 4)
   const [activeMiniGameModule, setActiveMiniGameModule] = useState<RepairModule | null>(null);
@@ -124,6 +148,13 @@ export function WorkbenchView() {
     if (!order || selectedTool !== 'SCREWDRIVER') return;
     if (idx < order.screwsRemoved) return;
 
+    // Mode toggle: klik sekali mulai memutar otomatis; klik lagi untuk membatalkan
+    if (settings.toggleHoldMode && holdingScrewIdx === idx) {
+      cancelHoldScrew();
+      return;
+    }
+    if (holdRafRef.current) window.cancelAnimationFrame(holdRafRef.current);
+
     setHoldingScrewIdx(idx);
     setHoldProgress(0);
     const start = performance.now();
@@ -136,6 +167,8 @@ export function WorkbenchView() {
       if (ratio >= 1) {
         setHoldingScrewIdx(null);
         setHoldProgress(0);
+        setScrewSpark(true);
+        window.setTimeout(() => setScrewSpark(false), 360);
         removeScrewOnSelected();
         return;
       }
@@ -256,22 +289,80 @@ export function WorkbenchView() {
   const cleanliness = order ? Math.max(0, 100 - order.dustLevel) : 100;
   const casingOpened = order ? order.screwsRemoved >= order.screwsTotal : false;
   const allModulesDone = order ? order.modules.every((m) => m.isCompleted) : false;
+  const hasBlower = effectiveStats.brushCleanMultiplier > 1;
+
+  const handleMatPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const el = cursorSpriteRef.current;
+    const mat = matRef.current;
+    if (!el || !mat || activeMiniGameModule) return;
+    const rect = mat.getBoundingClientRect();
+    const x = e.clientX - rect.left + 8;
+    const y = e.clientY - rect.top + 8;
+    el.style.opacity = '1';
+    el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  };
+
+  const handleMatPointerLeave = () => {
+    if (cursorSpriteRef.current) {
+      cursorSpriteRef.current.style.opacity = '0';
+    }
+  };
 
   return (
     <div className="flex-1 flex overflow-hidden bg-[#1A3B3A]">
       <ToolRack />
 
       {/* Area matras kerja */}
-      <section className="relative flex-1 flex flex-col p-5 overflow-hidden">
-        {/* Pola grid milimeter cutting mat */}
+      <section
+        ref={matRef}
+        onPointerMove={handleMatPointerMove}
+        onPointerLeave={handleMatPointerLeave}
+        className="relative flex-1 flex flex-col p-5 overflow-hidden"
+      >
+        {/* Pola grid milimeter cutting mat + goresan pisau & noda solder halus */}
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
           style={{
             backgroundImage:
               'linear-gradient(to right, #4EF0D0 1px, transparent 1px), linear-gradient(to bottom, #4EF0D0 1px, transparent 1px)',
-            backgroundSize: '28px 28px',
+            backgroundSize: '24px 24px',
           }}
         />
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none opacity-25"
+          viewBox="0 0 800 500"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {/* Goresan pisau cutting mat & noda rosin solder */}
+          <line x1="90" y1="390" x2="210" y2="355" stroke="#5CA89B" strokeWidth="1.5" />
+          <line x1="560" y1="120" x2="680" y2="175" stroke="#5CA89B" strokeWidth="1.2" />
+          <line x1="340" y1="435" x2="465" y2="438" stroke="#0E2226" strokeWidth="2" />
+          <circle cx="620" cy="360" r="14" fill="#8F5319" fillOpacity="0.25" />
+          <circle cx="170" cy="145" r="9" fill="#8F5319" fillOpacity="0.2" />
+        </svg>
+
+        {/* Kursor piksel alat aktif */}
+        {!activeMiniGameModule && (
+          <div
+            ref={cursorSpriteRef}
+            style={{ opacity: 0 }}
+            className="pointer-events-none absolute top-0 left-0 z-40 transition-opacity duration-75 drop-shadow-[2px_2px_0_#080B14]"
+          >
+            <SpriteIcon
+              sprite={CURSOR_SPRITES[selectedTool]}
+              scale={1}
+              frame={selectedTool === 'BRUSH' && hasBlower ? 1 : 0}
+              variant={
+                selectedTool === 'BRUSH' && hasBlower
+                  ? 'blower'
+                  : selectedTool === 'SOLDER'
+                    ? 'hot'
+                    : 'default'
+              }
+            />
+          </div>
+        )}
 
         {!order ? (
           <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center gap-3">
@@ -326,20 +417,25 @@ export function WorkbenchView() {
               </div>
 
               {/* Mangkuk Magnet Sekrup */}
-              <div className="w-40 rounded-xl border-2 border-[#EAE4D3]/30 bg-[#0F1423]/90 p-2.5 text-center shadow">
-                <div className="text-[11px] font-mono text-[#4EF0D0]">
-                  {ID_STRINGS.workbench.screwBowl}
+              <div
+                className={`w-44 rounded-xl border-2 px-3 py-2 text-center shadow-[3px_3px_0_#080B14] transition-colors ${
+                  screwSpark
+                    ? 'border-[#F5A623] bg-[#291918]'
+                    : 'border-[#7A879C] bg-[#0F1423]/95'
+                }`}
+              >
+                <div className="text-[11px] font-mono text-[#4EF0D0] flex items-center justify-center gap-1.5">
+                  <span>{ID_STRINGS.workbench.screwBowl}</span>
+                  {screwSpark && <span className="text-[#F5A623] font-bold">*TING!*</span>}
                 </div>
-                <div className="mt-2 flex items-center justify-center gap-1.5 min-h-[24px]">
+                <div className="mt-1.5 min-h-[26px] rounded-full bg-[#19223B] border border-[#4B566E] px-2 py-1 flex items-center justify-center gap-1 flex-wrap">
                   {Array.from({ length: order.screwsRemoved }).map((_, i) => (
-                    <span
-                      key={i}
-                      className="w-3.5 h-3.5 rounded-full bg-[#C5D0D8] border border-[#0F1423] shadow animate-pop-in"
-                      title="Sekrup tersimpan"
-                    />
+                    <span key={i} className="animate-pop-in" title="Sekrup tersimpan">
+                      <SpriteIcon sprite={PROP_SCREW_SPRITE} scale={1} />
+                    </span>
                   ))}
                   {order.screwsRemoved === 0 && (
-                    <span className="text-[10px] text-[#EAE4D3]/45 font-mono">Kosong</span>
+                    <span className="text-[10px] text-[#EAE4D3]/50 font-mono">Kosong</span>
                   )}
                 </div>
               </div>
@@ -352,66 +448,29 @@ export function WorkbenchView() {
               </div>
             )}
 
-            {/* Badan Perangkat & PCB di tengah matras */}
+            {/* Badan Perangkat & PCB di tengah matras (576x336 upscaled pixel board) */}
             <div className="flex-1 flex items-center justify-center">
               <div
                 onPointerMove={handleDustPointerMove}
                 onPointerDown={handleDustPointerMove}
-                className={`relative w-[560px] h-[320px] rounded-2xl border-4 shadow-2xl transition-colors ${
-                  casingOpened
-                    ? 'bg-[#1E5631] border-[#2C353D]'
-                    : 'bg-[#2C353D] border-[#4A5562]'
-                }`}
+                className="relative w-[576px] h-[336px] flex items-center justify-center"
               >
-                {/* Jalur tembaga dekoratif PCB saat casing terbuka */}
-                {casingOpened && (
-                  <svg
-                    viewBox="0 0 560 320"
-                    className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
-                  >
-                    <path
-                      d="M40 60 H180 L210 95 H390 L420 60 H515"
-                      fill="none"
-                      stroke="#4EF0D0"
-                      strokeWidth="3"
-                    />
-                    <path
-                      d="M55 240 H195 L235 205 H380 L435 245 H505"
-                      fill="none"
-                      stroke="#F5A623"
-                      strokeWidth="2.5"
-                    />
-                    <rect x="245" y="130" width="70" height="55" rx="6" fill="#0F1423" stroke="#C5D0D8" strokeWidth="2" />
-                    <text x="280" y="162" textAnchor="middle" fill="#EAE4D3" fontSize="11" fontFamily="monospace">
-                      MCU-01
-                    </text>
-                    {/* LED Indikator Uji Nyala */}
-                    <circle
-                      cx="490"
-                      cy="40"
-                      r="8"
-                      fill={order.powerTested ? '#4EF0D0' : '#2C353D'}
-                      stroke="#EAE4D3"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
-                )}
+                <DeviceBoardCanvas order={order} casingOpened={casingOpened} />
 
                 {casingOpened && order.powerTested && (
-                  <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#4EF0D0]/20 border border-[#4EF0D0] text-[10px] font-mono font-bold text-[#4EF0D0] shadow-[0_0_16px_rgba(78,240,208,0.6)] animate-pop-in">
-                    POWER ON · OK
+                  <div className="absolute top-5 right-7 px-2.5 py-0.5 rounded bg-[#1E5631] border-2 border-[#4EF0D0] text-[10px] font-mono font-bold text-[#4EF0D0] shadow-[2px_2px_0_#080B14] animate-pop-in">
+                    ✓ POWER ON · OK
                   </div>
                 )}
 
                 {/* Casing tertutup sebelum semua baut dibuka */}
                 {!casingOpened && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <Wrench className="w-8 h-8 text-[#F5A623] mb-2 opacity-80" />
-                    <div className="font-mono text-sm text-[#EAE4D3] font-bold">
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-[#0F1423]/90 border border-[#F5A623]/50 text-center pointer-events-none shadow-lg">
+                    <div className="font-mono text-xs text-[#F5A623] font-bold">
                       {order.deviceName}
                     </div>
-                    <div className="text-xs text-[#EAE4D3]/70 mt-1">
-                      Pilih Obeng (1), lalu klik & tahan tiap sekrup di sudut casing
+                    <div className="text-[10px] text-[#EAE4D3]/80">
+                      Pilih Obeng ({useGameStore.getState().keyBindings.tools[0]}), lalu klik & tahan tiap sekrup
                     </div>
                   </div>
                 )}
@@ -427,8 +486,13 @@ export function WorkbenchView() {
                         key={idx}
                         type="button"
                         onPointerDown={() => startHoldScrew(idx)}
-                        onPointerUp={cancelHoldScrew}
-                        onPointerLeave={cancelHoldScrew}
+                        onPointerUp={() => {
+                          if (!settings.toggleHoldMode) cancelHoldScrew();
+                        }}
+                        onPointerLeave={() => {
+                          if (!settings.toggleHoldMode) cancelHoldScrew();
+                        }}
+                        aria-label={`Buka sekrup ${idx + 1}`}
                         style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
                         className={`absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full border-2 flex items-center justify-center transition-transform ${
                           selectedTool === 'SCREWDRIVER'
@@ -500,19 +564,22 @@ export function WorkbenchView() {
                           <Activity className="w-4 h-4" />
                         )}
                         <div className="text-left leading-tight">
-                          <div>{mod.label}</div>
+                          <div className="flex items-center gap-1">
+                            <span>{mod.isCompleted ? '✓' : mod.isDiagnosed ? '▲' : '?'}</span>
+                            <span>{mod.label}</span>
+                          </div>
                           <div className="text-[10px] opacity-85">
                             {mod.isCompleted
-                              ? `Akurasi ${mod.accuracyScore}%`
+                              ? `SELESAI · ${mod.accuracyScore}%`
                               : mod.isDiagnosed
                                 ? mod.type === 'SOLDERING'
-                                  ? 'Rusak · Solder (4)'
+                                  ? 'RUSAK · Solder (4)'
                                   : mod.type === 'COMPONENT_SWAP'
-                                    ? 'Rusak · Sedot Timah (5)'
+                                    ? 'RUSAK · Sedot (5)'
                                     : mod.type === 'CIRCUIT_ROUTE'
-                                      ? 'Rusak · Kabel (6)'
-                                      : 'Rusak · Multimeter (3)'
-                                : 'Cek Multimeter (3)'}
+                                      ? 'RUSAK · Kabel (6)'
+                                      : 'RUSAK · Multi (3)'
+                                : 'PERIKSA · Multi (3)'}
                           </div>
                         </div>
                       </button>
@@ -572,6 +639,10 @@ export function WorkbenchView() {
       </section>
 
       <ComponentDrawer />
+
+      <div className="fixed bottom-20 right-[304px] z-30 pointer-events-none">
+        <CatBautWidget area="WORKBENCH" />
+      </div>
 
       {/* Modal Mini-Game Taktil */}
       {activeMiniGameModule?.type === 'SOLDERING' && (
