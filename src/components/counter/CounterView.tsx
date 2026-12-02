@@ -1,11 +1,15 @@
 import { Bell, BookOpenCheck, Check, Eye, Wrench } from 'lucide-react';
+import { DECOR_SPRITE_BY_ID } from '../../art/sprites/decorSprites';
 import { TIME_BALANCE } from '../../data/balance';
 import { getCustomerProfile } from '../../data/customers';
+import { DECOR_BY_ID } from '../../data/decorations';
 import { DEVICES } from '../../data/devices';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
+import { DecorSlot } from '../../types/game';
 import { CatBautWidget } from '../common/CatBautWidget';
+import { SpriteIcon } from '../common/SpriteIcon';
 import { ClockWidget } from '../hud/ClockWidget';
 import { CounterSceneCanvas } from './CounterSceneCanvas';
 import { CustomerSprite } from './CustomerSprite';
@@ -24,6 +28,7 @@ export function CounterView() {
   const queue = useGameStore((s) => s.queue);
   const scheduledArrivals = useGameStore((s) => s.scheduledArrivals);
   const activeOrders = useGameStore((s) => s.activeOrders);
+  const decorSlots = useGameStore((s) => s.decorSlots);
   const lastHandoverMessage = useGameStore((s) => s.lastHandoverMessage);
 
   const openCustomerInspection = useGameStore((s) => s.openCustomerInspection);
@@ -101,6 +106,30 @@ export function CounterView() {
               </div>
             </div>
           </div>
+
+          {/* Dekorasi terpasang di sudut ruangan konter */}
+          {Object.values(decorSlots).some(Boolean) && (
+            <div className="flex flex-wrap items-center gap-1.5 pointer-events-none">
+              {(
+                ['CEILING', 'WALL_SHELF', 'WINDOW', 'SIDE_TABLE', 'FLOOR', 'COUNTER'] as DecorSlot[]
+              ).map((slot) => {
+                const itemId = decorSlots[slot];
+                if (!itemId) return null;
+                const sprite = DECOR_SPRITE_BY_ID[itemId];
+                const meta = DECOR_BY_ID[itemId];
+                if (!sprite) return null;
+                return (
+                  <div
+                    key={slot}
+                    title={meta?.name}
+                    className="px-1.5 py-1 rounded bg-[#0F1423]/75 border border-[#F5A623]/35 inline-flex items-center gap-1"
+                  >
+                    <SpriteIcon sprite={sprite} scale={1} />
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {/* Area siluet pelanggan di depan konter */}
           <div className="flex items-end justify-center gap-6 pt-2">

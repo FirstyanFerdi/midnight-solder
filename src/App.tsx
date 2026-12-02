@@ -4,6 +4,7 @@ import { CounterView } from './components/counter/CounterView';
 import { RainCanvas } from './components/counter/RainCanvas';
 import { StorySceneOverlay } from './components/counter/StorySceneOverlay';
 import { BlackoutOverlay } from './components/hud/BlackoutOverlay';
+import { AchievementToast } from './components/hud/AchievementToast';
 import { ContextualHintBanner } from './components/hud/ContextualHintBanner';
 import { MemoryUnlockToast } from './components/hud/MemoryUnlockToast';
 import { TopBarHUD } from './components/hud/TopBarHUD';
@@ -42,6 +43,16 @@ const AlbumModal = lazy(() =>
     default: m.AlbumModal,
   }))
 );
+const DecorModal = lazy(() =>
+  import('./components/shop/DecorModal').then((m) => ({
+    default: m.DecorModal,
+  }))
+);
+const AchievementsStatsModal = lazy(() =>
+  import('./components/shop/AchievementsStatsModal').then((m) => ({
+    default: m.AchievementsStatsModal,
+  }))
+);
 
 const TOOL_ORDER: readonly WorkbenchTool[] = [
   'SCREWDRIVER',
@@ -72,6 +83,7 @@ export function App() {
   const focus = useGameStore((s) => s.focus);
   const feedback = useGameStore((s) => s.feedback);
   const activeMemoryToast = useGameStore((s) => s.activeMemoryToast);
+  const activeAchievementToast = useGameStore((s) => s.activeAchievementToast);
   const day = useGameStore((s) => s.day);
 
   const [audioCaption, setAudioCaption] = useState<string | null>(null);
@@ -85,6 +97,8 @@ export function App() {
   const setSelectedTool = useGameStore((s) => s.setSelectedTool);
   const clearFeedback = useGameStore((s) => s.clearFeedback);
   const dismissMemoryToast = useGameStore((s) => s.dismissMemoryToast);
+  const dismissAchievementToast = useGameStore((s) => s.dismissAchievementToast);
+  const addPlayTimeSeconds = useGameStore((s) => s.addPlayTimeSeconds);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const pushFeedback = useGameStore((s) => s.pushFeedback);
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
@@ -93,6 +107,8 @@ export function App() {
   const [journalOpen, setJournalOpen] = useState(false);
   const [specOpen, setSpecOpen] = useState(false);
   const [albumOpen, setAlbumOpen] = useState(false);
+  const [decorOpen, setDecorOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [galleryMode, setGalleryMode] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -162,6 +178,19 @@ export function App() {
       MusicEngine.dispose();
     };
   }, []);
+
+  useEffect(() => {
+    if (galleryMode || isPaused) return;
+    if (phase !== 'MORNING_PREP' && phase !== 'NIGHT_SHIFT' && phase !== 'DAILY_LEDGER') {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        addPlayTimeSeconds(10);
+      }
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [phase, isPaused, galleryMode, addPlayTimeSeconds]);
 
   useEffect(() => {
     const isSilentEndingB = phase === 'ENDING' && ending === 'B_PROFESSIONAL';
@@ -329,6 +358,8 @@ export function App() {
         onOpenJournal={() => setJournalOpen(true)}
         onOpenSpecialization={() => setSpecOpen(true)}
         onOpenAlbum={() => setAlbumOpen(true)}
+        onOpenDecor={() => setDecorOpen(true)}
+        onOpenAchievements={() => setAchievementsOpen(true)}
       />
 
       {phase === 'TITLE' && (
@@ -507,6 +538,11 @@ export function App() {
         onDismiss={dismissMemoryToast}
         onOpenAlbum={() => setAlbumOpen(true)}
       />
+      <AchievementToast
+        achievement={activeAchievementToast}
+        reduceMotion={settings.reduceMotion}
+        onDismiss={dismissAchievementToast}
+      />
 
       {settingsOpen && (
         <Suspense fallback={null}>
@@ -526,6 +562,19 @@ export function App() {
       {albumOpen && (
         <Suspense fallback={null}>
           <AlbumModal isOpen={albumOpen} onClose={() => setAlbumOpen(false)} />
+        </Suspense>
+      )}
+      {decorOpen && (
+        <Suspense fallback={null}>
+          <DecorModal isOpen={decorOpen} onClose={() => setDecorOpen(false)} />
+        </Suspense>
+      )}
+      {achievementsOpen && (
+        <Suspense fallback={null}>
+          <AchievementsStatsModal
+            isOpen={achievementsOpen}
+            onClose={() => setAchievementsOpen(false)}
+          />
         </Suspense>
       )}
     </div>

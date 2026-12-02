@@ -151,6 +151,10 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 37. **Variasi Mini-Game Tier 2–3 Ramah Aksesibilitas (Fase 5 — M8)**
     - Variasi *Solder Beruntun*, *Pin Bergeser*, dan *Gelombang Bergerak* ditentukan deterministik dari ID modul + `difficulty` di `MiniGameVariationEngine.ts`, nonaktif otomatis saat `assistMode` aktif agar pemain tetap punya opsi aksesibilitas penuh, serta memperlambat osilasi ketika `reduceMotion` menyala.
 
+38. **Dekorasi 6 Slot, Buff Terbatas & 42 Lencana Evaluasi Data-Driven (Fase 5 — M9)**
+    - Mode Dekorasi menggunakan pemilihan slot + item lewat keyboard/klik (tanpa drag bebas) dan membatasi akumulasi buff kosmetik maksimal `+10` Fokus awal serta `+10%` kesabaran agar tidak menggeser keseimbangan ekonomi.
+    - Seluruh 42 lencana di `data/achievements.ts` dievaluasi oleh fungsi murni `AchievementEngine.evaluateAchievements(state)` dan dipicu otomatis pada milestone handover, elusan kucing, bongkar rongsokan, upgrade, dekorasi, respec, dan ending.
+
 32. **Level Bengkel (1–10), 12 Spesialisasi & Respec Gratis Pagi (Fase 5 — M3)**
     - Kurva XP Level 1–10 ditetapkan bertahap di `XP_LEVEL_BALANCE.xpThresholds` dengan 1 Poin Keahlian per kenaikan level dan maks 3 rank per spesialisasi melalui `getEffectiveStats` agar efek tetap membantu tanpa merusak keseimbangan ekonomi utama.
     - Respec 100% gratis diizinkan setiap `MORNING_PREP` (dikunci selama shift malam aktif) untuk mendorong eksperimen *build* Tangan/Mata/Hati tanpa penalti biaya.

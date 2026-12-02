@@ -14,7 +14,9 @@ import {
   WORKBENCH_BALANCE,
 } from '../data/balance';
 import { COMPONENT_CATALOG } from '../data/components';
+import { AchievementDefinition } from '../data/achievements';
 import { getCustomerProfile } from '../data/customers';
+import { DECOR_BY_ID } from '../data/decorations';
 import { STORY_DIALOGUES } from '../data/dialogue';
 import { STORY_CALENDAR } from '../data/storyCalendar';
 import { STORY_FLAGS } from '../data/storyFlags';
@@ -28,6 +30,8 @@ import {
   shouldTriggerBlackoutNow,
   tickBlackoutTimer,
 } from '../engine/BlackoutEngine';
+import { evaluateAchievements } from '../engine/AchievementEngine';
+import { computeDecorBuffs, equipDecorItem } from '../engine/DecorEngine';
 import {
   petCatBaut,
   stepCatState,
@@ -88,6 +92,7 @@ import {
 } from '../engine/WeatherEngine';
 import {
   ComponentKey,
+  DecorSlot,
   GameSettings,
   GameState,
   MemoryFragment,
@@ -118,6 +123,7 @@ export interface GameActions {
   feedback: TransientFeedback | null;
   activeMemoryToast: MemoryFragment | null;
   newMemoriesTonight: MemoryFragment[];
+  activeAchievementToast: AchievementDefinition | null;
   hasSavedProgress: () => boolean;
   startNewGame: () => void;
   continueSavedGame: () => void;
@@ -196,6 +202,11 @@ export interface GameActions {
   upgradePerk: (perkId: PerkId) => boolean;
   respecPerks: () => void;
   selectMusicTrack: (trackId: MusicTrackId) => boolean;
+  buyAndEquipDecor: (itemId: string) => boolean;
+  equipDecorToSlot: (slot: DecorSlot, itemId: string | null) => boolean;
+  refreshAchievements: () => void;
+  addPlayTimeSeconds: (deltaSec: number) => void;
+  dismissAchievementToast: () => void;
   dismissMemoryToast: () => void;
   clearFeedback: () => void;
   pushFeedback: (message: string, tone: TransientFeedback['tone'], shake?: boolean) => void;
@@ -347,6 +358,7 @@ export const useGameStore = create<GameStore>()(
       feedback: null,
       activeMemoryToast: null,
       newMemoriesTonight: [],
+      activeAchievementToast: null,
 
       hasSavedProgress: () => {
         const s = get();
@@ -558,6 +570,7 @@ export const useGameStore = create<GameStore>()(
         }));
         saveStateToLocalStorage(extractGameState(get()));
         get().pushFeedback(`Upgrade aktif: ${blueprint.name}!`, 'success');
+        get().refreshAchievements();
         return true;
       },
 
@@ -628,6 +641,10 @@ export const useGameStore = create<GameStore>()(
               ? false
               : s.guaranteedRareJunkPending,
             ownedJunkItems: s.ownedJunkItems.filter((j) => j.id !== junkId),
+            stats: {
+              ...s.stats,
+              junkDisassembledCount: s.stats.junkDisassembledCount + 1,
+            },
           };
         });
 
@@ -638,6 +655,7 @@ export const useGameStore = create<GameStore>()(
             : `Berhasil dikanibal: ${partLabels}.`,
           'success'
         );
+        get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
         return res;
       },
@@ -691,10 +709,16 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         SoundEngine.playDoorBell();
         const state = get();
+        const decorBuffs = computeDecorBuffs(state.decorSlots);
         const stats = getEffectiveStats(
           state.ownedUpgrades,
           state.coffeeBuffDaysRemaining,
-          { perks: state.perks, difficultyPreset: state.difficultyPreset }
+          {
+            perks: state.perks,
+            difficultyPreset: state.difficultyPreset,
+            decorStartingFocusBonus: decorBuffs.startingFocusBonus,
+            decorPatienceBonus: decorBuffs.patienceBonus,
+          }
         );
         const arrivals = generateDailyArrivals(
           state.day,
@@ -730,9 +754,12 @@ export const useGameStore = create<GameStore>()(
           state.day,
           state.seed
         );
-        const initialFocus = sariSnack
-          ? Math.min(FOCUS_BALANCE.maxFocus, FOCUS_BALANCE.startingNightFocus + WEEKEND_BALANCE.sariSnackFocusBonus)
-          : FOCUS_BALANCE.startingNightFocus;
+        const initialFocus = Math.min(
+          FOCUS_BALANCE.maxFocus,
+          FOCUS_BALANCE.startingNightFocus +
+            stats.decorStartingFocusBonus +
+            (sariSnack ? WEEKEND_BALANCE.sariSnackFocusBonus : 0)
+        );
 
         set({
           phase: 'NIGHT_SHIFT',
@@ -842,10 +869,16 @@ export const useGameStore = create<GameStore>()(
           return;
         }
 
+        const decorBuffs = computeDecorBuffs(state.decorSlots);
         const stats = getEffectiveStats(
           state.ownedUpgrades,
           state.coffeeBuffDaysRemaining,
-          { perks: state.perks, difficultyPreset: state.difficultyPreset }
+          {
+            perks: state.perks,
+            difficultyPreset: state.difficultyPreset,
+            decorStartingFocusBonus: decorBuffs.startingFocusBonus,
+            decorPatienceBonus: decorBuffs.patienceBonus,
+          }
         );
 
         const minuteRate = getGameMinutesPerRealSecond(
@@ -1257,6 +1290,9 @@ export const useGameStore = create<GameStore>()(
           if (xpAward.nextLevel >= 3) unlockTrack('kopi_tubruk');
           if (xpAward.nextLevel >= 6) unlockTrack('neon_basah');
           if (xpAward.nextLevel >= 9) unlockTrack('jam_3_pagi');
+          if (xpAward.nextLevel >= 5 && !nextDecor.includes('decor_trofi_bintang')) {
+            nextDecor.push('decor_trofi_bintang');
+          }
           for (const rew of memEval.rewardsEarned) {
             if (rew.kind === 'TRACK') {
               unlockTrack(rew.rewardId as MusicTrackId);
@@ -1421,6 +1457,7 @@ export const useGameStore = create<GameStore>()(
           get().triggerStoryScene(loyaltyMicroNodeId);
         }
 
+        get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
       },
 
@@ -1667,6 +1704,7 @@ export const useGameStore = create<GameStore>()(
               )
             : s.activeOrders,
         }));
+        get().refreshAchievements();
       },
 
       recordSolderOverheat: () => {
@@ -2030,6 +2068,7 @@ export const useGameStore = create<GameStore>()(
             ? s.unlockedTracks
             : [...s.unlockedTracks, 'jam_3_pagi'],
         }));
+        get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
       },
 
@@ -2165,10 +2204,15 @@ export const useGameStore = create<GameStore>()(
             petRes.focusReward > 0
               ? clamp(s.focus + petRes.focusReward, FOCUS_BALANCE.minFocus, FOCUS_BALANCE.maxFocus)
               : s.focus,
+          stats: {
+            ...s.stats,
+            catPetsTotal: s.stats.catPetsTotal + 1,
+          },
         }));
         if (petRes.rewarded) {
           get().pushFeedback('Baut mendengkur hangat (+3 Fokus).', 'success');
         }
+        get().refreshAchievements();
         return { rewarded: petRes.rewarded, line: lineRes.line };
       },
 
@@ -2286,6 +2330,7 @@ export const useGameStore = create<GameStore>()(
           `Respec gratis selesai! +${res.refundedPoints} Poin Keahlian dikembalikan.`,
           'info'
         );
+        get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
       },
 
@@ -2310,6 +2355,85 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
         return true;
       },
+
+      buyAndEquipDecor: (itemId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (state.phase === 'NIGHT_SHIFT' && state.nightSubState !== 'COUNTER_IDLE') {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Selesaikan interaksi aktif sebelum menata dekorasi.', 'warn');
+          return false;
+        }
+        const item = DECOR_BY_ID[itemId];
+        if (!item) return false;
+        if (state.ownedDecor.includes(itemId)) {
+          return get().equipDecorToSlot(item.slot, itemId);
+        }
+        if (item.cost <= 0 || state.money < item.cost) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Kas tidak cukup untuk membeli dekorasi ini.', 'error', true);
+          return false;
+        }
+
+        const nextOwned = [...state.ownedDecor, itemId];
+        const eq = equipDecorItem(state.decorSlots, nextOwned, itemId, item.slot);
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          money: s.money - item.cost,
+          ownedDecor: nextOwned,
+          decorSlots: eq.ok ? eq.nextSlots : s.decorSlots,
+          dailyStats: {
+            ...s.dailyStats,
+            expenses: s.dailyStats.expenses + item.cost,
+          },
+        }));
+        get().pushFeedback(`Dekorasi dipasang: ${item.name}!`, 'success');
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      equipDecorToSlot: (slot, itemId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (state.phase === 'NIGHT_SHIFT' && state.nightSubState !== 'COUNTER_IDLE') {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Selesaikan interaksi aktif sebelum menata dekorasi.', 'warn');
+          return false;
+        }
+        const eq = equipDecorItem(state.decorSlots, state.ownedDecor, itemId, slot);
+        if (!eq.ok) {
+          SoundEngine.playErrorBuzz();
+          return false;
+        }
+        SoundEngine.playSwitchClick();
+        set({ decorSlots: eq.nextSlots });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      refreshAchievements: () => {
+        const snapshot = extractGameState(get());
+        const res = evaluateAchievements(snapshot);
+        if (res.newlyUnlocked.length === 0) return;
+        set({
+          achievements: res.nextUnlockedIds,
+          activeAchievementToast: res.newlyUnlocked[0],
+        });
+      },
+
+      addPlayTimeSeconds: (deltaSec) => {
+        if (deltaSec <= 0) return;
+        set((s) => ({
+          stats: {
+            ...s.stats,
+            playTimeSeconds: s.stats.playTimeSeconds + Math.round(deltaSec),
+          },
+        }));
+      },
+
+      dismissAchievementToast: () => set({ activeAchievementToast: null }),
 
       dismissMemoryToast: () => set({ activeMemoryToast: null }),
 

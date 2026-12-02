@@ -6,7 +6,8 @@ export type SpriteCategory =
   | 'character'
   | 'portrait'
   | 'device'
-  | 'prop';
+  | 'prop'
+  | 'decor';
 
 export interface SpriteDefinition {
   id: string;

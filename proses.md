@@ -307,6 +307,11 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Membuat `src/engine/MiniGameVariationEngine.ts` (murni tanpa React) untuk menentukan variasi *Solder Beruntun* (3–5 pin berurutan), *Pin Bergeser* (zona emas bergeser pelan pada difficulty 3), dan *Gelombang Bergerak* (target osiloskop melayang pelan pada difficulty 3) + `tests/MiniGameVariationEngine.test.ts`.
 - Mengintegrasikan seluruh variasi ke `SolderingGame.tsx` dan `OscilloscopeGame.tsx`, otomatis nonaktif pada difficulty 1 atau saat `assistMode` aktif, serta menghormati `reduceMotion` dan `toggleHoldMode`.
 
+## Fase 5 — M9: Dekorasi Toko (24 Item), 42 Lencana & Halaman Statistik
+- Membuat `src/data/decorations.ts` (24 item dekorasi di 6 slot ruangan + daftar item prestise Bintang Bengkel), `src/art/sprites/decorSprites.ts` (sprite piksel `16×16` terdaftar ke `ALL_SPRITES`), dan `src/engine/DecorEngine.ts` (batas bonus Fokus awal `+10` & kesabaran `+10%`).
+- Membuat `src/data/achievements.ts` (42 lencana lokal di 4 kategori) dan `src/engine/AchievementEngine.ts` + `tests/DecorAndAchievements.test.ts`.
+- Membuat `src/components/shop/DecorModal.tsx`, `src/components/shop/AchievementsStatsModal.tsx`, dan `src/components/hud/AchievementToast.tsx`, serta menampilkan dekorasi aktif di `CounterView.tsx` dan pelacakan `playTimeSeconds` di `App.tsx`.
+
 ## Fase 5 — M3: XP/Level Bengkel & 12 Spesialisasi
 - Membuat katalog 12 Spesialisasi di `src/data/perks.ts` (3 cabang: `TANGAN`, `MATA`, `HATI`; maks 3 rank per perk) dan mesin XP/level/respec murni `src/engine/LevelEngine.ts` + `tests/LevelEngine.test.ts`.
 - Memperluas `UpgradeEngine.getEffectiveStats` agar seluruh efek upgrade, preset kesulitan, dan ke-12 Spesialisasi terhitung terpusat dan terhubung ke `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx` (petunjuk `Mata Elang`), `OscilloscopeGame.tsx` (`Gelombang Jinak`), `InspectionOverlay.tsx` (`Pembaca Gejala` & `Tawar Menawar`), serta `useGameStore.ts`.

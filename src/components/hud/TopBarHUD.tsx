@@ -1,9 +1,10 @@
-import { BookOpen, Camera, CloudRain, Disc3, Flame, Pause, Play, Settings, Sparkles, Wrench } from 'lucide-react';
+import { BookOpen, Camera, CloudRain, Disc3, Flame, Palette, Pause, Play, Settings, Sparkles, Trophy, Wrench } from 'lucide-react';
 import {
   ICON_CLOCK_SPRITE,
   ICON_COIN_SPRITE,
   ICON_REP_SPRITE,
 } from '../../art/sprites/foundationSprites';
+import { ACHIEVEMENTS } from '../../data/achievements';
 import { MEMORY_FRAGMENTS } from '../../data/memories';
 import { MUSIC_CASSETTES_BY_ID } from '../../data/musicTracks';
 import { getFlowTipMultiplierBonus } from '../../engine/FlowEngine';
@@ -19,6 +20,8 @@ interface TopBarHUDProps {
   onOpenJournal: () => void;
   onOpenSpecialization: () => void;
   onOpenAlbum: () => void;
+  onOpenDecor: () => void;
+  onOpenAchievements: () => void;
 }
 
 export function TopBarHUD({
@@ -26,6 +29,8 @@ export function TopBarHUD({
   onOpenJournal,
   onOpenSpecialization,
   onOpenAlbum,
+  onOpenDecor,
+  onOpenAchievements,
 }: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
@@ -38,6 +43,7 @@ export function TopBarHUD({
   const level = useGameStore((s) => s.level);
   const skillPoints = useGameStore((s) => s.skillPoints);
   const memoriesCount = useGameStore((s) => s.memoriesUnlocked.length);
+  const achievementsCount = useGameStore((s) => s.achievements.length);
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
   const unlockedTracks = useGameStore((s) => s.unlockedTracks);
   const selectedTrack = useGameStore((s) => s.selectedTrack);
@@ -198,10 +204,30 @@ export function TopBarHUD({
           type="button"
           onClick={onOpenAlbum}
           title="Buka Buku Album Kenangan"
-          className="px-2.5 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1.5 hover:border-[#F5A623] transition-colors"
+          className="px-2 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1 hover:border-[#F5A623] transition-colors"
         >
-          <Camera className="w-4 h-4 text-[#F5A623]" aria-hidden="true" />
-          <span>Album ({memoriesCount}/{MEMORY_FRAGMENTS.length})</span>
+          <Camera className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
+          <span>{memoriesCount}/{MEMORY_FRAGMENTS.length}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenDecor}
+          title="Mode Dekorasi Toko"
+          className="px-2 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1 hover:border-[#4EF0D0] transition-colors"
+        >
+          <Palette className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
+          <span className="hidden 2xl:inline">Dekor</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenAchievements}
+          title={`Lencana (${achievementsCount}/${ACHIEVEMENTS.length}) & Statistik`}
+          className="px-2 py-1.5 rounded border border-[#EAE4D3]/25 text-xs inline-flex items-center gap-1 hover:border-[#F5A623] transition-colors"
+        >
+          <Trophy className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
+          <span>{achievementsCount}/{ACHIEVEMENTS.length}</span>
         </button>
 
         {ownedUpgrades.includes('pemutar_lofi') && unlockedTracks.length > 1 && (
