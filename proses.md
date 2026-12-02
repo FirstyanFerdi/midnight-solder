@@ -298,6 +298,11 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Menambahkan `SoundEngine.playLedgerTick()` dan aksi `saveAndExitToTitle()` di `useGameStore.ts` agar tombol *"Simpan & Keluar"* keluar bersih tanpa pop-up bersalah.
 - Memperbarui `src/components/shop/LedgerModal.tsx` dengan animasi hitung naik (`requestAnimationFrame` + hormati `Reduce Motion`), kartu bintang 1–5, Highlight Malam, daftar Kenangan baru malam ini, bilah progres target terdekat, dan teaser besok.
 
+## Fase 5 — M7: Pelanggan Langganan, Sifat Unik & 20 Mikro-Cerita
+- Menambahkan 10 sifat pelanggan unik (`TELITI`, `DERMAWAN`, `TERBURU`, `SANTAI`, `NOSTALGIA`, `REWEL`, `TUKANG_CERITA`, `LOYAL`, `PEMALU`, `HEMAT`) pada 10 pelanggan generik pertama di `src/data/customers.ts`.
+- Menulis 20 mikro-cerita satu malam di `src/data/dialogue/microStories.ts` (3–4 node, dialog bercabang & hadiah kecil via `StoryEngine`) dan menggabungkannya ke `STORY_DIALOGUES` di `src/data/dialogue/index.ts`.
+- Membuat `src/engine/LoyaltyEngine.ts` (affinity 0–10, hadiah di affinity 5, mikro-cerita di affinity 10, dan pembobotan kembali pelanggan langganan) + `tests/LoyaltyEngine.test.ts`, serta mengintegrasikannya ke `DayScheduler.ts`, `EconomyEngine.ts`, `useGameStore.ts`, `InspectionOverlay.tsx`, dan `JournalModal.tsx`.
+
 ## Fase 5 — M3: XP/Level Bengkel & 12 Spesialisasi
 - Membuat katalog 12 Spesialisasi di `src/data/perks.ts` (3 cabang: `TANGAN`, `MATA`, `HATI`; maks 3 rank per perk) dan mesin XP/level/respec murni `src/engine/LevelEngine.ts` + `tests/LevelEngine.test.ts`.
 - Memperluas `UpgradeEngine.getEffectiveStats` agar seluruh efek upgrade, preset kesulitan, dan ke-12 Spesialisasi terhitung terpusat dan terhubung ke `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx` (petunjuk `Mata Elang`), `OscilloscopeGame.tsx` (`Gelombang Jinak`), `InspectionOverlay.tsx` (`Pembaca Gejala` & `Tawar Menawar`), serta `useGameStore.ts`.

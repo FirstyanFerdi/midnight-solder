@@ -24,6 +24,7 @@ export function InspectionOverlay() {
   const weather = useGameStore((s) => s.weather);
   const seed = useGameStore((s) => s.seed);
   const day = useGameStore((s) => s.day);
+  const customers = useGameStore((s) => s.customers);
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
   const perks = useGameStore((s) => s.perks);
   const symptomRank = perks.pembaca_gejala ?? 0;
@@ -230,6 +231,24 @@ export function InspectionOverlay() {
           text={qc.greetingLine}
           reduceMotion={reduceMotion}
         />
+
+        {(profile.traitLabel || (customers[profile.id] && !customers[profile.id].isMainCast)) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded bg-[#161B2C] border border-[#EAE4D3]/15 text-xs font-mono">
+            {profile.traitLabel ? (
+              <span className="text-[#EAE4D3]/85">
+                <strong className="text-[#F5A623]">Sifat {profile.traitLabel}:</strong>{' '}
+                {profile.traitNote}
+              </span>
+            ) : (
+              <span />
+            )}
+            {customers[profile.id] && !customers[profile.id].isMainCast && (
+              <span className="text-[#4EF0D0] shrink-0">
+                Langganan · Affinity {customers[profile.id].affinity}/10
+              </span>
+            )}
+          </div>
+        )}
 
         {qc.storyEventId === 'story_d5_mira_tape' &&
           storyFlags[STORY_FLAGS.MIRA_DISCOUNT] && (

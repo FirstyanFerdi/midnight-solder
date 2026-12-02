@@ -25,6 +25,10 @@ import {
   WeatherType,
 } from '../types/game';
 import { createSeededRng, pickRandom, randomInt } from '../utils/rng';
+import {
+  getCustomerTraitModifiers,
+  pickCustomerWeightedByLoyalty,
+} from './LoyaltyEngine';
 import { getDeviceMissingMemoryCount } from './MemoryEngine';
 import { getScheduledStoryOrders } from './StoryEngine';
 import { getCustomerCountRange, isWeekendNight } from './WeatherEngine';
@@ -168,7 +172,7 @@ export function generateDailyArrivals(
       const slotStart = 8 + i * slotWindow;
       const slotEnd = Math.min(318, slotStart + Math.max(6, slotWindow - 6));
       const minute = randomInt(rng, slotStart, Math.max(slotStart, slotEnd));
-      const customer = pickRandom(rng, genericPool);
+      const customer = pickCustomerWeightedByLoyalty(genericPool, state?.customers, rng);
       const tier = selectDeviceTierForDay(day, rng, weather);
       const deviceId = pickDeviceIdByTier(tier, rng, state?.memoriesUnlocked);
       const requiresSameNight = weekend && rng() < WEEKEND_BALANCE.sameNightProbability;
@@ -210,8 +214,12 @@ export function createQueueCustomer(
   }
 
   const weekendPatienceFactor = isWeekend ? WEEKEND_BALANCE.patienceMultiplier : 1;
+  const traitPatienceFactor = getCustomerTraitModifiers(arrival.customerId).patienceMultiplier;
   const maxPatience = Math.round(
-    TIME_BALANCE.defaultPatienceSeconds * patienceMultiplier * weekendPatienceFactor
+    TIME_BALANCE.defaultPatienceSeconds *
+      patienceMultiplier *
+      weekendPatienceFactor *
+      traitPatienceFactor
   );
 
   return {

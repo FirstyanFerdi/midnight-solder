@@ -77,6 +77,7 @@ import {
   respecAllPerks,
   upgradePerkRank,
 } from '../engine/LevelEngine';
+import { evaluateGenericCustomerLoyalty } from '../engine/LoyaltyEngine';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
 import { isTutorialPracticeMode } from '../engine/TutorialEngine';
 import { getEffectiveStats } from '../engine/UpgradeEngine';
@@ -964,6 +965,7 @@ export const useGameStore = create<GameStore>()(
             zenMode: state.settings.zenMode,
             difficultyPreset: state.difficultyPreset,
             completedAtRealMs: Date.now(),
+            applyCustomerTraits: true,
           });
           // Hari 1 (mode tutorial aktif): barang tidak bisa Botched
           if (isTutorialPracticeMode(state) && payout.resultTier === 'BOTCHED') {
@@ -1203,6 +1205,8 @@ export const useGameStore = create<GameStore>()(
         let newlyUnlockedCount = 0;
         let milestoneToast: string | null = null;
         let leveledUpNotice: { nextLevel: number; points: number } | null = null;
+        let loyaltyGiftToast: string | null = null;
+        let loyaltyMicroNodeId: string | null = null;
 
         set((s) => {
           const nextFlow = updateFlowLevel(s.flow, payout.resultTier);
@@ -1262,9 +1266,55 @@ export const useGameStore = create<GameStore>()(
             milestoneToast = `Hadiah Album (${rew.milestoneCount} Kenangan): ${rew.label}!`;
           }
 
+          const loyaltyRes = evaluateGenericCustomerLoyalty({
+            customerId: order.customerId,
+            customerState: s.customers[order.customerId],
+            resultTier: payout.resultTier,
+            microStoriesSeen: s.microStoriesSeen,
+          });
+          let nextCustomers = s.customers;
+          let nextInventory = s.inventory;
+          let nextCoffeeBuff = s.coffeeBuffDaysRemaining;
+          let nextMicroSeen = s.microStoriesSeen;
+          const prevCust = s.customers[order.customerId];
+          if (prevCust && !prevCust.isMainCast) {
+            const nextFlags = { ...prevCust.flags };
+            if (loyaltyRes.giftAt5) {
+              nextFlags.loyalty_gift_5 = true;
+              loyaltyGiftToast = `${profile.name}: ${loyaltyRes.giftAt5.message}`;
+              if (loyaltyRes.giftAt5.kind === 'COFFEE_BUFF') {
+                nextCoffeeBuff = Math.max(nextCoffeeBuff, loyaltyRes.giftAt5.amount);
+              } else if (loyaltyRes.giftAt5.partKey) {
+                const pk = loyaltyRes.giftAt5.partKey;
+                nextInventory = {
+                  ...nextInventory,
+                  [pk]: (nextInventory[pk] ?? 0) + loyaltyRes.giftAt5.amount,
+                };
+              }
+            }
+            nextCustomers = {
+              ...s.customers,
+              [order.customerId]: {
+                ...prevCust,
+                affinity: loyaltyRes.nextAffinity,
+                flags: nextFlags,
+              },
+            };
+          }
+          if (!order.storyEventId && loyaltyRes.microStoryEntryNodeId && loyaltyRes.microStoryId) {
+            loyaltyMicroNodeId = loyaltyRes.microStoryEntryNodeId;
+            if (!nextMicroSeen.includes(loyaltyRes.microStoryId)) {
+              nextMicroSeen = [...nextMicroSeen, loyaltyRes.microStoryId];
+            }
+          }
+
           return {
             money: Math.max(0, s.money + payout.netDelta),
             reputation: clamp(s.reputation + payout.reputationDelta, 0, 100),
+            customers: nextCustomers,
+            inventory: nextInventory,
+            coffeeBuffDaysRemaining: nextCoffeeBuff,
+            microStoriesSeen: nextMicroSeen,
             flow: nextFlow,
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
@@ -1351,6 +1401,8 @@ export const useGameStore = create<GameStore>()(
         }
         if (milestoneToast) {
           get().pushFeedback(milestoneToast, 'success');
+        } else if (loyaltyGiftToast) {
+          get().pushFeedback(loyaltyGiftToast, 'success');
         } else if (leveledUpNotice) {
           const lvInfo = leveledUpNotice as { nextLevel: number; points: number };
           get().pushFeedback(
@@ -1365,6 +1417,8 @@ export const useGameStore = create<GameStore>()(
           if (calEntry && STORY_DIALOGUES[calEntry.handoverNodePrefix]) {
             get().triggerStoryScene(calEntry.handoverNodePrefix);
           }
+        } else if (loyaltyMicroNodeId && STORY_DIALOGUES[loyaltyMicroNodeId]) {
+          get().triggerStoryScene(loyaltyMicroNodeId);
         }
 
         saveStateToLocalStorage(extractGameState(get()));

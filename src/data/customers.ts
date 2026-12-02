@@ -1,4 +1,4 @@
-import { QualityTier } from '../types/game';
+import { CustomerTrait, QualityTier } from '../types/game';
 
 export interface GenericCustomerProfile {
   id: string;
@@ -6,6 +6,9 @@ export interface GenericCustomerProfile {
   role: string;
   coatColor: string;
   accentColor: string;
+  trait?: CustomerTrait;
+  traitLabel?: string;
+  traitNote?: string;
   greetings: string[];
   pickupLines: string[];
   handoverLines: Record<QualityTier, string>;
@@ -136,6 +139,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Ketua Ronda Malam',
     coatColor: '#2B3A4A',
     accentColor: '#F5A623',
+    trait: 'TELITI',
+    traitLabel: 'Teliti',
+    traitNote: 'Memperhatikan kebersihan papan (+10% tip jika debu <= 5%).',
     greetings: [
       'Malam, Mas. Pos ronda gelap gulita gara-gara barang ini ngambek.',
       'Hujan begini enaknya ngopi, tapi barang ini malah ikutan mogok.',
@@ -156,6 +162,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Penjaga Warung Kopi',
     coatColor: '#3D2B3D',
     accentColor: '#4EF0D0',
+    trait: 'DERMAWAN',
+    traitLabel: 'Dermawan',
+    traitNote: 'Sering menyisipkan tip ekstra (+10% tip) saat hasil Functional ke atas.',
     greetings: [
       'Permisi! Ini bukan rusak parah kok, cuma agak keras kepala aja.',
       'Malam, Kang Servis. Tolong cek dong, tadi bunyinya kayak perut lapar.',
@@ -176,6 +185,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Mahasiswa Begadang',
     coatColor: '#243B36',
     accentColor: '#E05A47',
+    trait: 'TERBURU',
+    traitLabel: 'Terburu-buru',
+    traitNote: 'Kesabaran antrean -15%, namun mudah akrab.',
     greetings: [
       'Misi bang, ini barang warisan kosan. Tiba-tiba wafat pas lagi hujan.',
       'Bang, tolong selamatin ini dong. Kalau mati, jadwal begadangku kacau.',
@@ -196,6 +208,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Penjahit Lembur',
     coatColor: '#3B322C',
     accentColor: '#EAE4D3',
+    trait: 'SANTAI',
+    traitLabel: 'Sabar & Santai',
+    traitNote: 'Menunggu dengan tenang (+18% kesabaran di antrean).',
     greetings: [
       'Selamat malam, Nak. Ibu lagi lembur jahit tapi alat ini malah ngadat.',
       'Maaf malam-malam merepotkan. Barangkali masih bisa ditolong?',
@@ -216,6 +231,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Kolektor Kaset Lawas',
     coatColor: '#2E294E',
     accentColor: '#F5A623',
+    trait: 'NOSTALGIA',
+    traitLabel: 'Pecinta Nostalgia',
+    traitNote: 'Memberi apresiasi +12% tip untuk hasil Masterwork.',
     greetings: [
       'Malam, Dik. Barang tua ini masih punya jiwa, cuma napasnya agak pendek.',
       'Saya percaya tangan dingin bengkel ini. Jangan sampai dia masuk museum dulu.',
@@ -234,6 +252,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Desainer Lepas',
     coatColor: '#1E3A5F',
     accentColor: '#4EF0D0',
+    trait: 'REWEL',
+    traitLabel: 'Rewel Perfeksionis',
+    traitNote: 'Kesabaran -20%, tapi tip +22% bila hasil Masterwork!',
     greetings: [
       'Halo! Deadline subuh mepet, eh alat andalanku malah ikut mogok kerja.',
       'Hujan di luar deras banget, boleh numpang betulin barang sambil neduh?',
@@ -252,6 +273,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Sopir Taksi Malam',
     coatColor: '#36393F',
     accentColor: '#F5A623',
+    trait: 'TUKANG_CERITA',
+    traitLabel: 'Tukang Cerita',
+    traitNote: 'Sabar menunggu (+10%) dan senang berbagi kisah jalanan.',
     greetings: [
       'Malam, Mas. Kalau barang ini mati, jalanan sepi terasa makin panjang.',
       'Habis narik dari stasiun, mampir sebentar. Tolong dicek ya, Mas.',
@@ -270,6 +294,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Penjual Kue Subuh',
     coatColor: '#4A2C35',
     accentColor: '#EAE4D3',
+    trait: 'LOYAL',
+    traitLabel: 'Langganan Setia',
+    traitNote: 'Kedekatan naik +1 lebih cepat saat servis memuaskan.',
     greetings: [
       'Punten, Kang. Sebentar lagi adonan naik, tapi alat di dapur malah ngambek.',
       'Malam-malam bau kue belum jadi, malah bau kabel panas di dapur.',
@@ -288,6 +315,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Petugas Parkir Stasiun',
     coatColor: '#253237',
     accentColor: '#4EF0D0',
+    trait: 'PEMALU',
+    traitLabel: 'Kalem & Pemalu',
+    traitNote: 'Kesabaran +5%, jarang berkomentar panjang.',
     greetings: [
       'Malam bosku! Ini barang andalan pas jaga shift tiga, tolong dirawat.',
       'Ketetesan air hujan dikit langsung ngambek, manja bener kayak kucing komplek.',
@@ -306,6 +336,9 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Apoteker Shift Malam',
     coatColor: '#1B4332',
     accentColor: '#EAE4D3',
+    trait: 'HEMAT',
+    traitLabel: 'Cermat & Hemat',
+    traitNote: 'Selalu menaruh komponen dengan rapi; tip ekstra +5% bila 0 overheat.',
     greetings: [
       'Selamat malam. Apotek lagi sepi, sekalian antar barang ini buat diperiksa.',
       'Tadi sempat keluar percikan kecil, saya langsung matikan sebelum makin drama.',

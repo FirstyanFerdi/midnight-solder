@@ -1,6 +1,7 @@
-import { useRef } from 'react';
-import { Award, BookOpen, CheckCircle2, Heart } from 'lucide-react';
-import { MAIN_CHARACTER_PROFILES } from '../../data/customers';
+import { useRef, useState } from 'react';
+import { Award, BookOpen, CheckCircle2, Heart, Users } from 'lucide-react';
+import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers';
+import { MICRO_STORIES } from '../../data/dialogue/microStories';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
@@ -13,6 +14,9 @@ interface JournalModalProps {
 export function JournalModal({ isOpen, onClose }: JournalModalProps) {
   const customers = useGameStore((s) => s.customers);
   const journalEntries = useGameStore((s) => s.journalEntries);
+  const microStoriesSeen = useGameStore((s) => s.microStoriesSeen);
+  const [tab, setTab] = useState<'MAIN' | 'LOYAL'>('MAIN');
+
   const modalRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(isOpen, modalRef, onClose);
 
@@ -29,7 +33,7 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
       >
         <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-3">
           <div>
-            <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2">
+            <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
               <BookOpen className="w-5 h-5 text-[#4EF0D0]" />
               {ID_STRINGS.journal.title}
             </h2>
@@ -38,67 +42,138 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs"
+            className="min-h-[32px] px-3 py-1 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs"
           >
             {ID_STRINGS.journal.close}
           </button>
         </div>
 
-        <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1">
-          {MAIN_CHARACTER_PROFILES.map((profile) => {
-            const cState = customers[profile.id];
-            const arcStage = cState?.arcStage ?? 0;
-            const affinity = cState?.affinity ?? 0;
-            const entries = journalEntries.filter((e) => e.customerId === profile.id);
+        <div className="flex items-center gap-2" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'MAIN'}
+            onClick={() => setTab('MAIN')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'MAIN'
+                ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
+                : 'bg-[#161B2C] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Tokoh Utama (5)</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'LOYAL'}
+            onClick={() => setTab('LOYAL')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'LOYAL'
+                ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
+                : 'bg-[#161B2C] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              Langganan & Mikro-Cerita ({microStoriesSeen.length}/{MICRO_STORIES.length})
+            </span>
+          </button>
+        </div>
 
-            return (
-              <div
-                key={profile.id}
-                className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-4 space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <span className="font-bold text-sm text-[#F5A623]">{profile.name}</span>
-                    <span className="text-xs text-[#EAE4D3]/65 ml-2">· {profile.role}</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs font-mono">
-                    <span className="inline-flex items-center gap-1 text-[#4EF0D0]">
-                      <Award className="w-3.5 h-3.5" />
-                      {ID_STRINGS.journal.arcLabel} {arcStage}/3
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[#F5A623]">
-                      <Heart className="w-3.5 h-3.5" />
-                      {ID_STRINGS.journal.affinityLabel}: {affinity}
-                    </span>
-                  </div>
-                </div>
+        <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
+          {tab === 'MAIN'
+            ? MAIN_CHARACTER_PROFILES.map((profile) => {
+                const cState = customers[profile.id];
+                const arcStage = cState?.arcStage ?? 0;
+                const affinity = cState?.affinity ?? 0;
+                const entries = journalEntries.filter((e) => e.customerId === profile.id);
 
-                {entries.length === 0 ? (
-                  <p className="text-xs font-mono text-[#EAE4D3]/50">
-                    {ID_STRINGS.journal.emptyEntry}
-                  </p>
-                ) : (
-                  <ul className="space-y-1 text-xs text-[#EAE4D3]/90">
-                    {entries.map((entry, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0 mt-0.5" />
-                        <span>
-                          <strong className="font-mono text-[#4EF0D0]">H{entry.day}:</strong>{' '}
-                          {entry.summary}
+                return (
+                  <div
+                    key={profile.id}
+                    className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-4 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-sm text-[#F5A623]">{profile.name}</span>
+                        <span className="text-xs text-[#EAE4D3]/65 ml-2">· {profile.role}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs font-mono">
+                        <span className="inline-flex items-center gap-1 text-[#4EF0D0]">
+                          <Award className="w-3.5 h-3.5" />
+                          {ID_STRINGS.journal.arcLabel} {arcStage}/3
                         </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                        <span className="inline-flex items-center gap-1 text-[#F5A623]">
+                          <Heart className="w-3.5 h-3.5" />
+                          {ID_STRINGS.journal.affinityLabel}: {affinity}
+                        </span>
+                      </div>
+                    </div>
 
-                {arcStage < 3 && (
-                  <p className="text-[11px] font-mono text-[#EAE4D3]/45 italic">
-                    {ID_STRINGS.journal.lockedHint}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+                    {entries.length === 0 ? (
+                      <p className="text-xs font-mono text-[#EAE4D3]/50">
+                        {ID_STRINGS.journal.emptyEntry}
+                      </p>
+                    ) : (
+                      <ul className="space-y-1 text-xs text-[#EAE4D3]/90">
+                        {entries.map((entry, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0 mt-0.5" />
+                            <span>
+                              <strong className="font-mono text-[#4EF0D0]">H{entry.day}:</strong>{' '}
+                              {entry.summary}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {arcStage < 3 && (
+                      <p className="text-[11px] font-mono text-[#EAE4D3]/45 italic">
+                        {ID_STRINGS.journal.lockedHint}
+                      </p>
+                    )}
+                  </div>
+                );
+              })
+            : GENERIC_CUSTOMERS.map((profile) => {
+                const cState = customers[profile.id];
+                const affinity = cState?.affinity ?? 0;
+                const customerStories = MICRO_STORIES.filter(
+                  (ms) => ms.customerId === profile.id
+                );
+                const seenCount = customerStories.filter((ms) =>
+                  microStoriesSeen.includes(ms.id)
+                ).length;
+
+                return (
+                  <div
+                    key={profile.id}
+                    className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-sm text-[#F5A623]">{profile.name}</span>
+                        <span className="text-xs text-[#EAE4D3]/65 ml-2">· {profile.role}</span>
+                      </div>
+                      <span className="text-xs font-mono text-[#4EF0D0]">
+                        Affinity {affinity}/10
+                      </span>
+                    </div>
+                    {profile.traitLabel && (
+                      <div className="text-xs text-[#EAE4D3]/85">
+                        <span className="font-mono text-[#F5A623]">Sifat {profile.traitLabel}:</span>{' '}
+                        {profile.traitNote}
+                      </div>
+                    )}
+                    <div className="text-[11px] font-mono text-[#EAE4D3]/65">
+                      Hadiah Affinity 5: {cState?.flags?.loyalty_gift_5 ? 'Sudah Diterima' : 'Terkunci'} ·
+                      Mikro-Cerita: {seenCount}/{customerStories.length}
+                    </div>
+                  </div>
+                );
+              })}
         </div>
       </div>
     </div>

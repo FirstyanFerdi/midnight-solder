@@ -2,6 +2,7 @@ import { DialogueNode } from '../../types/game';
 import { EPILOGUE_DIALOGUES } from './epilogues';
 import { HENDRA_DIALOGUES } from './hendra';
 import { K_DIALOGUES } from './k';
+import { MICRO_STORY_DIALOGUES } from './microStories';
 import { MIRA_DIALOGUES } from './mira';
 import { RAKA_DIALOGUES } from './raka';
 import { SARI_DIALOGUES } from './sari';
@@ -13,4 +14,5 @@ export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...RAKA_DIALOGUES,
   ...K_DIALOGUES,
   ...EPILOGUE_DIALOGUES,
+  ...MICRO_STORY_DIALOGUES,
 };

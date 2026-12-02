@@ -21,6 +21,7 @@ import {
 import { clamp, lerp } from '../utils/math';
 import { evaluateOrderChallenge } from './ChallengeEngine';
 import { getFlowTipMultiplierBonus } from './FlowEngine';
+import { getCustomerTraitModifiers } from './LoyaltyEngine';
 import { getEffectiveStats } from './UpgradeEngine';
 
 export interface QualityCalculationInput {
@@ -55,6 +56,7 @@ export interface PayoutCalculationOptions {
   extraTipMultiplier?: number;
   difficultyPreset?: DifficultyPreset;
   completedAtRealMs?: number;
+  applyCustomerTraits?: boolean;
 }
 
 export function getUnitComponentValue(partKey: ComponentKey): number {
@@ -185,7 +187,10 @@ export function calculateRepairPayout(
   );
   const presetTipMultiplier =
     DIFFICULTY_PRESETS[options?.difficultyPreset ?? 'NORMAL'].tipMultiplier;
-  const extraTipMultiplier = options?.extraTipMultiplier ?? 0;
+  const traitTipMultiplier = options?.applyCustomerTraits
+    ? getCustomerTraitModifiers(order.customerId, order, resultTier).extraTipMultiplier
+    : 0;
+  const extraTipMultiplier = (options?.extraTipMultiplier ?? 0) + traitTipMultiplier;
   const effectiveTipRate =
     baseTipRate > 0
       ? Math.max(0, baseTipRate * presetTipMultiplier + flowBonus + extraTipMultiplier)
