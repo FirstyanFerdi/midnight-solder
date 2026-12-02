@@ -15,9 +15,14 @@ import { FocusCoffeeWidget } from './FocusCoffeeWidget';
 interface TopBarHUDProps {
   onOpenSettings: () => void;
   onOpenJournal: () => void;
+  onOpenSpecialization: () => void;
 }
 
-export function TopBarHUD({ onOpenSettings, onOpenJournal }: TopBarHUDProps) {
+export function TopBarHUD({
+  onOpenSettings,
+  onOpenJournal,
+  onOpenSpecialization,
+}: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
   const viewMode = useGameStore((s) => s.viewMode);
@@ -26,6 +31,8 @@ export function TopBarHUD({ onOpenSettings, onOpenJournal }: TopBarHUDProps) {
   const weather = useGameStore((s) => s.weather);
   const money = useGameStore((s) => s.money);
   const reputation = useGameStore((s) => s.reputation);
+  const level = useGameStore((s) => s.level);
+  const skillPoints = useGameStore((s) => s.skillPoints);
   const flow = useGameStore((s) => s.flow);
   const settings = useGameStore((s) => s.settings);
   const flowBonusPercent = Math.round(getFlowTipMultiplierBonus(flow, settings.zenMode) * 100);
@@ -162,6 +169,20 @@ export function TopBarHUD({ onOpenSettings, onOpenJournal }: TopBarHUDProps) {
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>{ID_STRINGS.hud.zenActive}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenSpecialization}
+          title="Buka Level Bengkel & Spesialisasi"
+          className="px-2 py-1 rounded border border-[#4EF0D0]/40 bg-[#1A3B3A]/70 text-xs font-mono hover:border-[#F5A623] inline-flex items-center gap-1.5"
+        >
+          <span className="text-[#4EF0D0] font-bold">Lv.{level}</span>
+          {skillPoints > 0 && (
+            <span className="px-1 rounded bg-[#F5A623] text-[#0F1423] text-[10px] font-bold">
+              +{skillPoints}
+            </span>
+          )}
         </button>
 
         <button

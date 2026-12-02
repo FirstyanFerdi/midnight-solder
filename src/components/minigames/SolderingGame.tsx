@@ -27,6 +27,9 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
   const practiceFreeTin = isTutorialPracticeMode({ day, tutorialProgress });
   const focus = useGameStore((s) => s.focus);
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const coffeeBuffDaysRemaining = useGameStore((s) => s.coffeeBuffDaysRemaining);
+  const perks = useGameStore((s) => s.perks);
+  const difficultyPreset = useGameStore((s) => s.difficultyPreset);
   const zenMode = useGameStore((s) => s.settings.zenMode);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const toggleHoldMode = useGameStore((s) => s.settings.toggleHoldMode);
@@ -36,7 +39,10 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
   const recordSolderOverheat = useGameStore((s) => s.recordSolderOverheat);
   const completeSolderingModule = useGameStore((s) => s.completeSolderingModule);
 
-  const effectiveStats = getEffectiveStats(ownedUpgrades);
+  const effectiveStats = getEffectiveStats(ownedUpgrades, coffeeBuffDaysRemaining, {
+    perks,
+    difficultyPreset,
+  });
   const jitterAmplitude = getSolderJitterAmplitude(focus, zenMode);
   const focusGoldBonus = getSolderFocusGoldZoneBonus(focus, zenMode);
   const assistBonus = assistMode ? 0.45 : 0;

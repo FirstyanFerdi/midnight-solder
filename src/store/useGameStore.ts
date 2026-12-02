@@ -18,6 +18,7 @@ import { getCustomerProfile } from '../data/customers';
 import { STORY_DIALOGUES } from '../data/dialogue';
 import { STORY_CALENDAR } from '../data/storyCalendar';
 import { STORY_FLAGS } from '../data/storyFlags';
+import { PERKS_BY_ID } from '../data/perks';
 import { UPGRADES } from '../data/upgrades';
 import {
   activateBlackout,
@@ -69,6 +70,12 @@ import {
   serializeSave,
 } from '../engine/SaveManager';
 import { SoundEngine } from '../engine/SoundEngine';
+import {
+  applyXpAward,
+  calculateRepairXp,
+  respecAllPerks,
+  upgradePerkRank,
+} from '../engine/LevelEngine';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
 import { isTutorialPracticeMode } from '../engine/TutorialEngine';
 import { getEffectiveStats } from '../engine/UpgradeEngine';
@@ -81,6 +88,7 @@ import {
   ComponentKey,
   GameSettings,
   GameState,
+  PerkId,
   QueueCustomer,
   RepairOrder,
   TutorialProgress,
@@ -178,6 +186,8 @@ export interface GameActions {
   skipTutorial: () => void;
   replayTutorial: () => void;
   markHintSeen: (hintId: string) => void;
+  upgradePerk: (perkId: PerkId) => boolean;
+  respecPerks: () => void;
   clearFeedback: () => void;
   pushFeedback: (message: string, tone: TransientFeedback['tone'], shake?: boolean) => void;
 }
@@ -625,7 +635,10 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         const state = get();
         if (state.settings.zenMode) return false;
-        const stats = getEffectiveStats(state.ownedUpgrades);
+        const stats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
+          perks: state.perks,
+          difficultyPreset: state.difficultyPreset,
+        });
 
         if (kind === 'FREE_TUBRUK') {
           if (stats.freeCoffeesPerNight <= 0 || state.freeCoffeeUsedTonight) return false;
@@ -639,7 +652,8 @@ export const useGameStore = create<GameStore>()(
         }
 
         const cost = kind === 'TEA' ? FOCUS_BALANCE.teaCost : FOCUS_BALANCE.coffeeCost;
-        const gain = kind === 'TEA' ? FOCUS_BALANCE.teaRestore : FOCUS_BALANCE.coffeeRestore;
+        const baseGain = kind === 'TEA' ? FOCUS_BALANCE.teaRestore : FOCUS_BALANCE.coffeeRestore;
+        const gain = Math.round(baseGain * stats.coffeeRestoreMultiplier);
         if (state.money < cost) {
           SoundEngine.playErrorBuzz();
           get().pushFeedback('Kas tidak cukup untuk menyeduh minuman.', 'error', true);
@@ -656,7 +670,7 @@ export const useGameStore = create<GameStore>()(
           },
         }));
         get().pushFeedback(
-          kind === 'TEA' ? 'Teh hangat (+30 Fokus).' : 'Kopi hitam (+50 Fokus).',
+          kind === 'TEA' ? `Teh hangat (+${gain} Fokus).` : `Kopi hitam (+${gain} Fokus).`,
           'info'
         );
         return true;
@@ -668,7 +682,8 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         const stats = getEffectiveStats(
           state.ownedUpgrades,
-          state.coffeeBuffDaysRemaining
+          state.coffeeBuffDaysRemaining,
+          { perks: state.perks, difficultyPreset: state.difficultyPreset }
         );
         const arrivals = generateDailyArrivals(
           state.day,
@@ -818,7 +833,8 @@ export const useGameStore = create<GameStore>()(
 
         const stats = getEffectiveStats(
           state.ownedUpgrades,
-          state.coffeeBuffDaysRemaining
+          state.coffeeBuffDaysRemaining,
+          { perks: state.perks, difficultyPreset: state.difficultyPreset }
         );
 
         const minuteRate = getGameMinutesPerRealSecond(
@@ -1008,11 +1024,18 @@ export const useGameStore = create<GameStore>()(
         const hasMiraStoryDiscount =
           qc.storyEventId === 'story_d5_mira_tape' &&
           Boolean(state.storyFlags[STORY_FLAGS.MIRA_DISCOUNT]);
+        const effStats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
+          perks: state.perks,
+          difficultyPreset: state.difficultyPreset,
+        });
         const isDiscounted = mode === 'NEGO' || hasMiraStoryDiscount;
         const discountRate = hasMiraStoryDiscount
           ? ECONOMY_BALANCE.miraStoryDiscountRate
           : mode === 'NEGO'
-            ? ECONOMY_BALANCE.negotiationDiscountRate
+            ? Math.max(
+                0.05,
+                ECONOMY_BALANCE.negotiationDiscountRate - effStats.negotiationDiscountReduction
+              )
             : undefined;
 
         const rolledChallenge = !qc.isWarrantyReturn
@@ -1179,11 +1202,21 @@ export const useGameStore = create<GameStore>()(
             challengeResult.elapsedSeconds <= 90;
           const currentBest = s.dailyStats.bestRepair;
           const isNewBest = !currentBest || payout.qualityScore >= currentBest.qualityScore;
+          const gainedXp = calculateRepairXp({
+            tier: order.tier,
+            resultTier: payout.resultTier,
+            challengeCompleted: challengeSuccess,
+            challengeXpBonus: challengeResult.xpBonus,
+          });
+          const xpAward = applyXpAward(s.xp, s.level, s.skillPoints, gainedXp);
 
           return {
             money: Math.max(0, s.money + payout.netDelta),
             reputation: clamp(s.reputation + payout.reputationDelta, 0, 100),
             flow: nextFlow,
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
             consecutiveBotched:
               payout.resultTier === 'BOTCHED' ? s.consecutiveBotched + 1 : 0,
             nightChallengeCount: s.nightChallengeCount + (challengeSuccess ? 1 : 0),
@@ -1386,7 +1419,10 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
         if (!order || order.dustLevel <= 0) return;
-        const stats = getEffectiveStats(state.ownedUpgrades);
+        const stats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
+          perks: state.perks,
+          difficultyPreset: state.difficultyPreset,
+        });
         const effectiveAmount = Math.round(amount * stats.brushCleanMultiplier);
         SoundEngine.playBrushSwish();
         set((s) => ({
@@ -1402,10 +1438,15 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
         if (!order) return { falseReading: false };
+        const effStats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
+          perks: state.perks,
+          difficultyPreset: state.difficultyPreset,
+        });
 
         const falseReading =
           order.dustLevel > WORKBENCH_BALANCE.dustThresholdFalseReading &&
-          Math.random() < WORKBENCH_BALANCE.falseReadingChance;
+          Math.random() <
+            WORKBENCH_BALANCE.falseReadingChance * effStats.falseReadingMultiplier;
 
         if (falseReading) {
           SoundEngine.playMultimeterBeep(true);
@@ -1455,18 +1496,28 @@ export const useGameStore = create<GameStore>()(
           return false;
         }
         const orderId = state.selectedOrderId;
+        const effStats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
+          perks: state.perks,
+          difficultyPreset: state.difficultyPreset,
+        });
+        const tinRng = createSeededRng(
+          state.seed + state.day * 71 + (orderId?.length ?? 3) + state.inventory.solderTin * 19
+        );
+        const savedTin = effStats.tinSaveChance > 0 && tinRng() < effStats.tinSaveChance;
         set((s) => ({
-          inventory: {
-            ...s.inventory,
-            solderTin: s.inventory.solderTin - 1,
-          },
+          inventory: savedTin
+            ? s.inventory
+            : {
+                ...s.inventory,
+                solderTin: s.inventory.solderTin - 1,
+              },
           activeOrders: orderId
             ? s.activeOrders.map((o) =>
                 o.orderId === orderId
                   ? {
                       ...o,
-                      tinUsedCount: (o.tinUsedCount ?? 0) + 1,
-                      partsUsed: [...o.partsUsed, 'solderTin'],
+                      tinUsedCount: (o.tinUsedCount ?? 0) + (savedTin ? 0 : 1),
+                      partsUsed: savedTin ? o.partsUsed : [...o.partsUsed, 'solderTin'],
                     }
                   : o
               )
@@ -2045,6 +2096,52 @@ export const useGameStore = create<GameStore>()(
         set((s) => ({
           hintsSeen: s.hintsSeen.includes(hintId) ? s.hintsSeen : [...s.hintsSeen, hintId],
         }));
+      },
+
+      upgradePerk: (perkId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const res = upgradePerkRank(state.perks, state.skillPoints, perkId);
+        if (!res.ok) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback(res.error ?? 'Gagal meningkatkan spesialisasi.', 'warn', true);
+          return false;
+        }
+        SoundEngine.playSuccessTing();
+        set({
+          perks: res.nextPerks,
+          skillPoints: res.nextSkillPoints,
+        });
+        const bp = PERKS_BY_ID[perkId];
+        get().pushFeedback(`${bp?.name ?? perkId} naik ke Rank ${res.newRank}!`, 'success');
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      respecPerks: () => {
+        SoundEngine.unlock();
+        const state = get();
+        if (state.phase !== 'MORNING_PREP') {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Respec gratis tersedia saat Persiapan Pagi.', 'warn');
+          return;
+        }
+        const res = respecAllPerks(state.perks, state.skillPoints);
+        if (res.refundedPoints <= 0) return;
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          perks: res.nextPerks,
+          skillPoints: res.nextSkillPoints,
+          stats: {
+            ...s.stats,
+            totalRespecs: s.stats.totalRespecs + 1,
+          },
+        }));
+        get().pushFeedback(
+          `Respec gratis selesai! +${res.refundedPoints} Poin Keahlian dikembalikan.`,
+          'info'
+        );
+        saveStateToLocalStorage(extractGameState(get()));
       },
 
       clearFeedback: () => set({ feedback: null }),

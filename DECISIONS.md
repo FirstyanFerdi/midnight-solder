@@ -129,3 +129,15 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 31. **Meter Aliran (FlowEngine) & 12 Tantangan Opsional (ChallengeEngine) (Fase 5 — M2)**
     - `FlowEngine` membawa maksimal 2 tingkat ke hari berikutnya (`min(flow, 2)`) agar pemain mendapat awalan hangat tanpa tekanan menjaga *streak* sempurna antarhari, dan di Zen Mode bonus uang dimatikan sehingga Aliran murni kosmetik.
     - `ChallengeEngine` memvalidasi kelayakan tantangan terhadap modul perangkat, stok *scrap*, dan kepemilikan *Kaca Pembesar LED* (`NO_MULTIMETER`) sehingga tidak pernah memunculkan tantangan mustahil maupun memberi penalti ketika gagal.
+
+32. **XP/Level Bengkel 1–10 & 12 Spesialisasi via `getEffectiveStats` (Fase 5 — M3)**
+    - Seluruh bonus Spesialisasi disalurkan melalui `getEffectiveStats` agar tidak memunculkan angka ganda atau konflik dengan upgrade/preset kesulitan; *Tawar Menawar* mengurangi potongan tarif negosiasi (`-2%/rank`, batas bawah 5%) sekaligus memberi sinyal apresiasi pelanggan tanpa penalti.
+    - Respec Spesialisasi bersifat 100% gratis selama `MORNING_PREP` agar pemain bebas bereksperimen tanpa kehilangan progres.
+
+32. **Level Bengkel (1–10), 12 Spesialisasi & Respec Gratis Pagi (Fase 5 — M3)**
+    - Kurva XP Level 1–10 ditetapkan bertahap di `XP_LEVEL_BALANCE.xpThresholds` dengan 1 Poin Keahlian per kenaikan level dan maks 3 rank per spesialisasi melalui `getEffectiveStats` agar efek tetap membantu tanpa merusak keseimbangan ekonomi utama.
+    - Respec 100% gratis diizinkan setiap `MORNING_PREP` (dikunci selama shift malam aktif) untuk mendorong eksperimen *build* Tangan/Mata/Hati tanpa penalti biaya.
+
+32. **XP, Level Bengkel (1–10) & 12 Spesialisasi Lewat `getEffectiveStats` (Fase 5 — M3)**
+    - Seluruh bonus 12 Spesialisasi dirangkum ke `EffectiveStats` (`UpgradeEngine.ts`) sehingga tidak ada logika terduplikasi antar komponen mini-game dan ekonomi.
+    - Respec Spesialisasi dibuat **gratis** khusus saat `MORNING_PREP` agar pemain bebas bereksperimen tanpa takut membuang poin keahlian permanen, namun tidak mengubah build di tengah malam aktif.

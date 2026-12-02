@@ -148,6 +148,8 @@ export function OscilloscopeGame({
   const seed = useGameStore((s) => s.seed);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const assistMode = useGameStore((s) => s.settings.assistMode);
+  const perks = useGameStore((s) => s.perks);
+  const oscToleranceBonus = ((perks.gelombang_jinak ?? 0) * 5);
   const isBlackout = useGameStore((s) => s.blackoutState.active);
   const completeOscilloscopeModule = useGameStore(
     (s) => s.completeOscilloscopeModule
@@ -167,9 +169,12 @@ export function OscilloscopeGame({
   const [lockProgress, setLockProgress] = useState(0);
   const [done, setDone] = useState(false);
 
-  const effectiveLockThreshold = assistMode
-    ? WORKBENCH_BALANCE.oscilloscope.lockThresholdPercent - 4
-    : WORKBENCH_BALANCE.oscilloscope.lockThresholdPercent;
+  const effectiveLockThreshold = Math.max(
+    80,
+    WORKBENCH_BALANCE.oscilloscope.lockThresholdPercent -
+      (assistMode ? 4 : 0) -
+      oscToleranceBonus
+  );
   const effectiveHoldSec = assistMode
     ? WORKBENCH_BALANCE.oscilloscope.lockHoldSeconds * 0.6
     : WORKBENCH_BALANCE.oscilloscope.lockHoldSeconds;

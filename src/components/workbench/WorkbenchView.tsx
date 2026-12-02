@@ -105,10 +105,16 @@ export function WorkbenchView() {
   const selectedTool = useGameStore((s) => s.selectedTool);
   const inventory = useGameStore((s) => s.inventory);
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const coffeeBuffDaysRemaining = useGameStore((s) => s.coffeeBuffDaysRemaining);
+  const perks = useGameStore((s) => s.perks);
+  const difficultyPreset = useGameStore((s) => s.difficultyPreset);
   const flow = useGameStore((s) => s.flow);
   const deskWarmth = getFlowDeskWarmthIntensity(flow);
   const settings = useGameStore((s) => s.settings);
-  const effectiveStats = getEffectiveStats(ownedUpgrades);
+  const effectiveStats = getEffectiveStats(ownedUpgrades, coffeeBuffDaysRemaining, {
+    perks,
+    difficultyPreset,
+  });
 
   const setViewMode = useGameStore((s) => s.setViewMode);
   const removeScrewOnSelected = useGameStore((s) => s.removeScrewOnSelected);

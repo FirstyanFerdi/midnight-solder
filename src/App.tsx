@@ -30,6 +30,11 @@ const AudioControls = lazy(() =>
 const JournalModal = lazy(() =>
   import('./components/shop/JournalModal').then((m) => ({ default: m.JournalModal }))
 );
+const SpecializationModal = lazy(() =>
+  import('./components/shop/SpecializationModal').then((m) => ({
+    default: m.SpecializationModal,
+  }))
+);
 
 const TOOL_ORDER: readonly WorkbenchTool[] = [
   'SCREWDRIVER',
@@ -70,6 +75,7 @@ export function App() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [specOpen, setSpecOpen] = useState(false);
   const [galleryMode, setGalleryMode] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -262,6 +268,7 @@ export function App() {
       <TopBarHUD
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenJournal={() => setJournalOpen(true)}
+        onOpenSpecialization={() => setSpecOpen(true)}
       />
 
       {phase === 'TITLE' && (
@@ -433,6 +440,11 @@ export function App() {
       {journalOpen && (
         <Suspense fallback={null}>
           <JournalModal isOpen={journalOpen} onClose={() => setJournalOpen(false)} />
+        </Suspense>
+      )}
+      {specOpen && (
+        <Suspense fallback={null}>
+          <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
         </Suspense>
       )}
     </div>

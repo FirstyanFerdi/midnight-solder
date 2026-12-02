@@ -25,6 +25,9 @@ export function InspectionOverlay() {
   const seed = useGameStore((s) => s.seed);
   const day = useGameStore((s) => s.day);
   const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const perks = useGameStore((s) => s.perks);
+  const symptomRank = perks.pembaca_gejala ?? 0;
+  const negoReduction = (perks.tawar_menawar ?? 0) * 0.02;
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
 
   const acceptCustomerOrder = useGameStore((s) => s.acceptCustomerOrder);
@@ -189,7 +192,8 @@ export function InspectionOverlay() {
       : 1;
   const effectiveBasePay = Math.round(blueprint.basePay * stormBonus);
   const negoPay = Math.round(
-    effectiveBasePay * (1 - ECONOMY_BALANCE.negotiationDiscountRate)
+    effectiveBasePay *
+      (1 - Math.max(0.05, ECONOMY_BALANCE.negotiationDiscountRate - negoReduction))
   );
   const previewChallenge = !qc.isWarrantyReturn
     ? rollOrderChallenge({
@@ -250,6 +254,9 @@ export function InspectionOverlay() {
               {blueprint.estimatedParts.map((partKey) => {
                 const meta = COMPONENT_CATALOG[partKey];
                 const stock = inventory[partKey];
+                const exactNeeded = blueprint.modules.filter(
+                  (m) => m.requiredPart === partKey
+                ).length;
                 return (
                   <span
                     key={partKey}
@@ -259,11 +266,18 @@ export function InspectionOverlay() {
                         : 'bg-[#E05A47]/20 border-[#E05A47] text-[#E05A47]'
                     }`}
                   >
-                    {meta.shortName} (Stok: {stock})
+                    {meta.shortName}
+                    {symptomRank >= 1 && exactNeeded > 0 ? ` ×${exactNeeded}` : ''} (Stok: {stock})
                   </span>
                 );
               })}
             </div>
+            {symptomRank >= 2 && (
+              <div className="mt-1.5 text-[11px] font-mono text-[#4EF0D0]">
+                Pembaca Gejala: {blueprint.modules.length} modul (
+                {blueprint.modules.map((m) => `Diff ${m.difficulty}`).join(', ')})
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between pt-1 border-t border-[#EAE4D3]/10 font-mono text-xs">

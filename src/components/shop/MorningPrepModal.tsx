@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ClipboardList, CloudLightning, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
+import { Award, ClipboardList, CloudLightning, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
 import { getWeatherForecastText } from '../../engine/WeatherEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { JunkBinModal } from './JunkBinModal';
+import { SpecializationModal } from './SpecializationModal';
 import { SupplierCatalog } from './SupplierCatalog';
 
 export function MorningPrepModal() {
@@ -14,9 +15,12 @@ export function MorningPrepModal() {
   const junkBinCount = useGameStore((s) => s.junkBinItems.length);
   const ownedJunkCount = useGameStore((s) => s.ownedJunkItems.length);
   const activeOrders = useGameStore((s) => s.activeOrders);
+  const level = useGameStore((s) => s.level);
+  const skillPoints = useGameStore((s) => s.skillPoints);
   const openShopNightShift = useGameStore((s) => s.openShopNightShift);
 
   const [junkOpen, setJunkOpen] = useState(false);
+  const [specOpen, setSpecOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -73,6 +77,21 @@ export function MorningPrepModal() {
               </span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => setSpecOpen(true)}
+              className="w-full py-2.5 px-3 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/55 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex items-center justify-between transition-colors"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Award className="w-4 h-4 text-[#F5A623]" />
+                <span>Spesialisasi & Respec</span>
+              </span>
+              <span className="font-mono text-[11px] text-[#4EF0D0]">
+                Lv.{level}
+                {skillPoints > 0 ? ` · ${skillPoints} Poin!` : ''}
+              </span>
+            </button>
+
             <div className="pt-2 border-t border-[#EAE4D3]/15">
               <div className="text-xs font-mono text-[#EAE4D3]/80 flex items-center gap-1.5 mb-2">
                 <ClipboardList className="w-3.5 h-3.5 text-[#F5A623]" />
@@ -118,6 +137,7 @@ export function MorningPrepModal() {
       </div>
 
       <JunkBinModal isOpen={junkOpen} mode="SHOP" onClose={() => setJunkOpen(false)} />
+      <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
     </div>
   );
 }

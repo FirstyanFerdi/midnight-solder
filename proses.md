@@ -276,3 +276,18 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Membuat `src/engine/FlowEngine.ts` (tingkat 0–5, bonus tip +4%/tingkat non-Zen, batas awal hari `min(flow, 2)`, kehangatan lampu meja, dan lapisan musik lo-fi) + `tests/FlowEngine.test.ts`.
 - Membuat `src/engine/ChallengeEngine.ts` dengan 12 jenis tantangan opsional seeded (`NO_OVERHEAT`, `CLEAN_100`, `FAST_90S`, `SCRAP_ONLY`, `MIN_ACC_85`, `NO_MULTIMETER`, `TIN_SAVER_3`, `OPTIMAL_ROUTING`, `ZERO_WRONG_SWAP`, `QUICK_OSCILLOSCOPE`, `SINGLE_PASS_BRUSH`, `PERFECT_POWER_TEST`) tanpa penalti bila gagal + `tests/ChallengeEngine.test.ts`.
 - Mengintegrasikan Aliran & Tantangan ke `EconomyEngine.ts`, `useGameStore.ts`, `TopBarHUD.tsx`, `InspectionOverlay.tsx`, `WorkbenchView.tsx`, dan `ComponentSwapGame.tsx`.
+
+## Fase 5 — M3: XP, Level Bengkel (1–10) & 12 Spesialisasi
+- Membuat `src/data/perks.ts` (12 Spesialisasi di 3 cabang: Tangan, Mata, Hati, maks 3 rank) dan mesin murni `src/engine/LevelEngine.ts` (rumus XP berdasar tier × kualitas + tantangan, level 1–10, respec gratis) + `tests/LevelEngine.test.ts`.
+- Memperluas `getEffectiveStats` di `src/engine/UpgradeEngine.ts` untuk menggabungkan efek upgrade, preset kesulitan, dekorasi, dan seluruh 12 Spesialisasi.
+- Membuat `src/components/shop/SpecializationModal.tsx` (pratinjau efek & respec gratis di Morning Prep) serta mengintegrasikan seluruh efek spesialisasi ke `useGameStore.ts`, `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx`, `OscilloscopeGame.tsx`, `InspectionOverlay.tsx`, `MorningPrepModal.tsx`, `TopBarHUD.tsx`, dan `App.tsx`.
+
+## Fase 5 — M3: XP/Level Bengkel & 12 Spesialisasi
+- Membuat katalog 12 Spesialisasi di `src/data/perks.ts` (3 cabang: `TANGAN`, `MATA`, `HATI`; maks 3 rank per perk) dan mesin XP/level/respec murni `src/engine/LevelEngine.ts` + `tests/LevelEngine.test.ts`.
+- Memperluas `UpgradeEngine.getEffectiveStats` agar seluruh efek upgrade, preset kesulitan, dan ke-12 Spesialisasi terhitung terpusat dan terhubung ke `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx` (petunjuk `Mata Elang`), `OscilloscopeGame.tsx` (`Gelombang Jinak`), `InspectionOverlay.tsx` (`Pembaca Gejala` & `Tawar Menawar`), serta `useGameStore.ts`.
+- Membuat `src/components/shop/SpecializationModal.tsx` (dengan pratinjau efek & Respec gratis di Persiapan Pagi) serta tombol akses dari `MorningPrepModal.tsx` dan `TopBarHUD.tsx`.
+
+## Fase 5 — M3: XP, Level Bengkel & 12 Spesialisasi
+- Membuat `src/data/perks.ts` berisi 12 Spesialisasi dalam 3 cabang (`TANGAN`, `MATA`, `HATI`, masing-masing maks 3 rank) dan `src/engine/LevelEngine.ts` (kurva XP Level 1–10, `calculateRepairXp`, `upgradePerkRank`, dan `respecAllPerks`) + `tests/LevelEngine.test.ts`.
+- Memperluas `getEffectiveStats` di `src/engine/UpgradeEngine.ts` sebagai sumber kebenaran tunggal untuk seluruh bonus Spesialisasi, lalu memasangnya pada `SolderingGame.tsx`, `WorkbenchView.tsx`, `CircuitGridGame.tsx` (`Mata Elang`), `OscilloscopeGame.tsx` (`Gelombang Jinak`), `InspectionOverlay.tsx` (`Pembaca Gejala` & `Tawar Menawar`), serta `useGameStore.ts`.
+- Membuat `src/components/shop/SpecializationModal.tsx` (pratinjau efek & Respec gratis di Persiapan Pagi) dan tombol akses dari `MorningPrepModal.tsx`, `TopBarHUD.tsx`, serta `App.tsx`.

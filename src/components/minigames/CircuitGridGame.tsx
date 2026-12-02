@@ -53,6 +53,8 @@ export function CircuitGridGame({
   const scrapPart = useGameStore((s) => s.inventory.scrapPart);
   const snapRouting = useGameStore((s) => s.settings.snapRouting);
   const colorMode = useGameStore((s) => s.settings.colorMode);
+  const perks = useGameStore((s) => s.perks);
+  const showObstacleHints = (perks.mata_elang ?? 0) >= 2;
   const completeCircuitRouteModule = useGameStore(
     (s) => s.completeCircuitRouteModule
   );
@@ -343,6 +345,19 @@ export function CircuitGridGame({
       for (const obs of level.obstacles) {
         const cx = pad + (obs.c + 0.5) * cellPx;
         const cy = pad + (obs.r + 0.5) * cellPx;
+        if (showObstacleHints) {
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = 'rgba(78, 240, 208, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(
+            pad + obs.c * cellPx + 2,
+            pad + obs.r * cellPx + 2,
+            cellPx - 4,
+            cellPx - 4
+          );
+          ctx.restore();
+        }
         if (obs.kind === 'SCORCHED') {
           ctx.fillStyle = '#2A1815';
           ctx.fillRect(
