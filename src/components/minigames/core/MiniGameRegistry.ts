@@ -27,6 +27,10 @@ export function getAllMiniGameDefinitions(): MiniGameDefinition<any, any>[] {
   return Array.from(REGISTRY.values());
 }
 
+export function getRegisteredMiniGameTypeSet(): Set<MiniGameType> {
+  return new Set(REGISTRY.keys());
+}
+
 export function getWorkbenchToolPrompt(tool: WorkbenchTool): string {
   switch (tool) {
     case 'SCREWDRIVER':

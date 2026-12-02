@@ -28,6 +28,7 @@ import { createSeededRng, pickRandom, randomInt } from '../utils/rng';
 import { clamp } from '../utils/math';
 import { evaluateAdaptiveDifficulty } from './AdaptiveEngine';
 import { getNightCardModifiers } from './CardEngine';
+import { selectVariedModulesForOrder, VarietySelectionContext } from './VarietyDirector';
 import {
   getCustomerTraitModifiers,
   pickCustomerWeightedByLoyalty,
@@ -267,20 +268,32 @@ export function createOrderFromDevice(params: {
   isStormPayBonus?: boolean;
   storyEventId?: string;
   initialDustDelta?: number;
+  varietyContext?: VarietySelectionContext;
 }): RepairOrder {
   const blueprint = DEVICES[params.deviceId] ?? Object.values(DEVICES)[0];
 
-  const modules: RepairModule[] = blueprint.modules.map((mod) => ({
-    id: mod.id,
-    label: mod.label,
-    type: mod.type,
-    position: { ...mod.position },
-    requiredPart: mod.requiredPart,
-    difficulty: mod.difficulty,
-    isDiagnosed: false,
-    isCompleted: false,
-    accuracyScore: 0,
-  }));
+  const modules: RepairModule[] = params.varietyContext
+    ? selectVariedModulesForOrder({
+        deviceId: blueprint.id,
+        baseModules: blueprint.modules,
+        context: params.varietyContext,
+      })
+    : blueprint.modules.map((mod) => ({
+        id: mod.id,
+        label: mod.label,
+        type: mod.type,
+        position: { ...mod.position },
+        requiredPart: mod.requiredPart,
+        difficulty: mod.difficulty,
+        isDiagnosed: false,
+        isCompleted: false,
+        accuracyScore: 0,
+      }));
+
+  const partSet = new Set(blueprint.estimatedParts);
+  for (const mod of modules) {
+    if (mod.requiredPart) partSet.add(mod.requiredPart);
+  }
 
   return {
     orderId: params.orderId,
@@ -298,7 +311,7 @@ export function createOrderFromDevice(params: {
     modules,
     status: 'IN_PROGRESS',
     symptomText: blueprint.symptomText,
-    estimatedParts: [...blueprint.estimatedParts],
+    estimatedParts: Array.from(partSet),
     partsUsed: [],
     isDiscounted: Boolean(params.isDiscounted),
     discountRate: params.discountRate,

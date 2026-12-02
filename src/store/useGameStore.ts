@@ -54,6 +54,8 @@ import {
   evaluateOrderChallenge,
   rollOrderChallenge,
 } from '../engine/ChallengeEngine';
+import { getRegisteredMiniGameTypeSet } from '../components/minigames/core/MiniGameRegistry';
+import { CLASSIC_MODULE_TYPES } from '../data/deviceModules';
 import {
   getNextDayStartingFlow,
   updateFlowLevel,
@@ -1230,6 +1232,14 @@ export const useGameStore = create<GameStore>()(
             })
           : undefined;
 
+        const specialModulesTonight = state.activeOrders
+          .filter((o) => o.dueDay === state.day)
+          .reduce(
+            (sum, o) =>
+              sum + o.modules.filter((m) => !CLASSIC_MODULE_TYPES.has(m.type)).length,
+            0
+          );
+
         const baseOrder = createOrderFromDevice({
           orderId,
           customerId: qc.customerId,
@@ -1243,7 +1253,26 @@ export const useGameStore = create<GameStore>()(
           isStormPayBonus: state.weather === 'THUNDERSTORM',
           storyEventId: qc.storyEventId,
           initialDustDelta: cardMods.initialDustDelta,
+          varietyContext: {
+            seed: state.seed,
+            day: state.day,
+            orderNumber: state.stats.totalRepairs + state.activeOrders.length + 1,
+            endlessMode: state.endlessMode,
+            workshopLevel: state.level,
+            modulesSeen: state.modulesSeen,
+            variantsSeen: state.variantsSeen,
+            varietyHistory: state.varietyHistory,
+            adaptiveModuleDifficulty: state.adaptiveModuleDifficulty,
+            moduleConsecutiveResults: state.moduleConsecutiveResults,
+            specialModulesTonight,
+            allowedTypes: getRegisteredMiniGameTypeSet(),
+          },
         });
+
+        const nextVarietyHistory = [
+          ...state.varietyHistory,
+          ...baseOrder.modules.map((m) => m.type),
+        ].slice(-18);
 
         const newOrder: RepairOrder = {
           ...baseOrder,
@@ -1264,6 +1293,7 @@ export const useGameStore = create<GameStore>()(
             activeOrders: [...state.activeOrders, newOrder],
             selectedOrderId: orderId,
             pendingKStoryId: clearedPendingK,
+            varietyHistory: nextVarietyHistory,
             queue: state.queue.filter((q) => q.queueId !== qc.queueId),
             activeQueueCustomerId: null,
             nightSubState: 'COUNTER_IDLE',
@@ -1280,6 +1310,7 @@ export const useGameStore = create<GameStore>()(
           activeOrders: [...state.activeOrders, newOrder],
           selectedOrderId: orderId,
           pendingKStoryId: clearedPendingK,
+          varietyHistory: nextVarietyHistory,
           viewMode: 'WORKBENCH',
           nightSubState: 'WORKBENCH',
         });
