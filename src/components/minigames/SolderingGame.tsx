@@ -87,6 +87,14 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
     jitterAmplitude,
     jitterX: 0,
     jitterY: 0,
+    goldMin,
+    goldMax,
+    assistMode,
+    practiceFreeTin,
+    consumeSolderTin,
+    recordSolderOverheat,
+    completeSolderingModule,
+    onClose,
   });
 
   stateRef.current.solderTinCount = solderTin;
@@ -94,6 +102,14 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
   stateRef.current.toggleHoldMode = toggleHoldMode;
   stateRef.current.isBlackout = isBlackout;
   stateRef.current.jitterAmplitude = jitterAmplitude;
+  stateRef.current.goldMin = goldMin;
+  stateRef.current.goldMax = goldMax;
+  stateRef.current.assistMode = assistMode;
+  stateRef.current.practiceFreeTin = practiceFreeTin;
+  stateRef.current.consumeSolderTin = consumeSolderTin;
+  stateRef.current.recordSolderOverheat = recordSolderOverheat;
+  stateRef.current.completeSolderingModule = completeSolderingModule;
+  stateRef.current.onClose = onClose;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -110,15 +126,17 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         : [{ x: width * 0.5, y: baseY }];
     const pinHitRadius = variationSpec.variation === 'SERIAL_PINS' ? 32 : 46;
 
-    const getGoldRange = (elapsedSec: number) =>
-      variationSpec.variation === 'DRIFTING_GOLD'
-        ? computeDriftingGoldBounds(goldMin, goldMax, elapsedSec, stateRef.current.reduceMotion)
-        : { min: goldMin, max: goldMax };
+    const getGoldRange = (elapsedSec: number) => {
+      const cur = stateRef.current;
+      return variationSpec.variation === 'DRIFTING_GOLD'
+        ? computeDriftingGoldBounds(cur.goldMin, cur.goldMax, elapsedSec, cur.reduceMotion)
+        : { min: cur.goldMin, max: cur.goldMax };
+    };
 
-    const heatSpeed =
+    const getHeatSpeed = () =>
       WORKBENCH_BALANCE.solder.heatRatePerSec *
       (1 + (module.difficulty - 1) * 0.16) *
-      (assistMode ? 0.72 : 1);
+      (stateRef.current.assistMode ? 0.72 : 1);
     const coolSpeed = WORKBENCH_BALANCE.solder.coolRatePerSec;
 
     let rafId = 0;
@@ -183,10 +201,10 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
             ? `${ID_STRINGS.minigames.soldering.perfect} (${avgAccuracy}%)`
             : `${ID_STRINGS.minigames.soldering.good} (${avgAccuracy}%)`
         );
-        completeSolderingModule(module.id, avgAccuracy, true);
-        window.setTimeout(() => onClose(), 520);
+        st.completeSolderingModule(module.id, avgAccuracy, true);
+        window.setTimeout(() => stateRef.current.onClose(), 520);
       } else if (st.temp < activeGold.min) {
-        consumeSolderTin();
+        st.consumeSolderTin();
         setStatusTone('warn');
         setStatusText(ID_STRINGS.minigames.soldering.coldJoint);
         SoundEngine.playErrorBuzz();
@@ -195,7 +213,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         st.scorchMarks += 1;
         st.pool.spawn('SCORCH_EMBER', activePin.x, activePin.y, 12, st.reduceMotion);
         if (!st.reduceMotion) st.hitstopRemaining = 0.045;
-        recordSolderOverheat();
+        st.recordSolderOverheat();
         setStatusTone('bad');
         setStatusText(ID_STRINGS.minigames.soldering.overheat);
         st.temp = 0;
@@ -216,7 +234,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
         handleRelease();
         return;
       }
-      if (st.solderTinCount <= 0 && !practiceFreeTin) {
+      if (st.solderTinCount <= 0 && !st.practiceFreeTin) {
         SoundEngine.playErrorBuzz();
         setStatusTone('bad');
         setStatusText(ID_STRINGS.workbench.noSolderTin);
@@ -235,35 +253,35 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
     canvas.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointerup', onPointerUp);
 
+    let cancelled = false;
     const draw = (now: number) => {
-      rafId = window.requestAnimationFrame(draw);
-      if (document.hidden || stateRef.current.isBlackout) {
-        lastTime = now;
-        return;
-      }
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      if (cancelled) return;
+      const dt =
+        document.hidden || stateRef.current.isBlackout
+          ? 0
+          : Math.min(Math.max(0, (now - lastTime) / 1000), 0.05);
       lastTime = now;
       const st = stateRef.current;
 
-      if (st.hitstopRemaining > 0) {
+      const hitstopActive = st.hitstopRemaining > 0;
+      if (hitstopActive) {
         st.hitstopRemaining = Math.max(0, st.hitstopRemaining - dt);
-        return;
       }
 
       // Getaran kursor solder saat Fokus < 40 (maks 6 px)
-      if (st.jitterAmplitude > 0 && !st.finished) {
+      if (st.jitterAmplitude > 0 && !st.finished && !hitstopActive) {
         st.jitterX =
           Math.sin(now * 0.028) * st.jitterAmplitude +
           (Math.random() - 0.5) * st.jitterAmplitude * 0.5;
         st.jitterY =
           Math.cos(now * 0.034) * st.jitterAmplitude +
           (Math.random() - 0.5) * st.jitterAmplitude * 0.5;
-      } else {
+      } else if (!hitstopActive) {
         st.jitterX = 0;
         st.jitterY = 0;
       }
 
-      if (!st.finished) {
+      if (!st.finished && !hitstopActive) {
         st.elapsed += dt;
       }
 
@@ -274,9 +292,9 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       const distToPin = Math.hypot(tipX - activePin.x, tipY - activePin.y);
       const onPin = distToPin <= pinHitRadius;
 
-      if (!st.finished) {
-        if (st.isHolding && onPin && (st.solderTinCount > 0 || practiceFreeTin)) {
-          st.temp = clamp(st.temp + heatSpeed * dt, 0, 100);
+      if (!st.finished && !hitstopActive) {
+        if (st.isHolding && onPin && (st.solderTinCount > 0 || st.practiceFreeTin)) {
+          st.temp = clamp(st.temp + getHeatSpeed() * dt, 0, 100);
           if (now - st.lastSizzleAt > 240) {
             st.lastSizzleAt = now;
             SoundEngine.playSolderSizzle();
@@ -295,7 +313,7 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
             st.scorchMarks += 1;
             st.pool.spawn('SCORCH_EMBER', activePin.x, activePin.y, 12, st.reduceMotion);
             if (!st.reduceMotion) st.hitstopRemaining = 0.045;
-            recordSolderOverheat();
+            st.recordSolderOverheat();
             setStatusTone('bad');
             setStatusText(ID_STRINGS.minigames.soldering.overheat);
             st.temp = 0;
@@ -487,28 +505,21 @@ export function SolderingGame({ module, onClose }: SolderingGameProps) {
       ctx.fillStyle = '#F5A623';
       ctx.font = 'bold 11px monospace';
       ctx.fillText(`▲ ${ID_STRINGS.minigames.soldering.goldZone}`, gx + 4, barY - 6);
+      if (!cancelled) {
+        rafId = window.requestAnimationFrame(draw);
+      }
     };
 
-    rafId = window.requestAnimationFrame(draw);
+    draw(lastTime);
 
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(rafId);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
     };
-  }, [
-    module.id,
-    module.difficulty,
-    goldMin,
-    goldMax,
-    assistMode,
-    practiceFreeTin,
-    consumeSolderTin,
-    recordSolderOverheat,
-    completeSolderingModule,
-    onClose,
-  ]);
+  }, [module.id, module.difficulty, variationSpec.variation, variationSpec.pinCount]);
 
   const statusColor =
     statusTone === 'good'

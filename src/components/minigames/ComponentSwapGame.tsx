@@ -59,6 +59,12 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
     originalStock,
     scrapStock,
     rareParts,
+    partMeta,
+    targetPolarity,
+    completeComponentSwapModule,
+    recordComponentSwapError,
+    pushFeedback,
+    onClose,
   });
 
   refState.current.extracted = extracted;
@@ -70,6 +76,12 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
   refState.current.originalStock = originalStock;
   refState.current.scrapStock = scrapStock;
   refState.current.rareParts = rareParts;
+  refState.current.partMeta = partMeta;
+  refState.current.targetPolarity = targetPolarity;
+  refState.current.completeComponentSwapModule = completeComponentSwapModule;
+  refState.current.recordComponentSwapError = recordComponentSwapError;
+  refState.current.pushFeedback = pushFeedback;
+  refState.current.onClose = onClose;
 
   const togglePolarity = () => {
     SoundEngine.playSwitchClick();
@@ -119,6 +131,8 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
       if (st.done) return;
 
       const pos = toCanvasCoords(e.clientX, e.clientY);
+      st.pointerX = pos.x;
+      st.pointerY = pos.y;
       const insideSlot =
         Math.abs(pos.x - slotX) <= slotW * 0.65 && Math.abs(pos.y - slotY) <= slotH * 0.75;
       if (!insideSlot) return;
@@ -146,16 +160,16 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
         return;
       }
 
-      if (st.polarity !== targetPolarity) {
+      if (st.polarity !== st.targetPolarity) {
         SoundEngine.playSparkError();
         st.sparkTimer = 0.45;
         st.pool.spawn('ELECTRIC_SPARK', slotX, slotY, 16, st.reduceMotion);
         if (!st.reduceMotion) st.hitstopRemaining = 0.05; // 50ms hitstop saat percikan salah polaritas
         setWrongAttempts((w) => w + 1);
-        recordComponentSwapError();
+        st.recordComponentSwapError();
         setStatusTone('bad');
         setStatusText(ID_STRINGS.minigames.swap.sparkError);
-        pushFeedback(ID_STRINGS.minigames.swap.sparkError, 'error', true);
+        st.pushFeedback(ID_STRINGS.minigames.swap.sparkError, 'error', true);
         return;
       }
 
@@ -168,37 +182,37 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
       setDone(true);
       setStatusTone('good');
       setStatusText(`${ID_STRINGS.minigames.swap.success} (${accuracy}%)`);
-      completeComponentSwapModule(
+      st.completeComponentSwapModule(
         module.id,
         accuracy,
         requiredPart,
         st.selectedSource === 'SCRAP',
         st.selectedSource === 'RARE'
       );
-      window.setTimeout(() => onClose(), 520);
+      window.setTimeout(() => refState.current.onClose(), 520);
     };
 
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('contextmenu', onContextMenu);
 
+    let cancelled = false;
     const draw = (now: number) => {
-      rafId = window.requestAnimationFrame(draw);
-      if (document.hidden) {
-        lastTime = now;
-        return;
-      }
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      if (cancelled) return;
+      const dt = document.hidden
+        ? 0
+        : Math.min(Math.max(0, (now - lastTime) / 1000), 0.05);
       lastTime = now;
       const st = refState.current;
-      if (st.hitstopRemaining > 0) {
+      const hitstop = st.hitstopRemaining > 0;
+      if (hitstop) {
         st.hitstopRemaining = Math.max(0, st.hitstopRemaining - dt);
-        return;
+      } else {
+        if (st.sparkTimer > 0) {
+          st.sparkTimer = Math.max(0, st.sparkTimer - dt);
+        }
+        st.pool.update(dt);
       }
-      if (st.sparkTimer > 0) {
-        st.sparkTimer = Math.max(0, st.sparkTimer - dt);
-      }
-      st.pool.update(dt);
 
       // Background PCB
       ctx.fillStyle = '#1E5631';
@@ -225,8 +239,8 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
       ctx.font = 'bold 16px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const leftSign = targetPolarity === 'LEFT_PLUS' ? '+' : '-';
-      const rightSign = targetPolarity === 'RIGHT_PLUS' ? '+' : '-';
+      const leftSign = st.targetPolarity === 'LEFT_PLUS' ? '+' : '-';
+      const rightSign = st.targetPolarity === 'RIGHT_PLUS' ? '+' : '-';
       ctx.fillStyle = leftSign === '+' ? '#4EF0D0' : '#F5A623';
       ctx.fillText(leftSign, slotX - slotW / 2 - 22, slotY);
       ctx.fillStyle = rightSign === '+' ? '#4EF0D0' : '#F5A623';
@@ -243,7 +257,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
         ctx.font = 'bold 12px monospace';
         ctx.fillText('GOSONG - KLIK CABUT', slotX, slotY);
       } else if (st.done) {
-        ctx.fillStyle = partMeta.colorHex;
+        ctx.fillStyle = st.partMeta.colorHex;
         ctx.fillRect(slotX - 46, slotY - 22, 92, 44);
         ctx.fillStyle = '#0F1423';
         ctx.font = 'bold 12px monospace';
@@ -252,7 +266,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
         const hoverSlot =
           Math.abs(st.pointerX - slotX) <= slotW * 0.65 &&
           Math.abs(st.pointerY - slotY) <= slotH * 0.7;
-        const polarityMatch = st.polarity === targetPolarity;
+        const polarityMatch = st.polarity === st.targetPolarity;
 
         // Kaki pin slot PCB berkilau saat posisi & polaritas valid
         ctx.fillStyle = hoverSlot && polarityMatch ? '#4EF0D0' : '#ADB8CC';
@@ -279,7 +293,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
           ctx.fillRect(cx + 42, cy + pyOffset - 2, 8, 4);
         }
 
-        ctx.fillStyle = st.selectedSource === 'SCRAP' ? '#9B6B43' : partMeta.colorHex;
+        ctx.fillStyle = st.selectedSource === 'SCRAP' ? '#9B6B43' : st.partMeta.colorHex;
         ctx.fillRect(cx - 42, cy - 18, 84, 36);
         // Garis putih di sisi negatif (-) agar tidak tergantung warna saja
         ctx.fillStyle = '#EAE4D3';
@@ -299,7 +313,7 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
         ctx.fillText(pLeft, cx - 25, cy);
         ctx.fillText(pRight, cx + 25, cy);
         ctx.font = 'bold 10px monospace';
-        ctx.fillText(partMeta.shortName, cx, cy);
+        ctx.fillText(st.partMeta.shortName, cx, cy);
       }
 
       // Percikan error polaritas & LED sukses
@@ -315,17 +329,21 @@ export function ComponentSwapGame({ module, onClose }: ComponentSwapGameProps) {
         }
       }
       st.pool.render(ctx);
+      if (!cancelled) {
+        rafId = window.requestAnimationFrame(draw);
+      }
     };
 
-    rafId = window.requestAnimationFrame(draw);
+    draw(lastTime);
 
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(rafId);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('contextmenu', onContextMenu);
     };
-  }, [module.id, requiredPart, partMeta, targetPolarity, completeComponentSwapModule, pushFeedback, onClose]);
+  }, [module.id, requiredPart]);
 
   const statusColor =
     statusTone === 'good'

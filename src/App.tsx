@@ -84,6 +84,69 @@ const TOOL_ORDER: readonly WorkbenchTool[] = [
   'CABLE',
 ];
 
+function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
+  const phase = useGameStore((s) => s.phase);
+  const nightSubState = useGameStore((s) => s.nightSubState);
+  const weather = useGameStore((s) => s.weather);
+  const flow = useGameStore((s) => s.flow);
+  const clockMinuteStep = useGameStore((s) => Math.floor(s.clockMinutes / 10));
+  const selectedTrack = useGameStore((s) => s.selectedTrack);
+  const volumeMusic = useGameStore((s) => s.settings.volumeMusic);
+  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
+  const blackoutActive = useGameStore((s) => s.blackoutState.active);
+  const isPaused = useGameStore((s) => s.isPaused);
+  const seed = useGameStore((s) => s.seed);
+  const ending = useGameStore((s) => s.ending);
+
+  useEffect(() => {
+    const isSilentEndingB = phase === 'ENDING' && ending === 'B_PROFESSIONAL';
+    const isPlayablePhase =
+      !galleryMode &&
+      !blackoutActive &&
+      (phase === 'MORNING_PREP' || phase === 'NIGHT_SHIFT' || phase === 'DAILY_LEDGER');
+    MusicEngine.syncState({
+      isActive: isPlayablePhase && !isPaused,
+      trackId: selectedTrack,
+      seed,
+      flowLevel: flow,
+      weather,
+      clockMinutes: clockMinuteStep * 10,
+      isStoryScene: nightSubState === 'STORY_SCENE',
+      isEndingSilent: isSilentEndingB,
+      volumeMusic,
+      hasLofiUpgrade: ownedUpgrades.includes('pemutar_lofi'),
+    });
+  }, [
+    phase,
+    nightSubState,
+    weather,
+    flow,
+    clockMinuteStep,
+    selectedTrack,
+    volumeMusic,
+    ownedUpgrades,
+    blackoutActive,
+    isPaused,
+    seed,
+    ending,
+    galleryMode,
+  ]);
+
+  return null;
+}
+
+function LowFocusHintObserver() {
+  const phase = useGameStore((s) => s.phase);
+  const blackoutActive = useGameStore((s) => s.blackoutState.active);
+  const zenMode = useGameStore((s) => s.settings.zenMode);
+  const isLowFocus = useGameStore((s) => s.focus < 75);
+
+  if (phase !== 'NIGHT_SHIFT' || blackoutActive || zenMode || !isLowFocus) {
+    return null;
+  }
+  return <ContextualHintBanner hintId="focus" className="pointer-events-auto w-full" />;
+}
+
 export function App() {
   const phase = useGameStore((s) => s.phase);
   const viewMode = useGameStore((s) => s.viewMode);
@@ -94,14 +157,6 @@ export function App() {
   const keyBindings = useGameStore((s) => s.keyBindings);
   const money = useGameStore((s) => s.money);
   const blackoutActive = useGameStore((s) => s.blackoutState.active);
-  const nightSubState = useGameStore((s) => s.nightSubState);
-  const clockMinutes = useGameStore((s) => s.clockMinutes);
-  const flow = useGameStore((s) => s.flow);
-  const selectedTrack = useGameStore((s) => s.selectedTrack);
-  const ownedUpgrades = useGameStore((s) => s.ownedUpgrades);
-  const seed = useGameStore((s) => s.seed);
-  const ending = useGameStore((s) => s.ending);
-  const focus = useGameStore((s) => s.focus);
   const feedback = useGameStore((s) => s.feedback);
   const activeMemoryToast = useGameStore((s) => s.activeMemoryToast);
   const activeAchievementToast = useGameStore((s) => s.activeAchievementToast);
@@ -215,40 +270,6 @@ export function App() {
     }, 10_000);
     return () => window.clearInterval(timer);
   }, [phase, isPaused, galleryMode, addPlayTimeSeconds]);
-
-  useEffect(() => {
-    const isSilentEndingB = phase === 'ENDING' && ending === 'B_PROFESSIONAL';
-    const isPlayablePhase =
-      !galleryMode &&
-      !blackoutActive &&
-      (phase === 'MORNING_PREP' || phase === 'NIGHT_SHIFT' || phase === 'DAILY_LEDGER');
-    MusicEngine.syncState({
-      isActive: isPlayablePhase && !isPaused,
-      trackId: selectedTrack,
-      seed,
-      flowLevel: flow,
-      weather,
-      clockMinutes,
-      isStoryScene: nightSubState === 'STORY_SCENE',
-      isEndingSilent: isSilentEndingB,
-      volumeMusic: settings.volumeMusic,
-      hasLofiUpgrade: ownedUpgrades.includes('pemutar_lofi'),
-    });
-  }, [
-    phase,
-    nightSubState,
-    weather,
-    flow,
-    clockMinutes,
-    selectedTrack,
-    settings.volumeMusic,
-    ownedUpgrades,
-    blackoutActive,
-    isPaused,
-    seed,
-    ending,
-    galleryMode,
-  ]);
 
   // Night shift timer loop + monitor FPS otomatis (turun 1 tingkat bila < 45 FPS selama 5 detik)
   useEffect(() => {
@@ -652,10 +673,9 @@ export function App() {
           onDismiss={dismissAchievementToast}
         />
 
-        {phase === 'NIGHT_SHIFT' && !blackoutActive && !settings.zenMode && focus < 75 && (
-          <ContextualHintBanner hintId="focus" className="pointer-events-auto w-full" />
-        )}
+        <LowFocusHintObserver />
       </div>
+      <NightShiftMusicSync galleryMode={galleryMode} />
 
       {settingsOpen && (
         <Suspense fallback={null}>

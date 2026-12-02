@@ -84,12 +84,16 @@ export function CircuitGridGame({
     snapRouting,
     colorMode,
     pulsePhase: 0,
+    completeCircuitRouteModule,
+    onClose,
   });
 
   stateRef.current.copperWire = copperWire;
   stateRef.current.scrapPart = scrapPart;
   stateRef.current.snapRouting = snapRouting;
   stateRef.current.colorMode = colorMode;
+  stateRef.current.completeCircuitRouteModule = completeCircuitRouteModule;
+  stateRef.current.onClose = onClose;
 
   const totalUsedCells = paths.reduce(
     (sum, p) => sum + Math.max(0, p.length - 1),
@@ -178,8 +182,13 @@ export function CircuitGridGame({
       setStatusText(
         `${ID_STRINGS.minigames.routing.success} (${score}% · ${playerLen} petak)`
       );
-      completeCircuitRouteModule(module.id, score, playerLen, useScrapFallback);
-      window.setTimeout(() => onClose(), 550);
+      stateRef.current.completeCircuitRouteModule(
+        module.id,
+        score,
+        playerLen,
+        useScrapFallback
+      );
+      window.setTimeout(() => stateRef.current.onClose(), 550);
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -312,14 +321,11 @@ export function CircuitGridGame({
 
     let rafId = 0;
     let lastTime = performance.now();
+    let cancelled = false;
 
     const draw = (now: number) => {
-      rafId = window.requestAnimationFrame(draw);
-      if (document.hidden) {
-        lastTime = now;
-        return;
-      }
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      if (cancelled) return;
+      const dt = document.hidden ? 0 : Math.min(Math.max(0, (now - lastTime) / 1000), 0.05);
       lastTime = now;
       const st = stateRef.current;
       st.pulsePhase += dt * 4;
@@ -449,17 +455,21 @@ export function CircuitGridGame({
           drawSymbol(ctx, pair.symbol, cx, cy, cellPx * 0.16, pairColor);
         }
       }
+      if (!cancelled) {
+        rafId = window.requestAnimationFrame(draw);
+      }
     };
 
-    rafId = window.requestAnimationFrame(draw);
+    draw(lastTime);
 
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(rafId);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
     };
-  }, [level, module.id, completeCircuitRouteModule, onClose]);
+  }, [level, module.id]);
 
   const statusColor =
     statusTone === 'good'

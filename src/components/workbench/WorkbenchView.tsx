@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -137,8 +137,9 @@ export function WorkbenchView() {
   const cursorSpriteRef = useRef<HTMLDivElement | null>(null);
   const matRef = useRef<HTMLElement | null>(null);
 
-  // Hook modal mini-game (diisi penuh di Milestone 4)
+  // Hook modal mini-game
   const [activeMiniGameModule, setActiveMiniGameModule] = useState<RepairModule | null>(null);
+  const closeMiniGame = useCallback(() => setActiveMiniGameModule(null), []);
 
   // Bersihkan rAF hold jika unmount atau ganti order
   useEffect(() => {
@@ -672,27 +673,27 @@ export function WorkbenchView() {
       {activeMiniGameModule?.type === 'SOLDERING' && (
         <SolderingGame
           module={activeMiniGameModule}
-          onClose={() => setActiveMiniGameModule(null)}
+          onClose={closeMiniGame}
         />
       )}
       {activeMiniGameModule?.type === 'COMPONENT_SWAP' && (
         <ComponentSwapGame
           module={activeMiniGameModule}
-          onClose={() => setActiveMiniGameModule(null)}
+          onClose={closeMiniGame}
         />
       )}
       {activeMiniGameModule?.type === 'CIRCUIT_ROUTE' && order && (
         <CircuitGridGame
           module={activeMiniGameModule}
           orderSeedOffset={order.orderId.length * 17 + order.tier * 101}
-          onClose={() => setActiveMiniGameModule(null)}
+          onClose={closeMiniGame}
         />
       )}
       {activeMiniGameModule?.type === 'OSCILLOSCOPE' && order && (
         <OscilloscopeGame
           module={activeMiniGameModule}
           orderSeedOffset={order.orderId.length * 31 + order.tier * 211}
-          onClose={() => setActiveMiniGameModule(null)}
+          onClose={closeMiniGame}
         />
       )}
     </div>

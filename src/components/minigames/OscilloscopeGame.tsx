@@ -193,6 +193,10 @@ export function OscilloscopeGame({
     isBlackout,
     effectiveLockThreshold,
     effectiveHoldSec,
+    lastUiAlign: -1,
+    lastUiLock: -1,
+    completeOscilloscopeModule,
+    onClose,
   });
 
   stateRef.current.playerWave = playerWave;
@@ -200,6 +204,8 @@ export function OscilloscopeGame({
   stateRef.current.isBlackout = isBlackout;
   stateRef.current.effectiveLockThreshold = effectiveLockThreshold;
   stateRef.current.effectiveHoldSec = effectiveHoldSec;
+  stateRef.current.completeOscilloscopeModule = completeOscilloscopeModule;
+  stateRef.current.onClose = onClose;
 
   useEffect(() => {
     SoundEngine.startOscilloscopeStatic();
@@ -226,6 +232,7 @@ export function OscilloscopeGame({
     const height = 230;
     let rafId = 0;
     let lastTime = performance.now();
+    let cancelled = false;
 
     const drawWave = (
       params: WaveParams,
@@ -253,13 +260,9 @@ export function OscilloscopeGame({
     };
 
     const draw = (now: number) => {
-      rafId = window.requestAnimationFrame(draw);
-      if (document.hidden || stateRef.current.isBlackout) {
-        lastTime = now;
-        return;
-      }
-
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      if (cancelled) return;
+      const pausedLoop = document.hidden || stateRef.current.isBlackout;
+      const dt = pausedLoop ? 0 : Math.min(Math.max(0, (now - lastTime) / 1000), 0.05);
       lastTime = now;
       const st = stateRef.current;
 
@@ -270,7 +273,11 @@ export function OscilloscopeGame({
         st.reduceMotion
       );
       const currentAlign = calculateWaveAlignment(activeTarget, st.playerWave);
-      setAlignment(currentAlign);
+      const roundedAlign = Math.round(currentAlign * 10) / 10;
+      if (roundedAlign !== st.lastUiAlign) {
+        st.lastUiAlign = roundedAlign;
+        setAlignment(currentAlign);
+      }
 
       if (!st.done) {
         st.elapsed += dt;
@@ -281,13 +288,17 @@ export function OscilloscopeGame({
             setDone(true);
             SoundEngine.stopOscilloscopeStatic();
             const accuracy = calculateOscilloscopeAccuracy(st.elapsed);
-            completeOscilloscopeModule(module.id, accuracy);
-            window.setTimeout(() => onClose(), 550);
+            st.completeOscilloscopeModule(module.id, accuracy);
+            window.setTimeout(() => stateRef.current.onClose(), 550);
           }
         } else {
           st.lockTimer = Math.max(0, st.lockTimer - dt * 1.5);
         }
-        setLockProgress(st.lockTimer / st.effectiveHoldSec);
+        const ratioPct = Math.round((st.lockTimer / st.effectiveHoldSec) * 100);
+        if (ratioPct !== st.lastUiLock) {
+          st.lastUiLock = ratioPct;
+          setLockProgress(ratioPct / 100);
+        }
       }
 
       // Layar CRT
@@ -340,14 +351,18 @@ export function OscilloscopeGame({
       for (let sy = 0; sy < height; sy += 3) {
         ctx.fillRect(0, sy, width, 1);
       }
+      if (!cancelled) {
+        rafId = window.requestAnimationFrame(draw);
+      }
     };
 
-    rafId = window.requestAnimationFrame(draw);
+    draw(lastTime);
 
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(rafId);
     };
-  }, [puzzle.target, module.id, movingTarget, completeOscilloscopeModule, onClose]);
+  }, [puzzle.target, module.id, movingTarget]);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">

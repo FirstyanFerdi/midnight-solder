@@ -350,3 +350,11 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
 - Menyederhanakan `TopBarHUD.tsx` dan `FocusCoffeeWidget.tsx` agar muat nyaman dalam satu baris pada lebar `1280 px` (dan membungkus rapi di `1024 px`) dengan kelompok tombol meta seragam serta `ClockWidget` varian `pill` tanpa duplikasi jam analog ganda di `CounterView.tsx`.
 - Memperbaiki `CounterView.tsx`, `DialogueBox.tsx`, `StorySceneOverlay.tsx`, `WorkbenchView.tsx`, `DeviceBoardCanvas.tsx`, `ToolRack.tsx`, `ComponentDrawer.tsx`, `InspectionOverlay.tsx`, dan 4 mini-game (`SolderingGame`, `ComponentSwapGame`, `CircuitGridGame`, `OscilloscopeGame`): menambatkan `CatBautWidget` workbench di kanan atas sebelah mangkuk magnet (bebas overlap footer), membuat papan PCB `aspect-[12/7]` responsif hingga `576×336`, dan memberi scroll mandiri pada sidebar serta modal.
 - Menyeragamkan struktur header/scroll/close-button seluruh modal toko & pengaturan (`MorningPrepModal`, `SupplierCatalog`, `LedgerModal`, `JournalModal`, `JunkBinModal`, `SpecializationModal`, `EndingScene`, dan `AudioControls`).
+
+
+## Perbaikan Darurat Kanvas Mini-Game Blank (`SolderingGame`, `ComponentSwapGame`, `CircuitGridGame`, `OscilloscopeGame`)
+- Akar masalah: `<App />` berlangganan langsung ke `clockMinutes` dan `focus` yang diperbarui tiap frame `requestAnimationFrame` (~60 fps), memicu re-render `WorkbenchView` serta pembuatan referensi `onClose={() => ...}` baru setiap frame. Karena keempat mini-game mencantumkan `onClose` (dan beberapa callback/nilai turunan) di dependency array `useEffect`, loop `requestAnimationFrame(draw)` selalu dibatalkan sebelum frame pertama sempat menggambar satu piksel pun di `<canvas>`.
+- Solusi:
+  1. Memisahkan `NightShiftMusicSync` dan `LowFocusHintObserver` di `src/App.tsx` sehingga root `<App />` tidak re-render pada tick `clockMinutes`/`focus` per frame.
+  2. Membungkus `closeMiniGame` dengan `useCallback` di `WorkbenchView.tsx`.
+  3. Menyimpan seluruh callback (`onClose`, aksi store) dan properti dinamis di `ref` dalam `SolderingGame.tsx`, `ComponentSwapGame.tsx`, `CircuitGridGame.tsx`, dan `OscilloscopeGame.tsx`, mempersempit dependency `useEffect` hanya ke ID modul/level, melakukan render Frame 0 secara sinkron saat mount sebelum menjadwalkan loop berikutnya, serta menjaga kanvas tetap ter-render saat *hitstop* / *blackout*.
