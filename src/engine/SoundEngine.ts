@@ -748,6 +748,38 @@ class SoundEngineClass {
     osc.stop(now + 0.095);
   }
 
+  public playBroadcastJingle(variant = 0): void {
+    this.emitCaption('[jingle siaran radio malam]');
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const notes =
+      variant % 2 === 0 ? [523.25, 659.25, 783.99, 659.25] : [440, 554.37, 659.25, 880];
+    const now = this.ctx.currentTime;
+    notes.forEach((f, idx) => {
+      if (!this.ctx || !this.sfxMasterGain) return;
+      const t = now + idx * 0.09;
+      const osc = this.ctx.createOscillator();
+      const bp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1400, t);
+      bp.Q.setValueAtTime(1.5, t);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(this.sfxMasterGain);
+      osc.onended = () => {
+        osc.disconnect();
+        bp.disconnect();
+        g.disconnect();
+      };
+      osc.start(t);
+      osc.stop(t + 0.15);
+    });
+  }
+
   public dispose(): void {
     this.sfxDuckCallback = null;
     for (const id of this.pendingTimeouts) {

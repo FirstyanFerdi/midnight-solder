@@ -163,6 +163,12 @@ class MusicEngineClass {
     }, 280);
   }
 
+  public setModuleAudioDuck(active: boolean): void {
+    if (!this.ctx || !this.duckBus) return;
+    const target = active ? 0.22 : 1;
+    this.duckBus.gain.setTargetAtTime(target, this.ctx.currentTime, 0.08);
+  }
+
   private tickScheduler(): void {
     if (!this.ctx || !this.musicBus || !this.progression || !this.isPlaying) return;
     const lookaheadSec = 0.22;
