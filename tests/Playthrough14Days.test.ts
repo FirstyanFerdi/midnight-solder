@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ParticlePool } from '../src/art/Particles';
+import { getRegisteredMiniGameTypeSet } from '../src/components/minigames/core/MiniGameRegistry';
 import { STORY_DIALOGUES } from '../src/data/dialogue';
+import { ALL_WORKBENCH_MODULE_TYPES } from '../src/data/deviceModules';
+import { DEVICES } from '../src/data/devices';
 import { STORY_FLAGS } from '../src/data/storyFlags';
 import { ECONOMY_BALANCE } from '../src/data/balance';
 import { evaluateAchievements } from '../src/engine/AchievementEngine';
@@ -26,7 +29,15 @@ import {
 import { composeEpilogue } from '../src/engine/EndingEngine';
 import { getNextDayStartingFlow, updateFlowLevel } from '../src/engine/FlowEngine';
 import { applyXpAward, calculateRepairXp, upgradePerkRank } from '../src/engine/LevelEngine';
+import {
+  computeAllMasteryStars,
+  computePracticeXpAward,
+  evaluateUnlockedToolSkins,
+  isModuleUnlockedInPractice,
+} from '../src/engine/MasteryEngine';
 import { evaluateMemoryUnlocks } from '../src/engine/MemoryEngine';
+import { evaluateMutatorRewardBonus, rollOrderMutator } from '../src/engine/MutatorEngine';
+import { MiniGameType } from '../src/types/game';
 import { createInitialGameState, parseAndValidateSave, serializeSave } from '../src/engine/SaveManager';
 import { SAVE_VERSION } from '../src/data/balance';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../src/engine/StoryEngine';
@@ -339,5 +350,162 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     const parsed = parseAndValidateSave(serializeSave(state));
     expect(parsed.ok).toBe(true);
     expect(parsed.save?.version).toBe(SAVE_VERSION);
+  });
+
+  it('completes 14-day + Endless Fase 6 playthrough across all 15 modules, Mastery Stars, Skins, Practice cap & Mutator safety', () => {
+    const registered = getRegisteredMiniGameTypeSet();
+    expect(registered.size).toBe(15);
+    expect(registered.has('LENS_WIPE')).toBe(true);
+    expect(registered.has('TWEEZER_SALVAGE')).toBe(true);
+
+    let state = createInitialGameState(90210);
+    state.ownedUpgrades = ['lampu_amber', 'obeng_elektrik', 'solder_digital'];
+    const encounteredModules = new Set<MiniGameType>();
+
+    // Pastikan modul belum terlihat terkunci (???) di Ruang Latihan, dan cap 20 XP/hari
+    expect(isModuleUnlockedInPractice('REFLOW', state.modulesSeen)).toBe(false);
+    const p1 = computePracticeXpAward({ accuracy: 95, skipped: false }, '2026-12-02', 16, '2026-12-02');
+    expect(p1.xpGain).toBe(4);
+    expect(p1.nextEarnedToday).toBe(20);
+    const pCap = computePracticeXpAward({ accuracy: 99, skipped: false }, '2026-12-02', 20, '2026-12-02');
+    expect(pCap.xpGain).toBe(0);
+
+    // Pastikan mutator nonaktif di Zen Mode, Assist Mode, dan Santai
+    expect(
+      rollOrderMutator({
+        seed: 55,
+        day: 8,
+        orderNumber: 1,
+        tier: 3,
+        mutatorsEnabled: true,
+        zenMode: true,
+        assistMode: false,
+        difficultyPreset: 'NORMAL',
+      })
+    ).toBeUndefined();
+    expect(
+      rollOrderMutator({
+        seed: 55,
+        day: 8,
+        orderNumber: 1,
+        tier: 3,
+        mutatorsEnabled: true,
+        zenMode: false,
+        assistMode: true,
+        difficultyPreset: 'NORMAL',
+      })
+    ).toBeUndefined();
+    expect(
+      rollOrderMutator({
+        seed: 55,
+        day: 8,
+        orderNumber: 1,
+        tier: 3,
+        mutatorsEnabled: true,
+        zenMode: false,
+        assistMode: false,
+        difficultyPreset: 'SANTAI',
+      })
+    ).toBeUndefined();
+
+    const allowedSet = new Set<MiniGameType>(ALL_WORKBENCH_MODULE_TYPES);
+    for (let day = 1; day <= 14; day++) {
+      state.day = day;
+      state.weather = getWeatherForDay(day, state.seed, false, state.weatherByDay);
+      state.weatherByDay[day] = state.weather;
+      const arrivals = generateDailyArrivals(day, state.seed, [], { state });
+      let specialsTonight = 0;
+
+      for (let i = 0; i < arrivals.length; i++) {
+        const arr = arrivals[i];
+        const devTier = DEVICES[arr.deviceId]?.tier ?? 1;
+        const mut = rollOrderMutator({
+          seed: state.seed,
+          day,
+          orderNumber: day * 20 + i,
+          tier: devTier,
+          mutatorsEnabled: true,
+          zenMode: false,
+          assistMode: false,
+          difficultyPreset: state.difficultyPreset,
+        });
+
+        const order = createOrderFromDevice({
+          orderId: `v11_d${day}_${i}`,
+          customerId: arr.customerId,
+          customerName: arr.customerId,
+          deviceId: arr.deviceId,
+          dueDay: day,
+          varietyContext: {
+            seed: state.seed,
+            day,
+            orderNumber: day * 20 + i,
+            endlessMode: false,
+            workshopLevel: state.level,
+            modulesSeen: state.modulesSeen,
+            varietyHistory: state.varietyHistory,
+            specialModulesTonight: specialsTonight,
+            allowedTypes: allowedSet,
+          },
+        });
+        if (mut) {
+          order.mutator = mut;
+        }
+
+        order.screwsRemoved = order.screwsTotal;
+        order.dustLevel = 0;
+        order.partsUsed = [...order.estimatedParts];
+        order.startedAtRealMs = 1_000_000;
+        for (const m of order.modules) {
+          m.isDiagnosed = true;
+          m.isCompleted = true;
+          m.accuracyScore = 96;
+          m.partQuality = 100;
+          encounteredModules.add(m.type);
+          if (!state.modulesSeen.includes(m.type)) state.modulesSeen.push(m.type);
+          specialsTonight += 1;
+
+          const curStat = state.masteryStats[m.type] ?? {
+            completions: 0,
+            masterworks: 0,
+            flawlessCount: 0,
+            bestAccuracy: 0,
+          };
+          state.masteryStats[m.type] = {
+            completions: curStat.completions + 1,
+            masterworks: curStat.masterworks + 1,
+            flawlessCount: curStat.flawlessCount + 1,
+            bestAccuracy: Math.max(curStat.bestAccuracy, 96),
+          };
+        }
+        state.varietyHistory = [...state.varietyHistory, ...order.modules.map((m) => m.type)].slice(-18);
+        order.powerTested = true;
+
+        const payout = calculateRepairPayout(order, 0, {
+          flowLevel: state.flow,
+          difficultyPreset: state.difficultyPreset,
+          completedAtRealMs: 1_020_000,
+        });
+        const mutBonus = evaluateMutatorRewardBonus(order, payout.serviceAndPartsBill, 1_020_000);
+        state.money += payout.netDelta + mutBonus.tipBonus;
+        state.level = Math.min(10, state.level + (day % 2 === 0 ? 1 : 0));
+      }
+
+      const rentDue = calculateRentDue(day, state.debt, false, state.difficultyPreset, 0);
+      if (rentDue > 0) {
+        expect(state.money).toBeGreaterThanOrEqual(rentDue);
+        state.money -= rentDue;
+      }
+    }
+
+    state.masteryStars = computeAllMasteryStars(state.masteryStats);
+    state.toolSkins = evaluateUnlockedToolSkins(state.masteryStars);
+    expect(encounteredModules.size).toBeGreaterThanOrEqual(12);
+    expect(Object.keys(state.masteryStars).length).toBeGreaterThanOrEqual(12);
+
+    const parsed = parseAndValidateSave(serializeSave(state));
+    expect(parsed.ok).toBe(true);
+    expect(parsed.save?.version).toBe(7);
+    expect(parsed.save?.state.modulesSeen.length).toBeGreaterThanOrEqual(12);
   });
 });

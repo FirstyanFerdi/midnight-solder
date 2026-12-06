@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.1.0] — Fase 6: Mini-Game Beragam & Tidak Monoton
+
+### Ditambahkan
+- **Arsitektur Modul Pluggable (`src/components/minigames/core/`)**: kontrak seragam `MiniGameDefinition`, `ModuleSpec`, `MiniGameResult`, wrapper universal `MiniGameShell` (judul, petunjuk 1 baris, Jeda, Reset modul, Assist, Lewati maks akurasi 60 tanpa penalti, indikator kemajuan, hasil 1–3 bintang, panduan modul pertama yang bisa di-*skip*), abstraksi input `InputAdapter` (pointer + keyboard lengkap `Arrow/WASD`, `Space/Enter`, `Q/E`), dan pusat registrasi `MiniGameRegistry` untuk **15 tipe modul**.
+- **Direktur Variasi (`src/engine/VarietyDirector.ts`, `src/data/deviceModules.ts`)**: jadwal buka bertahap aman (Hari 1–3 modul klasik, Hari 4–6 +3 modul, Hari 7–9 +3 modul, Hari 10+ & Endless seluruh modul meja kerja), aturan anti-monoton (maks 2 kali berturut-turut tipe sama, min 3 jenis dalam 5 order, jaminan variasi tiap malam), serta penyelarasan 6 slot alat bengkel.
+- **11 Modul Mini-Game Baru (Mesin Murni + Canvas Hi-Bit + Audio + Uji 200 Seed)**:
+  1. `PROBE_HUNT` — **Cari Titik Mati** (`ProbeHuntEngine.ts`, `ProbeHuntGame.tsx`): deduksi titik rusak PCB ala *mini-Minesweeper* bersertifikat deduktif + nada beep berbeda angka 0–3 (`SoundEngine.playProbeBeep`).
+  2. `COLOR_CODE` — **Baca Pita Warna** (`ColorCodeEngine.ts`, `ColorCodeGame.tsx`): terjemahkan nilai tahanan/sekering menjadi susunan 3–4 pita warna berlabel kode & bentuk.
+  3. `FLOW_TILES` — **Alur Arus** (`FlowTilesEngine.ts`, `FlowTilesGame.tsx`): putar kepingan petak tembaga menyambungkan VCC hingga GND sambil mengisolasi jalur korslet.
+  4. `BELT_PULLEY` — **Sabuk Karet** (`BeltPulleyEngine.ts`, `BeltPulleyGame.tsx`): pasang ukuran sabuk penggerak & atur pin tensioner pada kaset/piringan (`SoundEngine.playRubberCreak`).
+  5. `GEAR_MESH` — **Roda Gigi** (`GearMeshEngine.ts`, `GearMeshGame.tsx`): rakit rangkaian 3–5 roda gigi berputar sinkron menghubungkan penggerak ke target.
+  6. `TUBE_WARMUP` — **Pemanasan Tabung** (`TubeWarmupEngine.ts`, `TubeWarmupGame.tsx`): stabilkan heater dan bias agar tabung hampa berpijar hangat optimal tanpa trip termal.
+  7. `DISCHARGE` — **Buang Muatan** (`DischargeEngine.ts`, `DischargeGame.tsx`): tuntun probe ground melalui koridor aman menuju titik GND sampai tegangan 0V.
+  8. `TUNER_DIAL` — **Cari Stasiun** (`TunerDialEngine.ts`, `TunerDialGame.tsx`, `radioBroadcasts.ts`): putar dial AM/FM hingga sinyal puncak & dengarkan 8 potongan siaran radio tengah malam + auto-ducking `MusicEngine`.
+  9. `REFLOW` — **Kurva Panas** (`ReflowEngine.ts`, `ReflowGame.tsx`): kendalikan daya pemanas menjaga grafik suhu mengikuti kurva preheat–soak–reflow–cool.
+  10. `LENS_WIPE` — **Pembersihan Lensa** (`LensWipeEngine.ts`, `LensWipeGame.tsx`): seka kaca optik & koloni jamur tipis dengan kain mikrofiber (mendukung bonus perk `kuas_lembut`).
+  11. `TWEEZER_SALVAGE` — **Pinset Rongsokan** (`TweezerSalvageEngine.ts`, `TweezerSalvageGame.tsx`, `JunkBinModal.tsx`): sortir komponen utuh & tabung emas langka dari arang hangus untuk bonus hasil bongkar rongsokan (berdampingan dengan **Bongkar Cepat**).
+- **Varian Lanjutan 4 Modul Klasik**: *Solder Pin Rapat* (`TIGHT_PINS`), *Slot Salah Cetak* (`WRONG_SLOT`), *Jalur Kabel Terbatas* (`LIMITED_WIRE`), dan *Osiloskop Dual-Channel* (`DUAL_CHANNEL`) pada mesin & UI modul klasik.
+- **Mutator Meja Kerja, Tantangan & Hadiah Sempurna (`MutatorEngine.ts`, `ChallengeEngine.ts`)**: 6 mutator lembut pada Tier 2–3 (`REMANG`, `MEJA_GOYANG`, `TANGAN_LICIN`, `KABEL_KUSUT`, `BURU_BURU`, `KOPI_TUMPAH`) dengan proteksi nonaktif di *Zen Mode*, *Assist Mode*, & *Santai*; 3 tantangan baru (`FLAWLESS_STREAK`, `ZERO_ASSIST`, `PROBE_MASTER`); serta bonus tip/XP perbaikan Sempurna.
+- **Ruang Latihan, Bintang Penguasaan, 4 Skin Alat & Catatan Teknisi (`MasteryEngine.ts`, `PracticeRoomModal.tsx`, `JournalModal.tsx`, `ToolRack.tsx`)**: bintang penguasaan `0–3` per modul, 4 skin kosmetik alat permanen, latihan bebas uang tanpa risiko (cap `+20 XP/hari`), modul belum terlihat terkunci `???`, serta tips ringan di *Catatan Teknisi*.
+- **Konten Tambahan & Migrasi Save `v7`**: +7 perangkat baru total **30 perangkat** (`jam_kuku_antik`, `lampu_lava_retro`, `mesin_jahit_mini`, `kalkulator_tabung`, `radio_mobil_tua`, `pemutar_piringan`, `proyektor_slide`) lengkap dengan sprite piksel, gejala diagnostik, dan +21 fragmen Kenangan total **90 fragmen**; migrasi Save `v1..v6 -> v7` lossless di `SaveManager.ts`.
+
+---
+
 ## [1.0.0-beta] — Fase 5: Replayability & "Satu Malam Lagi"
 
 ### Ditambahkan

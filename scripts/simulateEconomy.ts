@@ -7,6 +7,11 @@ import {
 import { COMPONENT_CATALOG } from '../src/data/components';
 import { UPGRADES } from '../src/data/upgrades';
 import {
+  ALL_WORKBENCH_MODULE_TYPES,
+  CLASSIC_MODULE_TYPES,
+} from '../src/data/deviceModules';
+import { DEVICES } from '../src/data/devices';
+import {
   calculateDailyElectricity,
   calculateLandlordLoanDebt,
   calculateRentDue,
@@ -17,10 +22,12 @@ import { createOrderFromDevice, generateDailyArrivals } from '../src/engine/DayS
 import { getNextDayStartingFlow, updateFlowLevel } from '../src/engine/FlowEngine';
 import { applyXpAward, calculateRepairXp } from '../src/engine/LevelEngine';
 import { evaluateMemoryUnlocks } from '../src/engine/MemoryEngine';
+import { evaluateMutatorRewardBonus, rollOrderMutator } from '../src/engine/MutatorEngine';
 import { createInitialGameState } from '../src/engine/SaveManager';
 import { getEffectiveStats } from '../src/engine/UpgradeEngine';
 import { getWeatherForDay, isWeekendNight } from '../src/engine/WeatherEngine';
-import { UpgradeId } from '../src/types/game';
+import { MiniGameType, UpgradeId } from '../src/types/game';
+import { clamp } from '../src/utils/math';
 import { createSeededRng } from '../src/utils/rng';
 
 export type BotProfileId = 'pemula' | 'biasa' | 'ahli';
@@ -96,9 +103,19 @@ export interface ProfileSimulationSummary {
   avgUpgradesOwned: number;
   avgLevelReached: number;
   avgMemoriesUnlocked: number;
+  avgDistinctModules14d: number;
+  avgMutatorsCompleted14d: number;
   minEndingMoney14d: number;
   maxEndingMoney14d: number;
 }
+
+const MODULE_SKILL_OFFSET: Partial<Record<MiniGameType, number>> = {
+  REFLOW: -2,
+  DISCHARGE: -1,
+  TUBE_WARMUP: -1,
+  LENS_WIPE: 2,
+  COLOR_CODE: 1,
+};
 
 export function simulateProfileRuns(
   profileId: BotProfileId,
@@ -113,8 +130,11 @@ export function simulateProfileRuns(
   let sumUpgrades = 0;
   let sumLevel = 0;
   let sumMemories = 0;
+  let sumDistinctModules = 0;
+  let sumMutators = 0;
   let minEnd = Number.POSITIVE_INFINITY;
   let maxEnd = Number.NEGATIVE_INFINITY;
+  const allowedModuleSet = new Set<MiniGameType>(ALL_WORKBENCH_MODULE_TYPES);
 
   for (let runIdx = 0; runIdx < runs; runIdx++) {
     const seed = 10_000 + runIdx * 97 + profileId.charCodeAt(0) * 13;
@@ -122,6 +142,8 @@ export function simulateProfileRuns(
     const state = createInitialGameState(seed);
 
     let totalRevenue14d = 0;
+    let mutatorsDone14d = 0;
+    const modulesEncountered14d = new Set<MiniGameType>();
 
     for (let day = 1; day <= 21; day++) {
       state.day = day;
@@ -131,6 +153,7 @@ export function simulateProfileRuns(
       state.isWeekendRush = isWeekendNight(day, state.endlessMode);
       state.flow = getNextDayStartingFlow(state.flow);
       state.focus = FOCUS_BALANCE.startingNightFocus;
+      let specialsTonight = 0;
 
       // Pembelian upgrade opsional saat pagi jika kas aman di atas cadangan + sewa terdekat
       const upcomingRentDay = day <= 7 ? 7 : day <= 14 ? 14 : 21;
@@ -158,6 +181,17 @@ export function simulateProfileRuns(
       for (let i = 0; i < arrivals.length; i++) {
         if (rng() > cfg.acceptRate) continue;
         const arr = arrivals[i];
+        const devTier = DEVICES[arr.deviceId]?.tier ?? 1;
+        const mutator = rollOrderMutator({
+          seed,
+          day,
+          orderNumber: day * 20 + i,
+          tier: devTier,
+          mutatorsEnabled: profileId !== 'pemula',
+          zenMode: false,
+          assistMode: false,
+          difficultyPreset: state.difficultyPreset,
+        });
         const order = createOrderFromDevice({
           orderId: `sim_r${runIdx}_d${day}_${i}`,
           customerId: arr.customerId,
@@ -166,7 +200,32 @@ export function simulateProfileRuns(
           dueDay: day,
           isStormPayBonus: state.weather === 'THUNDERSTORM',
           storyEventId: arr.storyEventId,
+          varietyContext: {
+            seed,
+            day,
+            orderNumber: day * 20 + i,
+            endlessMode: state.endlessMode,
+            workshopLevel: state.level,
+            modulesSeen: state.modulesSeen,
+            varietyHistory: state.varietyHistory,
+            specialModulesTonight: specialsTonight,
+            allowedTypes: allowedModuleSet,
+          },
         });
+        if (mutator) {
+          order.mutator = mutator;
+          order.modules = order.modules.map((m) => ({ ...m, mutator }));
+        }
+
+        for (const mod of order.modules) {
+          if (day <= 14) modulesEncountered14d.add(mod.type);
+          if (!state.modulesSeen.includes(mod.type)) state.modulesSeen.push(mod.type);
+          if (!CLASSIC_MODULE_TYPES.has(mod.type)) specialsTonight += 1;
+        }
+        state.varietyHistory = [
+          ...state.varietyHistory,
+          ...order.modules.map((m) => m.type),
+        ].slice(-18);
 
         const challenge = rollOrderChallenge({
           seed,
@@ -208,18 +267,25 @@ export function simulateProfileRuns(
         order.overheatCount = rng() < cfg.overheatChance ? 1 : 0;
         order.startedAtRealMs = 1_000_000;
         for (const mod of order.modules) {
-          if (mod.type === 'OSCILLOSCOPE') highPowerUsed = true;
+          if (mod.type === 'OSCILLOSCOPE' || mod.type === 'REFLOW') highPowerUsed = true;
           mod.isDiagnosed = true;
           mod.isCompleted = true;
           mod.usedPartKey = order.partsUsed.includes('scrapPart') ? 'scrapPart' : order.partsUsed[0];
           mod.partQuality = order.partsUsed.includes('scrapPart') ? 70 : 100;
+          const offset = MODULE_SKILL_OFFSET[mod.type] ?? 0;
           mod.accuracyScore = Math.round(
-            cfg.accuracyRange[0] + rng() * (cfg.accuracyRange[1] - cfg.accuracyRange[0])
+            clamp(
+              cfg.accuracyRange[0] +
+                rng() * (cfg.accuracyRange[1] - cfg.accuracyRange[0]) +
+                offset,
+              45,
+              100
+            )
           );
         }
         order.powerTested = true;
 
-        const completedAtRealMs = rng() < cfg.challengeSuccessRate ? 1_055_000 : 1_110_000;
+        const completedAtRealMs = rng() < cfg.challengeSuccessRate ? 1_025_000 : 1_110_000;
         const challengeResult = evaluateOrderChallenge(order, order.basePay, completedAtRealMs);
 
         const payout = calculateRepairPayout(order, 0, {
@@ -228,12 +294,19 @@ export function simulateProfileRuns(
           completedAtRealMs,
           applyCustomerTraits: true,
         });
+        const mutBonus =
+          payout.resultTier !== 'BOTCHED'
+            ? evaluateMutatorRewardBonus(order, payout.serviceAndPartsBill, completedAtRealMs)
+            : { tipBonus: 0, xpBonus: 0 };
+        if (day <= 14 && order.mutator && mutBonus.tipBonus > 0) {
+          mutatorsDone14d += 1;
+        }
 
-        state.money = Math.max(0, state.money + payout.netDelta);
+        state.money = Math.max(0, state.money + payout.netDelta + mutBonus.tipBonus);
         if (day <= 14) {
           totalRevenue14d += Math.max(
             0,
-            payout.collectedServicePay + payout.tip + payout.challengeBonus
+            payout.collectedServicePay + payout.tip + payout.challengeBonus + mutBonus.tipBonus
           );
         }
 
@@ -242,7 +315,7 @@ export function simulateProfileRuns(
           tier: order.tier,
           resultTier: payout.resultTier,
           challengeCompleted: challengeResult.completed,
-          challengeXpBonus: challengeResult.xpBonus,
+          challengeXpBonus: challengeResult.xpBonus + mutBonus.xpBonus,
         });
         const xpRes = applyXpAward(state.xp, state.level, state.skillPoints, xp);
         state.xp = xpRes.nextXp;
@@ -289,6 +362,8 @@ export function simulateProfileRuns(
         sumUpgrades += state.ownedUpgrades.length;
         sumLevel += state.level;
         sumMemories += state.memoriesUnlocked.length;
+        sumDistinctModules += modulesEncountered14d.size;
+        sumMutators += mutatorsDone14d;
         if (state.money < minEnd) minEnd = state.money;
         if (state.money > maxEnd) maxEnd = state.money;
       }
@@ -315,6 +390,8 @@ export function simulateProfileRuns(
     avgUpgradesOwned: Math.round((sumUpgrades / runs) * 10) / 10,
     avgLevelReached: Math.round((sumLevel / runs) * 10) / 10,
     avgMemoriesUnlocked: Math.round((sumMemories / runs) * 10) / 10,
+    avgDistinctModules14d: Math.round((sumDistinctModules / runs) * 10) / 10,
+    avgMutatorsCompleted14d: Math.round((sumMutators / runs) * 10) / 10,
     minEndingMoney14d: Number.isFinite(minEnd) ? minEnd : 0,
     maxEndingMoney14d: Number.isFinite(maxEnd) ? maxEnd : 0,
   };

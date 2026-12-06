@@ -170,3 +170,29 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Telemetri keseimbangan (`NightTelemetryEntry[]`) hanya aktif apabila pemain menyalakan opsi *Log Playtest Lokal (Opt-In)* secara sadar di Pengaturan; seluruh data hanya tersimpan lokal dan dapat dihapus atau diekspor sebagai `.json` tanpa panggilan jaringan.
     - `MorningPrepModal`, `LedgerModal`, `WorkbenchView`, dan `InspectionOverlay` dipecah sebagai lazy chunk tambahan (`React.lazy`/`Suspense`) di `src/App.tsx` agar ukuran chunk awal tetap ringkas.
     - Simulasi `scripts/simulateEconomy.ts` dijalankan via Vite SSR (`node scripts/runSimulateEconomy.mjs`) sebanyak 500 run per profil (*Pemula*, *Biasa*, *Ahli*), menghasilkan tingkat kelulusan sewa Hari 14 berturut-turut `85.4%`, `100%`, `100%` dan rasio pendapatan `ahli / biasa = 1.24x` (`<= 1.6x`) tanpa perlu merusak ekonomi utama.
+
+---
+
+## Keputusan Tambahan Fase 6 (v1.1)
+
+42. **Kontrak Pluggable `MiniGameShell`, `InputAdapter` & Migrasi Save v6 → v7**
+    - Seluruh 15 mini-game dibungkus seragam oleh `MiniGameShell.tsx` dengan kontrak murni (`generate`, `computeAccuracy`, varian, langkah tutorial, opsi assist, dan `requiredTools`) yang terdaftar pada `MiniGameRegistry.ts`.
+    - `SAVE_VERSION` dinaikkan dari `6` menjadi `7` di `balance.ts` dengan migrasi berantai `v1..v6 -> v7` di `SaveManager.ts` untuk menyimpan `modulesSeen`, `variantsSeen`, `masteryStars`, `masteryStats`, `practiceRecords`, `varietyHistory`, `mutatorsEnabled`, `adaptiveModuleDifficulty`, `moduleConsecutiveResults`, `toolSkins`, `dailyPracticeXpDate`, `dailyPracticeXpEarned`, dan `moduleTelemetry`.
+
+43. **Pemetaan 15 Modul ke 6 Slot Alat Meja Kerja**
+    - Karena *Tool Rack* menggunakan 6 shortcut ergonomis (`1–6`: Obeng, Kuas, Multimeter, Solder, Sedot Timah, Kabel Jumper), seluruh modul baru dipetakan ke alat terdekatnya secara intuitif (`SOLDER`: Soldering & Reflow; `MULTIMETER`: Oscilloscope, Probe Hunt, Color Code, Tube Warmup, Discharge, Tuner Dial; `DESOLDER_PUMP`: Component Swap, Belt Pulley, Gear Mesh, Tweezer Salvage; `CABLE`: Circuit Route, Flow Tiles; `BRUSH`: Lens Wipe).
+
+44. **Jadwal Buka Modul Bertahap & Anti-Monoton (`VarietyDirector`)**
+    - Hari 1–3 dibatasi hanya pada 4 modul klasik agar pemain baru tidak kewalahan oleh tutorial awal; batch 1 (`PROBE_HUNT`, `COLOR_CODE`, `FLOW_TILES`) terbuka mulai Hari 4 (atau Level >= 3), batch 2 (`BELT_PULLEY`, `GEAR_MESH`, `TUNER_DIAL`) mulai Hari 7 (atau Level >= 5), dan batch 3 (`TUBE_WARMUP`, `DISCHARGE`, `REFLOW`, `LENS_WIPE`) mulai Hari 10 (atau Level >= 7), sedangkan Endless Mode langsung membuka seluruh 14 modul meja kerja.
+    - Penyeimbang `VarietyDirector` mencegah modul identik beruntun melebihi 2 kali, memastikan minimal 3 jenis dalam 5 order, memberi bobot lebih besar bagi modul yang belum pernah ditemui, dan tetap mematuhi slot komponen asli perangkat.
+
+45. **Gagal Lunak, Mutator Aksesibel & Batas Ruang Latihan**
+    - Tombol **Lewati** pada `MiniGameShell` mengunci akurasi maksimal `60` (`MINIGAME_SHELL_BALANCE.skipMaxAccuracy`) tanpa memotong reputasi atau cerita, sehingga rumus mutu `Q = clamp(0.20*C + 0.50*A + 0.30*K - P, 0, 100)` tetap patuh sepenuhnya.
+    - Seluruh 6 mutator meja kerja dibatasi untuk perangkat Tier >= 2 dengan peluang `30%` dan otomatis nonaktif bila pemain menyalakan *Zen Mode*, *Assist Mode*, *Preset Santai*, atau menonaktifkan mutator secara eksplisit di Pengaturan.
+    - *Ruang Latihan* menyembunyikan modul yang belum pernah terlihat di permainan utama sebagai `"???"`, memberi `0 Rupiah`, dan membatasi hadiah latihan menjadi maksimal `20 XP/hari` untuk menjaga keseimbangan level.
+
+46. **Pinset Rongsokan (`TWEEZER_SALVAGE`) Bersifat Opsional**
+    - Modul bongkar rongsokan interaktif dipasang di `JunkBinModal.tsx` lewat tombol **"Pinset (+Bonus)"** tepat di sebelah tombol instan **"Bongkar Cepat (-20m)"**. Pemain tetap bisa memilih bongkar cepat 1-klik setiap saat, sementara bermain pinset dengan akurasi >= 88% memberi +1 komponen bonus dan peluang komponen langka lebih tinggi tanpa meniadakan hasil dasar.
+
+47. **Ekspansi Katalog 30 Perangkat & 90 Fragmen Kenangan**
+    - Penambahan 7 perangkat baru melengkapi kategori optik, mekanik, audio vintage, dan tabung VFD menjadi 30 perangkat (`devices.ts`, `deviceSprites.ts`), masing-masing tetap memiliki tepat 3 fragmen Kenangan (`memories.ts`, total 90 fragmen) dan dibobot adil oleh `DayScheduler`.

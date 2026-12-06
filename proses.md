@@ -358,3 +358,15 @@ Dokumen ini mencatat seluruh langkah, perubahan file, hasil build/test, dan kepu
   1. Memisahkan `NightShiftMusicSync` dan `LowFocusHintObserver` di `src/App.tsx` sehingga root `<App />` tidak re-render pada tick `clockMinutes`/`focus` per frame.
   2. Membungkus `closeMiniGame` dengan `useCallback` di `WorkbenchView.tsx`.
   3. Menyimpan seluruh callback (`onClose`, aksi store) dan properti dinamis di `ref` dalam `SolderingGame.tsx`, `ComponentSwapGame.tsx`, `CircuitGridGame.tsx`, dan `OscilloscopeGame.tsx`, mempersempit dependency `useEffect` hanya ke ID modul/level, melakukan render Frame 0 secara sinkron saat mount sebelum menjadwalkan loop berikutnya, serta menjaga kanvas tetap ter-render saat *hitstop* / *blackout*.
+
+
+---
+
+# Fase 6 — Mini-Game Beragam & Tidak Monoton (v1.1)
+
+- **Arsitektur Pluggable & Save v7 (`core/`, `SaveManager.ts`, `ClassicMiniGamesEngine.ts`)**: membangun kontrak seragam `MiniGameDefinition`, pembungkus universal `MiniGameShell.tsx`, kontrol terpadu `InputAdapter.ts` (pointer + keyboard penuh), serta `MiniGameRegistry.ts`; memigrasikan keempat modul klasik dan menaikkan `SAVE_VERSION = 7` dengan migrasi berantai `v1..v6 -> v7`.
+- **VarietyDirector & Pemetaan Perangkat (`VarietyDirector.ts`, `src/data/deviceModules.ts`)**: menambahkan pembukaan bertahap modul (Hari 1–3 klasik, Hari 4–6 batch 1, Hari 7–9 batch 2, Hari 10+ & Endless seluruh modul meja kerja), aturan anti-monoton, serta verifikasi simulasi 1000 malam dan 14 hari di `tests/VarietyDirector.test.ts`.
+- **11 Modul Mini-Game Baru + Varian Lanjutan Klasik (`src/engine/games/`, `src/components/minigames/`)**:
+  - `PROBE_HUNT` (*Cari Titik Mati*), `COLOR_CODE` (*Baca Pita Warna*), `FLOW_TILES` (*Alur Arus*), `BELT_PULLEY` (*Sabuk Karet*), `GEAR_MESH` (*Roda Gigi*), `TUBE_WARMUP` (*Pemanasan Tabung*), `DISCHARGE` (*Buang Muatan*), `TUNER_DIAL` (*Cari Stasiun* + `radioBroadcasts.ts` + auto-ducking `MusicEngine`), `REFLOW` (*Kurva Panas*), `LENS_WIPE` (*Pembersihan Lensa*), dan `TWEEZER_SALVAGE` (*Pinset Rongsokan* opsional di `JunkBinModal.tsx`); serta 4 varian lanjutan modul klasik (`TIGHT_PINS`, `WRONG_SLOT`, `LIMITED_WIRE`, `DUAL_CHANNEL`). Seluruh generator lolos uji 200 seed per tingkat kesulitan.
+- **Mutator, Penguasaan, Ruang Latihan & Konten v1.1 (`MutatorEngine.ts`, `MasteryEngine.ts`, `PracticeRoomModal.tsx`)**: menambahkan 6 mutator lembut Tier 2–3 (nonaktif di Zen/Assist/Santai), 3 tantangan baru, hadiah perbaikan Sempurna, bintang penguasaan `0–3`, 4 skin kosmetik alat di `ToolRack.tsx`, tab *Catatan Teknisi* di `JournalModal.tsx`, serta ekspansi katalog menjadi **30 perangkat** dan **90 fragmen Kenangan**.
+- **Simulasi Ekonomi, Uji 14 Hari & Dokumentasi Final**: menjalankan `scripts/simulateEconomy.ts` (`500 × 3` run) dengan seluruh profil lulus sewa (`Pemula 84.0%`, `Biasa 100.0%`, `Ahli 100.0%`, rasio `ahli/biasa = 1.23x`, `14.0/14` modul dijumpai), memperluas `tests/Playthrough14Days.test.ts`, dan memutakhirkan `README.md`, `DECISIONS.md`, `CHANGELOG.md`, `docs/ACCESSIBILITY.md`, `docs/BALANCE_REPORT.md`, serta `dev.bat`.
