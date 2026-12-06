@@ -44,11 +44,11 @@ corepack pnpm run sim:economy
 - **`1`–`3`** (saat kotak dialog bercabang aktif): pilih opsi dialog secara langsung; **`Enter`**: lanjutkan kotak dialog cerita.
 - **`TAB`** *(dapat diubah)*: berpindah antara **Konter Depan** (`COUNTER`) dan **Meja Kerja** (`WORKBENCH`).
 - **`1`–`6`** *(dapat diubah)* di Meja Kerja:
-  - `1`: Obeng (klik atau toggle-tahan sekrup hingga masuk mangkuk magnet)
+  - `1`: Obeng (sekrup casing, **Sabuk Karet**, dan **Roda Gigi**)
   - `2`: Kuas / Blower (bersihkan debu PCB & buka **Pembersihan Lensa**)
-  - `3`: Multimeter (diagnosis modul & buka **Osiloskop**, **Cari Titik Mati**, **Baca Pita Warna**, **Pemanasan Tabung**, **Buang Muatan**, serta **Cari Stasiun**)
-  - `4`: Solder (buka **Precision Soldering** & **Kurva Panas / Reflow**)
-  - `5`: Sedot Timah (buka **Component Swapping**, **Sabuk Karet**, **Roda Gigi**, & sortir **Pinset Rongsokan** opsional di Junk Bin)
+  - `3`: Multimeter (diagnosis modul & buka **Osiloskop**, **Cari Titik Mati**, **Baca Pita Warna**, **Buang Muatan**, serta **Cari Stasiun**)
+  - `4`: Solder (buka **Precision Soldering** & **Kurva Panas Reflow**)
+  - `5`: Sedot Timah (buka **Component Swapping**, **Pemanasan Tabung**, & sortir **Pinset Rongsokan** opsional di Junk Bin)
   - `6`: Kabel Jumper (buka **PCB Trace Routing** & **Alur Arus**)
 - **`Space`** *(dapat diubah)*: Jeda / lanjutkan waktu saat Shift Malam.
 - **`Esc`**: Buka / tutup menu Pengaturan, Audio, Aksesibilitas, Kustomisasi Tombol, Tutorial, dan Ekspor/Impor Save JSON.
