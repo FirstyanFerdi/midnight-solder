@@ -1,3 +1,4 @@
+import { RADIO_BALANCE } from '../data/balance';
 import { MusicTrackId, WeatherType } from '../types/game';
 import {
   generateBar,
@@ -20,6 +21,7 @@ export interface MusicSyncState {
   isEndingSilent: boolean;
   volumeMusic: number;
   hasLofiUpgrade: boolean;
+  radioActive?: boolean;
 }
 
 class MusicEngineClass {
@@ -50,6 +52,7 @@ class MusicEngineClass {
     isEndingSilent: false,
     volumeMusic: 0.35,
     hasLofiUpgrade: false,
+    radioActive: false,
   };
 
   private ensureBuses(): boolean {
@@ -135,8 +138,10 @@ class MusicEngineClass {
     }
 
     const storyDuck = this.syncParams.isStoryScene ? 0.35 : 1;
+    const radioDuck = this.syncParams.radioActive ? RADIO_BALANCE.musicDuckRatio : 1;
     const upgradePresence = this.syncParams.hasLofiUpgrade ? 1.08 : 0.92;
-    const targetGain = this.syncParams.volumeMusic * 0.42 * storyDuck * upgradePresence;
+    const targetGain =
+      this.syncParams.volumeMusic * 0.42 * storyDuck * radioDuck * upgradePresence;
     this.musicBus.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.25);
 
     if (!this.isPlaying) {

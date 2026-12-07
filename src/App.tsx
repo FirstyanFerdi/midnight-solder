@@ -112,6 +112,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
   const isPaused = useGameStore((s) => s.isPaused);
   const seed = useGameStore((s) => s.seed);
   const ending = useGameStore((s) => s.ending);
+  const radioActive = useGameStore((s) => s.radioState.active);
 
   useEffect(() => {
     const isSilentEndingB = phase === 'ENDING' && ending === 'B_PROFESSIONAL';
@@ -130,6 +131,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
       isEndingSilent: isSilentEndingB,
       volumeMusic,
       hasLofiUpgrade: ownedUpgrades.includes('pemutar_lofi'),
+      radioActive,
     });
   }, [
     phase,
@@ -144,6 +146,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
     isPaused,
     seed,
     ending,
+    radioActive,
     galleryMode,
   ]);
 

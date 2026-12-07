@@ -1,4 +1,4 @@
-import { GameSettings, WeatherType } from '../types/game';
+import { GameSettings, RadioStationId, WeatherType } from '../types/game';
 
 /**
  * SoundEngine prosedural penuh berbasis Web Audio API (tanpa aset eksternal).
@@ -777,6 +777,39 @@ class SoundEngineClass {
       };
       osc.start(t);
       osc.stop(t + 0.15);
+    });
+  }
+
+  public playRadioCue(stationId: RadioStationId): void {
+    this.emitCaption(
+      stationId === 'FREKUENSI_K' ? '[statis radio 87.9 MHz]' : '[bunyi putaran radio]'
+    );
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const freqs =
+      stationId === 'FREKUENSI_K'
+        ? [329.63, 293.66]
+        : stationId === 'STASIUN_HENDRA'
+          ? [440, 554.37]
+          : [523.25, 659.25];
+    freqs.forEach((f, idx) => {
+      if (!this.ctx || !this.sfxMasterGain) return;
+      const start = now + idx * 0.08;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = stationId === 'FREKUENSI_K' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, start);
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(0.09, start + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+      osc.connect(g);
+      g.connect(this.sfxMasterGain);
+      osc.onended = () => {
+        osc.disconnect();
+        g.disconnect();
+      };
+      osc.start(start);
+      osc.stop(start + 0.2);
     });
   }
 

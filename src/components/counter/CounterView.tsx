@@ -15,6 +15,7 @@ import { SpriteIcon } from '../common/SpriteIcon';
 import { CounterSceneCanvas } from './CounterSceneCanvas';
 import { CustomerSprite } from './CustomerSprite';
 import { DialogueBox } from './DialogueBox';
+import { RadioWidget } from './RadioWidget';
 
 export function CounterView() {
   const weather = useGameStore((s) => s.weather);
@@ -87,20 +88,23 @@ export function CounterView() {
         {/* Lapisan DOM transparan agar kursor dapat mengusap embun jendela & menggerakkan parallax */}
         <div className="relative z-10 h-full px-4 sm:px-6 py-3 flex flex-col justify-between pointer-events-none">
           <div className="flex items-start justify-between gap-3">
-            {/* Status ringkas toko di sudut kiri */}
-            <div
-              className={`pointer-events-auto px-3 py-1.5 rounded-lg border bg-[#0F1423]/80 backdrop-blur-sm ${
-                isWeekendRush
-                  ? 'border-[#F5A623] shadow-[0_0_24px_rgba(245,166,35,0.45)]'
-                  : 'border-[#4EF0D0]/60 shadow-[0_0_16px_rgba(78,240,208,0.25)]'
-              }`}
-            >
-              <div className="font-mono text-[10px] tracking-[0.18em] text-[#4EF0D0] font-bold">
-                {isWeekendRush ? 'MALAM MINGGU · RAME' : 'KONTER PIKSEL · BUKA'}
+            {/* Status ringkas toko & widget Radio Gang di sudut kiri */}
+            <div className="flex flex-col items-start gap-2 max-w-[70%]">
+              <div
+                className={`pointer-events-auto px-3 py-1.5 rounded-lg border bg-[#0F1423]/80 backdrop-blur-sm ${
+                  isWeekendRush
+                    ? 'border-[#F5A623] shadow-[0_0_24px_rgba(245,166,35,0.45)]'
+                    : 'border-[#4EF0D0]/60 shadow-[0_0_16px_rgba(78,240,208,0.25)]'
+                }`}
+              >
+                <div className="font-mono text-[10px] tracking-[0.18em] text-[#4EF0D0] font-bold">
+                  {isWeekendRush ? 'MALAM MINGGU · RAME' : 'KONTER PIKSEL · BUKA'}
+                </div>
+                <div className="font-mono text-xs sm:text-sm font-black tracking-wider text-[#F5A623]">
+                  21:00–03:00{carryOverCount > 0 ? ` · ${carryOverCount} Titipan` : ''}
+                </div>
               </div>
-              <div className="font-mono text-xs sm:text-sm font-black tracking-wider text-[#F5A623]">
-                21:00–03:00{carryOverCount > 0 ? ` · ${carryOverCount} Titipan` : ''}
-              </div>
+              <RadioWidget />
             </div>
 
             {/* Rak dekorasi ringkas & Kucing Baut di sudut kanan */}

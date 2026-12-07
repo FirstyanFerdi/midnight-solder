@@ -49,7 +49,13 @@ import {
 import {
   applySpotWarmth,
   computeNeighborhoodBonuses,
+  getTotalGangWarmth,
 } from '../engine/NeighborhoodEngine';
+import {
+  formatRadioCaption,
+  isRadioStationAvailable,
+  selectNextRadioSegment,
+} from '../engine/RadioEngine';
 import { GANG_SPOTS_BY_ID } from '../data/neighborhood';
 import { drawNightCardOffers, getNightCardModifiers } from '../engine/CardEngine';
 import { computeDecorBuffs, equipDecorItem } from '../engine/DecorEngine';
@@ -271,6 +277,9 @@ export interface GameActions {
   resolveNightEventChoice: (choiceId: string) => void;
   dismissNightEvent: () => void;
   interactNeighborhoodSpot: (spotId: import('../types/game').GangSpotId) => boolean;
+  toggleRadioActive: () => void;
+  selectRadioStation: (stationId: import('../types/game').RadioStationId) => boolean;
+  advanceRadioSegment: () => void;
   syncUnlockedBlueprints: () => void;
   disassembleOwnedJunk: (
     junkId: string,
@@ -1561,6 +1570,132 @@ export const useGameStore = create<GameStore>()(
         return true;
       },
 
+      toggleRadioActive: () => {
+        SoundEngine.unlock();
+        const state = get();
+        const nextActive = !state.radioState.active;
+        if (!nextActive) {
+          SoundEngine.playSwitchClick();
+          set({
+            radioState: {
+              ...state.radioState,
+              active: false,
+            },
+          });
+          saveStateToLocalStorage(extractGameState(get()));
+          return;
+        }
+
+        const validStation = isRadioStationAvailable(
+          state.radioState.stationId,
+          state.weather,
+          state.storyFlags
+        )
+          ? state.radioState.stationId
+          : 'GANG_FM';
+        const seg = selectNextRadioSegment({
+          stationId: validStation,
+          day: state.day,
+          seed: state.seed,
+          weather: state.weather,
+          storyFlags: state.storyFlags,
+          totalWarmth: getTotalGangWarmth(state.neighborhoodWarmth),
+          lastSegmentId: state.radioState.lastSegmentId,
+          tickBucket: Math.floor(state.clockMinutes / 20),
+        });
+        SoundEngine.playRadioCue(validStation);
+        set((s) => ({
+          radioState: {
+            ...s.radioState,
+            active: true,
+            stationId: validStation,
+            lastSegmentId: seg.id,
+            segmentsHeardCount: s.radioState.segmentsHeardCount + 1,
+          },
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            radioSegmentsPlayed: s.featureTelemetry.radioSegmentsPlayed + 1,
+          },
+        }));
+        get().pushFeedback(`Radio Gang dinyalakan: ${formatRadioCaption(seg)}`, 'info');
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      selectRadioStation: (stationId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (!isRadioStationAvailable(stationId, state.weather, state.storyFlags)) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback(
+            'Frekuensi Misterius 87.9 MHz hanya jernih saat badai petir atau setelah dipercaya K.',
+            'warn'
+          );
+          return false;
+        }
+        const seg = selectNextRadioSegment({
+          stationId,
+          day: state.day,
+          seed: state.seed,
+          weather: state.weather,
+          storyFlags: state.storyFlags,
+          totalWarmth: getTotalGangWarmth(state.neighborhoodWarmth),
+          lastSegmentId: state.radioState.lastSegmentId,
+          tickBucket: state.radioState.segmentsHeardCount + 1,
+        });
+        SoundEngine.playRadioCue(stationId);
+        set((s) => ({
+          radioState: {
+            ...s.radioState,
+            active: true,
+            stationId,
+            lastSegmentId: seg.id,
+            segmentsHeardCount: s.radioState.segmentsHeardCount + 1,
+          },
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            radioSegmentsPlayed: s.featureTelemetry.radioSegmentsPlayed + 1,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      advanceRadioSegment: () => {
+        SoundEngine.unlock();
+        const state = get();
+        const validStation = isRadioStationAvailable(
+          state.radioState.stationId,
+          state.weather,
+          state.storyFlags
+        )
+          ? state.radioState.stationId
+          : 'GANG_FM';
+        const seg = selectNextRadioSegment({
+          stationId: validStation,
+          day: state.day,
+          seed: state.seed,
+          weather: state.weather,
+          storyFlags: state.storyFlags,
+          totalWarmth: getTotalGangWarmth(state.neighborhoodWarmth),
+          lastSegmentId: state.radioState.lastSegmentId,
+          tickBucket: state.radioState.segmentsHeardCount + 1,
+        });
+        SoundEngine.playRadioCue(validStation);
+        set((s) => ({
+          radioState: {
+            ...s.radioState,
+            active: true,
+            stationId: validStation,
+            lastSegmentId: seg.id,
+            segmentsHeardCount: s.radioState.segmentsHeardCount + 1,
+          },
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            radioSegmentsPlayed: s.featureTelemetry.radioSegmentsPlayed + 1,
+          },
+        }));
+      },
+
       drinkBeverage: (kind) => {
         SoundEngine.unlock();
         const state = get();
@@ -1913,6 +2048,37 @@ export const useGameStore = create<GameStore>()(
         if (state.telemetryOptIn && Math.floor(nextMinutes / 15) !== Math.floor(state.clockMinutes / 15)) {
           nightTelemetryAcc = recordFocusTelemetry(nightTelemetryAcc, nextFocus);
         }
+        let nextRadio = state.radioState;
+        let nextRadioPlayInc = 0;
+        if (
+          state.radioState.active &&
+          Math.floor(nextMinutes / 20) !== Math.floor(state.clockMinutes / 20)
+        ) {
+          const validStation = isRadioStationAvailable(
+            state.radioState.stationId,
+            state.weather,
+            state.storyFlags
+          )
+            ? state.radioState.stationId
+            : 'GANG_FM';
+          const seg = selectNextRadioSegment({
+            stationId: validStation,
+            day: state.day,
+            seed: state.seed,
+            weather: state.weather,
+            storyFlags: state.storyFlags,
+            totalWarmth: getTotalGangWarmth(state.neighborhoodWarmth),
+            lastSegmentId: state.radioState.lastSegmentId,
+            tickBucket: Math.floor(nextMinutes / 20),
+          });
+          nextRadio = {
+            ...state.radioState,
+            stationId: validStation,
+            lastSegmentId: seg.id,
+            segmentsHeardCount: state.radioState.segmentsHeardCount + 1,
+          };
+          nextRadioPlayInc = 1;
+        }
 
         set({
           clockMinutes: nextMinutes,
@@ -1922,6 +2088,14 @@ export const useGameStore = create<GameStore>()(
           reputation: nextRep,
           activeQueueCustomerId: nextActiveQueueCustomerId,
           nightSubState: nextNightSubState,
+          radioState: nextRadio,
+          featureTelemetry: nextRadioPlayInc
+            ? {
+                ...state.featureTelemetry,
+                radioSegmentsPlayed:
+                  state.featureTelemetry.radioSegmentsPlayed + nextRadioPlayInc,
+              }
+            : state.featureTelemetry,
         });
 
         if (patienceTick.timedOutCount > 0) {
