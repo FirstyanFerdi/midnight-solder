@@ -57,6 +57,14 @@ import {
   selectNextRadioSegment,
 } from '../engine/RadioEngine';
 import { GANG_SPOTS_BY_ID } from '../data/neighborhood';
+import { DEVICES } from '../data/devices';
+import {
+  computeInternActiveBonuses,
+  INTERN_TASKS,
+  isInternEligible,
+  pickNextDimasArcNode,
+  runInternEveningShift,
+} from '../engine/InternEngine';
 import { drawNightCardOffers, getNightCardModifiers } from '../engine/CardEngine';
 import { computeDecorBuffs, equipDecorItem } from '../engine/DecorEngine';
 import {
@@ -280,6 +288,9 @@ export interface GameActions {
   toggleRadioActive: () => void;
   selectRadioStation: (stationId: import('../types/game').RadioStationId) => boolean;
   advanceRadioSegment: () => void;
+  recruitOrResumeIntern: () => boolean;
+  dismissInternSoftly: () => void;
+  setInternTask: (taskId: import('../types/game').InternTaskId) => void;
   syncUnlockedBlueprints: () => void;
   disassembleOwnedJunk: (
     junkId: string,
@@ -1696,6 +1707,76 @@ export const useGameStore = create<GameStore>()(
         }));
       },
 
+      recruitOrResumeIntern: () => {
+        SoundEngine.unlock();
+        const state = get();
+        if (!state.internState.recruited) {
+          const check = isInternEligible(state.level, state.neighborhoodWarmth);
+          if (!check.eligible) {
+            SoundEngine.playErrorBuzz();
+            get().pushFeedback(
+              'Syarat rekrut Dimas: Level Bengkel >= 4 dan Kehangatan Gang >= 2.',
+              'warn',
+              true
+            );
+            return false;
+          }
+          SoundEngine.playSuccessTing();
+          set((s) => ({
+            internState: {
+              ...s.internState,
+              recruited: true,
+              dismissed: false,
+              activeTask: s.internState.activeTask ?? 'CLEAN_DUST',
+            },
+          }));
+          get().pushFeedback('Dimas bergabung sebagai anak magang sore!', 'success');
+          get().refreshAchievements();
+          saveStateToLocalStorage(extractGameState(get()));
+          return true;
+        }
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          internState: {
+            ...s.internState,
+            dismissed: false,
+            activeTask: s.internState.activeTask ?? 'CLEAN_DUST',
+          },
+        }));
+        get().pushFeedback('Dimas kembali membantu tugas sore bengkel.', 'info');
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      dismissInternSoftly: () => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          internState: {
+            ...s.internState,
+            dismissed: true,
+          },
+        }));
+        get().pushFeedback(
+          'Dimas diistirahatkan sementara. Kamu bisa memanggilnya lagi kapan saja tanpa penalti.',
+          'info'
+        );
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      setInternTask: (taskId) => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          internState: {
+            ...s.internState,
+            activeTask: taskId,
+          },
+        }));
+        const task = INTERN_TASKS[taskId];
+        get().pushFeedback(`Tugas sore Dimas diatur ke: ${task.title}.`, 'info');
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
       drinkBeverage: (kind) => {
         SoundEngine.unlock();
         const state = get();
@@ -1809,20 +1890,46 @@ export const useGameStore = create<GameStore>()(
           state.day,
           state.seed
         );
+        const internRun = runInternEveningShift({
+          intern: state.internState,
+          day: state.day,
+          seed: state.seed,
+          currentMoney: state.money,
+        });
+        const nextInvAfterIntern = { ...state.inventory };
+        for (const [pk, q] of Object.entries(internRun.bonusParts)) {
+          const key = pk as ComponentKey;
+          nextInvAfterIntern[key] = (nextInvAfterIntern[key] ?? 0) + (q ?? 0);
+        }
         const initialFocus = Math.min(
           FOCUS_BALANCE.maxFocus,
           FOCUS_BALANCE.startingNightFocus +
             stats.decorStartingFocusBonus +
             craftBuffs.focusStartBonus +
+            internRun.focusBonusApplied +
             (sariSnack ? WEEKEND_BALANCE.sariSnackFocusBonus : 0)
         );
+        const ranInternTask = internRun.nextInternState.tasksCompleted > state.internState.tasksCompleted;
+        const arcNodeToTrigger =
+          state.day !== 14 || state.endlessMode
+            ? pickNextDimasArcNode(internRun.nextInternState)
+            : null;
+        const nextInternWithArc = arcNodeToTrigger
+          ? {
+              ...internRun.nextInternState,
+              arcStage: Math.min(3, internRun.nextInternState.arcStage + 1) as 0 | 1 | 2 | 3,
+            }
+          : internRun.nextInternState;
 
-        set({
+        set((s) => ({
           phase: 'NIGHT_SHIFT',
           viewMode: 'COUNTER',
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
           isPaused: false,
+          money: Math.max(0, s.money - internRun.wagePaid),
+          inventory: nextInvAfterIntern,
+          internState: nextInternWithArc,
           displaySoldTonight: 0,
           activeNightEventId: null,
           activeNightEventStage: null,
@@ -1842,8 +1949,23 @@ export const useGameStore = create<GameStore>()(
           activeQueueCustomerId: null,
           activeInterview: null,
           lastPayoutPreview: null,
-        });
+          dailyStats: internRun.wagePaid > 0
+            ? {
+                ...s.dailyStats,
+                expenses: s.dailyStats.expenses + internRun.wagePaid,
+              }
+            : s.dailyStats,
+          featureTelemetry: ranInternTask
+            ? {
+                ...s.featureTelemetry,
+                internTasksRun: s.featureTelemetry.internTasksRun + 1,
+              }
+            : s.featureTelemetry,
+        }));
 
+        if (internRun.reportLine) {
+          get().pushFeedback(internRun.reportLine, 'info');
+        }
         if (sariSnack) {
           get().pushFeedback(
             'Malam Minggu: Bu Sari kirim kue hangat dari seberang! (+20 Fokus)',
@@ -1851,7 +1973,6 @@ export const useGameStore = create<GameStore>()(
           );
         }
 
-        // Pada malam Hari 14, putar rangkaian epilog 5 karakter
         if (
           state.day === 14 &&
           !state.endlessMode &&
@@ -1861,6 +1982,8 @@ export const useGameStore = create<GameStore>()(
             unlockedEvents: [...s.unlockedEvents, 'epilogue_d14_seen'],
           }));
           get().triggerStoryScene('epilogue_d14_sari');
+        } else if (arcNodeToTrigger && STORY_DIALOGUES[arcNodeToTrigger]) {
+          get().triggerStoryScene(arcNodeToTrigger);
         }
 
         saveStateToLocalStorage(extractGameState(get()));
@@ -2417,6 +2540,10 @@ export const useGameStore = create<GameStore>()(
             0
           );
 
+        const internBonuses = computeInternActiveBonuses(state.internState);
+        const devBaseDust = DEVICES[qc.deviceId]?.initialDust ?? 55;
+        const internDustOffset = -Math.round(devBaseDust * internBonuses.dustReductionRate);
+
         const baseOrder = createOrderFromDevice({
           orderId,
           customerId: qc.customerId,
@@ -2429,7 +2556,7 @@ export const useGameStore = create<GameStore>()(
           isWarrantyReturn: qc.isWarrantyReturn,
           isStormPayBonus: state.weather === 'THUNDERSTORM',
           storyEventId: qc.storyEventId,
-          initialDustDelta: cardMods.initialDustDelta,
+          initialDustDelta: cardMods.initialDustDelta + internDustOffset,
           varietyContext: {
             seed: state.seed,
             day: state.day,

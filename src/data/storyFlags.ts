@@ -15,6 +15,9 @@ export const STORY_FLAGS = {
   MIRA_EXTRA_INTERVIEW: 'Mira_ExtraInterview',
   RAKA_EXTRA_INTERVIEW: 'Raka_ExtraInterview',
   K_EXTRA_INTERVIEW: 'K_ExtraInterview',
+  DIMAS_ARC_1_SEEN: 'Dimas_Arc1Seen',
+  DIMAS_ARC_2_SEEN: 'Dimas_Arc2Seen',
+  DIMAS_ARC_3_SEEN: 'Dimas_Arc3Seen',
 } as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[keyof typeof STORY_FLAGS];

@@ -20,6 +20,9 @@ const FleaMarketModal = lazy(() =>
 const CraftBenchModal = lazy(() =>
   import('../workbench/CraftBenchModal').then((m) => ({ default: m.CraftBenchModal }))
 );
+const InternModal = lazy(() =>
+  import('./InternModal').then((m) => ({ default: m.InternModal }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -31,6 +34,7 @@ export function MorningPrepModal() {
   const activeOrders = useGameStore((s) => s.activeOrders);
   const level = useGameStore((s) => s.level);
   const skillPoints = useGameStore((s) => s.skillPoints);
+  const internState = useGameStore((s) => s.internState);
   const endlessMode = useGameStore((s) => s.endlessMode);
   const dailyShiftState = useGameStore((s) => s.dailyShiftState);
   const seed = useGameStore((s) => s.seed);
@@ -44,6 +48,7 @@ export function MorningPrepModal() {
   const [specOpen, setSpecOpen] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [craftOpen, setCraftOpen] = useState(false);
+  const [internOpen, setInternOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -140,6 +145,23 @@ export function MorningPrepModal() {
               >
                 <span className="text-[#F5A623] font-bold">🛠️ Bangku Proyek</span>
                 <span className="text-[10px] text-[#EAE4D3]/70">Rakitan</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setInternOpen(true)}
+                className="col-span-2 w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-1.5 transition-colors"
+              >
+                <span className="text-[#4EF0D0] font-bold">
+                  🧰 Magang Sore: {internState.name}
+                </span>
+                <span className="text-[10px] text-[#F5A623]">
+                  {internState.recruited
+                    ? internState.dismissed
+                      ? 'Istirahat'
+                      : `Aktif · Rank ${internState.rank}`
+                    : 'Syarat Lv.4 · Opsional'}
+                </span>
               </button>
             </div>
 
@@ -257,6 +279,11 @@ export function MorningPrepModal() {
       {craftOpen && (
         <Suspense fallback={null}>
           <CraftBenchModal isOpen={craftOpen} onClose={() => setCraftOpen(false)} />
+        </Suspense>
+      )}
+      {internOpen && (
+        <Suspense fallback={null}>
+          <InternModal isOpen={internOpen} onClose={() => setInternOpen(false)} />
         </Suspense>
       )}
     </div>
