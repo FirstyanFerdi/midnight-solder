@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Heart, Store, Users, Wrench, X } from 'lucide-react';
+import { Award, Bell, BookOpen, CheckCircle2, Heart, Store, Users, Wrench, X } from 'lucide-react';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers';
 import { MICRO_STORIES } from '../../data/dialogue/microStories';
+import { NIGHT_EVENTS } from '../../data/nightEvents';
 import { FLEA_STALL_META, FLEA_VENDORS } from '../../data/vendors';
 import { TECHNICIAN_TIPS, TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
 import { ID_STRINGS } from '../../i18n/id';
@@ -22,7 +23,8 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
   const toolSkins = useGameStore((s) => s.toolSkins);
   const marketState = useGameStore((s) => s.marketState);
   const vendorMissions = useGameStore((s) => s.vendorMissions);
-  const [tab, setTab] = useState<'MAIN' | 'LOYAL' | 'VENDORS' | 'TIPS'>('MAIN');
+  const nightEventHistory = useGameStore((s) => s.nightEventHistory);
+  const [tab, setTab] = useState<'MAIN' | 'LOYAL' | 'VENDORS' | 'EVENTS' | 'TIPS'>('MAIN');
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(isOpen, modalRef, onClose);
@@ -106,6 +108,22 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
           <button
             type="button"
             role="tab"
+            aria-selected={tab === 'EVENTS'}
+            onClick={() => setTab('EVENTS')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'EVENTS'
+                ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              Kejadian Gang ({nightEventHistory.length}/{NIGHT_EVENTS.length})
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === 'TIPS'}
             onClick={() => setTab('TIPS')}
             className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
@@ -164,6 +182,32 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
                         {hasActive ? ' · 1 Misi Aktif' : ''}
                       </span>
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : tab === 'EVENTS' ? (
+            <div className="space-y-2.5">
+              {NIGHT_EVENTS.map((ev) => {
+                const seen = nightEventHistory.includes(ev.id);
+                return (
+                  <div
+                    key={ev.id}
+                    className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                      <span className="font-bold text-[#F5A623]">
+                        {seen ? ev.title : '??? (Kejadian Malam)'}
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#0F1423] text-[#4EF0D0]">
+                        {ev.category} · {seen ? 'Tercatat' : 'Belum Dialami'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#EAE4D3]/80">
+                      {seen
+                        ? ev.description
+                        : 'Akan muncul acak saat jaga malam di konter ketika suasana tenang.'}
+                    </p>
                   </div>
                 );
               })}

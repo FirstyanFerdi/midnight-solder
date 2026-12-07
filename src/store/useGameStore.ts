@@ -8,6 +8,7 @@ import {
   ECONOMY_BALANCE,
   FLEA_MARKET_BALANCE,
   FOCUS_BALANCE,
+  GANG_WARMTH_BALANCE,
   INTERVIEW_BALANCE,
   JUNK_BIN_BALANCE,
   MARKET_BALANCE,
@@ -40,6 +41,11 @@ import {
 } from '../engine/BlackoutEngine';
 import { evaluateAchievements } from '../engine/AchievementEngine';
 import { evaluateAdaptiveDifficulty } from '../engine/AdaptiveEngine';
+import {
+  pickNextNightEvent,
+  resolveNightEventChoice as resolveEventChoiceDef,
+  shouldTriggerNightEventNow,
+} from '../engine/EventDirector';
 import { drawNightCardOffers, getNightCardModifiers } from '../engine/CardEngine';
 import { computeDecorBuffs, equipDecorItem } from '../engine/DecorEngine';
 import {
@@ -257,6 +263,8 @@ export interface GameActions {
     craftedUid: string,
     queueId: string
   ) => (CraftGiftOutcome & { dialogueLines?: string[] }) | null;
+  resolveNightEventChoice: (choiceId: string) => void;
+  dismissNightEvent: () => void;
   syncUnlockedBlueprints: () => void;
   disassembleOwnedJunk: (
     junkId: string,
@@ -1440,6 +1448,79 @@ export const useGameStore = create<GameStore>()(
         }));
       },
 
+      resolveNightEventChoice: (choiceId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (!state.activeNightEventId) return;
+        const resolved = resolveEventChoiceDef(state.activeNightEventId, choiceId);
+        if (!resolved) return;
+
+        const { event, choice } = resolved;
+        SoundEngine.playSwitchClick();
+        if (choice.positive) SoundEngine.playSuccessTing();
+
+        const nextMoney = Math.max(0, state.money + (choice.moneyDelta ?? 0));
+        const nextFocus = clamp(
+          state.focus + (choice.focusDelta ?? 0),
+          FOCUS_BALANCE.minFocus,
+          FOCUS_BALANCE.maxFocus
+        );
+        const nextRep = clamp(state.reputation + (choice.reputationDelta ?? 0), 0, 100);
+        const nextFlow = choice.flowDelta
+          ? addFlowPartial(state.flow, choice.flowDelta)
+          : state.flow;
+
+        const nextInventory = { ...state.inventory };
+        if (choice.partKey && choice.partQty) {
+          nextInventory[choice.partKey] = Math.max(
+            0,
+            (nextInventory[choice.partKey] ?? 0) + choice.partQty
+          );
+        }
+
+        const nextWarmth = { ...state.neighborhoodWarmth };
+        if (choice.warmthSpot && choice.warmthDelta) {
+          nextWarmth[choice.warmthSpot] = clamp(
+            (nextWarmth[choice.warmthSpot] ?? 0) + choice.warmthDelta,
+            GANG_WARMTH_BALANCE.minWarmth,
+            GANG_WARMTH_BALANCE.maxWarmth
+          );
+        }
+
+        const nextHistory = state.nightEventHistory.includes(event.id)
+          ? state.nightEventHistory
+          : [...state.nightEventHistory, event.id];
+
+        set((s) => ({
+          money: nextMoney,
+          focus: nextFocus,
+          reputation: nextRep,
+          flow: nextFlow,
+          inventory: nextInventory,
+          neighborhoodWarmth: nextWarmth,
+          activeNightEventStage: 'RESULT',
+          activeNightEventOutcomeText: choice.outcomeText,
+          nightEventsShownTonight: s.nightEventsShownTonight + 1,
+          nightEventHistory: nextHistory,
+          lastNightEventId: event.id,
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            nightEventsResolved: s.featureTelemetry.nightEventsResolved + 1,
+          },
+        }));
+      },
+
+      dismissNightEvent: () => {
+        SoundEngine.playSwitchClick();
+        set({
+          activeNightEventId: null,
+          activeNightEventStage: null,
+          activeNightEventOutcomeText: null,
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
       drinkBeverage: (kind) => {
         SoundEngine.unlock();
         const state = get();
@@ -1559,6 +1640,10 @@ export const useGameStore = create<GameStore>()(
           clockMinutes: 0,
           isPaused: false,
           displaySoldTonight: 0,
+          activeNightEventId: null,
+          activeNightEventStage: null,
+          activeNightEventOutcomeText: null,
+          nightEventsShownTonight: 0,
           focus: initialFocus,
           weekendSnackReceived: sariSnack,
           freeCoffeeUsedTonight: false,
@@ -1619,7 +1704,8 @@ export const useGameStore = create<GameStore>()(
         if (
           state.phase !== 'NIGHT_SHIFT' ||
           state.isPaused ||
-          state.nightSubState === 'STORY_SCENE'
+          state.nightSubState === 'STORY_SCENE' ||
+          state.activeNightEventId !== null
         ) {
           return;
         }
@@ -1790,6 +1876,41 @@ export const useGameStore = create<GameStore>()(
           get().pushFeedback('Pelanggan pergi karena kelamaan menunggu (-1 Reputasi).', 'warn', true);
         } else if (rejectedFull) {
           get().pushFeedback('Antrean penuh (maks 3)! Pelanggan ke-4 pergi.', 'info');
+        } else if (
+          shouldTriggerNightEventNow({
+            clockMinutes: nextMinutes,
+            nightSubState: nextNightSubState,
+            activeNightEventId: state.activeNightEventId,
+            blackoutActive: state.blackoutState.active,
+            nightEventsShownTonight: state.nightEventsShownTonight,
+            day: state.day,
+            seed: state.seed,
+          })
+        ) {
+          const totalWarmth = Object.values(state.neighborhoodWarmth).reduce(
+            (sum, v) => sum + v,
+            0
+          );
+          const posBias = Math.min(
+            GANG_WARMTH_BALANCE.maxPositiveEventBias,
+            totalWarmth * 0.005
+          );
+          const ev = pickNextNightEvent({
+            day: state.day,
+            seed: state.seed,
+            weather: state.weather,
+            isWeekendRush: state.isWeekendRush,
+            nightEventsShownTonight: state.nightEventsShownTonight,
+            lastNightEventId: state.lastNightEventId,
+            nightEventHistory: state.nightEventHistory,
+            positiveBias: posBias,
+          });
+          SoundEngine.playDoorBell();
+          set({
+            activeNightEventId: ev.id,
+            activeNightEventStage: 'DIALOGUE',
+            activeNightEventOutcomeText: null,
+          });
         }
       },
 
@@ -3481,6 +3602,10 @@ export const useGameStore = create<GameStore>()(
           flow: getNextDayStartingFlow(s.flow),
           nightChallengeCount: 0,
           displaySoldTonight: 0,
+          activeNightEventId: null,
+          activeNightEventStage: null,
+          activeNightEventOutcomeText: null,
+          nightEventsShownTonight: 0,
           blueprintsUnlocked: computeUnlockedBlueprints(s.blueprintsUnlocked, {
             level: s.level,
             memoriesUnlockedCount: s.memoriesUnlocked.length,

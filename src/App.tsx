@@ -54,6 +54,11 @@ const DailyShiftModal = lazy(() =>
     default: m.DailyShiftModal,
   }))
 );
+const NightEventModal = lazy(() =>
+  import('./components/counter/NightEventModal').then((m) => ({
+    default: m.NightEventModal,
+  }))
+);
 const MorningPrepModal = lazy(() =>
   import('./components/shop/MorningPrepModal').then((m) => ({
     default: m.MorningPrepModal,
@@ -167,6 +172,7 @@ export function App() {
   const activeAchievementToast = useGameStore((s) => s.activeAchievementToast);
   const day = useGameStore((s) => s.day);
   const difficultyPreset = useGameStore((s) => s.difficultyPreset);
+  const activeNightEventId = useGameStore((s) => s.activeNightEventId);
 
   const [titlePreset, setTitlePreset] = useState<DifficultyPreset>(difficultyPreset);
   const [audioCaption, setAudioCaption] = useState<string | null>(null);
@@ -739,6 +745,11 @@ export function App() {
             isOpen={practiceOpen}
             onClose={() => setPracticeOpen(false)}
           />
+        </Suspense>
+      )}
+      {phase === 'NIGHT_SHIFT' && activeNightEventId && (
+        <Suspense fallback={null}>
+          <NightEventModal />
         </Suspense>
       )}
     </div>
