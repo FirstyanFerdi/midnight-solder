@@ -1,6 +1,6 @@
-# Korslet Kenangan — Bengkel Setrum Tengah Malam (v1.1)
+# Korslet Kenangan — Bengkel Setrum Tengah Malam (v1.2)
 
-Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal, dilengkapi 15 mini-game pluggable, 30 perangkat, 90 fragmen Kenangan, Ruang Latihan, dan Bintang Penguasaan.
+Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal — kini lengkap dengan **15 mini-game pluggable**, **30 perangkat**, **90 fragmen Kenangan**, **Wawancara Gejala**, **Pasar Loak 4 lapak**, **Bangku Proyek (16 cetak biru)**, **36 Kejadian Malam**, **Peta Gang 8 titik**, **Radio Gang 125+ segmen**, **Magang Sore Dimas**, **3 Musim Gang**, dan **Kustomisasi Teknisi & Meja**.
 
 ## Cara Menjalankan
 
@@ -54,7 +54,7 @@ corepack pnpm run sim:economy
 - **`Esc`**: Buka / tutup menu Pengaturan, Audio, Aksesibilitas, Kustomisasi Tombol, Tutorial, dan Ekspor/Impor Save JSON.
 - **`?gallery=1`**: tambahkan `?gallery=1` ke URL dev/preview untuk membuka **Galeri Aset Piksel**.
 
-## Struktur Proyek (v1.1)
+## Struktur Proyek (v1.2)
 
 ```text
 ├── dev.bat
@@ -90,22 +90,30 @@ corepack pnpm run sim:economy
 │   ├── data/
 │   │   ├── achievements.ts
 │   │   ├── balance.ts
+│   │   ├── blueprints.ts
 │   │   ├── catLines.ts
 │   │   ├── components.ts
+│   │   ├── cosmetics.ts
 │   │   ├── customers.ts
 │   │   ├── decorations.ts
 │   │   ├── deviceModules.ts
 │   │   ├── devices.ts
 │   │   ├── endings.ts
+│   │   ├── interviews.ts
 │   │   ├── memories.ts
 │   │   ├── musicTracks.ts
+│   │   ├── neighborhood.ts
 │   │   ├── nightCards.ts
+│   │   ├── nightEvents.ts
 │   │   ├── perks.ts
 │   │   ├── radioBroadcasts.ts
+│   │   ├── seasons.ts
 │   │   ├── storyCalendar.ts
 │   │   ├── storyFlags.ts
 │   │   ├── upgrades.ts
-│   │   └── dialogue/ (sari, hendra, mira, raka, k, epilogues, microStories, index)
+│   │   ├── vendors.ts
+│   │   ├── radio/ (segments)
+│   │   └── dialogue/ (sari, hendra, mira, raka, k, epilogues, microStories, interviewDetails, craftGifts, internDimas, seasons, index)
 │   ├── engine/
 │   │   ├── AchievementEngine.ts
 │   │   ├── AdaptiveEngine.ts
@@ -114,12 +122,18 @@ corepack pnpm run sim:economy
 │   │   ├── CatEngine.ts
 │   │   ├── ChallengeEngine.ts
 │   │   ├── CircuitRoutingEngine.ts
+│   │   ├── CosmeticEngine.ts
+│   │   ├── CraftingEngine.ts
 │   │   ├── DailyShiftEngine.ts
 │   │   ├── DayScheduler.ts
 │   │   ├── DecorEngine.ts
 │   │   ├── EconomyEngine.ts
 │   │   ├── EndingEngine.ts
+│   │   ├── EventDirector.ts
+│   │   ├── FleaMarketEngine.ts
 │   │   ├── FlowEngine.ts
+│   │   ├── InternEngine.ts
+│   │   ├── InterviewEngine.ts
 │   │   ├── LedgerSummaryEngine.ts
 │   │   ├── LevelEngine.ts
 │   │   ├── LoyaltyEngine.ts
@@ -130,9 +144,12 @@ corepack pnpm run sim:economy
 │   │   ├── MusicEngine.ts
 │   │   ├── MusicGenerator.ts
 │   │   ├── MutatorEngine.ts
+│   │   ├── NeighborhoodEngine.ts
 │   │   ├── OscilloscopeEngine.ts
 │   │   ├── QualityEngine.ts
+│   │   ├── RadioEngine.ts
 │   │   ├── SaveManager.ts
+│   │   ├── SeasonEngine.ts
 │   │   ├── SoundEngine.ts
 │   │   ├── StoryEngine.ts
 │   │   ├── TelemetryEngine.ts
@@ -145,50 +162,9 @@ corepack pnpm run sim:economy
 │   └── components/
 │       ├── common/ (CatBautWidget, SpriteIcon)
 │       ├── dev/ (AssetGallery)
-│       ├── counter/ (CounterView, CounterSceneCanvas, RainCanvas, CustomerSprite, DialogueBox, StorySceneOverlay)
-│       ├── workbench/ (WorkbenchView, DeviceBoardCanvas, ToolRack, ComponentDrawer, InspectionOverlay)
+│       ├── counter/ (CounterView, CounterSceneCanvas, RainCanvas, CustomerSprite, DialogueBox, NightEventModal, RadioWidget, StorySceneOverlay)
+│       ├── workbench/ (WorkbenchView, DeviceBoardCanvas, ToolRack, ComponentDrawer, InspectionOverlay, CraftBenchModal)
 │       ├── minigames/ (SolderingGame, ComponentSwapGame, CircuitGridGame, OscilloscopeGame, ProbeHuntGame, ColorCodeGame, FlowTilesGame, BeltPulleyGame, GearMeshGame, TubeWarmupGame, DischargeGame, TunerDialGame, ReflowGame, LensWipeGame, TweezerSalvageGame + core/)
-│       ├── shop/ (AchievementsStatsModal, AlbumModal, DailyShiftModal, DecorModal, EndingScene, JournalModal, JunkBinModal, LedgerModal, MorningPrepModal, PracticeRoomModal, SpecializationModal, SupplierCatalog)
+│       ├── shop/ (AchievementsStatsModal, AlbumModal, DailyShiftModal, DecorModal, EndingScene, FleaMarketModal, InternModal, JournalModal, JunkBinModal, LedgerModal, MorningPrepModal, NeighborhoodMapModal, PracticeRoomModal, SeasonModal, SpecializationModal, SupplierCatalog, TechnicianStyleModal)
 │       └── hud/ (AchievementToast, AudioControls, BlackoutOverlay, ClockWidget, ContextualHintBanner, FocusCoffeeWidget, MemoryUnlockToast, TopBarHUD, TutorialOverlay)
-└── tests/
-    ├── AdaptiveAndNGPlus.test.ts
-    ├── BlackoutEngine.test.ts
-    ├── CardEngine.test.ts
-    ├── CatEngine.test.ts
-    ├── ChallengeEngine.test.ts
-    ├── CircuitRoutingEngine.test.ts
-    ├── DailyShiftEngine.test.ts
-    ├── DayScheduler.test.ts
-    ├── DecorAndAchievements.test.ts
-    ├── DevicesAndMemoriesV11.test.ts
-    ├── DischargeAndTunerDial.test.ts
-    ├── EconomyEngine.test.ts
-    ├── EndingEngine.test.ts
-    ├── FlowEngine.test.ts
-    ├── FlowTilesAndBeltPulley.test.ts
-    ├── GearMeshAndTubeWarmup.test.ts
-    ├── LedgerSummaryEngine.test.ts
-    ├── LevelEngine.test.ts
-    ├── LoyaltyEngine.test.ts
-    ├── MarketEngine.test.ts
-    ├── MasteryAndPractice.test.ts
-    ├── MemoryEngine.test.ts
-    ├── MiniGameRegistry.test.ts
-    ├── MiniGameVariationEngine.test.ts
-    ├── MusicGenerator.test.ts
-    ├── MutatorAndChallengeIntegration.test.ts
-    ├── OscilloscopeEngine.test.ts
-    ├── Particles.test.ts
-    ├── Playthrough14Days.test.ts
-    ├── ProbeHuntAndColorCode.test.ts
-    ├── QualityEngine.test.ts
-    ├── ReflowAndClassicVariants.test.ts
-    ├── SaveManager.test.ts
-    ├── SpriteFactory.test.ts
-    ├── StoryEngine.test.ts
-    ├── StretchModules.test.ts
-    ├── TutorialEngine.test.ts
-    ├── UpgradeEngine.test.ts
-    ├── VarietyDirector.test.ts
-    └── WeatherEngine.test.ts
-```
+└── tests/ (49 test suites — 192+ test terintegrasi penuh Fase 1–7)

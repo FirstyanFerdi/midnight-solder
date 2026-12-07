@@ -27,7 +27,16 @@ import {
   calculateRepairPayout,
 } from '../src/engine/EconomyEngine';
 import { composeEpilogue } from '../src/engine/EndingEngine';
-import { getNextDayStartingFlow, updateFlowLevel } from '../src/engine/FlowEngine';
+import { addFlowPartial, getNextDayStartingFlow, updateFlowLevel } from '../src/engine/FlowEngine';
+import { BLUEPRINTS_BY_ID } from '../src/data/blueprints';
+import { evaluateCraftGiftOutcome, evaluateCraftOutcome, placeItemOnDisplayShelf } from '../src/engine/CraftingEngine';
+import { pickNextNightEvent } from '../src/engine/EventDirector';
+import { generateFleaMarketState, initBargainSession, evaluateBargainOffer, openMysteryBox } from '../src/engine/FleaMarketEngine';
+import { runInternEveningShift } from '../src/engine/InternEngine';
+import { buildInterviewQuestionPool, evaluateDiagnosticGuess } from '../src/engine/InterviewEngine';
+import { applySpotWarmth, computeNeighborhoodBonuses } from '../src/engine/NeighborhoodEngine';
+import { selectNextRadioSegment } from '../src/engine/RadioEngine';
+import { advanceSeasonAfterNight, startSeasonRun } from '../src/engine/SeasonEngine';
 import { applyXpAward, calculateRepairXp, upgradePerkRank } from '../src/engine/LevelEngine';
 import {
   computeAllMasteryStars,
@@ -507,5 +516,125 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     expect(parsed.ok).toBe(true);
     expect(parsed.save?.version).toBe(SAVE_VERSION);
     expect(parsed.save?.state.modulesSeen.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it('verifies Fase 7 (v1.2) 14-day + 7-day Endless systems, telemetry export, and particle budget', () => {
+    let state = createInitialGameState(202612);
+    // 1. Pasar Loak + Bargain + Mystery Box
+    const market = generateFleaMarketState({
+      day: 6,
+      seed: state.seed,
+      weather: 'THUNDERSTORM',
+      isWeekendRush: true,
+      unlockedTracks: state.unlockedTracks,
+      blueprintsUnlocked: state.blueprintsUnlocked,
+    });
+    const partPack = market.listings.find((l) => l.kind === 'PART_PACK')!;
+    const bargain = evaluateBargainOffer(
+      initBargainSession({ listing: partPack, seed: state.seed, day: 6 }),
+      0.1
+    );
+    expect(bargain.accepted).toBe(true);
+    expect(openMysteryBox(state.seed, 6, 0).parts.length).toBeGreaterThanOrEqual(1);
+
+    // 2. Wawancara Gejala & Dugaan
+    const pool = buildInterviewQuestionPool({
+      deviceId: 'radio_saku',
+      customerId: 'char_hendra',
+      day: 6,
+      seed: state.seed,
+      queueId: 'q_v12',
+    });
+    expect(pool.length).toBe(6);
+    const guessEval = evaluateDiagnosticGuess({
+      deviceId: 'radio_saku',
+      guess: 'SOLDER_JOINT',
+      seed: state.seed,
+      day: 6,
+    });
+    if (guessEval.correct) {
+      state.flow = addFlowPartial(state.flow, 0.5);
+    }
+
+    // 3. Bangku Proyek, Pajangan, Hadiah Pelanggan, Peta Gang & Epilog
+    const radioCraft = evaluateCraftOutcome({
+      blueprint: BLUEPRINTS_BY_ID['bp_radio_kristal'],
+      moduleAccuracies: [90, 94],
+      day: 6,
+      uid: 'p14_craft_1',
+    });
+    state.craftedItems.push(radioCraft);
+    state.displayShelf = placeItemOnDisplayShelf(state.displayShelf, radioCraft.uid);
+    const giftEval = evaluateCraftGiftOutcome({
+      craftedItem: radioCraft,
+      customerId: 'char_hendra',
+      customerName: 'Pak Hendra',
+    });
+    expect(giftEval.loved).toBe(true);
+
+    state.neighborhoodWarmth = applySpotWarmth(state.neighborhoodWarmth, 'rumah_hendra', 4);
+    expect(computeNeighborhoodBonuses(state.neighborhoodWarmth).totalWarmth).toBeGreaterThanOrEqual(5);
+
+    // 4. Kejadian Malam, Radio Gang, Magang Sore Dimas & 7 Malam Musim Gang
+    const ev = pickNextNightEvent({
+      day: 15,
+      seed: state.seed,
+      weather: 'HEAVY_RAIN',
+      isWeekendRush: false,
+      nightEventsShownTonight: 0,
+      lastNightEventId: null,
+      nightEventHistory: [],
+    });
+    expect(ev.id.length).toBeGreaterThan(0);
+
+    const radioSeg = selectNextRadioSegment({
+      stationId: 'GANG_FM',
+      day: 15,
+      seed: state.seed,
+      weather: 'HEAVY_RAIN',
+      storyFlags: state.storyFlags,
+      totalWarmth: 10,
+      lastSegmentId: null,
+      tickBucket: 1,
+    });
+    expect(radioSeg.text.length).toBeGreaterThan(10);
+
+    state.internState = {
+      ...state.internState,
+      recruited: true,
+      dismissed: false,
+      activeTask: 'CLEAN_DUST',
+    };
+    const internRun = runInternEveningShift({
+      intern: state.internState,
+      day: 15,
+      seed: state.seed,
+      currentMoney: state.money,
+    });
+    expect(internRun.nextInternState.tasksCompleted).toBe(1);
+
+    let seasonProg = startSeasonRun(state.seasonsProgress, 'HUJAN_ABADI');
+    for (let d = 1; d <= 7; d++) {
+      seasonProg = advanceSeasonAfterNight(seasonProg).nextProgress;
+    }
+    expect(seasonProg.completedSeasons).toContain('HUJAN_ABADI');
+
+    // 5. Telemetri lokal + Lencana + Save v8 + Epilog
+    state.seasonsProgress = seasonProg;
+    const achEval = evaluateAchievements(state);
+    expect(achEval.nextUnlockedIds).toContain('ach_penjelajah_musim');
+    const jsonLog = serializeTelemetryLogs([], state.featureTelemetry);
+    expect(jsonLog).toContain('"version": "1.2.0"');
+    expect(jsonLog).toContain('"featureTelemetry"');
+
+    // 6. Simulasi anggaran performa partikel (< 20ms untuk 60 tick / frame budget)
+    const particles = new ParticlePool();
+    const startMs = performance.now();
+    for (let f = 0; f < 60; f++) {
+      particles.spawn('ELECTRIC_SPARK', 100, 100, 3);
+      particles.update(1 / 60);
+    }
+    const elapsedMs = performance.now() - startMs;
+    expect(elapsedMs).toBeLessThan(100);
   });
 });

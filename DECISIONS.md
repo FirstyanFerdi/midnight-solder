@@ -196,3 +196,28 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 
 47. **Ekspansi Katalog 30 Perangkat & 90 Fragmen Kenangan**
     - Penambahan 7 perangkat baru melengkapi kategori optik, mekanik, audio vintage, dan tabung VFD menjadi 30 perangkat (`devices.ts`, `deviceSprites.ts`), masing-masing tetap memiliki tepat 3 fragmen Kenangan (`memories.ts`, total 90 fragmen) dan dibobot adil oleh `DayScheduler`.
+
+---
+
+## Keputusan Tambahan Fase 7 (v1.2)
+
+48. **Migrasi Save `v7 -> v8` & Kompatibilitas Pintasan Klasik (Fase 7)**
+    - `SAVE_VERSION` dinaikkan ke `8` di `src/data/balance.ts` dengan fungsi migrasi murni berantai `v1..v7 -> v8` di `src/engine/SaveManager.ts` untuk seluruh bidang baru (`interviewHistory`, `guessStats`, `marketState`, `vendorMissions`, `vendorAffinity`, `blueprintsUnlocked`, `craftedItems`, `craftedAlbumIds`, `displayShelf`, `activeCraftBuffIds`, `giftsGivenHistory`, `nightEventHistory`, `neighborhoodWarmth`, `radioState`, `internState`, `seasonsProgress`, `cosmeticsUnlocked`, `equippedCosmetics`, `toolLayout`, `featureTelemetry`).
+    - Seluruh fitur interaktif v1.2 memiliki jalur pintas cepat klasik (`Inspeksi Cepat` berdampingan dengan `Wawancara`, `Beli Cepat` di samping `BargainGame`, tombol istirahat opsional untuk Dimas) agar tidak memaksa pemain mana pun.
+
+49. **Wawancara Gejala, Hadiah Dugaan & `Aliran` Setengah Langkah**
+    - `FlowEngine` mendukung penambahan fraksional (seperti `+0.5` saat menebak diagnosis wawancara dengan benar, menggunakan `addFlowPartial`), sekaligus membekukan timer antrean aktif (`tickPatienceQueue`) selama panel `INSPECTION` terbuka sehingga pemain dapat membaca cerita dan petunjuk gejala dengan tenang.
+
+50. **Perakitan `Bangku Proyek` Anti-Eksploit & Pembatalan Aman**
+    - `CraftBenchModal` meluncurkan 2–3 mini-game nyata melalui `<MiniGameShell isPractice={true} />` tanpa memengaruhi order perbaikan aktif. Bahan baku hanya dipotong ketika tahap perakitan terakhir selesai (`completeCraftProject`), sehingga menekan `Esc` di tengah langkah membatalkan proyek dengan aman tanpa membuang komponen.
+    - Harga jual 16 cetak biru (`blueprints.ts`) disetel proporsional terhadap nilai komponennya serta dibatasi maksimal **3 slot Rak Pajangan** dan **2 penjualan/malam**, terverifikasi lewat simulasi 500×3 (`ahli/biasa = 1.23x`, bebas eksploit kas).
+
+51. **Kejadian Malam Bebas Tabrakan & Etika Bebas FOMO**
+    - `EventDirector` (`36` kejadian di `nightEvents.ts`) hanya memicu pada status `COUNTER_IDLE` (tidak pernah memotong `STORY_SCENE` maupun saat `blackoutState.active`), tidak pernah mengulang ID sama berurutan, dan membatasi seluruh efek agar kegagalan tetap lunak (`moneyDelta >= -20.000`, `focusDelta >= -10`).
+    - Ketiga **Musim Gang** (7 malam masing-masing) dapat dimulai dalam urutan mana pun begitu cerita Hari 14, Endless Mode, atau NG+ tercapai, tanpa kunci kalender waktu nyata.
+
+52. **Radio Gang & Auto-Ducking Audio Prosedural**
+    - Menambahkan `radioActive` pada `MusicEngine.syncState` yang merundukkan volume musik lo-fi secara halus (`RADIO_BALANCE.musicDuckRatio = 0.28`) serta `SoundEngine.playRadioCue` untuk respons tuning 3 stasiun (`GANG_FM`, `STASIUN_HENDRA`, `FREKUENSI_K`).
+
+53. **Kustomisasi Teknisi Kosmetik Murni & Pengurutan `toolLayout`**
+    - Seluruh 24 item kosmetik dan palet warna di `cosmetics.ts` bersifat kosmetik murni (`0` bonus uang/stat tempur); susunan 6 alat pada `ToolRack.tsx` disimpan ke `toolLayout` dan disinkronkan langsung dengan shortcut keyboard `1–6` di `App.tsx`.

@@ -10,7 +10,15 @@ import {
   ALL_WORKBENCH_MODULE_TYPES,
   CLASSIC_MODULE_TYPES,
 } from '../src/data/deviceModules';
+import { BLUEPRINTS_BY_ID } from '../src/data/blueprints';
 import { DEVICES } from '../src/data/devices';
+import { GANG_WARMTH_BALANCE } from '../src/data/balance';
+import {
+  evaluateCraftOutcome,
+  pickDisplayShelfBuyerMatch,
+  placeItemOnDisplayShelf,
+  removeItemFromDisplayShelf,
+} from '../src/engine/CraftingEngine';
 import {
   calculateDailyElectricity,
   calculateLandlordLoanDebt,
@@ -19,10 +27,18 @@ import {
 } from '../src/engine/EconomyEngine';
 import { evaluateOrderChallenge, rollOrderChallenge } from '../src/engine/ChallengeEngine';
 import { createOrderFromDevice, generateDailyArrivals } from '../src/engine/DayScheduler';
-import { getNextDayStartingFlow, updateFlowLevel } from '../src/engine/FlowEngine';
+import { pickNextNightEvent } from '../src/engine/EventDirector';
+import { addFlowPartial, getNextDayStartingFlow, updateFlowLevel } from '../src/engine/FlowEngine';
+import { isInternEligible, runInternEveningShift } from '../src/engine/InternEngine';
+import {
+  buildInterviewQuestionPool,
+  evaluateDiagnosticGuess,
+  getValidGuessCategoriesForDevice,
+} from '../src/engine/InterviewEngine';
 import { applyXpAward, calculateRepairXp } from '../src/engine/LevelEngine';
 import { evaluateMemoryUnlocks } from '../src/engine/MemoryEngine';
 import { evaluateMutatorRewardBonus, rollOrderMutator } from '../src/engine/MutatorEngine';
+import { applySpotWarmth, computeNeighborhoodBonuses } from '../src/engine/NeighborhoodEngine';
 import { createInitialGameState } from '../src/engine/SaveManager';
 import { getEffectiveStats } from '../src/engine/UpgradeEngine';
 import { getWeatherForDay, isWeekendNight } from '../src/engine/WeatherEngine';
@@ -105,6 +121,9 @@ export interface ProfileSimulationSummary {
   avgMemoriesUnlocked: number;
   avgDistinctModules14d: number;
   avgMutatorsCompleted14d: number;
+  avgCraftSold14d: number;
+  avgNightEvents14d: number;
+  avgGangWarmth14d: number;
   minEndingMoney14d: number;
   maxEndingMoney14d: number;
 }
@@ -132,6 +151,9 @@ export function simulateProfileRuns(
   let sumMemories = 0;
   let sumDistinctModules = 0;
   let sumMutators = 0;
+  let sumCraftSold = 0;
+  let sumNightEvents = 0;
+  let sumWarmth = 0;
   let minEnd = Number.POSITIVE_INFINITY;
   let maxEnd = Number.NEGATIVE_INFINITY;
   const allowedModuleSet = new Set<MiniGameType>(ALL_WORKBENCH_MODULE_TYPES);
@@ -143,6 +165,8 @@ export function simulateProfileRuns(
 
     let totalRevenue14d = 0;
     let mutatorsDone14d = 0;
+    let craftSold14d = 0;
+    let nightEvents14d = 0;
     const modulesEncountered14d = new Set<MiniGameType>();
 
     for (let day = 1; day <= 21; day++) {
@@ -153,7 +177,53 @@ export function simulateProfileRuns(
       state.isWeekendRush = isWeekendNight(day, state.endlessMode);
       state.flow = getNextDayStartingFlow(state.flow);
       state.focus = FOCUS_BALANCE.startingNightFocus;
+      state.displaySoldTonight = 0;
       let specialsTonight = 0;
+
+      // Interaksi Gang sore opsional (biasa/ahli menyapa 1 titik gang/hari)
+      if (profileId !== 'pemula' && day % 2 === 1) {
+        const spotList = ['pos_ronda', 'warung_rokok', 'kios_fotokopi', 'bengkel_motor', 'kos_mira'] as const;
+        const chosenSpot = spotList[day % spotList.length];
+        state.neighborhoodWarmth = applySpotWarmth(state.neighborhoodWarmth, chosenSpot, 1);
+      }
+
+      // Magang Sore Dimas jika memenuhi syarat
+      if (
+        profileId !== 'pemula' &&
+        !state.internState.recruited &&
+        isInternEligible(state.level, state.neighborhoodWarmth).eligible
+      ) {
+        state.internState.recruited = true;
+        state.internState.activeTask = 'TIDY_DRAWER';
+      }
+      if (state.internState.recruited) {
+        const iRun = runInternEveningShift({
+          intern: state.internState,
+          day,
+          seed,
+          currentMoney: state.money,
+        });
+        state.internState = iRun.nextInternState;
+        state.money = Math.max(0, state.money - iRun.wagePaid);
+        state.focus = Math.min(FOCUS_BALANCE.maxFocus, state.focus + iRun.focusBonusApplied);
+      }
+
+      // Simulasi Perakitan sesekali untuk Biasa/Ahli bila kas aman (maks 1 rakitan/3 hari -> anti-eksploit)
+      if (profileId !== 'pemula' && day >= 3 && day % 3 === 0 && state.money >= 240_000) {
+        const bp = BLUEPRINTS_BY_ID['bp_radio_kristal'];
+        const crafted = evaluateCraftOutcome({
+          blueprint: bp,
+          moduleAccuracies: cfg.accuracyRange,
+          day,
+          uid: `sim_craft_${runIdx}_${day}`,
+        });
+        const matCost = 25_000;
+        if (state.money > matCost + cfg.upgradeReserveBuffer) {
+          state.money -= matCost;
+          state.craftedItems.push(crafted);
+          state.displayShelf = placeItemOnDisplayShelf(state.displayShelf, crafted.uid);
+        }
+      }
 
       // Pembelian upgrade opsional saat pagi jika kas aman di atas cadangan + sewa terdekat
       const upcomingRentDay = day <= 7 ? 7 : day <= 14 ? 14 : 21;
@@ -311,6 +381,53 @@ export function simulateProfileRuns(
         }
 
         state.flow = updateFlowLevel(state.flow, payout.resultTier);
+
+        // Wawancara Gejala & Dugaan Berhadiah (opsional pada Biasa/Ahli)
+        const guessChance = profileId === 'ahli' ? 0.65 : profileId === 'biasa' ? 0.35 : 0.1;
+        if (rng() < guessChance) {
+          buildInterviewQuestionPool({
+            deviceId: arr.deviceId,
+            customerId: arr.customerId,
+            day,
+            seed,
+            queueId: order.orderId,
+          });
+          const validCats = getValidGuessCategoriesForDevice(arr.deviceId, order.modules);
+          const pickCorrect = rng() < (profileId === 'ahli' ? 0.85 : 0.6);
+          const guessRes = evaluateDiagnosticGuess({
+            deviceId: arr.deviceId,
+            guess: pickCorrect ? validCats[0] ?? 'SOLDER_JOINT' : 'THERMAL_OPTIC',
+            orderModules: order.modules,
+            seed,
+            day,
+          });
+          if (guessRes.correct) {
+            state.flow = addFlowPartial(state.flow, 0.5);
+          }
+        }
+
+        // Penjualan Rak Pajangan pasif saat serah terima (maks 2/malam)
+        if (payout.resultTier !== 'BOTCHED') {
+          const soldCraft = pickDisplayShelfBuyerMatch({
+            shelf: state.displayShelf,
+            craftedItems: state.craftedItems,
+            customerId: arr.customerId,
+            day,
+            seed,
+            alreadySoldTonight: state.displaySoldTonight,
+          });
+          if (soldCraft) {
+            state.money += soldCraft.sellPrice;
+            if (day <= 14) {
+              totalRevenue14d += soldCraft.sellPrice;
+              craftSold14d += 1;
+            }
+            state.displaySoldTonight += 1;
+            state.displayShelf = removeItemFromDisplayShelf(state.displayShelf, soldCraft.uid);
+            state.craftedItems = state.craftedItems.filter((c) => c.uid !== soldCraft.uid);
+          }
+        }
+
         const xp = calculateRepairXp({
           tier: order.tier,
           resultTier: payout.resultTier,
@@ -332,6 +449,33 @@ export function simulateProfileRuns(
           day,
         });
         state.memoriesUnlocked = memEval.nextUnlockedIds;
+      }
+
+      // 1 Kejadian Malam gang per malam
+      const gangBonuses = computeNeighborhoodBonuses(state.neighborhoodWarmth);
+      const ev = pickNextNightEvent({
+        day,
+        seed,
+        weather: state.weather,
+        isWeekendRush: state.isWeekendRush,
+        nightEventsShownTonight: 0,
+        lastNightEventId: state.lastNightEventId,
+        nightEventHistory: state.nightEventHistory,
+        positiveBias: Math.min(GANG_WARMTH_BALANCE.maxPositiveEventBias, gangBonuses.positiveEventBias),
+      });
+      state.lastNightEventId = ev.id;
+      if (!state.nightEventHistory.includes(ev.id)) state.nightEventHistory.push(ev.id);
+      if (day <= 14) nightEvents14d += 1;
+      const evChoice = ev.choices[0];
+      if (evChoice) {
+        state.money = Math.max(0, state.money + (evChoice.moneyDelta ?? 0));
+        if (evChoice.warmthSpot && evChoice.warmthDelta) {
+          state.neighborhoodWarmth = applySpotWarmth(
+            state.neighborhoodWarmth,
+            evChoice.warmthSpot,
+            evChoice.warmthDelta
+          );
+        }
       }
 
       // Listrik harian
@@ -364,6 +508,9 @@ export function simulateProfileRuns(
         sumMemories += state.memoriesUnlocked.length;
         sumDistinctModules += modulesEncountered14d.size;
         sumMutators += mutatorsDone14d;
+        sumCraftSold += craftSold14d;
+        sumNightEvents += nightEvents14d;
+        sumWarmth += computeNeighborhoodBonuses(state.neighborhoodWarmth).totalWarmth;
         if (state.money < minEnd) minEnd = state.money;
         if (state.money > maxEnd) maxEnd = state.money;
       }
@@ -392,6 +539,9 @@ export function simulateProfileRuns(
     avgMemoriesUnlocked: Math.round((sumMemories / runs) * 10) / 10,
     avgDistinctModules14d: Math.round((sumDistinctModules / runs) * 10) / 10,
     avgMutatorsCompleted14d: Math.round((sumMutators / runs) * 10) / 10,
+    avgCraftSold14d: Math.round((sumCraftSold / runs) * 10) / 10,
+    avgNightEvents14d: Math.round((sumNightEvents / runs) * 10) / 10,
+    avgGangWarmth14d: Math.round((sumWarmth / runs) * 10) / 10,
     minEndingMoney14d: Number.isFinite(minEnd) ? minEnd : 0,
     maxEndingMoney14d: Number.isFinite(maxEnd) ? maxEnd : 0,
   };

@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.0] — Fase 7: Dunia Hidup, Detektif Perbaikan & Proyek Rakitan
+
+### Ditambahkan
+- **Wawancara Gejala & Dugaan Berhadiah (`interviews.ts`, `InterviewEngine.ts`, `interviewDetails.ts`, `InspectionOverlay.tsx`)**: opsi 2–3 pertanyaan gejala dari 6 pilihan untuk menyingkap petunjuk modul & komponen, pembekuan waktu antrean saat wawancara, tebakan dugaan berhadiah (`+8 XP`, `+1 part`, `Aliran +0,5` tanpa penalti salah), cerita tambahan bagi 5 tokoh utama, serta pintasan **Inspeksi Cepat** tetap tersedia.
+- **Pasar Loak Interaktif & Tawar-Menawar (`vendors.ts`, `FleaMarketEngine.ts`, `FleaMarketModal.tsx`, `JournalModal.tsx`)**: 4 lapak (Rongsokan, Komponen Bekas, Kaset & Piringan, Lapak Misterius saat Malam Minggu/hujan lebat/badai), 6 pedagang unik lengkap dengan **Kartu Pedagang**, **BargainGame** diskon `0–35%` (tetap bisa beli harga normal bila gagal menawar), **Kotak Misterius** transparan (`22%` peluang komponen langka, maks 3/sore + fitur Intip), misi komponen tanpa tenggat, dan tombol **Beli Cepat**.
+- **Bangku Proyek, 16 Cetak Biru, Rak Pajangan, Hadiah & Album Karya Sendiri (`blueprints.ts`, `craftSprites.ts`, `CraftingEngine.ts`, `CraftBenchModal.tsx`, `craftGifts.ts`, `AlbumModal.tsx`)**: 16 proyek rakitan unik dengan sprite piksel `16×16` yang dirakit melalui 2–3 modul mini-game nyata (`MiniGameShell`), 3 slot **Rak Pajangan** konter (maks 2 terjual/malam), 3 mod kosmetik (`LED_WARNA`, `STIKER_KUSTOM`, `BIP_KUSTOM`), efek alat bantu terbatas, hadiah favorit ke pelanggan di konter, serta tab **Karya Sendiri** di Album Kenangan.
+- **EventDirector & 36 Kejadian Malam (`nightEvents.ts`, `EventDirector.ts`, `NightEventModal.tsx`)**: 36 skenario slice-of-life gang (warga, cuaca, teknis, Kucing Baut, misteri) yang muncul 1–2 kali per malam di waktu konter tenang tanpa menimpa adegan cerita utama, disertai tab **Kejadian Gang (X/36)** di Jurnal.
+- **Peta Gang 8 Titik & Kehangatan Tetangga (`neighborhood.ts`, `NeighborhoodEngine.ts`, `NeighborhoodMapModal.tsx`, `CounterSceneCanvas.tsx`, `EndingEngine.ts`)**: tingkat kehangatan `0–5` untuk 8 lokasi di sekitar bengkel, kunjungan sore harian terbatas (maks 3/hari), bonus ringan terbatas (diskon warung, sabar pelanggan, bias kejadian baik), cahaya jendela gedung tetangga dinamis di balik jendela konter, dan paragraf penutup kehangatan gang pada Epilog.
+- **Radio Gang (`data/radio/segments.ts`, `RadioEngine.ts`, `RadioWidget.tsx`, `SoundEngine.ts`, `MusicEngine.ts`)**: 3 stasiun (`93.4 FM Gang FM`, `AM 1080 Gelombang Hendra`, & `87.9 MHz Frekuensi K` khusus badai/flag K) dengan **125 segmen siaran** reaktif terhadap cuaca/bendera cerita/kehangatan, subtitle teks langsung di konter, dan auto-ducking `MusicEngine`.
+- **Magang Sore Dimas (`InternEngine.ts`, `internDimas.ts`, `InternModal.tsx`)**: syarat buka Level `>= 4` & kehangatan gang `>= 2`, 3 Rank progres, 3 tugas harian (*Lap Debu Awal* `-30%..50%`, *Sortir Komponen*, *Rapikan Laci* `+5..+12 Fokus`), upah opsional `Rp 15.000/sore`, pelepasan lunak tanpa penalti, serta mini-arc 3 babak via `StoryEngine`.
+- **Cerita Samping 3 "Musim Gang" (`seasons.ts`, `seasons.ts` dialog, `SeasonEngine.ts`, `SeasonModal.tsx`)**: 3 musim 7 malam bebas urutan (*Pasar Malam Gang Tengah*, *Minggu Pemadaman Bergilir*, *Tujuh Malam Hujan Abadi*) terbuka setelah Hari 14, Mode Santai, atau New Game+ tanpa penguncian tanggal kalender asli.
+- **Kustomisasi Teknisi, Susunan Meja & +22 Lencana Baru (`cosmetics.ts`, `CosmeticEngine.ts`, `TechnicianStyleModal.tsx`, `ToolRack.tsx`, `achievements.ts`)**: 24 item kosmetik (Rambut, Jaket, Topi, Aksesori) + palet warna, potret teknisi langsung di konter, pengurutan 6 alat meja (`toolLayout`) sinkron shortcut `1–6`, 22 lencana baru (**64 total**), pembaruan *Rekap Malam* (`LedgerModal`), serta telemetri v1.2 dan migrasi Save **v8** (`v1..v7 -> v8`).
+
+---
+
 ## [1.1.0] — Fase 6: Mini-Game Beragam & Tidak Monoton
 
 ### Ditambahkan

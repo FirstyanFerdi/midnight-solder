@@ -4788,7 +4788,8 @@ export const useGameStore = create<GameStore>()(
       },
 
       exportTelemetryLogsJson: () => {
-        return serializeTelemetryLogs(get().telemetryLogs);
+        const s = get();
+        return serializeTelemetryLogs(s.telemetryLogs, s.featureTelemetry);
       },
 
       refreshAchievements: () => {

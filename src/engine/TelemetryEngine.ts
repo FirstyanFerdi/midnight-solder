@@ -1,4 +1,4 @@
-import { NightTelemetryEntry, QualityTier } from '../types/game';
+import { FeatureTelemetryCounters, NightTelemetryEntry, QualityTier } from '../types/game';
 
 export interface TelemetryAccumulator {
   repairsByTier: Record<QualityTier, number>;
@@ -108,14 +108,18 @@ export function appendTelemetryEntry(
   return [...logs, entry].slice(-maxEntries);
 }
 
-export function serializeTelemetryLogs(logs: readonly NightTelemetryEntry[]): string {
+export function serializeTelemetryLogs(
+  logs: readonly NightTelemetryEntry[],
+  featureTelemetry?: FeatureTelemetryCounters
+): string {
   return JSON.stringify(
     {
       app: 'Korslet Kenangan',
-      version: '1.0-beta',
+      version: '1.2.0',
       anonymousLocalOnly: true,
       exportedAt: new Date().toISOString(),
       count: logs.length,
+      featureTelemetry: featureTelemetry ?? null,
       entries: logs,
     },
     null,
