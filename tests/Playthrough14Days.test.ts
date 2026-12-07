@@ -505,7 +505,7 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
 
     const parsed = parseAndValidateSave(serializeSave(state));
     expect(parsed.ok).toBe(true);
-    expect(parsed.save?.version).toBe(7);
+    expect(parsed.save?.version).toBe(SAVE_VERSION);
     expect(parsed.save?.state.modulesSeen.length).toBeGreaterThanOrEqual(12);
   });
 });

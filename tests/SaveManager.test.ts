@@ -398,4 +398,116 @@ describe('SaveManager', () => {
     expect(res.save?.state.adaptiveModuleDifficulty).toBe(true);
     expect(res.save?.state.moduleTelemetry).toEqual({});
   });
+
+  it('migrates a v7 save cleanly to v8 with Phase 7 world, crafting, and radio defaults', () => {
+    const template = createInitialGameState(8888);
+    const {
+      interviewHistory: _ih,
+      guessStats: _gs,
+      marketState: _ms,
+      vendorMissions: _vm,
+      vendorAffinity: _va,
+      blueprintsUnlocked: _bu,
+      craftedItems: _ci,
+      craftedAlbumIds: _cai,
+      displayShelf: _ds,
+      displaySoldTonight: _dst,
+      activeCraftBuffIds: _acb,
+      giftsGivenHistory: _ggh,
+      activeNightEventId: _anei,
+      activeNightEventStage: _anes,
+      activeNightEventOutcomeText: _aneot,
+      nightEventsShownTonight: _nest,
+      nightEventHistory: _neh,
+      lastNightEventId: _lnei,
+      neighborhoodWarmth: _nw,
+      gangInteractionsToday: _git,
+      radioState: _rs,
+      internState: _is,
+      seasonsProgress: _sp,
+      cosmeticsUnlocked: _cu,
+      equippedCosmetics: _ec,
+      toolLayout: _tl,
+      featureTelemetry: _ft,
+      ...v7State
+    } = template;
+
+    const res = parseAndValidateSave(
+      JSON.stringify({
+        version: 7,
+        savedAt: '2026-12-07T10:00:00Z',
+        state: {
+          ...v7State,
+          day: 11,
+          money: 980_000,
+          modulesSeen: ['SOLDERING', 'REFLOW'],
+        },
+      })
+    );
+
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.day).toBe(11);
+    expect(res.save?.state.money).toBe(980_000);
+    expect(res.save?.state.modulesSeen).toEqual(['SOLDERING', 'REFLOW']);
+    expect(res.save?.state.blueprintsUnlocked).toEqual(['bp_radio_kristal', 'bp_lampu_kaleng']);
+    expect(res.save?.state.neighborhoodWarmth.kedai_sari).toBe(1);
+    expect(res.save?.state.internState.name).toBe('Dimas');
+    expect(res.save?.state.toolLayout).toHaveLength(6);
+    expect(res.save?.state.guessStats.correctGuesses).toBe(0);
+    expect(res.save?.state.featureTelemetry.craftedCount).toBe(0);
+  });
+
+  it('supports chained migration directly from legacy v1 save up to v8', () => {
+    const v1Minimal = {
+      day: 3,
+      phase: 'NIGHT_SHIFT',
+      viewMode: 'COUNTER',
+      nightSubState: 'COUNTER_IDLE',
+      clockMinutes: 60,
+      isPaused: false,
+      weather: 'DRIZZLE',
+      money: 412_000,
+      debt: 0,
+      reputation: 58,
+      inventory: {
+        solderTin: 9,
+        resistor: 2,
+        capacitor: 2,
+        copperWire: 4,
+        icChip: 1,
+        batteryBelt: 2,
+        scrapPart: 1,
+      },
+      activeOrders: [],
+      selectedOrderId: null,
+      queue: [],
+      scheduledArrivals: [],
+      seed: 1999,
+      settings: {
+        zenMode: true,
+        volumeMusic: 0.4,
+        volumeAmbience: 0.5,
+        volumeSfx: 0.6,
+        reduceMotion: true,
+        highContrast: false,
+      },
+    };
+
+    const res = parseAndValidateSave(
+      JSON.stringify({
+        version: 1,
+        savedAt: '2026-11-01T00:00:00Z',
+        state: v1Minimal,
+      })
+    );
+
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.money).toBe(412_000);
+    expect(res.save?.state.settings.zenMode).toBe(true);
+    expect(res.save?.state.customers.char_sari.isMainCast).toBe(true);
+    expect(res.save?.state.cosmeticsUnlocked.length).toBeGreaterThanOrEqual(4);
+    expect(res.save?.state.radioState.stationId).toBe('GANG_FM');
+  });
 });

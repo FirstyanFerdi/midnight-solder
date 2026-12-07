@@ -10,7 +10,7 @@ import {
   WeatherType,
 } from '../types/game';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const STORAGE_KEY = 'korslet_kenangan_save_v1';
 
 export const ECONOMY_BALANCE = {
@@ -473,4 +473,84 @@ export const PRACTICE_BALANCE = {
   xpPerSession: 4,
   dailyXpCap: 20,
   minAccuracyForXp: 65,
+} as const;
+
+export const INTERVIEW_BALANCE = {
+  maxQuestionsPerOrder: 3,
+  minutesPerQuestion: 1,
+  guessXpBonus: 8,
+  guessFlowBonus: 0.5,
+} as const;
+
+export const FLEA_MARKET_BALANCE = {
+  maxMysteryBoxesPerMorning: 3,
+  mysteryBoxPrice: 28_000,
+  mysteryBoxMinParts: 1,
+  mysteryBoxMaxParts: 3,
+  mysteryBoxRareChance: 0.22,
+  maxDiscountRate: 0.35,
+  vendorReturnDays: 2,
+  quickBuyDiscountFactor: 1.0,
+} as const;
+
+export const CRAFTING_BALANCE = {
+  maxDisplayShelfSlots: 3,
+  maxDisplaySalesPerNight: 2,
+  modCost: 8_000,
+  qualityThresholds: {
+    ISTIMEWA: 88,
+    BAGUS: 65,
+    BIASA: 0,
+  },
+  sellMultiplierByTier: {
+    BIASA: 0.9,
+    BAGUS: 1.05,
+    ISTIMEWA: 1.2,
+  },
+  giftAffinityBonus: {
+    normal: 1,
+    favorite: 3,
+  },
+} as const;
+
+export const NIGHT_EVENT_BALANCE = {
+  minEventsPerNight: 1,
+  maxEventsPerNight: 2,
+  triggerChance: 0.65,
+} as const;
+
+export const GANG_WARMTH_BALANCE = {
+  minWarmth: 0,
+  maxWarmth: 5,
+  maxWarungDiscount: 0.12,
+  maxExtraPatienceRate: 0.08,
+  maxPositiveEventBias: 0.15,
+} as const;
+
+export const RADIO_BALANCE = {
+  musicDuckRatio: 0.28,
+  defaultVolume: 0.65,
+  segmentDurationSeconds: 18,
+} as const;
+
+export const INTERN_BALANCE = {
+  unlockMinLevel: 4,
+  unlockMinGangWarmth: 2,
+  dailyWage: 15_000,
+  dustReductionByRank: {
+    1: 0.3,
+    2: 0.4,
+    3: 0.5,
+  } as Record<1 | 2 | 3, number>,
+  drawerFocusBonusByRank: {
+    1: 5,
+    2: 8,
+    3: 12,
+  } as Record<1 | 2 | 3, number>,
+  rankXpThresholds: [0, 3, 7] as readonly [number, number, number],
+} as const;
+
+export const SEASON_BALANCE = {
+  nightsPerSeason: 7,
+  allSeasonIds: ['PASAR_MALAM', 'MATI_LAMPU', 'HUJAN_ABADI'] as const,
 } as const;

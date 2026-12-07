@@ -3,11 +3,32 @@ import {
   DEFAULT_SETTINGS,
   ECONOMY_BALANCE,
   INITIAL_STOCK,
+  RADIO_BALANCE,
   SAVE_VERSION,
   STORAGE_KEY,
 } from '../data/balance';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../data/customers';
-import { CustomerState, GameState, SaveFile } from '../types/game';
+import { CustomerState, GameState, GangSpotId, SaveFile, WorkbenchTool } from '../types/game';
+
+const DEFAULT_NEIGHBORHOOD_WARMTH: Record<GangSpotId, number> = {
+  kedai_sari: 1,
+  pos_ronda: 0,
+  warung_rokok: 0,
+  kios_fotokopi: 0,
+  bengkel_motor: 0,
+  rumah_hendra: 0,
+  kos_mira: 0,
+  menara_raka: 0,
+};
+
+const DEFAULT_TOOL_LAYOUT: WorkbenchTool[] = [
+  'SCREWDRIVER',
+  'BRUSH',
+  'MULTIMETER',
+  'SOLDER',
+  'DESOLDER_PUMP',
+  'CABLE',
+];
 
 export interface SaveValidationResult {
   ok: boolean;
@@ -189,6 +210,92 @@ export function createInitialGameState(seed = 20261201): GameState {
     dailyPracticeXpDate: '',
     dailyPracticeXpEarned: 0,
     moduleTelemetry: {},
+    interviewHistory: [],
+    guessStats: {
+      totalGuesses: 0,
+      correctGuesses: 0,
+      interviewsCompleted: 0,
+      quickInspectionsUsed: 0,
+    },
+    marketState: {
+      lastRolledDay: 0,
+      activeVendorIds: [],
+      listings: [],
+      mysteryBoxesOpenedToday: 0,
+      rumorsReadToday: [],
+      vendorsMetIds: [],
+    },
+    vendorMissions: [],
+    vendorAffinity: {},
+    blueprintsUnlocked: ['bp_radio_kristal', 'bp_lampu_kaleng'],
+    craftedItems: [],
+    craftedAlbumIds: [],
+    displayShelf: [],
+    displaySoldTonight: 0,
+    activeCraftBuffIds: [],
+    giftsGivenHistory: [],
+    activeNightEventId: null,
+    activeNightEventStage: null,
+    activeNightEventOutcomeText: null,
+    nightEventsShownTonight: 0,
+    nightEventHistory: [],
+    lastNightEventId: null,
+    neighborhoodWarmth: { ...DEFAULT_NEIGHBORHOOD_WARMTH },
+    gangInteractionsToday: [],
+    radioState: {
+      active: false,
+      stationId: 'GANG_FM',
+      volume: RADIO_BALANCE.defaultVolume,
+      lastSegmentId: null,
+      segmentsHeardCount: 0,
+    },
+    internState: {
+      recruited: false,
+      dismissed: false,
+      name: 'Dimas',
+      rank: 1,
+      xp: 0,
+      arcStage: 0,
+      activeTask: null,
+      lastPaidDay: 0,
+      lastReportText: null,
+      tasksCompleted: 0,
+    },
+    seasonsProgress: {
+      activeSeasonId: null,
+      seasonDay: 0,
+      completedSeasons: [],
+      seasonCustomerStages: {},
+    },
+    cosmeticsUnlocked: [
+      'hair_messy',
+      'jacket_denim',
+      'hat_none',
+      'acc_none',
+    ],
+    equippedCosmetics: {
+      hair: 'hair_messy',
+      jacket: 'jacket_denim',
+      hat: 'hat_none',
+      accessory: 'acc_none',
+      hairColor: '#252B3B',
+      jacketColor: '#1E3C4B',
+      hatColor: '#F5A623',
+    },
+    toolLayout: [...DEFAULT_TOOL_LAYOUT],
+    featureTelemetry: {
+      interviewsStarted: 0,
+      guessesCorrect: 0,
+      bargainsAttempted: 0,
+      bargainsWon: 0,
+      mysteryBoxesOpened: 0,
+      craftedCount: 0,
+      craftSoldCount: 0,
+      giftsGivenCount: 0,
+      nightEventsResolved: 0,
+      internTasksRun: 0,
+      radioSegmentsPlayed: 0,
+    },
   };
 }
 
@@ -454,6 +561,103 @@ export function migrateSave(raw: SaveFile): SaveFile {
     };
   }
 
+  // Langkah migrasi v7 -> v8 (Fase 7)
+  if (sourceVersion < 8) {
+    state = {
+      ...state,
+      interviewHistory: Array.isArray(state.interviewHistory)
+        ? [...state.interviewHistory]
+        : [],
+      guessStats: isPlainObject(state.guessStats)
+        ? { ...base.guessStats, ...(state.guessStats as Partial<GameState['guessStats']>) }
+        : { ...base.guessStats },
+      marketState: isPlainObject(state.marketState)
+        ? { ...base.marketState, ...(state.marketState as Partial<GameState['marketState']>) }
+        : { ...base.marketState },
+      vendorMissions: Array.isArray(state.vendorMissions) ? [...state.vendorMissions] : [],
+      vendorAffinity: isPlainObject(state.vendorAffinity)
+        ? { ...(state.vendorAffinity as Record<string, number>) }
+        : {},
+      blueprintsUnlocked:
+        Array.isArray(state.blueprintsUnlocked) && state.blueprintsUnlocked.length > 0
+          ? [...state.blueprintsUnlocked]
+          : [...base.blueprintsUnlocked],
+      craftedItems: Array.isArray(state.craftedItems) ? [...state.craftedItems] : [],
+      craftedAlbumIds: Array.isArray(state.craftedAlbumIds)
+        ? [...state.craftedAlbumIds]
+        : [],
+      displayShelf: Array.isArray(state.displayShelf) ? [...state.displayShelf] : [],
+      displaySoldTonight:
+        typeof state.displaySoldTonight === 'number' ? state.displaySoldTonight : 0,
+      activeCraftBuffIds: Array.isArray(state.activeCraftBuffIds)
+        ? [...state.activeCraftBuffIds]
+        : [],
+      giftsGivenHistory: Array.isArray(state.giftsGivenHistory)
+        ? [...state.giftsGivenHistory]
+        : [],
+      activeNightEventId:
+        typeof state.activeNightEventId === 'string' ? state.activeNightEventId : null,
+      activeNightEventStage:
+        state.activeNightEventStage === 'DIALOGUE' || state.activeNightEventStage === 'RESULT'
+          ? state.activeNightEventStage
+          : null,
+      activeNightEventOutcomeText:
+        typeof state.activeNightEventOutcomeText === 'string'
+          ? state.activeNightEventOutcomeText
+          : null,
+      nightEventsShownTonight:
+        typeof state.nightEventsShownTonight === 'number'
+          ? state.nightEventsShownTonight
+          : 0,
+      nightEventHistory: Array.isArray(state.nightEventHistory)
+        ? [...state.nightEventHistory]
+        : [],
+      lastNightEventId:
+        typeof state.lastNightEventId === 'string' ? state.lastNightEventId : null,
+      neighborhoodWarmth: isPlainObject(state.neighborhoodWarmth)
+        ? {
+            ...base.neighborhoodWarmth,
+            ...(state.neighborhoodWarmth as Partial<GameState['neighborhoodWarmth']>),
+          }
+        : { ...base.neighborhoodWarmth },
+      gangInteractionsToday: Array.isArray(state.gangInteractionsToday)
+        ? [...state.gangInteractionsToday]
+        : [],
+      radioState: isPlainObject(state.radioState)
+        ? { ...base.radioState, ...(state.radioState as Partial<GameState['radioState']>) }
+        : { ...base.radioState },
+      internState: isPlainObject(state.internState)
+        ? { ...base.internState, ...(state.internState as Partial<GameState['internState']>) }
+        : { ...base.internState },
+      seasonsProgress: isPlainObject(state.seasonsProgress)
+        ? {
+            ...base.seasonsProgress,
+            ...(state.seasonsProgress as Partial<GameState['seasonsProgress']>),
+          }
+        : { ...base.seasonsProgress },
+      cosmeticsUnlocked:
+        Array.isArray(state.cosmeticsUnlocked) && state.cosmeticsUnlocked.length > 0
+          ? [...state.cosmeticsUnlocked]
+          : [...base.cosmeticsUnlocked],
+      equippedCosmetics: isPlainObject(state.equippedCosmetics)
+        ? {
+            ...base.equippedCosmetics,
+            ...(state.equippedCosmetics as Partial<GameState['equippedCosmetics']>),
+          }
+        : { ...base.equippedCosmetics },
+      toolLayout:
+        Array.isArray(state.toolLayout) && state.toolLayout.length === 6
+          ? [...state.toolLayout]
+          : [...base.toolLayout],
+      featureTelemetry: isPlainObject(state.featureTelemetry)
+        ? {
+            ...base.featureTelemetry,
+            ...(state.featureTelemetry as Partial<GameState['featureTelemetry']>),
+          }
+        : { ...base.featureTelemetry },
+    };
+  }
+
   const mergedState: GameState = {
     ...base,
     ...state,
@@ -575,6 +779,92 @@ export function migrateSave(raw: SaveFile): SaveFile {
     moduleTelemetry: isPlainObject(state.moduleTelemetry)
       ? { ...(state.moduleTelemetry as GameState['moduleTelemetry']) }
       : {},
+    interviewHistory: Array.isArray(state.interviewHistory)
+      ? [...state.interviewHistory]
+      : [],
+    guessStats: {
+      ...base.guessStats,
+      ...(isPlainObject(state.guessStats) ? state.guessStats : {}),
+    },
+    marketState: {
+      ...base.marketState,
+      ...(isPlainObject(state.marketState) ? state.marketState : {}),
+      activeVendorIds: Array.isArray(state.marketState?.activeVendorIds)
+        ? [...state.marketState.activeVendorIds]
+        : [],
+      listings: Array.isArray(state.marketState?.listings)
+        ? [...state.marketState.listings]
+        : [],
+      rumorsReadToday: Array.isArray(state.marketState?.rumorsReadToday)
+        ? [...state.marketState.rumorsReadToday]
+        : [],
+      vendorsMetIds: Array.isArray(state.marketState?.vendorsMetIds)
+        ? [...state.marketState.vendorsMetIds]
+        : [],
+    },
+    vendorMissions: Array.isArray(state.vendorMissions) ? [...state.vendorMissions] : [],
+    vendorAffinity: isPlainObject(state.vendorAffinity)
+      ? { ...(state.vendorAffinity as Record<string, number>) }
+      : {},
+    blueprintsUnlocked:
+      Array.isArray(state.blueprintsUnlocked) && state.blueprintsUnlocked.length > 0
+        ? [...state.blueprintsUnlocked]
+        : [...base.blueprintsUnlocked],
+    craftedItems: Array.isArray(state.craftedItems) ? [...state.craftedItems] : [],
+    craftedAlbumIds: Array.isArray(state.craftedAlbumIds)
+      ? [...state.craftedAlbumIds]
+      : [],
+    displayShelf: Array.isArray(state.displayShelf) ? [...state.displayShelf] : [],
+    activeCraftBuffIds: Array.isArray(state.activeCraftBuffIds)
+      ? [...state.activeCraftBuffIds]
+      : [],
+    giftsGivenHistory: Array.isArray(state.giftsGivenHistory)
+      ? [...state.giftsGivenHistory]
+      : [],
+    nightEventHistory: Array.isArray(state.nightEventHistory)
+      ? [...state.nightEventHistory]
+      : [],
+    neighborhoodWarmth: {
+      ...base.neighborhoodWarmth,
+      ...(isPlainObject(state.neighborhoodWarmth) ? state.neighborhoodWarmth : {}),
+    },
+    gangInteractionsToday: Array.isArray(state.gangInteractionsToday)
+      ? [...state.gangInteractionsToday]
+      : [],
+    radioState: {
+      ...base.radioState,
+      ...(isPlainObject(state.radioState) ? state.radioState : {}),
+    },
+    internState: {
+      ...base.internState,
+      ...(isPlainObject(state.internState) ? state.internState : {}),
+    },
+    seasonsProgress: {
+      ...base.seasonsProgress,
+      ...(isPlainObject(state.seasonsProgress) ? state.seasonsProgress : {}),
+      completedSeasons: Array.isArray(state.seasonsProgress?.completedSeasons)
+        ? [...state.seasonsProgress.completedSeasons]
+        : [],
+      seasonCustomerStages: isPlainObject(state.seasonsProgress?.seasonCustomerStages)
+        ? { ...state.seasonsProgress.seasonCustomerStages }
+        : {},
+    },
+    cosmeticsUnlocked:
+      Array.isArray(state.cosmeticsUnlocked) && state.cosmeticsUnlocked.length > 0
+        ? [...state.cosmeticsUnlocked]
+        : [...base.cosmeticsUnlocked],
+    equippedCosmetics: {
+      ...base.equippedCosmetics,
+      ...(isPlainObject(state.equippedCosmetics) ? state.equippedCosmetics : {}),
+    },
+    toolLayout:
+      Array.isArray(state.toolLayout) && state.toolLayout.length === 6
+        ? [...state.toolLayout]
+        : [...base.toolLayout],
+    featureTelemetry: {
+      ...base.featureTelemetry,
+      ...(isPlainObject(state.featureTelemetry) ? state.featureTelemetry : {}),
+    },
   };
 
   return {

@@ -294,6 +294,215 @@ export interface RepairOrder {
   usedMultimeter?: boolean;
   tinUsedCount?: number;
   wrongSwapCount?: number;
+  interviewCompleted?: boolean;
+  interviewGuess?: DiagnosticGuessCategory;
+  interviewGuessCorrect?: boolean;
+  interviewRevealedHints?: {
+    moduleTypes: MiniGameType[];
+    parts: ComponentKey[];
+  };
+}
+
+// === FASE 7 (v1.2): Wawancara Gejala, Pasar Loak, Rakitan, Event, Gang, Radio, Magang, Musim, Kosmetik ===
+
+export type InterviewQuestionId =
+  | 'WHEN_BROKEN'
+  | 'DROP_OR_WATER'
+  | 'SOUND_CLUE'
+  | 'BURNT_SMELL'
+  | 'LAST_USER'
+  | 'REPAIR_HISTORY';
+
+export type DiagnosticGuessCategory =
+  | 'SOLDER_JOINT'
+  | 'COMPONENT_FAIL'
+  | 'TRACE_DAMAGE'
+  | 'SIGNAL_DRIFT'
+  | 'MECHANICAL_WEAR'
+  | 'THERMAL_OPTIC';
+
+export interface InterviewAnswerEntry {
+  questionId: InterviewQuestionId;
+  label: string;
+  answerText: string;
+  isDecoy: boolean;
+  hintedModuleType?: MiniGameType;
+  hintedPart?: ComponentKey;
+  hintText: string;
+  storyDetail?: string;
+  flagUnlock?: StoryFlag;
+}
+
+export interface InterviewRecordEntry {
+  day: number;
+  queueId: string;
+  customerId: string;
+  deviceId: string;
+  questionsAsked: InterviewQuestionId[];
+  guess?: DiagnosticGuessCategory;
+  guessCorrect?: boolean;
+}
+
+export interface GuessStats {
+  totalGuesses: number;
+  correctGuesses: number;
+  interviewsCompleted: number;
+  quickInspectionsUsed: number;
+}
+
+export type FleaStallId =
+  | 'RONGSOKAN'
+  | 'KOMPONEN_BEKAS'
+  | 'KASET_PIRINGAN'
+  | 'MISTERIUS';
+
+export type FleaVendorMood =
+  | 'CALM'
+  | 'PLEASED'
+  | 'SUSPICIOUS'
+  | 'ANNOYED'
+  | 'CLOSED';
+
+export interface FleaMarketListing {
+  listingId: string;
+  vendorId: string;
+  stallId: FleaStallId;
+  kind: 'JUNK' | 'PART_PACK' | 'CASSETTE' | 'MYSTERY_BOX' | 'BLUEPRINT';
+  name: string;
+  description: string;
+  basePrice: number;
+  currentOfferPrice?: number;
+  negotiatedDiscountRate?: number;
+  bargainLocked?: boolean;
+  sold: boolean;
+  payload: {
+    junkItem?: JunkItem;
+    partKey?: ComponentKey;
+    partCount?: number;
+    trackId?: MusicTrackId;
+    blueprintId?: string;
+    tier?: Tier;
+  };
+}
+
+export interface VendorMission {
+  missionId: string;
+  vendorId: string;
+  requestedPart: ComponentKey;
+  requestedCount: number;
+  rewardKind: 'CASSETTE' | 'BLUEPRINT' | 'RARE_PART' | 'COSMETIC';
+  rewardId: string;
+  rewardLabel: string;
+  description: string;
+  status: 'ACTIVE' | 'COMPLETED';
+  startedDay: number;
+}
+
+export interface FleaMarketState {
+  lastRolledDay: number;
+  activeVendorIds: string[];
+  listings: FleaMarketListing[];
+  mysteryBoxesOpenedToday: number;
+  rumorsReadToday: string[];
+  vendorsMetIds: string[];
+}
+
+export type CraftQualityTier = 'BIASA' | 'BAGUS' | 'ISTIMEWA';
+
+export type CraftModId = 'LED_WARNA' | 'STIKER_KUSTOM' | 'BIP_KUSTOM';
+
+export interface CraftedItem {
+  uid: string;
+  blueprintId: string;
+  name: string;
+  qualityScore: number;
+  qualityTier: CraftQualityTier;
+  sellPrice: number;
+  createdDay: number;
+  mod?: CraftModId;
+  equippedAsTool?: boolean;
+}
+
+export interface DisplayShelfEntry {
+  slotIdx: number;
+  craftedUid: string;
+}
+
+export interface GiftHistoryEntry {
+  day: number;
+  customerId: string;
+  blueprintId: string;
+  loved: boolean;
+}
+
+export type GangSpotId =
+  | 'kedai_sari'
+  | 'pos_ronda'
+  | 'warung_rokok'
+  | 'kios_fotokopi'
+  | 'bengkel_motor'
+  | 'rumah_hendra'
+  | 'kos_mira'
+  | 'menara_raka';
+
+export type RadioStationId = 'GANG_FM' | 'STASIUN_HENDRA' | 'FREKUENSI_K';
+
+export interface RadioState {
+  active: boolean;
+  stationId: RadioStationId;
+  volume: number;
+  lastSegmentId: string | null;
+  segmentsHeardCount: number;
+}
+
+export type InternTaskId = 'CLEAN_DUST' | 'SORT_JUNK' | 'TIDY_DRAWER';
+
+export interface InternState {
+  recruited: boolean;
+  dismissed: boolean;
+  name: string;
+  rank: 1 | 2 | 3;
+  xp: number;
+  arcStage: 0 | 1 | 2 | 3;
+  activeTask: InternTaskId | null;
+  lastPaidDay: number;
+  lastReportText: string | null;
+  tasksCompleted: number;
+}
+
+export type SeasonId = 'PASAR_MALAM' | 'MATI_LAMPU' | 'HUJAN_ABADI';
+
+export interface SeasonsProgress {
+  activeSeasonId: SeasonId | null;
+  seasonDay: number;
+  completedSeasons: SeasonId[];
+  seasonCustomerStages: Record<string, number>;
+}
+
+export type CosmeticCategory = 'HAIR' | 'JACKET' | 'HAT' | 'ACCESSORY';
+
+export interface EquippedCosmetics {
+  hair: string;
+  jacket: string;
+  hat: string;
+  accessory: string;
+  hairColor: string;
+  jacketColor: string;
+  hatColor: string;
+}
+
+export interface FeatureTelemetryCounters {
+  interviewsStarted: number;
+  guessesCorrect: number;
+  bargainsAttempted: number;
+  bargainsWon: number;
+  mysteryBoxesOpened: number;
+  craftedCount: number;
+  craftSoldCount: number;
+  giftsGivenCount: number;
+  nightEventsResolved: number;
+  internTasksRun: number;
+  radioSegmentsPlayed: number;
 }
 
 export interface BlackoutState {
@@ -635,6 +844,34 @@ export interface GameState {
       flawlessCount: number;
     }
   >;
+  // Save v8 (Fase 7 - Dunia Hidup, Detektif Perbaikan & Proyek Rakitan)
+  interviewHistory: InterviewRecordEntry[];
+  guessStats: GuessStats;
+  marketState: FleaMarketState;
+  vendorMissions: VendorMission[];
+  vendorAffinity: Record<string, number>;
+  blueprintsUnlocked: string[];
+  craftedItems: CraftedItem[];
+  craftedAlbumIds: string[];
+  displayShelf: DisplayShelfEntry[];
+  displaySoldTonight: number;
+  activeCraftBuffIds: string[];
+  giftsGivenHistory: GiftHistoryEntry[];
+  activeNightEventId: string | null;
+  activeNightEventStage: 'DIALOGUE' | 'RESULT' | null;
+  activeNightEventOutcomeText: string | null;
+  nightEventsShownTonight: number;
+  nightEventHistory: string[];
+  lastNightEventId: string | null;
+  neighborhoodWarmth: Record<GangSpotId, number>;
+  gangInteractionsToday: GangSpotId[];
+  radioState: RadioState;
+  internState: InternState;
+  seasonsProgress: SeasonsProgress;
+  cosmeticsUnlocked: string[];
+  equippedCosmetics: EquippedCosmetics;
+  toolLayout: WorkbenchTool[];
+  featureTelemetry: FeatureTelemetryCounters;
 }
 
 export interface SaveFile {

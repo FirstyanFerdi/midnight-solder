@@ -1,6 +1,6 @@
-# Prinsip Desain & Etika — Korslet Kenangan (v1.0-beta)
+# Prinsip Desain & Etika — Korslet Kenangan (v1.2)
 
-Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5 (Replayability & "Satu Malam Lagi")** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
+Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–7** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
 
 ## 1. Tiga Lapis Tujuan Pemain
 - **Detik ke Menit**: Meter Aliran (*Flow Combo*), umpan balik audio-visual hangat, serta Tantangan Opsional per order.
@@ -19,3 +19,10 @@ Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5 (Replayability & "Sa
 - **Kondisi Bantu (Bukan Penghukum)**: jika pemain mencatat `>= 2` hasil *Botched* berturut-turut **atau** kas berada jauh di bawah target menjelang hari sewa (`<= 50%` tagihan sewa pada Hari 6/7 atau Hari 13/14), peluang order yang lebih mudah (Tier 1–2) dan sedikit kelonggaran tip (+8%) aktif secara halus.
 - **Kondisi Tantang**: jika kas pemain sudah sangat mapan (`>= 2.0×` target sewa berikutnya), kemunculan perangkat Tier 3 dan peluang Tantangan Opsional dinaikkan sedikit agar shift tetap menarik.
 - **Transparansi & Kontrol**: mekanisme ini dijelaskan terbuka di menu Pengaturan dan dapat dimatikan (`adaptiveDifficulty: false`) kapan saja.
+
+## 4. Aturan Etika Fase 7 (Dunia Hidup, Detektif Perbaikan & Proyek Rakitan)
+1. **Wawancara & Tawar-Menawar Opsional**: tombol **Inspeksi Cepat** dan **Beli Cepat** lama selalu tersedia berdampingan dengan Wawancara Gejala serta Pasar Loak interaktif. Dugaan salah atau tawaran ditolak tidak pernah menghukum pemain atau mengunci transaksi.
+2. **Barang Misterius Transparan & Berbatas**: setiap Barang Misterius menampilkan rentang peluang komponen biasa dan komponen langka secara terbuka, seeded tanpa microtransaction, serta dibatasi maksimal **3 kotak per sore** (`FLEA_MARKET_BALANCE.maxMysteryBoxesPerMorning`) untuk menghindari pengulangan kompulsif.
+3. **Misi Pedagang & Kejadian Malam Tanpa Tenggat Keras**: misi kecil Pasar Loak boleh diselesaikan di hari mana pun saat pedagang terkait kembali berkunjung; kejadian yang terlewat tetap dapat muncul lagi di hari lain tanpa FOMO.
+4. **Proyek Rakitan & Magang Bebas Eksploit**: penjualan lewat Rak Pajangan dibatasi maksimal **2 unit per malam** (`CRAFTING_BALANCE.maxDisplaySalesPerNight`) dengan harga jual mendekati nilai bahan, sedangkan Magang **Dimas** dapat dihentikan/diaktifkan kembali kapan pun tanpa merusak perangkat pelanggan.
+5. **Musim Gang Tanpa Kunci Tanggal Nyata**: ketiga Musim Gang (7 malam per musim) dapat dimainkan setelah Hari 14 dalam urutan apa pun dan kapan pun tanpa batas kalender dunia nyata.
