@@ -227,7 +227,7 @@ export function createInitialGameState(seed = 20261201): GameState {
     },
     vendorMissions: [],
     vendorAffinity: {},
-    blueprintsUnlocked: ['bp_radio_kristal', 'bp_lampu_kaleng'],
+    blueprintsUnlocked: ['bp_radio_kristal', 'bp_lampu_kaleng', 'bp_speaker_kardus'],
     craftedItems: [],
     craftedAlbumIds: [],
     displayShelf: [],

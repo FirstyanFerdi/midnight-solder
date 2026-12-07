@@ -71,6 +71,16 @@ import {
   evaluateDiagnosticGuess,
   resolveInterviewQuestionAnswer,
 } from '../engine/InterviewEngine';
+import {
+  computeEquippedCraftBuffs,
+  computeUnlockedBlueprints,
+  consumeMaterialsForBlueprint,
+  evaluateCraftOutcome,
+  pickDisplayShelfBuyerMatch,
+  placeItemOnDisplayShelf,
+  removeItemFromDisplayShelf,
+} from '../engine/CraftingEngine';
+import { BLUEPRINTS_BY_ID } from '../data/blueprints';
 import { MAIN_CAST_INTERVIEW_HOOKS } from '../data/interviews';
 import {
   canEnqueueCustomer,
@@ -225,6 +235,13 @@ export interface GameActions {
     message: string;
   };
   recordVendorRumorRead: (rumorText: string) => void;
+  completeCraftProject: (
+    blueprintId: string,
+    moduleAccuracies: readonly number[]
+  ) => import('../types/game').CraftedItem | null;
+  placeCraftOnDisplayShelf: (craftedUid: string) => boolean;
+  removeCraftFromDisplayShelf: (craftedUid: string) => void;
+  syncUnlockedBlueprints: () => void;
   disassembleOwnedJunk: (
     junkId: string,
     interactiveSalvage?: {
@@ -555,14 +572,6 @@ export const useGameStore = create<GameStore>()(
           unlockedTracks: fresh.unlockedTracks,
           blueprintsUnlocked: fresh.blueprintsUnlocked,
         });
-        fresh.marketState = generateFleaMarketState({
-          day: 1,
-          seed: fresh.seed,
-          weather: day1Weather,
-          isWeekendRush: fresh.isWeekendRush,
-          unlockedTracks: fresh.unlockedTracks,
-          blueprintsUnlocked: fresh.blueprintsUnlocked,
-        });
         set({
           ...fresh,
           selectedTool: 'SCREWDRIVER',
@@ -618,14 +627,6 @@ export const useGameStore = create<GameStore>()(
         fresh.marketPriceMultiplier = forecast.multipliers;
         fresh.marketRumor = forecast.rumor;
         fresh.junkBinItems = generateDailyJunkBin(1, fresh.seed);
-        fresh.marketState = generateFleaMarketState({
-          day: 1,
-          seed: fresh.seed,
-          weather: day1Weather,
-          isWeekendRush: fresh.isWeekendRush,
-          unlockedTracks: fresh.unlockedTracks,
-          blueprintsUnlocked: fresh.blueprintsUnlocked,
-        });
         fresh.marketState = generateFleaMarketState({
           day: 1,
           seed: fresh.seed,
@@ -1214,6 +1215,82 @@ export const useGameStore = create<GameStore>()(
         return res;
       },
 
+      completeCraftProject: (blueprintId, moduleAccuracies) => {
+        SoundEngine.unlock();
+        const state = get();
+        const bp = BLUEPRINTS_BY_ID[blueprintId];
+        if (!bp) return null;
+        if (!state.blueprintsUnlocked.includes(blueprintId)) return null;
+
+        const consumed = consumeMaterialsForBlueprint(bp, state.inventory, state.rareParts);
+        if (!consumed) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Stok komponen tidak cukup untuk menyelesaikan rakitan.', 'error', true);
+          return null;
+        }
+
+        const uid = `craft_${bp.id}_${Date.now()}_${state.craftedItems.length}`;
+        const crafted = evaluateCraftOutcome({
+          blueprint: bp,
+          moduleAccuracies,
+          day: state.day,
+          uid,
+        });
+
+        SoundEngine.playMemoryUnlock();
+        set((s) => ({
+          inventory: consumed.nextInventory,
+          rareParts: consumed.nextRareParts,
+          craftedItems: [...s.craftedItems, crafted],
+          craftedAlbumIds: s.craftedAlbumIds.includes(bp.id)
+            ? s.craftedAlbumIds
+            : [...s.craftedAlbumIds, bp.id],
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            craftedCount: s.featureTelemetry.craftedCount + 1,
+          },
+        }));
+        get().pushFeedback(
+          `Rakitan selesai: ${crafted.name} (${crafted.qualityTier} · ${crafted.qualityScore}%)!`,
+          'success'
+        );
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return crafted;
+      },
+
+      placeCraftOnDisplayShelf: (craftedUid) => {
+        SoundEngine.unlock();
+        const state = get();
+        const target = state.craftedItems.find((it) => it.uid === craftedUid);
+        if (!target) return false;
+        SoundEngine.playSnapPart(2);
+        const nextShelf = placeItemOnDisplayShelf(state.displayShelf, craftedUid);
+        set({ displayShelf: nextShelf });
+        get().pushFeedback(`${target.name} dipajang di Rak Pajangan Konter.`, 'success');
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      removeCraftFromDisplayShelf: (craftedUid) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          displayShelf: removeItemFromDisplayShelf(s.displayShelf, craftedUid),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      syncUnlockedBlueprints: () => {
+        set((s) => ({
+          blueprintsUnlocked: computeUnlockedBlueprints(s.blueprintsUnlocked, {
+            level: s.level,
+            memoriesUnlockedCount: s.memoriesUnlocked.length,
+            customers: s.customers,
+          }),
+        }));
+      },
+
       drinkBeverage: (kind) => {
         SoundEngine.unlock();
         const state = get();
@@ -1276,7 +1353,14 @@ export const useGameStore = create<GameStore>()(
             decorPatienceBonus: decorBuffs.patienceBonus,
           }
         );
-        const cardPatienceScale = Math.max(0.5, 1 + cardMods.patienceMultiplierDelta);
+        const craftBuffs = computeEquippedCraftBuffs(
+          state.activeCraftBuffIds,
+          state.craftedItems
+        );
+        const cardPatienceScale = Math.max(
+          0.5,
+          1 + cardMods.patienceMultiplierDelta + craftBuffs.patienceBonusRate
+        );
         const arrivals = generateDailyArrivals(
           state.day,
           state.seed,
@@ -1315,6 +1399,7 @@ export const useGameStore = create<GameStore>()(
           FOCUS_BALANCE.maxFocus,
           FOCUS_BALANCE.startingNightFocus +
             stats.decorStartingFocusBonus +
+            craftBuffs.focusStartBonus +
             (sariSnack ? WEEKEND_BALANCE.sariSnackFocusBonus : 0)
         );
 
@@ -1324,6 +1409,7 @@ export const useGameStore = create<GameStore>()(
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
           isPaused: false,
+          displaySoldTonight: 0,
           focus: initialFocus,
           weekendSnackReceived: sariSnack,
           freeCoffeeUsedTonight: false,
@@ -1418,7 +1504,18 @@ export const useGameStore = create<GameStore>()(
         // Cek pemicu blackout terjadwal
         if (shouldTriggerBlackoutNow(state)) {
           SoundEngine.playErrorBuzz();
-          set({ blackoutState: activateBlackout(state.blackoutState) });
+          const craftBuffs = computeEquippedCraftBuffs(
+            state.activeCraftBuffIds,
+            state.craftedItems
+          );
+          const activated = activateBlackout(state.blackoutState);
+          set({
+            blackoutState: {
+              ...activated,
+              remainingSeconds:
+                activated.remainingSeconds + craftBuffs.blackoutExtraSeconds,
+            },
+          });
           get().pushFeedback(
             'LISTRIK PADAM! Nyalakan Sakelar Aki Cadangan di pojok kiri bawah!',
             'error',
@@ -1879,11 +1976,20 @@ export const useGameStore = create<GameStore>()(
             })
           : undefined;
 
-        const mutatedModules = rolledMutator
+        const craftBuffs = computeEquippedCraftBuffs(
+          state.activeCraftBuffIds,
+          state.craftedItems
+        );
+        const mutatedModules = (rolledMutator
           ? baseOrder.modules.map((m, idx) =>
               idx === 0 ? { ...m, mutator: rolledMutator } : m
             )
-          : baseOrder.modules;
+          : baseOrder.modules
+        ).map((m, idx) =>
+          craftBuffs.autoDiagnosisHint && idx === 0
+            ? { ...m, isDiagnosed: true }
+            : m
+        );
 
         const nextVarietyHistory = [
           ...state.varietyHistory,
@@ -2198,13 +2304,53 @@ export const useGameStore = create<GameStore>()(
             }
           }
 
+          let shelfSaleBonus = 0;
+          let shelfSoldItemName: string | null = null;
+          let nextDisplayShelf = s.displayShelf;
+          let nextCraftedItems = s.craftedItems;
+          let nextDisplaySoldTonight = s.displaySoldTonight;
+          if (payout.resultTier !== 'BOTCHED') {
+            const shelfMatch = pickDisplayShelfBuyerMatch({
+              shelf: s.displayShelf,
+              craftedItems: s.craftedItems,
+              customerId: order.customerId,
+              traitLabel: profile.traitLabel,
+              day: s.day,
+              seed: s.seed,
+              alreadySoldTonight: s.displaySoldTonight,
+            });
+            if (shelfMatch) {
+              shelfSaleBonus = shelfMatch.sellPrice;
+              shelfSoldItemName = shelfMatch.name;
+              nextDisplayShelf = removeItemFromDisplayShelf(s.displayShelf, shelfMatch.uid);
+              nextCraftedItems = s.craftedItems.filter((it) => it.uid !== shelfMatch.uid);
+              nextDisplaySoldTonight += 1;
+            }
+          }
+
+          const nextBlueprintsUnlocked = computeUnlockedBlueprints(s.blueprintsUnlocked, {
+            level: xpAward.nextLevel,
+            memoriesUnlockedCount: memEval.nextUnlockedIds.length,
+            customers: nextCustomers,
+          });
+
           return {
-            money: Math.max(0, s.money + payout.netDelta + mutatorBonus.tipBonus),
+            money: Math.max(0, s.money + payout.netDelta + mutatorBonus.tipBonus + shelfSaleBonus),
             reputation: clamp(s.reputation + payout.reputationDelta, 0, 100),
             customers: nextCustomers,
             inventory: nextInventory,
             coffeeBuffDaysRemaining: nextCoffeeBuff,
             microStoriesSeen: nextMicroSeen,
+            blueprintsUnlocked: nextBlueprintsUnlocked,
+            displayShelf: nextDisplayShelf,
+            craftedItems: nextCraftedItems,
+            displaySoldTonight: nextDisplaySoldTonight,
+            featureTelemetry: shelfSaleBonus > 0
+              ? {
+                  ...s.featureTelemetry,
+                  craftSoldCount: s.featureTelemetry.craftSoldCount + 1,
+                }
+              : s.featureTelemetry,
             flow: nextFlow,
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
@@ -2226,14 +2372,17 @@ export const useGameStore = create<GameStore>()(
             activeQueueCustomerId: null,
             nightSubState: 'COUNTER_IDLE',
             lastPayoutPreview: null,
-            lastHandoverMessage: `${profile.name}: "${line}"`,
+            lastHandoverMessage: shelfSoldItemName
+              ? `${profile.name}: "${line}" (Juga membeli "${shelfSoldItemName}" dari Rak Pajangan!)`
+              : `${profile.name}: "${line}"`,
             dailyStats: {
               ...s.dailyStats,
               revenue:
                 s.dailyStats.revenue +
                 payout.collectedServicePay +
                 payout.challengeBonus -
-                payout.penaltyRefund,
+                payout.penaltyRefund +
+                shelfSaleBonus,
               tips: s.dailyStats.tips + payout.tip,
               repairsCompleted: s.dailyStats.repairsCompleted + 1,
               challengesCompleted:
@@ -3182,6 +3331,12 @@ export const useGameStore = create<GameStore>()(
           isPaused: false,
           flow: getNextDayStartingFlow(s.flow),
           nightChallengeCount: 0,
+          displaySoldTonight: 0,
+          blueprintsUnlocked: computeUnlockedBlueprints(s.blueprintsUnlocked, {
+            level: s.level,
+            memoriesUnlockedCount: s.memoriesUnlocked.length,
+            customers: s.customers,
+          }),
           activeNightCardId: shiftSetup ? offers[0] ?? null : null,
           lastMorningCardOfferIds: offers,
           dailyShiftState: s.dailyShiftState?.active

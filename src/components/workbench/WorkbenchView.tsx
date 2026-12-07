@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -6,6 +6,7 @@ import {
   Cable,
   CheckCircle2,
   Flame,
+  Hammer,
   Power,
   Sparkles,
   Syringe,
@@ -33,6 +34,10 @@ import {
   getMiniGameDefinition,
   getWorkbenchToolPrompt,
 } from '../minigames/core/MiniGameRegistry';
+
+const CraftBenchModal = lazy(() =>
+  import('./CraftBenchModal').then((m) => ({ default: m.CraftBenchModal }))
+);
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
 import { ComponentDrawer } from './ComponentDrawer';
 import { DeviceBoardCanvas } from './DeviceBoardCanvas';
@@ -139,8 +144,9 @@ export function WorkbenchView() {
   const cursorSpriteRef = useRef<HTMLDivElement | null>(null);
   const matRef = useRef<HTMLElement | null>(null);
 
-  // Hook modal mini-game
+  // Hook modal mini-game & Bangku Proyek
   const [activeMiniGameModule, setActiveMiniGameModule] = useState<RepairModule | null>(null);
+  const [craftBenchOpen, setCraftBenchOpen] = useState(false);
   const closeMiniGame = useCallback(() => setActiveMiniGameModule(null), []);
 
   // Bersihkan rAF hold jika unmount atau ganti order
@@ -376,14 +382,24 @@ export function WorkbenchView() {
               <p className="mt-1 text-sm text-[#EAE4D3]/75">
                 {ID_STRINGS.workbench.noOrderDesc}
               </p>
-              <button
-                type="button"
-                onClick={() => setViewMode('COUNTER')}
-                className="mt-4 px-4 py-2 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm inline-flex items-center gap-2"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                {ID_STRINGS.hud.toCounter}
-              </button>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('COUNTER')}
+                  className="px-4 py-2 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm inline-flex items-center gap-2"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  {ID_STRINGS.hud.toCounter}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCraftBenchOpen(true)}
+                  className="px-4 py-2 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0] text-[#4EF0D0] font-bold text-sm inline-flex items-center gap-2 hover:bg-[#1E5631]"
+                >
+                  <Hammer className="w-4 h-4" />
+                  <span>Bangku Proyek</span>
+                </button>
+              </div>
             </div>
           </div>
         ) : (
@@ -672,6 +688,12 @@ export function WorkbenchView() {
           />
         );
       })()}
+
+      {craftBenchOpen && (
+        <Suspense fallback={null}>
+          <CraftBenchModal isOpen={craftBenchOpen} onClose={() => setCraftBenchOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

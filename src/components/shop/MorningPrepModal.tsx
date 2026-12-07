@@ -17,6 +17,9 @@ const PracticeRoomModal = lazy(() =>
 const FleaMarketModal = lazy(() =>
   import('./FleaMarketModal').then((m) => ({ default: m.FleaMarketModal }))
 );
+const CraftBenchModal = lazy(() =>
+  import('../workbench/CraftBenchModal').then((m) => ({ default: m.CraftBenchModal }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -40,6 +43,7 @@ export function MorningPrepModal() {
   const [fleaMarketOpen, setFleaMarketOpen] = useState(false);
   const [specOpen, setSpecOpen] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
+  const [craftOpen, setCraftOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -123,10 +127,19 @@ export function MorningPrepModal() {
               <button
                 type="button"
                 onClick={() => setPracticeOpen(true)}
-                className="col-span-2 w-full min-h-[36px] py-1.5 px-3 rounded-lg bg-[#19223B] border border-[#4EF0D0]/40 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-2 transition-colors"
+                className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/40 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-1.5 transition-colors"
               >
-                <span className="text-[#4EF0D0] font-bold">🔧 Ruang Latihan Modul</span>
-                <span className="text-[10px] text-[#EAE4D3]/70">Gratis · Tanpa Penalti</span>
+                <span className="text-[#4EF0D0] font-bold">🔧 Latihan</span>
+                <span className="text-[10px] text-[#EAE4D3]/70">Gratis</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCraftOpen(true)}
+                className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#F5A623]/45 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-1.5 transition-colors"
+              >
+                <span className="text-[#F5A623] font-bold">🛠️ Bangku Proyek</span>
+                <span className="text-[10px] text-[#EAE4D3]/70">Rakitan</span>
               </button>
             </div>
 
@@ -239,6 +252,11 @@ export function MorningPrepModal() {
       {practiceOpen && (
         <Suspense fallback={null}>
           <PracticeRoomModal isOpen={practiceOpen} onClose={() => setPracticeOpen(false)} />
+        </Suspense>
+      )}
+      {craftOpen && (
+        <Suspense fallback={null}>
+          <CraftBenchModal isOpen={craftOpen} onClose={() => setCraftOpen(false)} />
         </Suspense>
       )}
     </div>

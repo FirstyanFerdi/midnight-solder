@@ -450,7 +450,11 @@ describe('SaveManager', () => {
     expect(res.save?.state.day).toBe(11);
     expect(res.save?.state.money).toBe(980_000);
     expect(res.save?.state.modulesSeen).toEqual(['SOLDERING', 'REFLOW']);
-    expect(res.save?.state.blueprintsUnlocked).toEqual(['bp_radio_kristal', 'bp_lampu_kaleng']);
+    expect(res.save?.state.blueprintsUnlocked).toEqual([
+      'bp_radio_kristal',
+      'bp_lampu_kaleng',
+      'bp_speaker_kardus',
+    ]);
     expect(res.save?.state.neighborhoodWarmth.kedai_sari).toBe(1);
     expect(res.save?.state.internState.name).toBe('Dimas');
     expect(res.save?.state.toolLayout).toHaveLength(6);
