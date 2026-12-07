@@ -1,5 +1,6 @@
 import { STORY_FLAGS } from '../data/storyFlags';
 import { EndingId, GameState } from '../types/game';
+import { composeNeighborhoodEpilogueLine } from './NeighborhoodEngine';
 
 export interface EndingSummaryStats {
   ending: EndingId;
@@ -122,5 +123,6 @@ export function composeEpilogue(state: GameState): string[] {
     );
   }
 
+  lines.push(composeNeighborhoodEpilogueLine(state.neighborhoodWarmth));
   return lines;
 }

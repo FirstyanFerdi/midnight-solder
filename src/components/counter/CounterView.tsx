@@ -1,9 +1,11 @@
 import { Bell, BookOpenCheck, Check, Eye, Wrench } from 'lucide-react';
+import { BLUEPRINTS_BY_ID } from '../../data/blueprints';
 import { DECOR_SPRITE_BY_ID } from '../../art/sprites/decorSprites';
 import { TIME_BALANCE } from '../../data/balance';
 import { getCustomerProfile } from '../../data/customers';
 import { DECOR_BY_ID } from '../../data/decorations';
 import { DEVICES } from '../../data/devices';
+import { computeNeighborhoodBonuses } from '../../engine/NeighborhoodEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -27,6 +29,9 @@ export function CounterView() {
   const scheduledArrivals = useGameStore((s) => s.scheduledArrivals);
   const activeOrders = useGameStore((s) => s.activeOrders);
   const decorSlots = useGameStore((s) => s.decorSlots);
+  const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
+  const displayShelf = useGameStore((s) => s.displayShelf);
+  const craftedItems = useGameStore((s) => s.craftedItems);
   const lastHandoverMessage = useGameStore((s) => s.lastHandoverMessage);
 
   const openCustomerInspection = useGameStore((s) => s.openCustomerInspection);
@@ -46,6 +51,13 @@ export function CounterView() {
 
   const frontCustomer = queue[0] ?? null;
   const frontProfile = frontCustomer ? getCustomerProfile(frontCustomer.customerId) : null;
+  const gangBonuses = computeNeighborhoodBonuses(neighborhoodWarmth);
+  const displayCraftSpriteIds = displayShelf
+    .map((entry) => {
+      const it = craftedItems.find((c) => c.uid === entry.craftedUid);
+      return it ? BLUEPRINTS_BY_ID[it.blueprintId]?.spriteId : undefined;
+    })
+    .filter((id): id is string => Boolean(id));
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col justify-between overflow-hidden bg-[#080B14]">
@@ -64,6 +76,8 @@ export function CounterView() {
           reduceMotion={settings.reduceMotion}
           seed={seed}
           isPaused={isPaused}
+          litNeighborWindows={gangBonuses.litWindowsCount}
+          displayCraftSpriteIds={displayCraftSpriteIds}
           onLightning={() => {
             SoundEngine.playThunder();
             advanceCatBehavior(true);

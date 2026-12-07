@@ -59,6 +59,11 @@ const NightEventModal = lazy(() =>
     default: m.NightEventModal,
   }))
 );
+const NeighborhoodMapModal = lazy(() =>
+  import('./components/shop/NeighborhoodMapModal').then((m) => ({
+    default: m.NeighborhoodMapModal,
+  }))
+);
 const MorningPrepModal = lazy(() =>
   import('./components/shop/MorningPrepModal').then((m) => ({
     default: m.MorningPrepModal,
@@ -200,6 +205,7 @@ export function App() {
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [dailyShiftOpen, setDailyShiftOpen] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
+  const [neighborhoodOpen, setNeighborhoodOpen] = useState(false);
   const [galleryMode, setGalleryMode] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -419,6 +425,7 @@ export function App() {
           onOpenDecor={() => setDecorOpen(true)}
           onOpenAchievements={() => setAchievementsOpen(true)}
           onOpenPractice={() => setPracticeOpen(true)}
+          onOpenNeighborhood={() => setNeighborhoodOpen(true)}
         />
       )}
 
@@ -744,6 +751,14 @@ export function App() {
           <PracticeRoomModal
             isOpen={practiceOpen}
             onClose={() => setPracticeOpen(false)}
+          />
+        </Suspense>
+      )}
+      {neighborhoodOpen && (
+        <Suspense fallback={null}>
+          <NeighborhoodMapModal
+            isOpen={neighborhoodOpen}
+            onClose={() => setNeighborhoodOpen(false)}
           />
         </Suspense>
       )}

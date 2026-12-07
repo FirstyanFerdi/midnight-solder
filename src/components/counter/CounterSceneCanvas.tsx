@@ -12,6 +12,7 @@ import {
   PROP_PARCEL_BOX_SPRITE,
   PROP_STICKY_NOTE_SPRITE,
 } from '../../art/sprites/counterSprites';
+import { CRAFT_SPRITE_BY_ID } from '../../art/sprites/craftSprites';
 import { PROP_DESK_LAMP_SPRITE } from '../../art/sprites/foundationSprites';
 import { WEATHER_BALANCE } from '../../data/balance';
 import { getQualityConfig } from '../../engine/QualityEngine';
@@ -31,6 +32,8 @@ export interface CounterSceneCanvasProps {
   reduceMotion: boolean;
   seed: number;
   isPaused: boolean;
+  litNeighborWindows?: number;
+  displayCraftSpriteIds?: string[];
   onLightning?: () => void;
 }
 
@@ -102,6 +105,8 @@ export function CounterSceneCanvas({
   reduceMotion,
   seed,
   isPaused,
+  litNeighborWindows = 3,
+  displayCraftSpriteIds = [],
   onLightning,
 }: CounterSceneCanvasProps) {
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -124,6 +129,8 @@ export function CounterSceneCanvas({
     filmGrain,
     reduceMotion,
     isPaused,
+    litNeighborWindows,
+    displayCraftSpriteIds,
   });
   propsRef.current = {
     weather,
@@ -137,6 +144,8 @@ export function CounterSceneCanvas({
     filmGrain,
     reduceMotion,
     isPaused,
+    litNeighborWindows,
+    displayCraftSpriteIds,
   };
 
   const onLightningRef = useRef(onLightning);
@@ -428,13 +437,23 @@ export function CounterSceneCanvas({
       ctx.fillRect(WIN_X + 158 + cityShiftX, WIN_Y + 52 + cityShiftY, 64, 90);
       ctx.fillRect(WIN_X + 228 + cityShiftX, WIN_Y + 38 + cityShiftY, 58, 104);
 
-      // Jendela gedung hangat redup (statis seeded)
-      ctx.fillStyle = PALETTE.amber1;
-      ctx.fillRect(WIN_X + 18 + cityShiftX, WIN_Y + 62 + cityShiftY, 4, 4);
-      ctx.fillRect(WIN_X + 28 + cityShiftX, WIN_Y + 62 + cityShiftY, 4, 4);
-      ctx.fillRect(WIN_X + 86 + cityShiftX, WIN_Y + 48 + cityShiftY, 4, 5);
-      ctx.fillRect(WIN_X + 114 + cityShiftX, WIN_Y + 64 + cityShiftY, 4, 5);
-      ctx.fillRect(WIN_X + 240 + cityShiftX, WIN_Y + 54 + cityShiftY, 4, 4);
+      // Jendela gedung hangat tetangga (bertambah sesuai Kehangatan Gang 1..8)
+      const neighborWindows = [
+        { x: WIN_X + 18, y: WIN_Y + 62, w: 4, h: 4 },
+        { x: WIN_X + 28, y: WIN_Y + 62, w: 4, h: 4 },
+        { x: WIN_X + 86, y: WIN_Y + 48, w: 4, h: 5 },
+        { x: WIN_X + 114, y: WIN_Y + 64, w: 4, h: 5 },
+        { x: WIN_X + 240, y: WIN_Y + 54, w: 4, h: 4 },
+        { x: WIN_X + 42, y: WIN_Y + 80, w: 4, h: 4 },
+        { x: WIN_X + 178, y: WIN_Y + 66, w: 5, h: 4 },
+        { x: WIN_X + 258, y: WIN_Y + 46, w: 4, h: 5 },
+      ];
+      const litCap = Math.min(8, Math.max(1, cur.litNeighborWindows));
+      for (let wi = 0; wi < litCap; wi += 1) {
+        const win = neighborWindows[wi];
+        ctx.fillStyle = wi % 3 === 1 ? PALETTE.cyan3 : PALETTE.amber3;
+        ctx.fillRect(win.x + cityShiftX, win.y + cityShiftY, win.w, win.h);
+      }
 
       // Jalan aspal basah di bagian bawah jendela
       ctx.fillStyle = PALETTE.indigo0;
@@ -795,6 +814,14 @@ export function CounterSceneCanvas({
       SpriteFactory.drawSprite(ctx, PROP_COFFEE_MUG_SPRITE, 336, 186, {
         variant: cur.blackoutActive ? 'cold' : 'default',
       });
+
+      // Rak pajangan hasil rakitan di atas meja konter (maks 3 item)
+      for (let ci = 0; ci < Math.min(3, cur.displayCraftSpriteIds.length); ci += 1) {
+        const spr = CRAFT_SPRITE_BY_ID[cur.displayCraftSpriteIds[ci]];
+        if (spr) {
+          SpriteFactory.drawSprite(ctx, spr, 276 + ci * 18, 182);
+        }
+      }
 
       // Partikel uap kopi
       if (!cur.blackoutActive) {

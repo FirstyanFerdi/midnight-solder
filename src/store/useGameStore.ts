@@ -46,6 +46,11 @@ import {
   resolveNightEventChoice as resolveEventChoiceDef,
   shouldTriggerNightEventNow,
 } from '../engine/EventDirector';
+import {
+  applySpotWarmth,
+  computeNeighborhoodBonuses,
+} from '../engine/NeighborhoodEngine';
+import { GANG_SPOTS_BY_ID } from '../data/neighborhood';
 import { drawNightCardOffers, getNightCardModifiers } from '../engine/CardEngine';
 import { computeDecorBuffs, equipDecorItem } from '../engine/DecorEngine';
 import {
@@ -265,6 +270,7 @@ export interface GameActions {
   ) => (CraftGiftOutcome & { dialogueLines?: string[] }) | null;
   resolveNightEventChoice: (choiceId: string) => void;
   dismissNightEvent: () => void;
+  interactNeighborhoodSpot: (spotId: import('../types/game').GangSpotId) => boolean;
   syncUnlockedBlueprints: () => void;
   disassembleOwnedJunk: (
     junkId: string,
@@ -1521,6 +1527,40 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
       },
 
+      interactNeighborhoodSpot: (spotId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const spot = GANG_SPOTS_BY_ID[spotId];
+        if (!spot) return false;
+        if (state.gangInteractionsToday.includes(spotId)) {
+          SoundEngine.playSwitchClick();
+          get().pushFeedback(`Sudah menyapa ${spot.name} hari ini.`, 'info');
+          return false;
+        }
+        if (state.gangInteractionsToday.length >= 3) {
+          SoundEngine.playSwitchClick();
+          get().pushFeedback('Batas 3 kunjungan tetangga hari ini sudah tercapai.', 'info');
+          return false;
+        }
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          neighborhoodWarmth: applySpotWarmth(s.neighborhoodWarmth, spotId, 1),
+          gangInteractionsToday: [...s.gangInteractionsToday, spotId],
+          focus: clamp(
+            s.focus + spot.visitFocusDelta,
+            FOCUS_BALANCE.minFocus,
+            FOCUS_BALANCE.maxFocus
+          ),
+        }));
+        get().pushFeedback(
+          `${spot.visitOutcome} (+1 Kehangatan ${spot.name}, +${spot.visitFocusDelta} Fokus)`,
+          'success'
+        );
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
       drinkBeverage: (kind) => {
         SoundEngine.unlock();
         const state = get();
@@ -1541,7 +1581,12 @@ export const useGameStore = create<GameStore>()(
           return true;
         }
 
-        const cost = kind === 'TEA' ? FOCUS_BALANCE.teaCost : FOCUS_BALANCE.coffeeCost;
+        const gangBonuses = computeNeighborhoodBonuses(state.neighborhoodWarmth);
+        const rawCost = kind === 'TEA' ? FOCUS_BALANCE.teaCost : FOCUS_BALANCE.coffeeCost;
+        const cost = Math.max(
+          2000,
+          Math.round((rawCost * (1 - gangBonuses.warungDiscountRate)) / 500) * 500
+        );
         const baseGain = kind === 'TEA' ? FOCUS_BALANCE.teaRestore : FOCUS_BALANCE.coffeeRestore;
         const gain = Math.round(baseGain * stats.coffeeRestoreMultiplier);
         if (state.money < cost) {
@@ -1587,9 +1632,13 @@ export const useGameStore = create<GameStore>()(
           state.activeCraftBuffIds,
           state.craftedItems
         );
+        const gangBonuses = computeNeighborhoodBonuses(state.neighborhoodWarmth);
         const cardPatienceScale = Math.max(
           0.5,
-          1 + cardMods.patienceMultiplierDelta + craftBuffs.patienceBonusRate
+          1 +
+            cardMods.patienceMultiplierDelta +
+            craftBuffs.patienceBonusRate +
+            gangBonuses.extraPatienceRate
         );
         const arrivals = generateDailyArrivals(
           state.day,
@@ -1800,6 +1849,10 @@ export const useGameStore = create<GameStore>()(
         let spawnedAny = false;
         let rejectedFull = false;
 
+        const gangBonuses = computeNeighborhoodBonuses(state.neighborhoodWarmth);
+        const patienceMult =
+          stats.customerPatienceMultiplier * (1 + gangBonuses.extraPatienceRate);
+
         if (nextMinutes < TIME_BALANCE.nightDurationMinutes) {
           nextArrivals = state.scheduledArrivals.map((arr, idx) => {
             if (!arr.spawned && nextMinutes >= arr.minute) {
@@ -1810,7 +1863,7 @@ export const useGameStore = create<GameStore>()(
                   state.seed,
                   idx,
                   undefined,
-                  stats.customerPatienceMultiplier,
+                  patienceMult,
                   state.isWeekendRush
                 );
                 nextQueue = [...nextQueue, qc];
@@ -3606,6 +3659,7 @@ export const useGameStore = create<GameStore>()(
           activeNightEventStage: null,
           activeNightEventOutcomeText: null,
           nightEventsShownTonight: 0,
+          gangInteractionsToday: [],
           blueprintsUnlocked: computeUnlockedBlueprints(s.blueprintsUnlocked, {
             level: s.level,
             memoriesUnlockedCount: s.memoriesUnlocked.length,

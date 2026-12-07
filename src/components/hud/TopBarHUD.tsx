@@ -1,4 +1,4 @@
-import { BookOpen, Camera, CloudRain, Disc3, Flame, Layers, Palette, Pause, Play, Settings, Sparkles, Star, Trophy, Wrench } from 'lucide-react';
+import { BookOpen, Camera, CloudRain, Disc3, Flame, Layers, MapPin, Palette, Pause, Play, Settings, Sparkles, Star, Trophy, Wrench } from 'lucide-react';
 import {
   ICON_CLOCK_SPRITE,
   ICON_COIN_SPRITE,
@@ -24,6 +24,7 @@ interface TopBarHUDProps {
   onOpenDecor: () => void;
   onOpenAchievements: () => void;
   onOpenPractice: () => void;
+  onOpenNeighborhood?: () => void;
 }
 
 export function TopBarHUD({
@@ -34,6 +35,7 @@ export function TopBarHUD({
   onOpenDecor,
   onOpenAchievements,
   onOpenPractice,
+  onOpenNeighborhood,
 }: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
@@ -285,6 +287,19 @@ export function TopBarHUD({
               className="hidden lg:inline-flex min-h-[30px] px-2 py-1 rounded text-xs font-mono items-center gap-1 hover:bg-[#1A3B3A] text-[#4EF0D0]"
             >
               <Disc3 className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
+
+          {onOpenNeighborhood && (
+            <button
+              type="button"
+              onClick={onOpenNeighborhood}
+              title="Peta Gang & Kehangatan Tetangga"
+              aria-label="Peta Gang"
+              className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
+            >
+              <MapPin className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
+              <span className="hidden 2xl:inline">Peta Gang</span>
             </button>
           )}
 
