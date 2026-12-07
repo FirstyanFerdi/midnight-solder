@@ -5,6 +5,7 @@ import { TIME_BALANCE } from '../../data/balance';
 import { getCustomerProfile } from '../../data/customers';
 import { DECOR_BY_ID } from '../../data/decorations';
 import { DEVICES } from '../../data/devices';
+import { buildTechnicianPortraitSprite } from '../../engine/CosmeticEngine';
 import { computeNeighborhoodBonuses } from '../../engine/NeighborhoodEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
@@ -33,6 +34,7 @@ export function CounterView() {
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
   const displayShelf = useGameStore((s) => s.displayShelf);
   const craftedItems = useGameStore((s) => s.craftedItems);
+  const equippedCosmetics = useGameStore((s) => s.equippedCosmetics);
   const lastHandoverMessage = useGameStore((s) => s.lastHandoverMessage);
 
   const openCustomerInspection = useGameStore((s) => s.openCustomerInspection);
@@ -52,6 +54,7 @@ export function CounterView() {
 
   const frontCustomer = queue[0] ?? null;
   const frontProfile = frontCustomer ? getCustomerProfile(frontCustomer.customerId) : null;
+  const techPortrait = buildTechnicianPortraitSprite(equippedCosmetics);
   const gangBonuses = computeNeighborhoodBonuses(neighborhoodWarmth);
   const displayCraftSpriteIds = displayShelf
     .map((entry) => {
@@ -91,17 +94,22 @@ export function CounterView() {
             {/* Status ringkas toko & widget Radio Gang di sudut kiri */}
             <div className="flex flex-col items-start gap-2 max-w-[70%]">
               <div
-                className={`pointer-events-auto px-3 py-1.5 rounded-lg border bg-[#0F1423]/80 backdrop-blur-sm ${
+                className={`pointer-events-auto px-3 py-1.5 rounded-lg border bg-[#0F1423]/80 backdrop-blur-sm flex items-center gap-2.5 ${
                   isWeekendRush
                     ? 'border-[#F5A623] shadow-[0_0_24px_rgba(245,166,35,0.45)]'
                     : 'border-[#4EF0D0]/60 shadow-[0_0_16px_rgba(78,240,208,0.25)]'
                 }`}
               >
-                <div className="font-mono text-[10px] tracking-[0.18em] text-[#4EF0D0] font-bold">
-                  {isWeekendRush ? 'MALAM MINGGU · RAME' : 'KONTER PIKSEL · BUKA'}
+                <div className="w-8 h-8 rounded bg-[#080B14] border border-[#F5A623]/40 flex items-center justify-center shrink-0">
+                  <SpriteIcon sprite={techPortrait} scale={1} />
                 </div>
-                <div className="font-mono text-xs sm:text-sm font-black tracking-wider text-[#F5A623]">
-                  21:00–03:00{carryOverCount > 0 ? ` · ${carryOverCount} Titipan` : ''}
+                <div>
+                  <div className="font-mono text-[10px] tracking-[0.18em] text-[#4EF0D0] font-bold">
+                    {isWeekendRush ? 'MALAM MINGGU · RAME' : 'KONTER PIKSEL · BUKA'}
+                  </div>
+                  <div className="font-mono text-xs sm:text-sm font-black tracking-wider text-[#F5A623]">
+                    21:00–03:00{carryOverCount > 0 ? ` · ${carryOverCount} Titipan` : ''}
+                  </div>
                 </div>
               </div>
               <RadioWidget />

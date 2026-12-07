@@ -192,6 +192,7 @@ export function App() {
   const toggleViewMode = useGameStore((s) => s.toggleViewMode);
   const togglePause = useGameStore((s) => s.togglePause);
   const setSelectedTool = useGameStore((s) => s.setSelectedTool);
+  const toolLayout = useGameStore((s) => s.toolLayout);
   const clearFeedback = useGameStore((s) => s.clearFeedback);
   const dismissMemoryToast = useGameStore((s) => s.dismissMemoryToast);
   const dismissAchievementToast = useGameStore((s) => s.dismissAchievementToast);
@@ -357,14 +358,15 @@ export function App() {
         togglePause();
       } else if (viewMode === 'WORKBENCH') {
         const toolIdx = keyBindings.tools.findIndex((tk) => normalizeKey(tk) === pressed);
-        if (toolIdx >= 0 && TOOL_ORDER[toolIdx]) {
-          setSelectedTool(TOOL_ORDER[toolIdx]);
+        const mappedTool = toolLayout[toolIdx] ?? TOOL_ORDER[toolIdx];
+        if (toolIdx >= 0 && mappedTool) {
+          setSelectedTool(mappedTool);
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, viewMode, keyBindings, toggleViewMode, togglePause, setSelectedTool]);
+  }, [phase, viewMode, keyBindings, toolLayout, toggleViewMode, togglePause, setSelectedTool]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -442,7 +444,7 @@ export function App() {
           <div className="relative z-10 my-auto retro-panel max-w-2xl w-full rounded-2xl p-6 sm:p-7 text-center space-y-4 animate-pop-in">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1A3B3A] border border-[#4EF0D0]/45 text-xs font-mono text-[#4EF0D0]">
               <CloudRain className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{ID_STRINGS.app.subtitle} · v1.0-beta</span>
+              <span>{ID_STRINGS.app.subtitle} · v1.2</span>
             </div>
 
             <div>

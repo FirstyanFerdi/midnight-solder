@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { SpriteDefinition } from '../../art/SpriteFactory';
 import { TOOL_SOLDER_SPRITE } from '../../art/sprites/foundationSprites';
 import {
@@ -37,6 +39,14 @@ export function ToolRack() {
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
   const keyBindings = useGameStore((s) => s.keyBindings);
   const toolSkins = useGameStore((s) => s.toolSkins);
+  const toolLayout = useGameStore((s) => s.toolLayout);
+  const moveToolLayoutItem = useGameStore((s) => s.moveToolLayoutItem);
+  const [arrangeMode, setArrangeMode] = useState(false);
+
+  const orderedTools = toolLayout
+    .map((id) => TOOL_LIST.find((t) => t.id === id))
+    .filter((t): t is ToolDefinition => Boolean(t));
+  const renderedTools = orderedTools.length === TOOL_LIST.length ? orderedTools : TOOL_LIST;
 
   const effectiveStats = getEffectiveStats(ownedUpgrades);
   const hasBlower = effectiveStats.brushCleanMultiplier > 1;
@@ -62,9 +72,18 @@ export function ToolRack() {
         <span className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
           {ID_STRINGS.workbench.toolsTitle}
         </span>
-        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/30 text-[#4EF0D0]">
-          {keyBindings.tools.join('·')}
-        </span>
+        <button
+          type="button"
+          onClick={() => setArrangeMode((v) => !v)}
+          className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+            arrangeMode
+              ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
+              : 'bg-[#1A3B3A] border-[#4EF0D0]/30 text-[#4EF0D0]'
+          }`}
+          title="Ubah urutan rak alat sesuai kenyamanan"
+        >
+          {arrangeMode ? 'Selesai' : keyBindings.tools.join('·')}
+        </button>
       </div>
 
       {/* Layar Mini Multimeter */}
@@ -80,7 +99,7 @@ export function ToolRack() {
       </div>
 
       <div className="flex flex-col gap-2">
-        {TOOL_LIST.map((tool, idx) => {
+        {renderedTools.map((tool, idx) => {
           const meta = ID_STRINGS.workbench.tools[tool.id];
           const active = selectedTool === tool.id;
           const hotkey = keyBindings.tools[idx] ?? tool.defaultHotkey;
@@ -141,6 +160,31 @@ export function ToolRack() {
                   {meta.hint}
                 </p>
               </div>
+              {arrangeMode && (
+                <div
+                  className="flex flex-col gap-0.5 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    aria-label={`Naikkan ${displayName}`}
+                    onClick={() => moveToolLayoutItem(idx, 'LEFT')}
+                    className="p-0.5 rounded bg-[#0F1423] border border-[#EAE4D3]/20 disabled:opacity-30 hover:border-[#4EF0D0]"
+                  >
+                    <ArrowUp className="w-3 h-3 text-[#4EF0D0]" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === renderedTools.length - 1}
+                    aria-label={`Turunkan ${displayName}`}
+                    onClick={() => moveToolLayoutItem(idx, 'RIGHT')}
+                    className="p-0.5 rounded bg-[#0F1423] border border-[#EAE4D3]/20 disabled:opacity-30 hover:border-[#4EF0D0]"
+                  >
+                    <ArrowDown className="w-3 h-3 text-[#F5A623]" />
+                  </button>
+                </div>
+              )}
             </button>
           );
         })}

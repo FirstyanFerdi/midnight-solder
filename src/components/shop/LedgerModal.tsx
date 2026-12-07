@@ -43,6 +43,12 @@ export function LedgerModal() {
   const ngPlusCount = useGameStore((s) => s.ngPlusCount);
   const dailyShiftState = useGameStore((s) => s.dailyShiftState);
   const dailyHistory = useGameStore((s) => s.dailyHistory);
+  const guessStats = useGameStore((s) => s.guessStats);
+  const featureTelemetry = useGameStore((s) => s.featureTelemetry);
+  const nightEventsShownTonight = useGameStore((s) => s.nightEventsShownTonight);
+  const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
+  const internState = useGameStore((s) => s.internState);
+  const seasonsProgress = useGameStore((s) => s.seasonsProgress);
   const rentPaidDay7 = useGameStore((s) => s.rentPaidDay7);
   const rentSettledForDay = useGameStore((s) => s.rentSettledForDay);
   const advanceHelpUsed = useGameStore((s) => s.advanceHelpUsed);
@@ -308,6 +314,22 @@ export function LedgerModal() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            <div className="rounded-lg bg-[#0F1423] border border-[#EAE4D3]/15 p-3 text-xs font-mono space-y-1.5">
+              <div className="text-[11px] uppercase tracking-wider text-[#F5A623] font-bold">
+                Aktivitas Bengkel &amp; Kehidupan Gang
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-[#EAE4D3]/85">
+                <span>Wawancara tepat: {guessStats.correctGuesses}</span>
+                <span>Rakitan total: {featureTelemetry.craftedCount} (Terjual: {featureTelemetry.craftSoldCount})</span>
+                <span>Kejadian malam: {nightEventsShownTonight}</span>
+                <span>Kehangatan gang: {Object.values(neighborhoodWarmth).reduce((a, b) => a + b, 0)}/40</span>
+                <span>Magang Dimas: {internState.recruited ? `Rank ${internState.rank}` : 'Belum'}</span>
+                <span>
+                  Musim Gang: {seasonsProgress.activeSeasonId ? `Malam ${seasonsProgress.seasonDay}/7` : `${seasonsProgress.completedSeasons.length}/3 selesai`}
+                </span>
+              </div>
             </div>
 
             <div className="rounded-lg bg-[#F5D67B] text-[#1D1B16] p-3 border-l-4 border-[#B88218] text-xs leading-snug">

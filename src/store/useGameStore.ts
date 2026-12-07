@@ -57,6 +57,8 @@ import {
   selectNextRadioSegment,
 } from '../engine/RadioEngine';
 import { GANG_SPOTS_BY_ID } from '../data/neighborhood';
+import { COSMETICS_BY_ID } from '../data/cosmetics';
+import { reorderToolLayout } from '../engine/CosmeticEngine';
 import { DEVICES } from '../data/devices';
 import {
   computeInternActiveBonuses,
@@ -300,6 +302,13 @@ export interface GameActions {
   dismissInternSoftly: () => void;
   setInternTask: (taskId: import('../types/game').InternTaskId) => void;
   startSeason: (seasonId: import('../types/game').SeasonId) => boolean;
+  buyOrEquipCosmetic: (cosmeticId: string) => boolean;
+  updateCosmeticColor: (
+    field: 'hairColor' | 'jacketColor' | 'hatColor',
+    hex: string
+  ) => void;
+  moveToolLayoutItem: (index: number, direction: 'LEFT' | 'RIGHT') => void;
+  resetToolLayout: () => void;
   syncUnlockedBlueprints: () => void;
   disassembleOwnedJunk: (
     junkId: string,
@@ -1820,6 +1829,89 @@ export const useGameStore = create<GameStore>()(
         );
         saveStateToLocalStorage(extractGameState(get()));
         return true;
+      },
+
+      buyOrEquipCosmetic: (cosmeticId) => {
+        SoundEngine.unlock();
+        const item = COSMETICS_BY_ID[cosmeticId];
+        if (!item) return false;
+        const state = get();
+        const alreadyUnlocked = state.cosmeticsUnlocked.includes(cosmeticId);
+        if (!alreadyUnlocked && state.money < item.price) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Uang kas tidak cukup untuk item gaya ini.', 'error', true);
+          return false;
+        }
+
+        const catKey =
+          item.category === 'HAIR'
+            ? 'hair'
+            : item.category === 'JACKET'
+              ? 'jacket'
+              : item.category === 'HAT'
+                ? 'hat'
+                : 'accessory';
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          money: alreadyUnlocked ? s.money : s.money - item.price,
+          cosmeticsUnlocked: alreadyUnlocked
+            ? s.cosmeticsUnlocked
+            : [...s.cosmeticsUnlocked, cosmeticId],
+          equippedCosmetics: {
+            ...s.equippedCosmetics,
+            [catKey]: cosmeticId,
+          },
+          dailyStats: !alreadyUnlocked
+            ? {
+                ...s.dailyStats,
+                expenses: s.dailyStats.expenses + item.price,
+              }
+            : s.dailyStats,
+        }));
+        get().pushFeedback(
+          alreadyUnlocked
+            ? `${item.name} dikenakan.`
+            : `Membeli & memakai ${item.name}!`,
+          'success'
+        );
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      updateCosmeticColor: (field, hex) => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          equippedCosmetics: {
+            ...s.equippedCosmetics,
+            [field]: hex,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      moveToolLayoutItem: (index, direction) => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          toolLayout: reorderToolLayout(s.toolLayout, index, direction),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      resetToolLayout: () => {
+        SoundEngine.playSwitchClick();
+        set({
+          toolLayout: [
+            'SCREWDRIVER',
+            'BRUSH',
+            'MULTIMETER',
+            'SOLDER',
+            'DESOLDER_PUMP',
+            'CABLE',
+          ],
+        });
+        saveStateToLocalStorage(extractGameState(get()));
       },
 
       drinkBeverage: (kind) => {

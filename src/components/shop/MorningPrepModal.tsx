@@ -26,6 +26,9 @@ const InternModal = lazy(() =>
 const SeasonModal = lazy(() =>
   import('./SeasonModal').then((m) => ({ default: m.SeasonModal }))
 );
+const TechnicianStyleModal = lazy(() =>
+  import('./TechnicianStyleModal').then((m) => ({ default: m.TechnicianStyleModal }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -54,6 +57,7 @@ export function MorningPrepModal() {
   const [craftOpen, setCraftOpen] = useState(false);
   const [internOpen, setInternOpen] = useState(false);
   const [seasonOpen, setSeasonOpen] = useState(false);
+  const [styleOpen, setStyleOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -178,6 +182,15 @@ export function MorningPrepModal() {
                     ? `Malam ${seasonsProgress.seasonDay}/7`
                     : `${seasonsProgress.completedSeasons.length}/3 Selesai`}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStyleOpen(true)}
+                className="col-span-2 w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#EAE4D3]/25 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors"
+              >
+                <span className="text-[#EAE4D3] font-bold">🧥 Gaya Teknisi &amp; Susunan Alat</span>
+                <span className="text-[10px] text-[#4EF0D0]">Kosmetik Murni</span>
               </button>
             </div>
 
@@ -305,6 +318,11 @@ export function MorningPrepModal() {
       {seasonOpen && (
         <Suspense fallback={null}>
           <SeasonModal isOpen={seasonOpen} onClose={() => setSeasonOpen(false)} />
+        </Suspense>
+      )}
+      {styleOpen && (
+        <Suspense fallback={null}>
+          <TechnicianStyleModal isOpen={styleOpen} onClose={() => setStyleOpen(false)} />
         </Suspense>
       )}
     </div>
