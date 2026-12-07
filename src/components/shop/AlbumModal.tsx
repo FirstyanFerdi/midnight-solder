@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Camera, Lock, Music, Sparkles, X } from 'lucide-react';
+import { Award, Camera, Hammer, Lock, Music, Sparkles, X } from 'lucide-react';
 import { SpriteFactory } from '../../art/SpriteFactory';
+import { CRAFT_SPRITE_BY_ID } from '../../art/sprites/craftSprites';
 import { getDeviceSprite } from '../../art/sprites/deviceSprites';
+import { BLUEPRINTS } from '../../data/blueprints';
 import { DEVICES } from '../../data/devices';
 import { MEMORY_FRAGMENTS, getMemoriesForDevice } from '../../data/memories';
 import { MEMORY_MILESTONE_REWARDS } from '../../engine/MemoryEngine';
 import { useGameStore } from '../../store/useGameStore';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
+import { SpriteIcon } from '../common/SpriteIcon';
 
 interface AlbumModalProps {
   isOpen: boolean;
@@ -62,7 +65,10 @@ function PolaroidDeviceThumb({
 
 export function AlbumModal({ isOpen, onClose }: AlbumModalProps) {
   const memoriesUnlocked = useGameStore((s) => s.memoriesUnlocked);
+  const craftedAlbumIds = useGameStore((s) => s.craftedAlbumIds);
+  const craftedItems = useGameStore((s) => s.craftedItems);
   const day = useGameStore((s) => s.day);
+  const [albumTab, setAlbumTab] = useState<'MEMORIES' | 'CRAFTS'>('MEMORIES');
   const [filter, setFilter] = useState<'ALL' | 'UNLOCKED' | 'LOCKED'>('ALL');
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('ALL');
 
@@ -126,6 +132,35 @@ export function AlbumModal({ isOpen, onClose }: AlbumModalProps) {
 
         {/* Progres + Milestone */}
         <div className="px-6 py-3 bg-[#161B2C] border-b border-[#EAE4D3]/10 space-y-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 pb-1 border-b border-[#EAE4D3]/10">
+            <button
+              type="button"
+              onClick={() => setAlbumTab('MEMORIES')}
+              className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+                albumTab === 'MEMORIES'
+                  ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
+                  : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+              }`}
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>Kenangan Pelanggan ({unlockedCount}/{totalCount})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAlbumTab('CRAFTS')}
+              className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+                albumTab === 'CRAFTS'
+                  ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
+                  : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+              }`}
+            >
+              <Hammer className="w-3.5 h-3.5" />
+              <span>Karya Sendiri ({craftedAlbumIds.length}/{BLUEPRINTS.length})</span>
+            </button>
+          </div>
+
+          {albumTab === 'MEMORIES' && (
+            <>
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
             <span className="text-[#4EF0D0] font-bold">
               Terkumpul: {unlockedCount} / {totalCount} Fragmen ({pct}%)
@@ -192,7 +227,7 @@ export function AlbumModal({ isOpen, onClose }: AlbumModalProps) {
               onChange={(e) => setSelectedDeviceId(e.target.value)}
               className="min-h-[32px] px-2.5 py-1 rounded bg-[#0F1423] border border-[#EAE4D3]/25 text-xs font-mono text-[#EAE4D3]"
             >
-              <option value="ALL">Semua Perangkat (23)</option>
+              <option value="ALL">Semua Perangkat ({deviceEntries.length})</option>
               {deviceEntries.map((dev) => {
                 const frags = getMemoriesForDevice(dev.id);
                 const got = frags.filter((f) => unlockedSet.has(f.id)).length;
@@ -204,11 +239,61 @@ export function AlbumModal({ isOpen, onClose }: AlbumModalProps) {
               })}
             </select>
           </div>
+            </>
+          )}
         </div>
 
-        {/* Grid Polaroid */}
+        {/* Grid Polaroid / Karya Sendiri */}
         <div className="flex-1 overflow-y-auto p-6">
-          {filteredFragments.length === 0 ? (
+          {albumTab === 'CRAFTS' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {BLUEPRINTS.map((bp, idx) => {
+                const crafted = craftedAlbumIds.includes(bp.id);
+                const sprite = CRAFT_SPRITE_BY_ID[bp.spriteId];
+                const bestItem = craftedItems.find((it) => it.blueprintId === bp.id);
+                return (
+                  <article
+                    key={bp.id}
+                    className={`rounded-lg p-3.5 shadow-lg border ${
+                      crafted
+                        ? 'bg-[#F4EEDB] text-[#1D1B16] border-[#D8C9A3]'
+                        : 'bg-[#161B2C] text-[#EAE4D3] border-[#EAE4D3]/15'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-14 h-14 rounded flex items-center justify-center shrink-0 border ${
+                          crafted
+                            ? 'bg-[#12192B] border-[#1D1B16]/25'
+                            : 'bg-[#080B14] border-[#EAE4D3]/15 opacity-55'
+                        }`}
+                      >
+                        {sprite && <SpriteIcon sprite={sprite} scale={3} />}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-mono opacity-70">
+                          Karya #{idx + 1} · {crafted ? 'Pernah Dirakit' : 'Belum Dirakit'}
+                        </div>
+                        <h3 className="text-sm font-bold leading-snug truncate">
+                          {crafted ? bp.name : `??? (${bp.shortName})`}
+                        </h3>
+                        {bestItem?.mod && (
+                          <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded bg-[#1E5631] text-[#4EF0D0] text-[10px] font-mono">
+                            Mod: {bestItem.mod}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p className="mt-2.5 text-xs leading-relaxed">
+                      {crafted
+                        ? `"${bp.loreNote}"`
+                        : `Buka via: ${bp.unlockRule.label} lalu rakit di Bangku Proyek.`}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          ) : filteredFragments.length === 0 ? (
             <div className="text-center py-12 text-sm font-mono text-[#EAE4D3]/60">
               Belum ada fragmen yang cocok dengan filter ini.
             </div>

@@ -10,6 +10,7 @@ import {
 } from '../src/data/blueprints';
 import {
   computeCraftQualityTier,
+  computeEquippedCraftBuffs,
   computeUnlockedBlueprints,
   consumeMaterialsForBlueprint,
   evaluateCraftOutcome,
@@ -18,6 +19,7 @@ import {
   placeItemOnDisplayShelf,
   removeItemFromDisplayShelf,
 } from '../src/engine/CraftingEngine';
+import { createQueueCustomer } from '../src/engine/DayScheduler';
 import { createInitialGameState } from '../src/engine/SaveManager';
 import { useGameStore } from '../src/store/useGameStore';
 
@@ -125,5 +127,55 @@ describe('Bangku Proyek, 16+ Cetak Biru & Rak Pajangan (CraftingEngine)', () => 
     const placed = useGameStore.getState().placeCraftOnDisplayShelf(crafted!.uid);
     expect(placed).toBe(true);
     expect(useGameStore.getState().displayShelf.length).toBe(1);
+  });
+
+  it('mendukung modifikasi kosmetik, buff alat bantu terbatas, dan hadiah pelanggan', () => {
+    useGameStore.setState((s) => ({
+      money: 200_000,
+      inventory: {
+        ...s.inventory,
+        copperWire: 10,
+        resistor: 10,
+        capacitor: 10,
+        batteryBelt: 10,
+        solderTin: 10,
+        icChip: 5,
+      },
+      blueprintsUnlocked: [...s.blueprintsUnlocked, 'bp_pengingat_minum', 'bp_senter_dinamo'],
+    }));
+
+    const crafted = useGameStore.getState().completeCraftProject('bp_pengingat_minum', [90, 92]);
+    expect(crafted).not.toBeNull();
+
+    const modded = useGameStore.getState().applyCraftMod(crafted!.uid, 'LED_WARNA');
+    expect(modded).toBe(true);
+    expect(useGameStore.getState().craftedItems[0].mod).toBe('LED_WARNA');
+
+    const buffOn = useGameStore.getState().toggleEquipCraftBuff('bp_pengingat_minum');
+    expect(buffOn).toBe(true);
+    const buffs = computeEquippedCraftBuffs(
+      useGameStore.getState().activeCraftBuffIds,
+      useGameStore.getState().craftedItems
+    );
+    expect(buffs.focusStartBonus).toBe(4);
+    expect(buffs.focusStartBonus).toBeLessThanOrEqual(6);
+
+    // Beri hadiah favorit Radio Kristal kepada Pak Hendra (+3 Affinity)
+    const radio = useGameStore.getState().completeCraftProject('bp_radio_kristal', [88, 90]);
+    const qc = createQueueCustomer(
+      { minute: 10, customerId: 'char_hendra', deviceId: 'radio_tabung', spawned: true },
+      1,
+      555,
+      0
+    );
+    useGameStore.setState({ queue: [qc] });
+
+    const beforeAff = useGameStore.getState().customers['char_hendra'].affinity;
+    const giftRes = useGameStore.getState().giftCraftedItemToCustomer(radio!.uid, qc.queueId);
+    expect(giftRes).not.toBeNull();
+    expect(giftRes!.loved).toBe(true);
+    expect(giftRes!.dialogueLines?.length).toBeGreaterThan(0);
+    expect(useGameStore.getState().customers['char_hendra'].affinity).toBe(beforeAff + 3);
+    expect(useGameStore.getState().featureTelemetry.giftsGivenCount).toBe(1);
   });
 });

@@ -13,9 +13,9 @@ import { CRAFT_SPRITE_BY_ID } from '../../art/sprites/craftSprites';
 import { BLUEPRINTS, BLUEPRINTS_BY_ID, CraftBlueprint } from '../../data/blueprints';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { CRAFTING_BALANCE } from '../../data/balance';
-import { hasMaterialsForBlueprint } from '../../engine/CraftingEngine';
+import { CRAFT_MOD_CATALOG, hasMaterialsForBlueprint } from '../../engine/CraftingEngine';
 import { useGameStore } from '../../store/useGameStore';
-import { ComponentKey, MiniGameResult, RepairModule } from '../../types/game';
+import { ComponentKey, CraftModId, MiniGameResult, RepairModule } from '../../types/game';
 import { formatRupiah } from '../../utils/format';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 import { SpriteIcon } from '../common/SpriteIcon';
@@ -37,9 +37,12 @@ export function CraftBenchModal({ isOpen, onClose }: CraftBenchModalProps) {
   const craftedAlbumIds = useGameStore((s) => s.craftedAlbumIds);
   const displayShelf = useGameStore((s) => s.displayShelf);
   const displaySoldTonight = useGameStore((s) => s.displaySoldTonight);
+  const activeCraftBuffIds = useGameStore((s) => s.activeCraftBuffIds);
   const completeCraftProject = useGameStore((s) => s.completeCraftProject);
   const placeCraftOnDisplayShelf = useGameStore((s) => s.placeCraftOnDisplayShelf);
   const removeCraftFromDisplayShelf = useGameStore((s) => s.removeCraftFromDisplayShelf);
+  const applyCraftMod = useGameStore((s) => s.applyCraftMod);
+  const toggleEquipCraftBuff = useGameStore((s) => s.toggleEquipCraftBuff);
 
   const [tab, setTab] = useState<'BLUEPRINTS' | 'SHELF'>('BLUEPRINTS');
   const [selectedBpId, setSelectedBpId] = useState<string>(BLUEPRINTS[0]?.id ?? 'bp_radio_kristal');
@@ -448,39 +451,92 @@ export function CraftBenchModal({ isOpen, onClose }: CraftBenchModalProps) {
                       const bp = BLUEPRINTS_BY_ID[it.blueprintId];
                       const sprite = bp ? CRAFT_SPRITE_BY_ID[bp.spriteId] : undefined;
                       const onShelf = shelfUids.has(it.uid);
+                      const buffActive = Boolean(
+                        bp?.benchBuff && activeCraftBuffIds.includes(bp.id)
+                      );
                       return (
                         <div
                           key={it.uid}
-                          className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3 flex items-center justify-between gap-2.5"
+                          className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3 flex flex-col justify-between gap-2"
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            {sprite && (
-                              <div className="w-9 h-9 rounded bg-[#0F1423] flex items-center justify-center shrink-0">
-                                <SpriteIcon sprite={sprite} scale={2} />
-                              </div>
-                            )}
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-[#EAE4D3] truncate">
-                                {it.name}
-                              </div>
-                              <div className="text-[10px] font-mono text-[#F5A623]">
-                                {it.qualityTier} ({it.qualityScore}%) · {formatRupiah(it.sellPrice)}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {sprite && (
+                                <div className="w-9 h-9 rounded bg-[#0F1423] flex items-center justify-center shrink-0">
+                                  <SpriteIcon sprite={sprite} scale={2} />
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-[#EAE4D3] truncate flex items-center gap-1">
+                                  <span>{it.name}</span>
+                                  {it.mod && (
+                                    <span className="px-1 py-0.2 rounded bg-[#4EF0D0]/20 text-[#4EF0D0] text-[9px] font-mono">
+                                      {CRAFT_MOD_CATALOG[it.mod].badge}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[10px] font-mono text-[#F5A623]">
+                                  {it.qualityTier} ({it.qualityScore}%) ·{' '}
+                                  {formatRupiah(it.sellPrice)}
+                                </div>
                               </div>
                             </div>
+                            <button
+                              type="button"
+                              disabled={onShelf}
+                              onClick={() => placeCraftOnDisplayShelf(it.uid)}
+                              className={`px-2.5 py-1.5 rounded text-[11px] font-bold shrink-0 inline-flex items-center gap-1 ${
+                                onShelf
+                                  ? 'bg-[#1E5631]/60 text-[#4EF0D0] border border-[#4EF0D0]/40'
+                                  : 'bg-[#F5A623] text-[#0F1423] hover:brightness-110'
+                              }`}
+                            >
+                              <PackageCheck className="w-3.5 h-3.5" />
+                              <span>{onShelf ? 'Dipajang' : 'Pajang'}</span>
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            disabled={onShelf}
-                            onClick={() => placeCraftOnDisplayShelf(it.uid)}
-                            className={`px-2.5 py-1.5 rounded text-[11px] font-bold shrink-0 inline-flex items-center gap-1 ${
-                              onShelf
-                                ? 'bg-[#1E5631]/60 text-[#4EF0D0] border border-[#4EF0D0]/40'
-                                : 'bg-[#F5A623] text-[#0F1423] hover:brightness-110'
-                            }`}
-                          >
-                            <PackageCheck className="w-3.5 h-3.5" />
-                            <span>{onShelf ? 'Dipajang' : 'Pajang'}</span>
-                          </button>
+
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-[#EAE4D3]/10">
+                            <div className="flex flex-wrap items-center gap-1">
+                              {(['LED_WARNA', 'STIKER_KUSTOM', 'BIP_KUSTOM'] as CraftModId[]).map(
+                                (modId) => {
+                                  const applied = it.mod === modId;
+                                  return (
+                                    <button
+                                      key={modId}
+                                      type="button"
+                                      disabled={applied}
+                                      onClick={() => applyCraftMod(it.uid, modId)}
+                                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono border ${
+                                        applied
+                                          ? 'bg-[#4EF0D0]/20 border-[#4EF0D0] text-[#4EF0D0]'
+                                          : 'bg-[#0F1423] border-[#EAE4D3]/20 text-[#EAE4D3]/75 hover:border-[#F5A623]'
+                                      }`}
+                                      title={`${CRAFT_MOD_CATALOG[modId].name} (${formatRupiah(CRAFTING_BALANCE.modCost)})`}
+                                    >
+                                      {CRAFT_MOD_CATALOG[modId].badge}
+                                      {applied ? '✓' : ' +8rb'}
+                                    </button>
+                                  );
+                                }
+                              )}
+                            </div>
+
+                            {bp?.benchBuff && (
+                              <button
+                                type="button"
+                                onClick={() => toggleEquipCraftBuff(bp.id)}
+                                className={`px-2 py-0.5 rounded text-[10px] font-mono border ${
+                                  buffActive
+                                    ? 'bg-[#1E5631] border-[#4EF0D0] text-[#4EF0D0] font-bold'
+                                    : 'bg-[#0F1423] border-[#EAE4D3]/20 text-[#EAE4D3]/75 hover:border-[#4EF0D0]'
+                                }`}
+                                title={bp.benchBuff.description}
+                              >
+                                {buffActive ? 'Alat Bantu Aktif' : 'Pasang Alat'}
+                              </button>
+                            )}
+                          </div>
                         </div>
                       );
                     })}

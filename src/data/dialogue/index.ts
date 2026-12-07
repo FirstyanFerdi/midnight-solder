@@ -1,4 +1,5 @@
 import { DialogueNode } from '../../types/game';
+import { CRAFT_GIFT_DIALOGUES } from './craftGifts';
 import { EPILOGUE_DIALOGUES } from './epilogues';
 import { HENDRA_DIALOGUES } from './hendra';
 import { INTERVIEW_DETAIL_DIALOGUES } from './interviewDetails';
@@ -17,4 +18,5 @@ export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...EPILOGUE_DIALOGUES,
   ...MICRO_STORY_DIALOGUES,
   ...INTERVIEW_DETAIL_DIALOGUES,
+  ...CRAFT_GIFT_DIALOGUES,
 };

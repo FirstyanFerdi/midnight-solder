@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { PersistStorage, StorageValue, persist } from 'zustand/middleware';
 import {
+  CRAFTING_BALANCE,
   DAILY_SHIFT_BALANCE,
   DEFAULT_KEYBINDINGS,
   DIFFICULTY_PRESETS,
@@ -14,6 +15,7 @@ import {
   PART_QUALITY_SCORES,
   SAVE_VERSION,
   STORAGE_KEY,
+  STORY_BALANCE,
   TIME_BALANCE,
   WEEKEND_BALANCE,
   WORKBENCH_BALANCE,
@@ -72,13 +74,18 @@ import {
   resolveInterviewQuestionAnswer,
 } from '../engine/InterviewEngine';
 import {
+  applyCosmeticModToItem,
   computeEquippedCraftBuffs,
   computeUnlockedBlueprints,
   consumeMaterialsForBlueprint,
+  CRAFT_MOD_CATALOG,
+  CraftGiftOutcome,
+  evaluateCraftGiftOutcome,
   evaluateCraftOutcome,
   pickDisplayShelfBuyerMatch,
   placeItemOnDisplayShelf,
   removeItemFromDisplayShelf,
+  toggleCraftBuffSelection,
 } from '../engine/CraftingEngine';
 import { BLUEPRINTS_BY_ID } from '../data/blueprints';
 import { MAIN_CAST_INTERVIEW_HOOKS } from '../data/interviews';
@@ -241,6 +248,15 @@ export interface GameActions {
   ) => import('../types/game').CraftedItem | null;
   placeCraftOnDisplayShelf: (craftedUid: string) => boolean;
   removeCraftFromDisplayShelf: (craftedUid: string) => void;
+  applyCraftMod: (
+    craftedUid: string,
+    mod: import('../types/game').CraftModId
+  ) => boolean;
+  toggleEquipCraftBuff: (blueprintId: string) => boolean;
+  giftCraftedItemToCustomer: (
+    craftedUid: string,
+    queueId: string
+  ) => (CraftGiftOutcome & { dialogueLines?: string[] }) | null;
   syncUnlockedBlueprints: () => void;
   disassembleOwnedJunk: (
     junkId: string,
@@ -1279,6 +1295,139 @@ export const useGameStore = create<GameStore>()(
           displayShelf: removeItemFromDisplayShelf(s.displayShelf, craftedUid),
         }));
         saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      applyCraftMod: (craftedUid, mod) => {
+        SoundEngine.unlock();
+        const state = get();
+        const item = state.craftedItems.find((it) => it.uid === craftedUid);
+        if (!item) return false;
+        if (item.mod === mod) return false;
+        if (state.money < CRAFTING_BALANCE.modCost) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Uang kas tidak cukup untuk memasang modifikasi ini.', 'error', true);
+          return false;
+        }
+        SoundEngine.playSnapPart(2);
+        const modInfo = CRAFT_MOD_CATALOG[mod];
+        set((s) => ({
+          money: s.money - CRAFTING_BALANCE.modCost,
+          craftedItems: s.craftedItems.map((it) =>
+            it.uid === craftedUid ? applyCosmeticModToItem(it, mod) : it
+          ),
+          dailyStats: {
+            ...s.dailyStats,
+            expenses: s.dailyStats.expenses + CRAFTING_BALANCE.modCost,
+          },
+        }));
+        get().pushFeedback(`${modInfo.name} dipasang pada ${item.name}!`, 'success');
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      toggleEquipCraftBuff: (blueprintId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const hasItem = state.craftedItems.some((it) => it.blueprintId === blueprintId);
+        if (!hasItem) return false;
+        const bp = BLUEPRINTS_BY_ID[blueprintId];
+        if (!bp?.benchBuff) return false;
+        const nextBuffs = toggleCraftBuffSelection(state.activeCraftBuffIds, blueprintId);
+        const equippedNow = nextBuffs.includes(blueprintId);
+        if (equippedNow) {
+          SoundEngine.playSuccessTing();
+        } else {
+          SoundEngine.playSwitchClick();
+        }
+        set({ activeCraftBuffIds: nextBuffs });
+        get().pushFeedback(
+          equippedNow
+            ? `Alat bantu aktif: ${bp.benchBuff.label}.`
+            : `Alat bantu ${bp.benchBuff.label} dilepas.`,
+          'info'
+        );
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      giftCraftedItemToCustomer: (craftedUid, queueId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const item = state.craftedItems.find((it) => it.uid === craftedUid);
+        const qc = state.queue.find((q) => q.queueId === queueId);
+        if (!item || !qc) return null;
+
+        const giftedToday = state.giftsGivenHistory.some(
+          (g) => g.day === state.day && g.customerId === qc.customerId
+        );
+        if (giftedToday) {
+          SoundEngine.playSwitchClick();
+          get().pushFeedback('Pelanggan ini sudah menerima hadiah rakitan malam ini.', 'info');
+          return null;
+        }
+
+        const profile = getCustomerProfile(qc.customerId);
+        const evalRes = evaluateCraftGiftOutcome({
+          craftedItem: item,
+          customerId: qc.customerId,
+          customerName: profile.name,
+          traitLabel: profile.traitLabel,
+        });
+
+        const prevCust = state.customers[qc.customerId];
+        const nextAffinity = clamp(
+          (prevCust?.affinity ?? 0) + evalRes.affinityDelta,
+          STORY_BALANCE.minAffinity,
+          STORY_BALANCE.maxAffinity
+        );
+
+        SoundEngine.playMemoryUnlock();
+        const remainingItems = state.craftedItems.filter((it) => it.uid !== craftedUid);
+        const stillHasBp = remainingItems.some((it) => it.blueprintId === item.blueprintId);
+        const nextActiveBuffs = stillHasBp
+          ? state.activeCraftBuffIds
+          : state.activeCraftBuffIds.filter((bid) => bid !== item.blueprintId);
+
+        set((s) => ({
+          craftedItems: remainingItems,
+          displayShelf: removeItemFromDisplayShelf(s.displayShelf, craftedUid),
+          activeCraftBuffIds: nextActiveBuffs,
+          giftsGivenHistory: [
+            ...s.giftsGivenHistory,
+            {
+              day: s.day,
+              customerId: qc.customerId,
+              blueprintId: item.blueprintId,
+              loved: evalRes.loved,
+            },
+          ],
+          customers: prevCust
+            ? {
+                ...s.customers,
+                [qc.customerId]: {
+                  ...prevCust,
+                  affinity: nextAffinity,
+                },
+              }
+            : s.customers,
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            giftsGivenCount: s.featureTelemetry.giftsGivenCount + 1,
+          },
+        }));
+
+        get().pushFeedback(evalRes.reactionLine, 'success');
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+
+        const dialogueLines =
+          evalRes.reactionNodeId && STORY_DIALOGUES[evalRes.reactionNodeId]
+            ? STORY_DIALOGUES[evalRes.reactionNodeId].lines
+            : undefined;
+        return {
+          ...evalRes,
+          dialogueLines,
+        };
       },
 
       syncUnlockedBlueprints: () => {

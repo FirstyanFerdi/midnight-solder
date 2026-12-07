@@ -264,3 +264,73 @@ export const CRAFT_MOD_CATALOG: Record<
     description: 'Mengganti suara klik awal dengan nada piezo dua nada.',
   },
 };
+
+export function applyCosmeticModToItem(item: CraftedItem, mod: CraftModId): CraftedItem {
+  return {
+    ...item,
+    mod,
+  };
+}
+
+export function toggleCraftBuffSelection(
+  activeBuffIds: readonly string[],
+  blueprintId: string
+): string[] {
+  const bp = BLUEPRINTS_BY_ID[blueprintId];
+  if (!bp?.benchBuff) return [...activeBuffIds];
+  if (activeBuffIds.includes(blueprintId)) {
+    return activeBuffIds.filter((id) => id !== blueprintId);
+  }
+  if (activeBuffIds.length >= 2) {
+    return [activeBuffIds[1], blueprintId];
+  }
+  return [...activeBuffIds, blueprintId];
+}
+
+export interface CraftGiftOutcome {
+  loved: boolean;
+  affinityDelta: number;
+  reactionNodeId?: string;
+  reactionLine: string;
+}
+
+export function evaluateCraftGiftOutcome(params: {
+  craftedItem: CraftedItem;
+  customerId: string;
+  customerName: string;
+  traitLabel?: string;
+}): CraftGiftOutcome {
+  const loved = isBlueprintFavoriteForCustomer(
+    params.craftedItem.blueprintId,
+    params.customerId,
+    params.traitLabel
+  );
+  const affinityDelta = loved
+    ? CRAFTING_BALANCE.giftAffinityBonus.favorite
+    : CRAFTING_BALANCE.giftAffinityBonus.normal;
+
+  const mainNodeByCustomer: Record<string, string> = {
+    char_sari: 'gift_sari_loved',
+    char_hendra: 'gift_hendra_loved',
+    char_mira: 'gift_mira_loved',
+    char_raka: 'gift_raka_loved',
+    char_k: 'gift_k_loved',
+  };
+
+  if (loved && mainNodeByCustomer[params.customerId]) {
+    return {
+      loved: true,
+      affinityDelta,
+      reactionNodeId: mainNodeByCustomer[params.customerId],
+      reactionLine: `${params.customerName} sangat menyukai ${params.craftedItem.name}! (+${affinityDelta} Affinity)`,
+    };
+  }
+
+  return {
+    loved,
+    affinityDelta,
+    reactionLine: loved
+      ? `"Wah, pas banget nih buatku! Makasih banyak buat ${params.craftedItem.name}!" (+${affinityDelta} Affinity)`
+      : `"Eh, repot-repot banget kasih ${params.craftedItem.name}. Makasih ya!" (+${affinityDelta} Affinity)`,
+  };
+}
