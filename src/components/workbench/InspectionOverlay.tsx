@@ -1,14 +1,16 @@
-import { useEffect, useRef } from 'react';
-import { Award, CheckCircle2, Clock, Percent, Wrench, XCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Award, CheckCircle2, Clock, HelpCircle, Lightbulb, MessageSquare, Percent, Search, Wrench, XCircle } from 'lucide-react';
 import { ParticlePool } from '../../art/Particles';
-import { ECONOMY_BALANCE, WEATHER_BALANCE } from '../../data/balance';
+import { ECONOMY_BALANCE, INTERVIEW_BALANCE, WEATHER_BALANCE } from '../../data/balance';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { getCustomerProfile } from '../../data/customers';
 import { DEVICES } from '../../data/devices';
+import { GUESS_CATEGORIES, INTERVIEW_QUESTIONS } from '../../data/interviews';
 import { STORY_FLAGS } from '../../data/storyFlags';
 import { rollOrderChallenge } from '../../engine/ChallengeEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
+import { DiagnosticGuessCategory, InterviewQuestionId } from '../../types/game';
 import { formatRupiah } from '../../utils/format';
 import { DialogueBox } from '../counter/DialogueBox';
 
@@ -35,6 +37,12 @@ export function InspectionOverlay() {
   const rejectCustomerOrder = useGameStore((s) => s.rejectCustomerOrder);
   const cancelCustomerInteraction = useGameStore((s) => s.cancelCustomerInteraction);
   const completeHandover = useGameStore((s) => s.completeHandover);
+  const activeInterview = useGameStore((s) => s.activeInterview);
+  const askInterviewQuestion = useGameStore((s) => s.askInterviewQuestion);
+  const submitInterviewGuess = useGameStore((s) => s.submitInterviewGuess);
+  const zenMode = useGameStore((s) => s.settings.zenMode);
+  const [inspectMode, setInspectMode] = useState<'INTERVIEW' | 'QUICK'>('INTERVIEW');
+  const [selectedGuess, setSelectedGuess] = useState<DiagnosticGuessCategory>('SOLDER_JOINT');
 
   const confettiCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isMasterworkHandover =
@@ -210,18 +218,48 @@ export function InspectionOverlay() {
 
   return (
     <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-xl border-2 border-[#4EF0D0]/70 bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
-        <div className="flex items-center justify-between border-b border-[#EAE4D3]/15 pb-2.5">
+      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-xl border-2 border-[#4EF0D0]/70 bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE4D3]/15 pb-2.5">
           <div>
             <div className="text-xs font-mono text-[#4EF0D0] uppercase">
-              {ID_STRINGS.counter.inspection.title}
+              {inspectMode === 'INTERVIEW'
+                ? 'Detektif Perbaikan · Wawancara Gejala'
+                : ID_STRINGS.counter.inspection.title}
               {qc.isWarrantyReturn ? ' · GARANSI ULANG (GRATIS)' : ''}
             </div>
             <h3 className="text-lg font-bold text-[#F5A623]">{blueprint.name}</h3>
           </div>
-          <span className="px-2.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/40 text-xs font-mono">
-            {ID_STRINGS.counter.inspection.tierLabel} {blueprint.tier}
-          </span>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-lg border border-[#EAE4D3]/20 bg-[#161B2C] p-0.5 text-[11px] font-mono">
+              <button
+                type="button"
+                onClick={() => setInspectMode('INTERVIEW')}
+                className={`px-2.5 py-1 rounded inline-flex items-center gap-1 ${
+                  inspectMode === 'INTERVIEW'
+                    ? 'bg-[#4EF0D0] text-[#0F1423] font-bold'
+                    : 'text-[#EAE4D3]/75 hover:text-[#EAE4D3]'
+                }`}
+              >
+                <MessageSquare className="w-3 h-3" />
+                <span>Wawancara</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setInspectMode('QUICK')}
+                className={`px-2.5 py-1 rounded inline-flex items-center gap-1 ${
+                  inspectMode === 'QUICK'
+                    ? 'bg-[#F5A623] text-[#0F1423] font-bold'
+                    : 'text-[#EAE4D3]/75 hover:text-[#EAE4D3]'
+                }`}
+              >
+                <Search className="w-3 h-3" />
+                <span>Inspeksi Cepat</span>
+              </button>
+            </div>
+            <span className="px-2.5 py-1 rounded bg-[#1A3B3A] border border-[#4EF0D0]/40 text-xs font-mono">
+              {ID_STRINGS.counter.inspection.tierLabel} {blueprint.tier}
+            </span>
+          </div>
         </div>
 
         <DialogueBox
@@ -231,6 +269,145 @@ export function InspectionOverlay() {
           text={qc.greetingLine}
           reduceMotion={reduceMotion}
         />
+
+        {inspectMode === 'INTERVIEW' && activeInterview?.queueId === qc.queueId && (
+          <div className="rounded-xl border border-[#4EF0D0]/35 bg-[#12192B] p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <span className="text-[#4EF0D0] font-bold inline-flex items-center gap-1.5">
+                <HelpCircle className="w-3.5 h-3.5" />
+                <span>
+                  Ajukan Pertanyaan ({activeInterview.askedIds.length}/
+                  {INTERVIEW_BALANCE.maxQuestionsPerOrder})
+                </span>
+              </span>
+              <span className="text-[#EAE4D3]/65">
+                {zenMode
+                  ? 'Zen: Tanpa batas waktu · Kesabaran tetap'
+                  : '1 mnt game/tanya · Kesabaran tamu tidak turun saat bercerita'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              {INTERVIEW_QUESTIONS.map((q) => {
+                const asked = activeInterview.askedIds.includes(q.id as InterviewQuestionId);
+                const limitHit =
+                  activeInterview.askedIds.length >= INTERVIEW_BALANCE.maxQuestionsPerOrder;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    disabled={asked || limitHit}
+                    onClick={() => askInterviewQuestion(qc.queueId, q.id)}
+                    title={q.questionText}
+                    className={`min-h-[34px] px-2.5 py-1.5 rounded-lg border text-left text-xs font-mono transition-colors ${
+                      asked
+                        ? 'bg-[#1E5631]/40 border-[#4EF0D0]/45 text-[#4EF0D0]'
+                        : limitHit
+                          ? 'bg-[#161B2C]/50 border-[#EAE4D3]/10 text-[#EAE4D3]/35 cursor-not-allowed'
+                          : 'bg-[#161B2C] border-[#EAE4D3]/20 text-[#EAE4D3] hover:border-[#F5A623]'
+                    }`}
+                  >
+                    {asked ? `✓ ${q.shortLabel}` : q.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeInterview.answers.length > 0 && (
+              <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                {activeInterview.answers.map((ans) => (
+                  <div
+                    key={ans.questionId}
+                    className="rounded-lg border border-[#EAE4D3]/15 bg-[#0F1423] p-2.5 text-xs space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 font-mono">
+                      <span className="text-[#F5A623] font-bold">{ans.label}</span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] ${
+                          ans.isDecoy
+                            ? 'bg-[#2C353D] text-[#EAE4D3]/75'
+                            : 'bg-[#1E5631] text-[#4EF0D0]'
+                        }`}
+                      >
+                        {ans.isDecoy ? 'Cerita Pemilik' : 'Petunjuk Jitu'}
+                      </span>
+                    </div>
+                    <p className="text-[#EAE4D3]/90 leading-snug">{ans.answerText}</p>
+                    <div className="text-[11px] font-mono text-[#4EF0D0]/90 flex items-center gap-1">
+                      <Lightbulb className="w-3 h-3 shrink-0" />
+                      <span>{ans.hintText}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeInterview.storyDetailLines && activeInterview.storyDetailLines.length > 0 && (
+              <div className="rounded-lg border border-[#F5A623]/45 bg-[#2A2112]/60 p-2.5 text-xs space-y-1">
+                <div className="font-mono text-[10px] text-[#F5A623] uppercase">
+                  Detail Cerita Pelanggan Terbuka (+1 Affinity)
+                </div>
+                {activeInterview.storyDetailLines.map((ln, idx) => (
+                  <p key={idx} className="text-[#EAE4D3]/90">
+                    {ln}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {activeInterview.askedIds.length >= 1 && (
+              <div className="border-t border-[#EAE4D3]/15 pt-2.5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-[#F5A623] font-bold">
+                    Dugaan Kerusakan (Opsional)
+                  </span>
+                  <span className="text-[#EAE4D3]/65">
+                    Benar: +8 XP, +1 part, Aliran +0,5 · Salah: 0 penalti
+                  </span>
+                </div>
+
+                {activeInterview.guessEval ? (
+                  <div
+                    className={`rounded-lg border p-2.5 text-xs font-mono space-y-1 ${
+                      activeInterview.guessEval.correct
+                        ? 'bg-[#1E5631]/65 border-[#4EF0D0] text-[#4EF0D0]'
+                        : 'bg-[#161B2C] border-[#EAE4D3]/20 text-[#EAE4D3]/85'
+                    }`}
+                  >
+                    <div className="font-bold">
+                      {activeInterview.guessEval.correct
+                        ? '✓ Dugaan Benar!'
+                        : '• Dugaan Meleset Tipis'}
+                    </div>
+                    <div>{activeInterview.guessEval.reactionText}</div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <select
+                      aria-label="Pilih dugaan jenis kerusakan"
+                      value={selectedGuess}
+                      onChange={(e) => setSelectedGuess(e.target.value as DiagnosticGuessCategory)}
+                      className="flex-1 min-h-[34px] px-2.5 py-1.5 rounded bg-[#0F1423] border border-[#EAE4D3]/25 text-xs font-mono text-[#EAE4D3]"
+                    >
+                      {GUESS_CATEGORIES.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.label} — {g.shortHint}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => submitInterviewGuess(qc.queueId, selectedGuess)}
+                      className="min-h-[34px] px-3.5 py-1.5 rounded bg-[#4EF0D0] text-[#0F1423] font-bold text-xs font-mono hover:brightness-110 shrink-0"
+                    >
+                      Kunci Dugaan
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {(profile.traitLabel || (customers[profile.id] && !customers[profile.id].isMainCast)) && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded bg-[#161B2C] border border-[#EAE4D3]/15 text-xs font-mono">

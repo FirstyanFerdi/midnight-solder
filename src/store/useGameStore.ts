@@ -6,6 +6,7 @@ import {
   DIFFICULTY_PRESETS,
   ECONOMY_BALANCE,
   FOCUS_BALANCE,
+  INTERVIEW_BALANCE,
   JUNK_BIN_BALANCE,
   MARKET_BALANCE,
   NG_PLUS_BALANCE,
@@ -59,9 +60,17 @@ import { computeSalvageLootBonus } from '../engine/games/TweezerSalvageEngine';
 import { getRegisteredMiniGameTypeSet } from '../components/minigames/core/MiniGameRegistry';
 import { CLASSIC_MODULE_TYPES } from '../data/deviceModules';
 import {
+  addFlowPartial,
   getNextDayStartingFlow,
   updateFlowLevel,
 } from '../engine/FlowEngine';
+import {
+  buildInterviewQuestionPool,
+  DiagnosticGuessEvaluation,
+  evaluateDiagnosticGuess,
+  resolveInterviewQuestionAnswer,
+} from '../engine/InterviewEngine';
+import { MAIN_CAST_INTERVIEW_HOOKS } from '../data/interviews';
 import {
   canEnqueueCustomer,
   createOrderFromDevice,
@@ -123,10 +132,14 @@ import {
 import {
   ComponentKey,
   DecorSlot,
+  DiagnosticGuessCategory,
   DifficultyPreset,
   GameSettings,
   GameState,
+  InterviewAnswerEntry,
+  InterviewQuestionId,
   MemoryFragment,
+  MiniGameType,
   MusicTrackId,
   PerkId,
   QueueCustomer,
@@ -146,9 +159,24 @@ export interface TransientFeedback {
   shake?: boolean;
 }
 
+export interface ActiveInterviewSession {
+  queueId: string;
+  deviceId: string;
+  customerId: string;
+  pool: InterviewAnswerEntry[];
+  askedIds: InterviewQuestionId[];
+  answers: InterviewAnswerEntry[];
+  revealedModules: MiniGameType[];
+  revealedParts: ComponentKey[];
+  guess?: DiagnosticGuessCategory;
+  guessEval?: DiagnosticGuessEvaluation;
+  storyDetailLines?: string[];
+}
+
 export interface GameActions {
   selectedTool: WorkbenchTool;
   activeQueueCustomerId: string | null;
+  activeInterview: ActiveInterviewSession | null;
   lastPayoutPreview: RepairPayoutResult | null;
   rentSettledForDay: number | null;
   feedback: TransientFeedback | null;
@@ -186,6 +214,14 @@ export interface GameActions {
   resolveBlackoutBackupSwitch: () => void;
   tickNightShift: (deltaRealSeconds: number) => void;
   openCustomerInspection: (queueId: string) => void;
+  askInterviewQuestion: (
+    queueId: string,
+    questionId: InterviewQuestionId
+  ) => InterviewAnswerEntry | null;
+  submitInterviewGuess: (
+    queueId: string,
+    guess: DiagnosticGuessCategory
+  ) => DiagnosticGuessEvaluation | null;
   cancelCustomerInteraction: () => void;
   acceptCustomerOrder: (mode: 'NOW' | 'CARRY_OVER' | 'NEGO') => void;
   rejectCustomerOrder: () => void;
@@ -453,6 +489,7 @@ export const useGameStore = create<GameStore>()(
       ...createInitialGameState(),
       selectedTool: 'SCREWDRIVER',
       activeQueueCustomerId: null,
+      activeInterview: null,
       lastPayoutPreview: null,
       rentSettledForDay: null,
       feedback: null,
@@ -490,6 +527,7 @@ export const useGameStore = create<GameStore>()(
           ...fresh,
           selectedTool: 'SCREWDRIVER',
           activeQueueCustomerId: null,
+          activeInterview: null,
           lastPayoutPreview: null,
           rentSettledForDay: null,
           feedback: null,
@@ -545,6 +583,7 @@ export const useGameStore = create<GameStore>()(
           ...fresh,
           selectedTool: 'SCREWDRIVER',
           activeQueueCustomerId: null,
+          activeInterview: null,
           lastPayoutPreview: null,
           rentSettledForDay: null,
           feedback: null,
@@ -980,6 +1019,7 @@ export const useGameStore = create<GameStore>()(
           scheduledArrivals: arrivals,
           queue: carryOverQueue.slice(0, TIME_BALANCE.maxQueueSize),
           activeQueueCustomerId: null,
+          activeInterview: null,
           lastPayoutPreview: null,
         });
 
@@ -1139,7 +1179,8 @@ export const useGameStore = create<GameStore>()(
           nextQueue,
           clampedDelta,
           state.viewMode,
-          state.settings.zenMode
+          state.settings.zenMode,
+          state.nightSubState === 'INSPECTION' ? state.activeQueueCustomerId : null
         );
 
         let nextRep = state.reputation;
@@ -1234,8 +1275,29 @@ export const useGameStore = create<GameStore>()(
           return;
         }
 
+        const existingSession =
+          state.activeInterview && state.activeInterview.queueId === queueId
+            ? state.activeInterview
+            : {
+                queueId,
+                deviceId: customer.deviceId,
+                customerId: customer.customerId,
+                pool: buildInterviewQuestionPool({
+                  deviceId: customer.deviceId,
+                  customerId: customer.customerId,
+                  day: state.day,
+                  seed: state.seed,
+                  queueId,
+                }),
+                askedIds: [] as InterviewQuestionId[],
+                answers: [] as InterviewAnswerEntry[],
+                revealedModules: [] as MiniGameType[],
+                revealedParts: [] as ComponentKey[],
+              };
+
         set({
           activeQueueCustomerId: queueId,
+          activeInterview: existingSession,
           nightSubState: 'INSPECTION',
         });
 
@@ -1252,6 +1314,146 @@ export const useGameStore = create<GameStore>()(
             get().triggerStoryScene(customer.introNodeId);
           }
         }
+      },
+
+      askInterviewQuestion: (queueId, questionId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const session = state.activeInterview;
+        if (!session || session.queueId !== queueId) return null;
+
+        const res = resolveInterviewQuestionAnswer(
+          session.pool,
+          questionId,
+          session.askedIds,
+          INTERVIEW_BALANCE.maxQuestionsPerOrder
+        );
+        if (!res.ok || !res.entry) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback(res.reason ?? 'Pertanyaan tidak tersedia.', 'warn');
+          return null;
+        }
+
+        const entry = res.entry;
+        SoundEngine.playSwitchClick();
+        const nextAsked = [...session.askedIds, questionId];
+        const nextAnswers = [...session.answers, entry];
+        const nextMods =
+          entry.hintedModuleType && !session.revealedModules.includes(entry.hintedModuleType)
+            ? [...session.revealedModules, entry.hintedModuleType]
+            : session.revealedModules;
+        const nextParts =
+          entry.hintedPart && !session.revealedParts.includes(entry.hintedPart)
+            ? [...session.revealedParts, entry.hintedPart]
+            : session.revealedParts;
+
+        let nextState: GameState = extractGameState(state);
+        let detailLines = session.storyDetailLines;
+        const hook = MAIN_CAST_INTERVIEW_HOOKS[session.customerId];
+        if (hook && entry.flagUnlock && !state.storyFlags[entry.flagUnlock]) {
+          const storyNode = resolveDialogue(hook.storyNodeId, STORY_DIALOGUES, nextState);
+          if (storyNode) {
+            if (storyNode.effects) {
+              nextState = applyEffects(storyNode.effects, nextState);
+            }
+            detailLines = storyNode.lines;
+          }
+        }
+
+        const timeCost = state.settings.zenMode ? 0 : INTERVIEW_BALANCE.minutesPerQuestion;
+        const nextClock = Math.min(TIME_BALANCE.nightDurationMinutes, state.clockMinutes + timeCost);
+
+        set({
+          clockMinutes: nextClock,
+          storyFlags: nextState.storyFlags,
+          customers: nextState.customers,
+          guessStats: {
+            ...nextState.guessStats,
+            interviewsCompleted:
+              nextAsked.length === 1
+                ? nextState.guessStats.interviewsCompleted + 1
+                : nextState.guessStats.interviewsCompleted,
+          },
+          featureTelemetry: {
+            ...nextState.featureTelemetry,
+            interviewsStarted:
+              nextAsked.length === 1
+                ? nextState.featureTelemetry.interviewsStarted + 1
+                : nextState.featureTelemetry.interviewsStarted,
+          },
+          activeInterview: {
+            ...session,
+            askedIds: nextAsked,
+            answers: nextAnswers,
+            revealedModules: nextMods,
+            revealedParts: nextParts,
+            storyDetailLines: detailLines,
+          },
+        });
+        return entry;
+      },
+
+      submitInterviewGuess: (queueId, guess) => {
+        SoundEngine.unlock();
+        const state = get();
+        const session = state.activeInterview;
+        if (!session || session.queueId !== queueId || session.guessEval) return null;
+
+        const evalRes = evaluateDiagnosticGuess({
+          deviceId: session.deviceId,
+          guess,
+          seed: state.seed,
+          day: state.day,
+        });
+
+        let xpAwarded = {
+          nextXp: state.xp,
+          nextLevel: state.level,
+          nextSkillPoints: state.skillPoints,
+        };
+        let nextFlow = state.flow;
+        const nextInventory = { ...state.inventory };
+
+        if (evalRes.correct) {
+          SoundEngine.playSuccessTing();
+          xpAwarded = applyXpAward(state.xp, state.level, state.skillPoints, evalRes.xpBonus);
+          nextFlow = addFlowPartial(state.flow, evalRes.flowBonus);
+          if (evalRes.freePart) {
+            nextInventory[evalRes.freePart] = (nextInventory[evalRes.freePart] ?? 0) + 1;
+          }
+          get().pushFeedback(
+            `Dugaan jeli! +${evalRes.xpBonus} XP · +1 ${
+              evalRes.freePart ? COMPONENT_CATALOG[evalRes.freePart].shortName : 'komponen'
+            } gratis · Aliran +0,5.`,
+            'success'
+          );
+        } else {
+          SoundEngine.playSwitchClick();
+          get().pushFeedback('Dugaan meleset tipis — tanpa penalti apa pun.', 'info');
+        }
+
+        set({
+          xp: xpAwarded.nextXp,
+          level: xpAwarded.nextLevel,
+          skillPoints: xpAwarded.nextSkillPoints,
+          flow: nextFlow,
+          inventory: nextInventory,
+          guessStats: {
+            ...state.guessStats,
+            totalGuesses: state.guessStats.totalGuesses + 1,
+            correctGuesses: state.guessStats.correctGuesses + (evalRes.correct ? 1 : 0),
+          },
+          featureTelemetry: {
+            ...state.featureTelemetry,
+            guessesCorrect: state.featureTelemetry.guessesCorrect + (evalRes.correct ? 1 : 0),
+          },
+          activeInterview: {
+            ...session,
+            guess,
+            guessEval: evalRes,
+          },
+        });
+        return evalRes;
       },
 
       cancelCustomerInteraction: () => {
@@ -1371,6 +1573,12 @@ export const useGameStore = create<GameStore>()(
           ...baseOrder.modules.map((m) => m.type),
         ].slice(-18);
 
+        const interviewSession =
+          state.activeInterview && state.activeInterview.queueId === qc.queueId
+            ? state.activeInterview
+            : null;
+        const usedInterview = Boolean(interviewSession && interviewSession.askedIds.length > 0);
+
         const newOrder: RepairOrder = {
           ...baseOrder,
           modules: mutatedModules,
@@ -1380,7 +1588,38 @@ export const useGameStore = create<GameStore>()(
           usedMultimeter: false,
           tinUsedCount: 0,
           wrongSwapCount: 0,
+          interviewCompleted: usedInterview,
+          interviewGuess: interviewSession?.guess,
+          interviewGuessCorrect: interviewSession?.guessEval?.correct,
+          interviewRevealedHints: usedInterview
+            ? {
+                moduleTypes: [...(interviewSession?.revealedModules ?? [])],
+                parts: [...(interviewSession?.revealedParts ?? [])],
+              }
+            : undefined,
         };
+
+        const nextInterviewHistory = usedInterview && interviewSession
+          ? [
+              ...state.interviewHistory,
+              {
+                day: state.day,
+                queueId: qc.queueId,
+                customerId: qc.customerId,
+                deviceId: qc.deviceId,
+                questionsAsked: [...interviewSession.askedIds],
+                guess: interviewSession.guess,
+                guessCorrect: interviewSession.guessEval?.correct,
+              },
+            ]
+          : state.interviewHistory;
+
+        const nextGuessStats = !usedInterview
+          ? {
+              ...state.guessStats,
+              quickInspectionsUsed: state.guessStats.quickInspectionsUsed + 1,
+            }
+          : state.guessStats;
 
         SoundEngine.playSuccessTing();
         const clearedPendingK =
@@ -1393,6 +1632,9 @@ export const useGameStore = create<GameStore>()(
             selectedOrderId: orderId,
             pendingKStoryId: clearedPendingK,
             varietyHistory: nextVarietyHistory,
+            interviewHistory: nextInterviewHistory,
+            guessStats: nextGuessStats,
+            activeInterview: null,
             queue: state.queue.filter((q) => q.queueId !== qc.queueId),
             activeQueueCustomerId: null,
             nightSubState: 'COUNTER_IDLE',
@@ -1410,6 +1652,9 @@ export const useGameStore = create<GameStore>()(
           selectedOrderId: orderId,
           pendingKStoryId: clearedPendingK,
           varietyHistory: nextVarietyHistory,
+          interviewHistory: nextInterviewHistory,
+          guessStats: nextGuessStats,
+          activeInterview: null,
           viewMode: 'WORKBENCH',
           nightSubState: 'WORKBENCH',
         });
@@ -1431,6 +1676,7 @@ export const useGameStore = create<GameStore>()(
           pendingKStoryId: nextPendingK,
           queue: state.queue.filter((q) => q.queueId !== state.activeQueueCustomerId),
           activeQueueCustomerId: null,
+          activeInterview: null,
           nightSubState: 'COUNTER_IDLE',
         });
         get().pushFeedback('Order ditolak secara halus.', 'info');
@@ -2647,6 +2893,7 @@ export const useGameStore = create<GameStore>()(
           queue: [],
           scheduledArrivals: [],
           activeQueueCustomerId: null,
+          activeInterview: null,
           lastPayoutPreview: null,
           lastHandoverMessage: null,
           newMemoriesTonight: [],
@@ -2700,6 +2947,7 @@ export const useGameStore = create<GameStore>()(
         set({
           ...loaded,
           activeQueueCustomerId: null,
+          activeInterview: null,
           lastPayoutPreview: null,
           feedback: null,
         });
@@ -3186,6 +3434,7 @@ export const useGameStore = create<GameStore>()(
           ...fresh,
           selectedTool: 'SCREWDRIVER',
           activeQueueCustomerId: null,
+          activeInterview: null,
           lastPayoutPreview: null,
           rentSettledForDay: null,
           feedback: null,

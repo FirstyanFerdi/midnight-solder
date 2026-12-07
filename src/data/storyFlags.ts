@@ -10,6 +10,11 @@ export const STORY_FLAGS = {
   K_RESPECTED: 'K_Respected',
   K_COPIED_DATA: 'K_CopiedData',
   K_TRUSTED_HIGH: 'K_TrustedHigh',
+  SARI_EXTRA_INTERVIEW: 'Sari_ExtraInterview',
+  HENDRA_EXTRA_INTERVIEW: 'Hendra_ExtraInterview',
+  MIRA_EXTRA_INTERVIEW: 'Mira_ExtraInterview',
+  RAKA_EXTRA_INTERVIEW: 'Raka_ExtraInterview',
+  K_EXTRA_INTERVIEW: 'K_ExtraInterview',
 } as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[keyof typeof STORY_FLAGS];

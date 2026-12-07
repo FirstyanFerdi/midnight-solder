@@ -555,11 +555,16 @@ export function WorkbenchView() {
                 {/* Titik modul perbaikan pada PCB */}
                 {casingOpened &&
                   order.modules.map((mod) => {
+                    const hintedByInterview = Boolean(
+                      order.interviewRevealedHints?.moduleTypes.includes(mod.type)
+                    );
                     const statusStyle = mod.isCompleted
                       ? 'bg-[#4EF0D0] text-[#0F1423] border-[#EAE4D3]'
                       : mod.isDiagnosed
                         ? 'bg-[#E05A47] text-[#EAE4D3] border-[#F5A623] animate-pulse'
-                        : 'bg-[#0F1423]/90 text-[#F5A623] border-[#EAE4D3]/60';
+                        : hintedByInterview
+                          ? 'bg-[#162738]/95 text-[#4EF0D0] border-[#4EF0D0]'
+                          : 'bg-[#0F1423]/90 text-[#F5A623] border-[#EAE4D3]/60';
 
                     return (
                       <button
@@ -591,7 +596,9 @@ export function WorkbenchView() {
                                 ? `RUSAK · ${getWorkbenchToolPrompt(
                                     getMiniGameDefinition(mod.type)?.requiredTool ?? 'MULTIMETER'
                                   )}`
-                                : 'PERIKSA · Multi (3)'}
+                                : hintedByInterview
+                                  ? 'PETUNJUK WAWANCARA · Cek Multi (3)'
+                                  : 'PERIKSA · Multi (3)'}
                           </div>
                         </div>
                       </button>

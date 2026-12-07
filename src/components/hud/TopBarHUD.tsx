@@ -127,17 +127,22 @@ export function TopBarHUD({
             aria-hidden="true"
           />
           <div className="flex items-center gap-0.5">
-            {[1, 2, 3, 4, 5].map((lv) => (
-              <span
-                key={lv}
-                className={`w-1.5 h-2.5 rounded-sm transition-colors ${
-                  lv <= flow ? 'bg-[#F5A623]' : 'bg-[#EAE4D3]/15'
-                }`}
-              />
-            ))}
+            {[1, 2, 3, 4, 5].map((lv) => {
+              const full = lv <= flow;
+              const half = !full && flow >= lv - 0.5;
+              return (
+                <span
+                  key={lv}
+                  className={`w-1.5 h-2.5 rounded-sm transition-colors ${
+                    full ? 'bg-[#F5A623]' : half ? 'bg-[#F5A623]/50' : 'bg-[#EAE4D3]/15'
+                  }`}
+                />
+              );
+            })}
           </div>
           <span className="text-[#EAE4D3]/85">
-            {flow}/5{flowBonusPercent > 0 ? ` +${flowBonusPercent}%` : ''}
+            {flow % 1 === 0 ? flow : flow.toFixed(1)}/5
+            {flowBonusPercent > 0 ? ` +${flowBonusPercent}%` : ''}
           </span>
         </div>
 

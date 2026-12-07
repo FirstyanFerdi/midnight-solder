@@ -342,7 +342,8 @@ export function tickPatienceQueue(
   queue: readonly QueueCustomer[],
   deltaRealSeconds: number,
   viewMode: ViewMode,
-  zenMode: boolean
+  zenMode: boolean,
+  freezeQueueId?: string | null
 ): {
   nextQueue: QueueCustomer[];
   timedOutCount: number;
@@ -359,6 +360,10 @@ export function tickPatienceQueue(
   let timedOutCount = 0;
 
   for (const cust of queue) {
+    if (freezeQueueId && cust.queueId === freezeQueueId) {
+      nextQueue.push(cust);
+      continue;
+    }
     const nextPatience = cust.patience - deltaRealSeconds * rate;
     if (nextPatience <= 0) {
       timedOutCount += 1;

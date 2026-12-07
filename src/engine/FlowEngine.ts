@@ -7,14 +7,19 @@ import { clamp } from '../utils/math';
  * Q >= 65 (FUNCTIONAL/MASTERWORK) menaikkan +1; SHODDY menurunkan -1; BOTCHED mereset ke 0.
  */
 export function updateFlowLevel(currentFlow: number, resultTier: QualityTier): number {
-  const safeFlow = clamp(Math.floor(currentFlow), FLOW_BALANCE.minLevel, FLOW_BALANCE.maxLevel);
+  const halfStepped = Math.round(clamp(currentFlow, FLOW_BALANCE.minLevel, FLOW_BALANCE.maxLevel) * 2) / 2;
   if (resultTier === 'MASTERWORK' || resultTier === 'FUNCTIONAL') {
-    return clamp(safeFlow + 1, FLOW_BALANCE.minLevel, FLOW_BALANCE.maxLevel);
+    return clamp(halfStepped + 1, FLOW_BALANCE.minLevel, FLOW_BALANCE.maxLevel);
   }
   if (resultTier === 'SHODDY') {
-    return clamp(safeFlow - 1, FLOW_BALANCE.minLevel, FLOW_BALANCE.maxLevel);
+    return clamp(halfStepped - 1, FLOW_BALANCE.minLevel, FLOW_BALANCE.maxLevel);
   }
   return FLOW_BALANCE.minLevel;
+}
+
+export function addFlowPartial(currentFlow: number, delta: number): number {
+  const safeFlow = clamp(currentFlow, FLOW_BALANCE.minLevel, FLOW_BALANCE.maxLevel);
+  return clamp(Math.round((safeFlow + delta) * 2) / 2, FLOW_BALANCE.minLevel, FLOW_BALANCE.maxLevel);
 }
 
 /**
