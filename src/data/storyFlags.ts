@@ -18,6 +18,9 @@ export const STORY_FLAGS = {
   DIMAS_ARC_1_SEEN: 'Dimas_Arc1Seen',
   DIMAS_ARC_2_SEEN: 'Dimas_Arc2Seen',
   DIMAS_ARC_3_SEEN: 'Dimas_Arc3Seen',
+  SEASON_PASAR_MALAM_DONE: 'Season_PasarMalamDone',
+  SEASON_MATI_LAMPU_DONE: 'Season_MatiLampuDone',
+  SEASON_HUJAN_ABADI_DONE: 'Season_HujanAbadiDone',
 } as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[keyof typeof STORY_FLAGS];

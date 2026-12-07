@@ -65,6 +65,14 @@ import {
   pickNextDimasArcNode,
   runInternEveningShift,
 } from '../engine/InternEngine';
+import { SEASONS_BY_ID } from '../data/seasons';
+import {
+  advanceSeasonAfterNight,
+  getSeasonStoryNodeForNight,
+  getSeasonWeatherForNight,
+  isSeasonsModeUnlocked,
+  startSeasonRun,
+} from '../engine/SeasonEngine';
 import { drawNightCardOffers, getNightCardModifiers } from '../engine/CardEngine';
 import { computeDecorBuffs, equipDecorItem } from '../engine/DecorEngine';
 import {
@@ -291,6 +299,7 @@ export interface GameActions {
   recruitOrResumeIntern: () => boolean;
   dismissInternSoftly: () => void;
   setInternTask: (taskId: import('../types/game').InternTaskId) => void;
+  startSeason: (seasonId: import('../types/game').SeasonId) => boolean;
   syncUnlockedBlueprints: () => void;
   disassembleOwnedJunk: (
     junkId: string,
@@ -1777,6 +1786,42 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
       },
 
+      startSeason: (seasonId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (
+          !isSeasonsModeUnlocked({
+            day: state.day,
+            endlessMode: state.endlessMode,
+            ngPlusCount: state.ngPlusCount,
+            seenEndings: state.seenEndings,
+          })
+        ) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback(
+            'Musim Gang terbuka setelah Hari 14, Mode Santai, atau New Game+.',
+            'warn'
+          );
+          return false;
+        }
+        const def = SEASONS_BY_ID[seasonId];
+        if (!def) return false;
+        const nextProg = startSeasonRun(state.seasonsProgress, seasonId);
+        const seasonWeather = getSeasonWeatherForNight(nextProg) ?? state.weather;
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          seasonsProgress: nextProg,
+          weather: seasonWeather,
+          weatherByDay: { ...s.weatherByDay, [s.day]: seasonWeather },
+        }));
+        get().pushFeedback(
+          `Memulai Musim Gang "${def.title}" (Malam 1/7)! Buka toko malam untuk memulai kisah.`,
+          'success'
+        );
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
       drinkBeverage: (kind) => {
         SoundEngine.unlock();
         const state = get();
@@ -1973,6 +2018,11 @@ export const useGameStore = create<GameStore>()(
           );
         }
 
+        const seasonNode = getSeasonStoryNodeForNight(state.seasonsProgress);
+        const seasonEventKey = seasonNode
+          ? `season_${state.seasonsProgress.activeSeasonId}_d${state.seasonsProgress.seasonDay}`
+          : null;
+
         if (
           state.day === 14 &&
           !state.endlessMode &&
@@ -1984,6 +2034,16 @@ export const useGameStore = create<GameStore>()(
           get().triggerStoryScene('epilogue_d14_sari');
         } else if (arcNodeToTrigger && STORY_DIALOGUES[arcNodeToTrigger]) {
           get().triggerStoryScene(arcNodeToTrigger);
+        } else if (
+          seasonNode &&
+          seasonEventKey &&
+          !state.unlockedEvents.includes(seasonEventKey) &&
+          STORY_DIALOGUES[seasonNode]
+        ) {
+          set((s) => ({
+            unlockedEvents: [...s.unlockedEvents, seasonEventKey],
+          }));
+          get().triggerStoryScene(seasonNode);
         }
 
         saveStateToLocalStorage(extractGameState(get()));
@@ -3943,8 +4003,13 @@ export const useGameStore = create<GameStore>()(
           : state.endlessMode
             ? drawNightCardOffers(state.seed, nextDay, 3).map((c) => c.id)
             : [];
+        const seasonAdvance = advanceSeasonAfterNight(state.seasonsProgress);
+        const seasonWeather = getSeasonWeatherForNight(seasonAdvance.nextProgress);
         const effectiveWeather =
-          shiftSetup?.weatherSequence[shiftNightIdx - 1] ?? nextWeather;
+          shiftSetup?.weatherSequence[shiftNightIdx - 1] ?? seasonWeather ?? nextWeather;
+        const completedSeasonDef = seasonAdvance.completedSeasonId
+          ? SEASONS_BY_ID[seasonAdvance.completedSeasonId]
+          : null;
 
         set((s) => ({
           day: nextDay,
@@ -3953,6 +4018,18 @@ export const useGameStore = create<GameStore>()(
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
           isPaused: false,
+          seasonsProgress: seasonAdvance.nextProgress,
+          ownedDecor:
+            completedSeasonDef && !s.ownedDecor.includes(completedSeasonDef.rewardDecorId)
+              ? [...s.ownedDecor, completedSeasonDef.rewardDecorId]
+              : s.ownedDecor,
+          unlockedTracks:
+            completedSeasonDef?.rewardTrackId &&
+            !s.unlockedTracks.includes(completedSeasonDef.rewardTrackId)
+              ? [...s.unlockedTracks, completedSeasonDef.rewardTrackId]
+              : s.unlockedTracks,
+          rareParts:
+            completedSeasonDef?.id === 'MATI_LAMPU' ? s.rareParts + 1 : s.rareParts,
           flow: getNextDayStartingFlow(s.flow),
           nightChallengeCount: 0,
           displaySoldTonight: 0,

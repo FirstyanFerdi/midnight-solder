@@ -23,6 +23,9 @@ const CraftBenchModal = lazy(() =>
 const InternModal = lazy(() =>
   import('./InternModal').then((m) => ({ default: m.InternModal }))
 );
+const SeasonModal = lazy(() =>
+  import('./SeasonModal').then((m) => ({ default: m.SeasonModal }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -35,6 +38,7 @@ export function MorningPrepModal() {
   const level = useGameStore((s) => s.level);
   const skillPoints = useGameStore((s) => s.skillPoints);
   const internState = useGameStore((s) => s.internState);
+  const seasonsProgress = useGameStore((s) => s.seasonsProgress);
   const endlessMode = useGameStore((s) => s.endlessMode);
   const dailyShiftState = useGameStore((s) => s.dailyShiftState);
   const seed = useGameStore((s) => s.seed);
@@ -49,6 +53,7 @@ export function MorningPrepModal() {
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [craftOpen, setCraftOpen] = useState(false);
   const [internOpen, setInternOpen] = useState(false);
+  const [seasonOpen, setSeasonOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -150,17 +155,28 @@ export function MorningPrepModal() {
               <button
                 type="button"
                 onClick={() => setInternOpen(true)}
-                className="col-span-2 w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-1.5 transition-colors"
+                className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex flex-col items-start justify-center gap-0.5 transition-colors"
               >
-                <span className="text-[#4EF0D0] font-bold">
-                  🧰 Magang Sore: {internState.name}
-                </span>
+                <span className="text-[#4EF0D0] font-bold">🧰 Magang Sore</span>
                 <span className="text-[10px] text-[#F5A623]">
                   {internState.recruited
                     ? internState.dismissed
                       ? 'Istirahat'
                       : `Aktif · Rank ${internState.rank}`
-                    : 'Syarat Lv.4 · Opsional'}
+                    : 'Syarat Lv.4'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSeasonOpen(true)}
+                className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#F5A623]/35 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex flex-col items-start justify-center gap-0.5 transition-colors"
+              >
+                <span className="text-[#F5A623] font-bold">🏮 Musim Gang</span>
+                <span className="text-[10px] text-[#4EF0D0]">
+                  {seasonsProgress.activeSeasonId
+                    ? `Malam ${seasonsProgress.seasonDay}/7`
+                    : `${seasonsProgress.completedSeasons.length}/3 Selesai`}
                 </span>
               </button>
             </div>
@@ -284,6 +300,11 @@ export function MorningPrepModal() {
       {internOpen && (
         <Suspense fallback={null}>
           <InternModal isOpen={internOpen} onClose={() => setInternOpen(false)} />
+        </Suspense>
+      )}
+      {seasonOpen && (
+        <Suspense fallback={null}>
+          <SeasonModal isOpen={seasonOpen} onClose={() => setSeasonOpen(false)} />
         </Suspense>
       )}
     </div>

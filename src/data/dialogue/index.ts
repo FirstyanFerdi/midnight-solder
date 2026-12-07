@@ -9,6 +9,7 @@ import { MICRO_STORY_DIALOGUES } from './microStories';
 import { MIRA_DIALOGUES } from './mira';
 import { RAKA_DIALOGUES } from './raka';
 import { SARI_DIALOGUES } from './sari';
+import { SEASON_DIALOGUES } from './seasons';
 
 export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...SARI_DIALOGUES,
@@ -21,4 +22,5 @@ export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...INTERVIEW_DETAIL_DIALOGUES,
   ...CRAFT_GIFT_DIALOGUES,
   ...INTERN_DIMAS_DIALOGUES,
+  ...SEASON_DIALOGUES,
 };
