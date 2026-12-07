@@ -5,6 +5,7 @@ import {
   DEFAULT_KEYBINDINGS,
   DIFFICULTY_PRESETS,
   ECONOMY_BALANCE,
+  FLEA_MARKET_BALANCE,
   FOCUS_BALANCE,
   INTERVIEW_BALANCE,
   JUNK_BIN_BALANCE,
@@ -92,6 +93,13 @@ import {
   generateDailyJunkBin,
   generateDailyMarketPrices,
 } from '../engine/MarketEngine';
+import {
+  generateFleaMarketState,
+  MysteryBoxOutcome,
+  openMysteryBox,
+  rollVendorMission,
+} from '../engine/FleaMarketEngine';
+import { FLEA_VENDORS_BY_ID } from '../data/vendors';
 import { evaluateMemoryUnlocks } from '../engine/MemoryEngine';
 import {
   clearLocalStorageSave,
@@ -201,6 +209,22 @@ export interface GameActions {
   buyComponent: (key: ComponentKey) => boolean;
   buyUpgrade: (upgradeId: UpgradeId) => boolean;
   buyJunkItem: (junkId: string) => boolean;
+  ensureFleaMarketToday: () => void;
+  applyMarketListingBargain: (
+    listingId: string,
+    finalPrice: number,
+    discountRate: number,
+    closedWithoutDeal: boolean
+  ) => void;
+  buyFleaMarketListing: (listingId: string) => {
+    ok: boolean;
+    mysteryResult?: MysteryBoxOutcome;
+  };
+  acceptOrCompleteVendorMission: (vendorId: string) => {
+    action: 'ACCEPTED' | 'COMPLETED' | 'INSUFFICIENT' | 'NONE';
+    message: string;
+  };
+  recordVendorRumorRead: (rumorText: string) => void;
   disassembleOwnedJunk: (
     junkId: string,
     interactiveSalvage?: {
@@ -523,6 +547,22 @@ export const useGameStore = create<GameStore>()(
         fresh.marketPriceMultiplier = forecast.multipliers;
         fresh.marketRumor = forecast.rumor;
         fresh.junkBinItems = generateDailyJunkBin(1, fresh.seed);
+        fresh.marketState = generateFleaMarketState({
+          day: 1,
+          seed: fresh.seed,
+          weather: day1Weather,
+          isWeekendRush: fresh.isWeekendRush,
+          unlockedTracks: fresh.unlockedTracks,
+          blueprintsUnlocked: fresh.blueprintsUnlocked,
+        });
+        fresh.marketState = generateFleaMarketState({
+          day: 1,
+          seed: fresh.seed,
+          weather: day1Weather,
+          isWeekendRush: fresh.isWeekendRush,
+          unlockedTracks: fresh.unlockedTracks,
+          blueprintsUnlocked: fresh.blueprintsUnlocked,
+        });
         set({
           ...fresh,
           selectedTool: 'SCREWDRIVER',
@@ -578,6 +618,22 @@ export const useGameStore = create<GameStore>()(
         fresh.marketPriceMultiplier = forecast.multipliers;
         fresh.marketRumor = forecast.rumor;
         fresh.junkBinItems = generateDailyJunkBin(1, fresh.seed);
+        fresh.marketState = generateFleaMarketState({
+          day: 1,
+          seed: fresh.seed,
+          weather: day1Weather,
+          isWeekendRush: fresh.isWeekendRush,
+          unlockedTracks: fresh.unlockedTracks,
+          blueprintsUnlocked: fresh.blueprintsUnlocked,
+        });
+        fresh.marketState = generateFleaMarketState({
+          day: 1,
+          seed: fresh.seed,
+          weather: day1Weather,
+          isWeekendRush: fresh.isWeekendRush,
+          unlockedTracks: fresh.unlockedTracks,
+          blueprintsUnlocked: fresh.blueprintsUnlocked,
+        });
 
         set({
           ...fresh,
@@ -793,6 +849,12 @@ export const useGameStore = create<GameStore>()(
           money: s.money - item.price,
           junkBinItems: s.junkBinItems.filter((j) => j.id !== junkId),
           ownedJunkItems: [...s.ownedJunkItems, item],
+          marketState: {
+            ...s.marketState,
+            listings: s.marketState.listings.map((l) =>
+              l.payload.junkItem?.id === junkId ? { ...l, sold: true } : l
+            ),
+          },
           dailyStats: {
             ...s.dailyStats,
             expenses: s.dailyStats.expenses + item.price,
@@ -801,6 +863,261 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
         get().pushFeedback(`${item.name} masuk keranjang bengkel.`, 'info');
         return true;
+      },
+
+      ensureFleaMarketToday: () => {
+        const state = get();
+        if (state.marketState.lastRolledDay === state.day && state.marketState.activeVendorIds.length > 0) {
+          return;
+        }
+        const nextMarket = generateFleaMarketState({
+          day: state.day,
+          seed: state.seed,
+          weather: state.weather,
+          isWeekendRush: state.isWeekendRush,
+          unlockedTracks: state.unlockedTracks,
+          blueprintsUnlocked: state.blueprintsUnlocked,
+          existingVendorsMet: state.marketState.vendorsMetIds,
+        });
+        set({ marketState: nextMarket });
+      },
+
+      applyMarketListingBargain: (listingId, finalPrice, discountRate, closedWithoutDeal) => {
+        SoundEngine.unlock();
+        const state = get();
+        const target = state.marketState.listings.find((l) => l.listingId === listingId);
+        if (!target || target.sold) return;
+
+        if (!closedWithoutDeal) {
+          SoundEngine.playSuccessTing();
+        } else {
+          SoundEngine.playSwitchClick();
+        }
+
+        set((s) => ({
+          marketState: {
+            ...s.marketState,
+            listings: s.marketState.listings.map((l) =>
+              l.listingId === listingId
+                ? {
+                    ...l,
+                    currentOfferPrice: closedWithoutDeal ? l.basePrice : finalPrice,
+                    negotiatedDiscountRate: closedWithoutDeal ? 0 : discountRate,
+                    bargainLocked: true,
+                  }
+                : l
+            ),
+          },
+          vendorAffinity: closedWithoutDeal
+            ? s.vendorAffinity
+            : {
+                ...s.vendorAffinity,
+                [target.vendorId]: (s.vendorAffinity[target.vendorId] ?? 0) + 1,
+              },
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            bargainsAttempted: s.featureTelemetry.bargainsAttempted + 1,
+            bargainsWon:
+              s.featureTelemetry.bargainsWon + (closedWithoutDeal ? 0 : 1),
+          },
+        }));
+      },
+
+      buyFleaMarketListing: (listingId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const listing = state.marketState.listings.find((l) => l.listingId === listingId);
+        if (!listing || listing.sold) return { ok: false };
+
+        if (
+          listing.kind === 'MYSTERY_BOX' &&
+          state.marketState.mysteryBoxesOpenedToday >= FLEA_MARKET_BALANCE.maxMysteryBoxesPerMorning
+        ) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Batas 3 Kotak Misterius per sore sudah tercapai.', 'warn', true);
+          return { ok: false };
+        }
+
+        const price = listing.currentOfferPrice ?? listing.basePrice;
+        if (state.money < price) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Uang kas tidak cukup untuk membeli barang pasar loak ini.', 'error', true);
+          return { ok: false };
+        }
+
+        let mysteryResult: MysteryBoxOutcome | undefined;
+        const nextInventory = { ...state.inventory };
+        let nextRareParts = state.rareParts;
+        let nextOwnedJunk = state.ownedJunkItems;
+        let nextJunkItems = state.junkBinItems;
+        let nextTracks = state.unlockedTracks;
+        let nextBlueprints = state.blueprintsUnlocked;
+        let nextBoxesOpened = state.marketState.mysteryBoxesOpenedToday;
+        let mysteryOpenedInc = 0;
+
+        if (listing.kind === 'JUNK' && listing.payload.junkItem) {
+          const jItem = listing.payload.junkItem;
+          nextOwnedJunk = [...nextOwnedJunk, jItem];
+          nextJunkItems = nextJunkItems.filter((j) => j.id !== jItem.id);
+        } else if (listing.kind === 'PART_PACK' && listing.payload.partKey) {
+          const pk = listing.payload.partKey;
+          const qty = listing.payload.partCount ?? 1;
+          nextInventory[pk] = (nextInventory[pk] ?? 0) + qty;
+        } else if (listing.kind === 'CASSETTE' && listing.payload.trackId) {
+          const tid = listing.payload.trackId;
+          if (!nextTracks.includes(tid)) {
+            nextTracks = [...nextTracks, tid];
+          }
+        } else if (listing.kind === 'BLUEPRINT' && listing.payload.blueprintId) {
+          const bid = listing.payload.blueprintId;
+          if (!nextBlueprints.includes(bid)) {
+            nextBlueprints = [...nextBlueprints, bid];
+          }
+        } else if (listing.kind === 'MYSTERY_BOX') {
+          mysteryResult = openMysteryBox(state.seed, state.day, nextBoxesOpened);
+          for (const pk of mysteryResult.parts) {
+            nextInventory[pk] = (nextInventory[pk] ?? 0) + 1;
+          }
+          nextRareParts += mysteryResult.rareCount;
+          nextBoxesOpened += 1;
+          mysteryOpenedInc = 1;
+        }
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          money: s.money - price,
+          inventory: nextInventory,
+          rareParts: nextRareParts,
+          ownedJunkItems: nextOwnedJunk,
+          junkBinItems: nextJunkItems,
+          unlockedTracks: nextTracks,
+          blueprintsUnlocked: nextBlueprints,
+          marketState: {
+            ...s.marketState,
+            mysteryBoxesOpenedToday: nextBoxesOpened,
+            listings: s.marketState.listings.map((l) =>
+              l.listingId === listingId ? { ...l, sold: true } : l
+            ),
+          },
+          dailyStats: {
+            ...s.dailyStats,
+            expenses: s.dailyStats.expenses + price,
+          },
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            mysteryBoxesOpened: s.featureTelemetry.mysteryBoxesOpened + mysteryOpenedInc,
+          },
+        }));
+
+        if (mysteryResult) {
+          const partNames = mysteryResult.parts
+            .map((k) => COMPONENT_CATALOG[k].shortName)
+            .join(', ');
+          get().pushFeedback(
+            mysteryResult.rareCount > 0
+              ? `Kotak Misterius berisi ${partNames} + 1 Komponen Langka (K=100)!`
+              : `Kotak Misterius terbuka: dapat ${partNames}.`,
+            'success'
+          );
+        } else {
+          get().pushFeedback(`Dibeli dari Pasar Loak: ${listing.name}.`, 'success');
+        }
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return { ok: true, mysteryResult };
+      },
+
+      acceptOrCompleteVendorMission: (vendorId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const active = state.vendorMissions.find(
+          (m) => m.vendorId === vendorId && m.status === 'ACTIVE'
+        );
+
+        if (!active) {
+          const alreadyDone = state.vendorMissions.some(
+            (m) => m.vendorId === vendorId && m.status === 'COMPLETED'
+          );
+          if (alreadyDone) {
+            return { action: 'NONE', message: 'Misi pedagang ini sudah selesai sebelumnya.' };
+          }
+          const created = rollVendorMission(vendorId, state.day, state.seed);
+          if (!created) return { action: 'NONE', message: 'Pedagang tidak ditemukan.' };
+          SoundEngine.playSwitchClick();
+          set((s) => ({
+            vendorMissions: [...s.vendorMissions, created],
+          }));
+          get().pushFeedback(`Misi baru diterima: ${created.description}`, 'info');
+          saveStateToLocalStorage(extractGameState(get()));
+          return { action: 'ACCEPTED', message: created.description };
+        }
+
+        const ownedCount = state.inventory[active.requestedPart] ?? 0;
+        if (ownedCount < active.requestedCount) {
+          SoundEngine.playErrorBuzz();
+          const needName = COMPONENT_CATALOG[active.requestedPart].shortName;
+          const msg = `Butuh ${active.requestedCount}× ${needName} (stok saat ini ${ownedCount}). Misi tanpa tenggat!`;
+          get().pushFeedback(msg, 'warn');
+          return { action: 'INSUFFICIENT', message: msg };
+        }
+
+        SoundEngine.playMemoryUnlock();
+        const nextInv = {
+          ...state.inventory,
+          [active.requestedPart]: ownedCount - active.requestedCount,
+        };
+        let nextRare = state.rareParts;
+        let nextTracks = state.unlockedTracks;
+        let nextBlueprints = state.blueprintsUnlocked;
+        let nextCosmetics = state.cosmeticsUnlocked;
+
+        if (active.rewardKind === 'RARE_PART') {
+          nextRare += 1;
+        } else if (active.rewardKind === 'CASSETTE') {
+          const track = active.rewardId as MusicTrackId;
+          if (!nextTracks.includes(track)) nextTracks = [...nextTracks, track];
+        } else if (active.rewardKind === 'BLUEPRINT') {
+          if (!nextBlueprints.includes(active.rewardId)) {
+            nextBlueprints = [...nextBlueprints, active.rewardId];
+          }
+        } else if (active.rewardKind === 'COSMETIC') {
+          if (!nextCosmetics.includes(active.rewardId)) {
+            nextCosmetics = [...nextCosmetics, active.rewardId];
+          }
+        }
+
+        const vendorName = FLEA_VENDORS_BY_ID[vendorId]?.name ?? 'Pedagang';
+        const doneMsg = `Misi ${vendorName} selesai! Hadiah: ${active.rewardLabel}.`;
+
+        set((s) => ({
+          inventory: nextInv,
+          rareParts: nextRare,
+          unlockedTracks: nextTracks,
+          blueprintsUnlocked: nextBlueprints,
+          cosmeticsUnlocked: nextCosmetics,
+          vendorMissions: s.vendorMissions.map((m) =>
+            m.missionId === active.missionId ? { ...m, status: 'COMPLETED' } : m
+          ),
+          vendorAffinity: {
+            ...s.vendorAffinity,
+            [vendorId]: (s.vendorAffinity[vendorId] ?? 0) + 2,
+          },
+        }));
+        get().pushFeedback(doneMsg, 'success');
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return { action: 'COMPLETED', message: doneMsg };
+      },
+
+      recordVendorRumorRead: (rumorText) => {
+        set((s) => ({
+          marketState: {
+            ...s.marketState,
+            rumorsReadToday: s.marketState.rumorsReadToday.includes(rumorText)
+              ? s.marketState.rumorsReadToday
+              : [...s.marketState.rumorsReadToday, rumorText],
+          },
+        }));
       },
 
       disassembleOwnedJunk: (junkId, interactiveSalvage) => {
@@ -2884,6 +3201,15 @@ export const useGameStore = create<GameStore>()(
           marketPriceMultiplier: forecast.multipliers,
           marketRumor: forecast.rumor,
           junkBinItems: nextJunk,
+          marketState: generateFleaMarketState({
+            day: nextDay,
+            seed: state.seed,
+            weather: effectiveWeather,
+            isWeekendRush: nextWeekend,
+            unlockedTracks: s.unlockedTracks,
+            blueprintsUnlocked: s.blueprintsUnlocked,
+            existingVendorsMet: s.marketState.vendorsMetIds,
+          }),
           freeCoffeeUsedTonight: false,
           highPowerToolUsedToday: false,
           icChipBoughtToday: 0,

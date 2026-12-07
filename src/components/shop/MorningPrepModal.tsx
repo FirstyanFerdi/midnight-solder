@@ -14,6 +14,9 @@ const SpecializationModal = lazy(() =>
 const PracticeRoomModal = lazy(() =>
   import('./PracticeRoomModal').then((m) => ({ default: m.PracticeRoomModal }))
 );
+const FleaMarketModal = lazy(() =>
+  import('./FleaMarketModal').then((m) => ({ default: m.FleaMarketModal }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -34,6 +37,7 @@ export function MorningPrepModal() {
   const openShopNightShift = useGameStore((s) => s.openShopNightShift);
 
   const [junkOpen, setJunkOpen] = useState(false);
+  const [fleaMarketOpen, setFleaMarketOpen] = useState(false);
   const [specOpen, setSpecOpen] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
 
@@ -89,7 +93,7 @@ export function MorningPrepModal() {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setJunkOpen(true)}
+                onClick={() => setFleaMarketOpen(true)}
                 className="w-full min-h-[40px] py-2 px-2.5 rounded-lg bg-[#1A3B3A] border border-[#F5A623]/60 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex flex-col items-start justify-center gap-0.5 transition-colors"
               >
                 <span className="inline-flex items-center gap-1 text-[#4EF0D0]">
@@ -97,7 +101,7 @@ export function MorningPrepModal() {
                   <span>Pasar Loak</span>
                 </span>
                 <span className="font-mono text-[10px] text-[#F5A623]">
-                  {junkBinCount} jual · {ownedJunkCount} tas
+                  4 Lapak · {junkBinCount} rongsok · {ownedJunkCount} tas
                 </span>
               </button>
 
@@ -215,6 +219,18 @@ export function MorningPrepModal() {
       </div>
 
       <JunkBinModal isOpen={junkOpen} mode="SHOP" onClose={() => setJunkOpen(false)} />
+      {fleaMarketOpen && (
+        <Suspense fallback={null}>
+          <FleaMarketModal
+            isOpen={fleaMarketOpen}
+            onClose={() => setFleaMarketOpen(false)}
+            onSwitchQuickBuy={() => {
+              setFleaMarketOpen(false);
+              setJunkOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
       {specOpen && (
         <Suspense fallback={null}>
           <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />

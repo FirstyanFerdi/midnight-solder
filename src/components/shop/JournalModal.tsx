@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Heart, Users, Wrench, X } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Heart, Store, Users, Wrench, X } from 'lucide-react';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers';
 import { MICRO_STORIES } from '../../data/dialogue/microStories';
+import { FLEA_STALL_META, FLEA_VENDORS } from '../../data/vendors';
 import { TECHNICIAN_TIPS, TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -19,7 +20,9 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
   const modulesSeen = useGameStore((s) => s.modulesSeen);
   const masteryStars = useGameStore((s) => s.masteryStars);
   const toolSkins = useGameStore((s) => s.toolSkins);
-  const [tab, setTab] = useState<'MAIN' | 'LOYAL' | 'TIPS'>('MAIN');
+  const marketState = useGameStore((s) => s.marketState);
+  const vendorMissions = useGameStore((s) => s.vendorMissions);
+  const [tab, setTab] = useState<'MAIN' | 'LOYAL' | 'VENDORS' | 'TIPS'>('MAIN');
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(isOpen, modalRef, onClose);
@@ -87,6 +90,22 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
           <button
             type="button"
             role="tab"
+            aria-selected={tab === 'VENDORS'}
+            onClick={() => setTab('VENDORS')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'VENDORS'
+                ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <Store className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              Kartu Pedagang ({marketState.vendorsMetIds.length}/{FLEA_VENDORS.length})
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === 'TIPS'}
             onClick={() => setTab('TIPS')}
             className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
@@ -101,7 +120,55 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
         </div>
 
         <div className="space-y-3 flex-1 overflow-y-auto p-6">
-          {tab === 'TIPS' ? (
+          {tab === 'VENDORS' ? (
+            <div className="space-y-3">
+              {FLEA_VENDORS.map((vendor) => {
+                const isMet = marketState.vendorsMetIds.includes(vendor.id);
+                const stall = FLEA_STALL_META[vendor.stallId];
+                const completedCount = vendorMissions.filter(
+                  (m) => m.vendorId === vendor.id && m.status === 'COMPLETED'
+                ).length;
+                const hasActive = vendorMissions.some(
+                  (m) => m.vendorId === vendor.id && m.status === 'ACTIVE'
+                );
+
+                return (
+                  <div
+                    key={vendor.id}
+                    className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-sm text-[#F5A623]">{vendor.name}</span>
+                        <span className="text-xs text-[#EAE4D3]/65 ml-2">· {vendor.role}</span>
+                      </div>
+                      <span
+                        className="text-[11px] font-mono px-2 py-0.5 rounded border"
+                        style={{
+                          borderColor: `${stall.colorHex}66`,
+                          color: stall.colorHex,
+                        }}
+                      >
+                        {stall.name}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#EAE4D3]/85 italic">
+                      {isMet
+                        ? vendor.personalityQuote
+                        : 'Temui di Pasar Loak sore untuk membuka catatan kepribadian pedagang.'}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#EAE4D3]/65">
+                      <span>Status: {isMet ? 'Sudah Berkenalan' : 'Belum Bertemu'}</span>
+                      <span>
+                        Misi selesai: {completedCount}
+                        {hasActive ? ' · 1 Misi Aktif' : ''}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : tab === 'TIPS' ? (
             <div className="space-y-3">
               <div className="rounded-lg border border-[#F5A623]/30 bg-[#161B2C] p-3 text-xs font-mono text-[#EAE4D3]/85">
                 <span className="text-[#F5A623] font-bold">Skin Alat Terbuka:</span>{' '}
