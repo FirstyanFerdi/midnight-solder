@@ -15,10 +15,23 @@ describe('MailboxEngine, Kartu Pos & Store Flow', () => {
     useGameStore.getState().startNewGame('NORMAL');
   });
 
-  it('validates starter letters registry and 14 postcard templates with zero errors', () => {
+  it('validates 100+ letters registry (>=10 per main cast, valid KKTAPE codes, zero spoiler flags) and 14 postcard templates with zero errors', () => {
     expect(POSTCARD_TEMPLATES.length).toBeGreaterThanOrEqual(14);
-    expect(LETTERS_CATALOG.length).toBeGreaterThanOrEqual(6);
+    expect(LETTERS_CATALOG.length).toBeGreaterThanOrEqual(100);
+    for (const cid of ['char_sari', 'char_hendra', 'char_mira', 'char_raka', 'char_k']) {
+      expect(LETTERS_CATALOG.filter((l) => l.senderId === cid).length).toBeGreaterThanOrEqual(10);
+    }
     expect(validateLettersRegistry()).toEqual([]);
+
+    // Pastikan surat arc lanjut tidak bocor di Hari 1 / arcStage 0
+    const earlyState = createInitialGameState(100);
+    earlyState.day = 1;
+    const leaked = LETTERS_CATALOG.filter(
+      (l) =>
+        ((l.minArcStage ?? 0) >= 2 || (l.minDay ?? 0) >= 10) &&
+        isLetterEligible(l, earlyState)
+    );
+    expect(leaked).toEqual([]);
   });
 
   it('enforces anti-spoiler arcStage bounds cleanly', () => {
