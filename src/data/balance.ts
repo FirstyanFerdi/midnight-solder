@@ -10,7 +10,7 @@ import {
   WeatherType,
 } from '../types/game';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 export const STORAGE_KEY = 'korslet_kenangan_save_v1';
 
 export const ECONOMY_BALANCE = {
@@ -553,4 +553,48 @@ export const INTERN_BALANCE = {
 export const SEASON_BALANCE = {
   nightsPerSeason: 7,
   allSeasonIds: ['PASAR_MALAM', 'MATI_LAMPU', 'HUJAN_ABADI'] as const,
+} as const;
+
+export const COMMISSION_BALANCE = {
+  unlockDay: 5,
+  maxActiveCommissions: 2,
+  maxNewOffersPerNight: 1,
+  maxClarifications: 2,
+  minModulesPerDesign: 2,
+  maxModulesPerDesign: 3,
+  minAddonsPerDesign: 0,
+  maxAddonsPerDesign: 2,
+  reputationGainByStars: {
+    5: 3,
+    4: 2,
+    3: 1,
+    2: 0,
+    1: -1,
+  } as Record<number, number>,
+  lateTipMultiplier: 0.35,
+  onTimeBonusRate: 0.15,
+  fiveStarTipRate: 0.25,
+  fourStarTipRate: 0.12,
+} as const;
+
+export const MIXTAPE_BALANCE = {
+  maxCustomTapes: 12,
+  minTempo: 68,
+  maxTempo: 92,
+  tempoStep: 2,
+  minSwing: 0,
+  maxSwing: 40,
+  maxTitleLength: 24,
+  endlessComplimentBaseChance: 0.22,
+  endlessComplimentTipBonus: 6_000,
+  maxTapeGiftAffinityGain: 4,
+} as const;
+
+export const MAILBOX_BALANCE = {
+  maxUnreadShownInTeaser: 3,
+  delayMinDays: 1,
+  delayMaxDays: 4,
+  maxLettersPerNightDelivery: 3,
+  smallCashGiftMin: 12_000,
+  smallCashGiftMax: 25_000,
 } as const;

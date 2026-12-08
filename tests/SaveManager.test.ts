@@ -462,7 +462,7 @@ describe('SaveManager', () => {
     expect(res.save?.state.featureTelemetry.craftedCount).toBe(0);
   });
 
-  it('supports chained migration directly from legacy v1 save up to v8', () => {
+  it('supports chained migration directly from legacy v1 save up to v9', () => {
     const v1Minimal = {
       day: 3,
       phase: 'NIGHT_SHIFT',
@@ -513,5 +513,59 @@ describe('SaveManager', () => {
     expect(res.save?.state.customers.char_sari.isMainCast).toBe(true);
     expect(res.save?.state.cosmeticsUnlocked.length).toBeGreaterThanOrEqual(4);
     expect(res.save?.state.radioState.stationId).toBe('GANG_FM');
+    expect(res.save?.state.activeCommissions).toEqual([]);
+    expect(res.save?.state.tapesOwned).toEqual([]);
+    expect(res.save?.state.activeTapeId).toBeNull();
+    expect(res.save?.state.mailbox.items).toEqual([]);
+    expect(res.save?.state.featureTelemetry.commissionsCompleted).toBe(0);
+  });
+
+  it('migrates v8 save to v9 cleanly while preserving existing fields and setting Fase 8 defaults', () => {
+    const template = createInitialGameState(9191);
+    const {
+      activeCommissions: _ac,
+      commissionHistory: _ch,
+      tapesOwned: _to,
+      activeTapeId: _ati,
+      tapeGiftHistory: _tgh,
+      tapeTasteKnown: _ttk,
+      mailbox: _mb,
+      lettersAlbum: _la,
+      postcardsCollected: _pc,
+      ...v8State
+    } = template;
+
+    const res = parseAndValidateSave(
+      JSON.stringify({
+        version: 8,
+        savedAt: '2026-12-08T10:00:00Z',
+        state: {
+          ...v8State,
+          day: 12,
+          money: 1_125_000,
+          blueprintsUnlocked: ['bp_radio_kristal'],
+        },
+      })
+    );
+
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.day).toBe(12);
+    expect(res.save?.state.money).toBe(1_125_000);
+    expect(res.save?.state.blueprintsUnlocked).toEqual(['bp_radio_kristal']);
+    expect(res.save?.state.activeCommissions).toEqual([]);
+    expect(res.save?.state.commissionHistory).toEqual([]);
+    expect(res.save?.state.tapesOwned).toEqual([]);
+    expect(res.save?.state.activeTapeId).toBeNull();
+    expect(res.save?.state.mailbox).toEqual({
+      items: [],
+      unreadIds: [],
+      scheduledDeliveries: [],
+      deliveredLetterIds: [],
+    });
+    expect(res.save?.state.lettersAlbum).toEqual([]);
+    expect(res.save?.state.postcardsCollected).toEqual([]);
+    expect(res.save?.state.featureTelemetry.tapesCreated).toBe(0);
+    expect(res.save?.state.featureTelemetry.lettersReceived).toBe(0);
   });
 });

@@ -503,6 +503,266 @@ export interface FeatureTelemetryCounters {
   nightEventsResolved: number;
   internTasksRun: number;
   radioSegmentsPlayed: number;
+  // Fase 8 (Pesanan Khusus, Mixtape Maker & Kotak Surat)
+  commissionsCompleted: number;
+  commissionFiveStars: number;
+  commissionRevisionsUsed: number;
+  tapesCreated: number;
+  tapeMinutesPlayed: number;
+  tapeGiftsGiven: number;
+  lettersReceived: number;
+  lettersOpened: number;
+  lettersReplied: number;
+}
+
+// ============================================================
+// Fase 8: Pesanan Khusus (Commission)
+// ============================================================
+export type ProductAttributeKey = 'DAYA' | 'TAHAN' | 'JELAS' | 'MUDAH' | 'GAYA';
+
+export type ProductAttributes = Record<ProductAttributeKey, number>;
+
+export type CommissionStatus =
+  | 'BRIEFED'
+  | 'DESIGNING'
+  | 'READY'
+  | 'DELIVERED'
+  | 'FAILED_SOFT';
+
+export interface CommissionRequirement {
+  attr: ProductAttributeKey;
+  min: number;
+  weight?: number;
+}
+
+export interface CommissionClarification {
+  question: string;
+  answer: string;
+  revealedAttr: ProductAttributeKey;
+  minThreshold: number;
+}
+
+export interface CommissionBriefSpec {
+  id: string;
+  title: string;
+  customerId: string;
+  customerName: string;
+  isMainCast: boolean;
+  requiredArcStage: number;
+  unlockDay: number;
+  briefText: string;
+  flavorNote: string;
+  tier: Tier;
+  deadlineDays: number;
+  basePay: number;
+  negotiableBonus: number;
+  requiredAttrs: CommissionRequirement[];
+  bonusDesires: CommissionRequirement[];
+  clarifications: CommissionClarification[];
+  deviceFlavor: string;
+  completionFlag?: StoryFlag;
+  completionNodeId?: string;
+}
+
+export type CommissionPartGrade = 'ORIGINAL' | 'SCRAP' | 'RARE';
+
+export interface CommissionDesignDraft {
+  casingId: string;
+  coreComponent: ComponentKey;
+  selectedModules: MiniGameType[];
+  selectedAddons: string[];
+  qualityTierUsed: CommissionPartGrade;
+}
+
+export interface CommissionOrder {
+  id: string;
+  briefId: string;
+  customerId: string;
+  customerName: string;
+  createdDay: number;
+  dueDay: number;
+  agreedPay: number;
+  clarificationCount: number;
+  revealedAttrs: ProductAttributeKey[];
+  status: CommissionStatus;
+  design: CommissionDesignDraft | null;
+  moduleAccuracies: Record<string, number>;
+  stepIndex: number;
+  stars: number;
+  revisionUsed: boolean;
+  lastFeedbackText?: string;
+}
+
+export interface CommissionRecordEntry {
+  id: string;
+  briefId: string;
+  title: string;
+  customerId: string;
+  customerName: string;
+  dayCompleted: number;
+  stars: number;
+  totalEarned: number;
+  revisionUsed: boolean;
+}
+
+// ============================================================
+// Fase 8: Mixtape Maker (KKTAPE-)
+// ============================================================
+export type MixtapeMood = 'HANGAT' | 'SENDU' | 'CERIA' | 'MISTERIUS';
+
+export type MixtapeInstrument = 'RHODES' | 'PLUCK' | 'PAD';
+
+export type MixtapeBassPattern =
+  | 'WARM_ROOT'
+  | 'WALKING'
+  | 'OCTAVE_PULSE'
+  | 'SUB_HOLD';
+
+export type MixtapeDrumPattern =
+  | 'RAIN_BRUSH'
+  | 'DUSTY_BOOM'
+  | 'VINYL_SHUFFLE'
+  | 'MIDNIGHT_TRIP'
+  | 'MINIMAL_TICK'
+  | 'BENGKEL_PULSE'
+  | 'QUIET_HEART'
+  | 'PASAR_MALAM_SWING';
+
+export type MixtapeStickerId =
+  | 'NONE'
+  | 'BAUT_PAW'
+  | 'RAIN_DROP'
+  | 'SOLDER_STAR'
+  | 'KEDAI_CUP'
+  | 'TOWER_SIGNAL'
+  | 'CASSETTE_HEART';
+
+export interface MixtapeParams {
+  tempo: number; // 68..92 BPM
+  swing: number; // 0..40 %
+  mood: MixtapeMood;
+  keyRoot: number; // 0..11 semitone from C
+  progressionId: string;
+  instrument: MixtapeInstrument;
+  bassPattern: MixtapeBassPattern;
+  drumPattern: MixtapeDrumPattern;
+  melodyDensity: 0 | 1 | 2 | 3;
+  chordDensity: 0 | 1 | 2 | 3;
+  barCount: 4 | 8;
+  rainLevel: 0 | 1 | 2 | 3;
+  vinylCrackle: 0 | 1 | 2 | 3;
+  tapeWobble: 0 | 1 | 2 | 3;
+  reverbLevel: 0 | 1 | 2 | 3;
+  hasMiraGuitarLayer?: boolean;
+}
+
+export interface CustomMixtape {
+  id: string;
+  title: string;
+  shareCode: string;
+  createdDay: number;
+  authorName: string;
+  isNpcTape?: boolean;
+  labelColor: string;
+  stickerId: MixtapeStickerId;
+  params: MixtapeParams;
+}
+
+export interface TapeTasteProfile {
+  targetId: string;
+  preferredMoods: MixtapeMood[];
+  preferredTempoRange: [number, number];
+  preferredInstruments: MixtapeInstrument[];
+  minRainLevel?: 0 | 1 | 2 | 3;
+  maxRainLevel?: 0 | 1 | 2 | 3;
+  preferredWobbleRange?: [number, number];
+  hintText: string;
+}
+
+export interface TapeGiftRecord {
+  id: string;
+  tapeId: string;
+  tapeTitle: string;
+  recipientId: string;
+  recipientName: string;
+  dayGiven: number;
+  matchScore: number;
+  affinityGain: number;
+}
+
+// ============================================================
+// Fase 8: Kotak Surat & Kartu Pos
+// ============================================================
+export type LetterAttachmentKind =
+  | 'COMPONENT'
+  | 'BUFF'
+  | 'MEMORY'
+  | 'STICKER'
+  | 'MONEY'
+  | 'BLUEPRINT'
+  | 'NPC_TAPE';
+
+export interface LetterAttachment {
+  kind: LetterAttachmentKind;
+  id?: string;
+  componentKey?: ComponentKey;
+  amount?: number;
+  shareCode?: string;
+  tapeTitle?: string;
+  label: string;
+}
+
+export type LetterReplyTone = 'WARM' | 'QUIRKY';
+
+export interface LetterReplyOption {
+  id: string;
+  tone: LetterReplyTone;
+  label: string;
+  responseLine: string;
+  affinityDelta: number;
+  flagToSet?: StoryFlag;
+}
+
+export interface MailLetterDefinition {
+  id: string;
+  senderId: string;
+  senderName: string;
+  isMainCast: boolean;
+  minArcStage?: number;
+  maxArcStage?: number;
+  minDay?: number;
+  requiredFlags?: StoryFlag[];
+  excludedFlags?: StoryFlag[];
+  triggerTag: string;
+  subject: string;
+  body: string[];
+  postcardTemplateId: string;
+  postmarkCity: string;
+  attachment?: LetterAttachment;
+  replyOptions?: [LetterReplyOption, LetterReplyOption];
+}
+
+export interface MailboxItemState {
+  id: string;
+  letterId: string;
+  receivedDay: number;
+  opened: boolean;
+  attachmentClaimed: boolean;
+  selectedReplyId?: string;
+  replyFollowUpText?: string;
+}
+
+export interface ScheduledLetterDelivery {
+  letterId: string;
+  deliverOnDay: number;
+  contextLabel?: string;
+}
+
+export interface MailboxState {
+  items: MailboxItemState[];
+  unreadIds: string[];
+  scheduledDeliveries: ScheduledLetterDelivery[];
+  deliveredLetterIds: string[];
 }
 
 export interface BlackoutState {
@@ -551,6 +811,7 @@ export interface QueueCustomer {
   storyEventId?: string;
   introNodeId?: string;
   handoverNodePrefix?: string;
+  commissionBriefId?: string;
 }
 
 export interface ScheduledArrival {
@@ -564,6 +825,7 @@ export interface ScheduledArrival {
   storyEventId?: string;
   introNodeId?: string;
   handoverNodePrefix?: string;
+  commissionBriefId?: string;
 }
 
 export interface CustomerState {
@@ -872,6 +1134,16 @@ export interface GameState {
   equippedCosmetics: EquippedCosmetics;
   toolLayout: WorkbenchTool[];
   featureTelemetry: FeatureTelemetryCounters;
+  // Save v9 (Fase 8 - Pesanan Khusus, Mixtape Maker & Kotak Surat)
+  activeCommissions: CommissionOrder[];
+  commissionHistory: CommissionRecordEntry[];
+  tapesOwned: CustomMixtape[];
+  activeTapeId: string | null;
+  tapeGiftHistory: TapeGiftRecord[];
+  tapeTasteKnown: Record<string, string[]>;
+  mailbox: MailboxState;
+  lettersAlbum: string[];
+  postcardsCollected: string[];
 }
 
 export interface SaveFile {

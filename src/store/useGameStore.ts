@@ -543,6 +543,15 @@ function extractGameState(store: GameStore): GameState {
     equippedCosmetics: store.equippedCosmetics,
     toolLayout: store.toolLayout,
     featureTelemetry: store.featureTelemetry,
+    activeCommissions: store.activeCommissions,
+    commissionHistory: store.commissionHistory,
+    tapesOwned: store.tapesOwned,
+    activeTapeId: store.activeTapeId,
+    tapeGiftHistory: store.tapeGiftHistory,
+    tapeTasteKnown: store.tapeTasteKnown,
+    mailbox: store.mailbox,
+    lettersAlbum: store.lettersAlbum,
+    postcardsCollected: store.postcardsCollected,
   };
 }
 

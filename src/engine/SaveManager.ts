@@ -295,7 +295,30 @@ export function createInitialGameState(seed = 20261201): GameState {
       nightEventsResolved: 0,
       internTasksRun: 0,
       radioSegmentsPlayed: 0,
+      commissionsCompleted: 0,
+      commissionFiveStars: 0,
+      commissionRevisionsUsed: 0,
+      tapesCreated: 0,
+      tapeMinutesPlayed: 0,
+      tapeGiftsGiven: 0,
+      lettersReceived: 0,
+      lettersOpened: 0,
+      lettersReplied: 0,
     },
+    activeCommissions: [],
+    commissionHistory: [],
+    tapesOwned: [],
+    activeTapeId: null,
+    tapeGiftHistory: [],
+    tapeTasteKnown: {},
+    mailbox: {
+      items: [],
+      unreadIds: [],
+      scheduledDeliveries: [],
+      deliveredLetterIds: [],
+    },
+    lettersAlbum: [],
+    postcardsCollected: [],
   };
 }
 
@@ -658,6 +681,50 @@ export function migrateSave(raw: SaveFile): SaveFile {
     };
   }
 
+  // Langkah migrasi v8 -> v9 (Fase 8 - Pesanan Khusus, Mixtape Maker & Kotak Surat)
+  if (sourceVersion < 9) {
+    const rawMailbox = isPlainObject(state.mailbox)
+      ? (state.mailbox as Partial<GameState['mailbox']>)
+      : {};
+    state = {
+      ...state,
+      activeCommissions: Array.isArray(state.activeCommissions)
+        ? [...state.activeCommissions]
+        : [],
+      commissionHistory: Array.isArray(state.commissionHistory)
+        ? [...state.commissionHistory]
+        : [],
+      tapesOwned: Array.isArray(state.tapesOwned) ? [...state.tapesOwned] : [],
+      activeTapeId: typeof state.activeTapeId === 'string' ? state.activeTapeId : null,
+      tapeGiftHistory: Array.isArray(state.tapeGiftHistory)
+        ? [...state.tapeGiftHistory]
+        : [],
+      tapeTasteKnown: isPlainObject(state.tapeTasteKnown)
+        ? { ...(state.tapeTasteKnown as Record<string, string[]>) }
+        : {},
+      mailbox: {
+        items: Array.isArray(rawMailbox.items) ? [...rawMailbox.items] : [],
+        unreadIds: Array.isArray(rawMailbox.unreadIds) ? [...rawMailbox.unreadIds] : [],
+        scheduledDeliveries: Array.isArray(rawMailbox.scheduledDeliveries)
+          ? [...rawMailbox.scheduledDeliveries]
+          : [],
+        deliveredLetterIds: Array.isArray(rawMailbox.deliveredLetterIds)
+          ? [...rawMailbox.deliveredLetterIds]
+          : [],
+      },
+      lettersAlbum: Array.isArray(state.lettersAlbum) ? [...state.lettersAlbum] : [],
+      postcardsCollected: Array.isArray(state.postcardsCollected)
+        ? [...state.postcardsCollected]
+        : [],
+      featureTelemetry: isPlainObject(state.featureTelemetry)
+        ? {
+            ...base.featureTelemetry,
+            ...(state.featureTelemetry as Partial<GameState['featureTelemetry']>),
+          }
+        : { ...base.featureTelemetry },
+    };
+  }
+
   const mergedState: GameState = {
     ...base,
     ...state,
@@ -865,6 +932,36 @@ export function migrateSave(raw: SaveFile): SaveFile {
       ...base.featureTelemetry,
       ...(isPlainObject(state.featureTelemetry) ? state.featureTelemetry : {}),
     },
+    activeCommissions: Array.isArray(state.activeCommissions)
+      ? [...state.activeCommissions]
+      : [],
+    commissionHistory: Array.isArray(state.commissionHistory)
+      ? [...state.commissionHistory]
+      : [],
+    tapesOwned: Array.isArray(state.tapesOwned) ? [...state.tapesOwned] : [],
+    activeTapeId: typeof state.activeTapeId === 'string' ? state.activeTapeId : null,
+    tapeGiftHistory: Array.isArray(state.tapeGiftHistory)
+      ? [...state.tapeGiftHistory]
+      : [],
+    tapeTasteKnown: isPlainObject(state.tapeTasteKnown)
+      ? { ...state.tapeTasteKnown }
+      : {},
+    mailbox: {
+      items: Array.isArray(state.mailbox?.items) ? [...state.mailbox.items] : [],
+      unreadIds: Array.isArray(state.mailbox?.unreadIds)
+        ? [...state.mailbox.unreadIds]
+        : [],
+      scheduledDeliveries: Array.isArray(state.mailbox?.scheduledDeliveries)
+        ? [...state.mailbox.scheduledDeliveries]
+        : [],
+      deliveredLetterIds: Array.isArray(state.mailbox?.deliveredLetterIds)
+        ? [...state.mailbox.deliveredLetterIds]
+        : [],
+    },
+    lettersAlbum: Array.isArray(state.lettersAlbum) ? [...state.lettersAlbum] : [],
+    postcardsCollected: Array.isArray(state.postcardsCollected)
+      ? [...state.postcardsCollected]
+      : [],
   };
 
   return {

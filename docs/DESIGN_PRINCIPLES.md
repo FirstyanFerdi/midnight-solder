@@ -1,6 +1,6 @@
-# Prinsip Desain & Etika — Korslet Kenangan (v1.2)
+# Prinsip Desain & Etika — Korslet Kenangan (v1.3)
 
-Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–7** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
+Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–8** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
 
 ## 1. Tiga Lapis Tujuan Pemain
 - **Detik ke Menit**: Meter Aliran (*Flow Combo*), umpan balik audio-visual hangat, serta Tantangan Opsional per order.
@@ -26,3 +26,9 @@ Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–7** agar permainan
 3. **Misi Pedagang & Kejadian Malam Tanpa Tenggat Keras**: misi kecil Pasar Loak boleh diselesaikan di hari mana pun saat pedagang terkait kembali berkunjung; kejadian yang terlewat tetap dapat muncul lagi di hari lain tanpa FOMO.
 4. **Proyek Rakitan & Magang Bebas Eksploit**: penjualan lewat Rak Pajangan dibatasi maksimal **2 unit per malam** (`CRAFTING_BALANCE.maxDisplaySalesPerNight`) dengan harga jual mendekati nilai bahan, sedangkan Magang **Dimas** dapat dihentikan/diaktifkan kembali kapan pun tanpa merusak perangkat pelanggan.
 5. **Musim Gang Tanpa Kunci Tanggal Nyata**: ketiga Musim Gang (7 malam per musim) dapat dimainkan setelah Hari 14 dalam urutan apa pun dan kapan pun tanpa batas kalender dunia nyata.
+
+## 5. Aturan Etika Fase 8 (Pesanan Khusus, Mixtape Maker & Kotak Surat)
+1. **Pesanan Khusus Opsional & Revisi Gratis**: pemain selalu boleh menolak tawaran Pesanan Khusus tanpa penalti reputasi, jumlah slot aktif dibatasi wajar (`<= 2` aktif, maksimal `1` tawaran baru per malam mulai Hari 5), keterlambatan hanya memangkas bonus tip, dan hasil `<= 2★` selalu mendapat **1x revisi gratis** dengan dampak reputasi lunak (`0` atau `-1` maksimal).
+2. **Transparansi Rancangan Tanpa Tebak Buta**: bilah atribut (`DAYA`, `TAHAN`, `JELAS`, `MUDAH`, `GAYA`) ditampilkan langsung saat merancang, serta tersedia maksimal 2 pertanyaan klarifikasi untuk membuka angka target pelanggan.
+3. **Mixtape Maker Bebas *Lockout* & *Offline-First***: pemain selalu mulai dengan preset dasar yang nyaman dan membuka pola/suara tambahan murni lewat progres bermain biasa. Kode berbagi `KKTAPE-...` murni lokal (*string Base32* + *checksum* CRC-8) tanpa server, tanpa akun, dan gagal validasi tidak pernah melempar error ke pemain.
+4. **Kotak Surat Tanpa Tekanan & Tanpa *FOMO***: surat di Kotak Surat **tidak pernah kedaluwarsa** atau terhapus, tidak ada notifikasi sistem di luar game, tidak ada angka penghitung merah yang mendesak (cukup titik kecil tenang dan tombol *"Baca semua nanti"*), serta pilihan balasan bersifat hangat/ekspresif tanpa opsi yang "salah".
