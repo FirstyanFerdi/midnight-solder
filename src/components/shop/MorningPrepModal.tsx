@@ -29,6 +29,9 @@ const SeasonModal = lazy(() =>
 const TechnicianStyleModal = lazy(() =>
   import('./TechnicianStyleModal').then((m) => ({ default: m.TechnicianStyleModal }))
 );
+const MailboxModal = lazy(() =>
+  import('./MailboxModal').then((m) => ({ default: m.MailboxModal }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -47,6 +50,8 @@ export function MorningPrepModal() {
   const seed = useGameStore((s) => s.seed);
   const activeNightCardId = useGameStore((s) => s.activeNightCardId);
   const lastMorningCardOfferIds = useGameStore((s) => s.lastMorningCardOfferIds);
+  const unreadMailCount = useGameStore((s) => s.mailbox.unreadIds.length);
+  const totalMailCount = useGameStore((s) => s.mailbox.items.length);
   const selectNightCard = useGameStore((s) => s.selectNightCard);
   const openShopNightShift = useGameStore((s) => s.openShopNightShift);
 
@@ -58,6 +63,7 @@ export function MorningPrepModal() {
   const [internOpen, setInternOpen] = useState(false);
   const [seasonOpen, setSeasonOpen] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false);
+  const [mailboxOpen, setMailboxOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -187,10 +193,23 @@ export function MorningPrepModal() {
               <button
                 type="button"
                 onClick={() => setStyleOpen(true)}
-                className="col-span-2 w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#EAE4D3]/25 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors"
+                className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#EAE4D3]/25 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors"
               >
-                <span className="text-[#EAE4D3] font-bold">🧥 Gaya Teknisi &amp; Susunan Alat</span>
-                <span className="text-[10px] text-[#4EF0D0]">Kosmetik Murni</span>
+                <span className="text-[#EAE4D3] font-bold truncate">🧥 Gaya &amp; Alat</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMailboxOpen(true)}
+                className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] flex items-center justify-between gap-2 transition-colors"
+              >
+                <span className="text-[#4EF0D0] font-bold inline-flex items-center gap-1.5">
+                  {unreadMailCount > 0 && (
+                    <span className="w-2 h-2 rounded-full bg-[#F5A623]" />
+                  )}
+                  <span>✉️ Kotak Surat</span>
+                </span>
+                <span className="text-[10px] text-[#EAE4D3]/70">{totalMailCount}</span>
               </button>
             </div>
 
@@ -323,6 +342,11 @@ export function MorningPrepModal() {
       {styleOpen && (
         <Suspense fallback={null}>
           <TechnicianStyleModal isOpen={styleOpen} onClose={() => setStyleOpen(false)} />
+        </Suspense>
+      )}
+      {mailboxOpen && (
+        <Suspense fallback={null}>
+          <MailboxModal isOpen={mailboxOpen} onClose={() => setMailboxOpen(false)} />
         </Suspense>
       )}
     </div>

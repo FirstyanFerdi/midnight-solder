@@ -12,6 +12,7 @@ import {
   GANG_WARMTH_BALANCE,
   INTERVIEW_BALANCE,
   JUNK_BIN_BALANCE,
+  MAILBOX_BALANCE,
   MARKET_BALANCE,
   MIXTAPE_BALANCE,
   NG_PLUS_BALANCE,
@@ -205,6 +206,13 @@ import {
   evaluateTapeTasteMatch,
 } from '../engine/MixtapeEngine';
 import { getTapeTasteProfile } from '../data/tapeTaste';
+import { LETTERS_BY_ID, LETTERS_CATALOG } from '../data/letters';
+import {
+  deliverDueLettersForMorning,
+  markAllLettersReadCalmly,
+  openMailboxLetter,
+  scheduleMatchingLetterForTrigger,
+} from '../engine/MailboxEngine';
 import {
   ComponentKey,
   CommissionDesignDraft,
@@ -472,6 +480,11 @@ export interface GameActions {
     reactionLine: string;
     dialogueLines: string[];
   } | null;
+  // Fase 8: Kotak Surat
+  openMailLetter: (itemId: string) => void;
+  claimMailAttachment: (itemId: string) => boolean;
+  replyToMailLetter: (itemId: string, replyId: string) => boolean;
+  markAllMailReadLater: () => void;
   setTelemetryOptIn: (enabled: boolean) => void;
   clearTelemetryLogs: () => void;
   exportTelemetryLogsJson: () => string;
@@ -1542,6 +1555,13 @@ export const useGameStore = create<GameStore>()(
             ...s.featureTelemetry,
             giftsGivenCount: s.featureTelemetry.giftsGivenCount + 1,
           },
+          mailbox: scheduleMatchingLetterForTrigger(
+            s.mailbox,
+            LETTERS_CATALOG,
+            s,
+            'craft_gifted',
+            qc.customerId
+          ),
         }));
 
         get().pushFeedback(evalRes.reactionLine, 'success');
@@ -3237,12 +3257,25 @@ export const useGameStore = create<GameStore>()(
             displayShelf: nextDisplayShelf,
             craftedItems: nextCraftedItems,
             displaySoldTonight: nextDisplaySoldTonight,
-            featureTelemetry: shelfSaleBonus > 0
-              ? {
-                  ...s.featureTelemetry,
-                  craftSoldCount: s.featureTelemetry.craftSoldCount + 1,
-                }
-              : s.featureTelemetry,
+            featureTelemetry:
+              shelfSaleBonus > 0
+                ? {
+                    ...s.featureTelemetry,
+                    craftSoldCount: s.featureTelemetry.craftSoldCount + 1,
+                  }
+                : s.featureTelemetry,
+            mailbox:
+              payout.resultTier === 'MASTERWORK' || payout.resultTier === 'FUNCTIONAL'
+                ? scheduleMatchingLetterForTrigger(
+                    s.mailbox,
+                    LETTERS_CATALOG,
+                    s,
+                    payout.resultTier === 'MASTERWORK'
+                      ? 'repair_masterwork'
+                      : 'repair_good',
+                    order.customerId
+                  )
+                : s.mailbox,
             flow: nextFlow,
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
@@ -4221,6 +4254,18 @@ export const useGameStore = create<GameStore>()(
           ? SEASONS_BY_ID[seasonAdvance.completedSeasonId]
           : null;
 
+        const mailEvalSnapshot: GameState = {
+          ...state,
+          day: nextDay,
+          seasonsProgress: seasonAdvance.nextProgress,
+        };
+        const mailDelivery = deliverDueLettersForMorning(
+          state.mailbox,
+          LETTERS_CATALOG,
+          mailEvalSnapshot,
+          LETTERS_BY_ID
+        );
+
         set((s) => ({
           day: nextDay,
           phase: 'MORNING_PREP',
@@ -4229,6 +4274,12 @@ export const useGameStore = create<GameStore>()(
           clockMinutes: 0,
           isPaused: false,
           seasonsProgress: seasonAdvance.nextProgress,
+          mailbox: mailDelivery.nextMailbox,
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            lettersReceived:
+              s.featureTelemetry.lettersReceived + mailDelivery.newlyDelivered.length,
+          },
           ownedDecor:
             completedSeasonDef && !s.ownedDecor.includes(completedSeasonDef.rewardDecorId)
               ? [...s.ownedDecor, completedSeasonDef.rewardDecorId]
@@ -5181,6 +5232,16 @@ export const useGameStore = create<GameStore>()(
               commissionFiveStars:
                 s.featureTelemetry.commissionFiveStars + (stars === 5 ? 1 : 0),
             },
+            mailbox:
+              stars >= 4
+                ? scheduleMatchingLetterForTrigger(
+                    s.mailbox,
+                    LETTERS_CATALOG,
+                    s,
+                    'commission_good',
+                    order.customerId
+                  )
+                : s.mailbox,
           };
         });
         get().refreshAchievements();
@@ -5462,6 +5523,13 @@ export const useGameStore = create<GameStore>()(
               ...s.featureTelemetry,
               tapeGiftsGiven: s.featureTelemetry.tapeGiftsGiven + 1,
             },
+            mailbox: scheduleMatchingLetterForTrigger(
+              s.mailbox,
+              LETTERS_CATALOG,
+              s,
+              'tape_gifted',
+              qc.customerId
+            ),
           };
         });
         get().refreshAchievements();
@@ -5474,6 +5542,185 @@ export const useGameStore = create<GameStore>()(
             `Terima kasih kaset "${tape.title}"-nya! Akan langsung kupasang malam ini.`,
           ],
         };
+      },
+
+      openMailLetter: (itemId) => {
+        const state = get();
+        const item = state.mailbox.items.find((it) => it.id === itemId);
+        if (!item) return;
+        const wasOpened = item.opened;
+        const def = LETTERS_BY_ID[item.letterId];
+        set((s) => ({
+          mailbox: openMailboxLetter(s.mailbox, itemId),
+          lettersAlbum: s.lettersAlbum.includes(item.letterId)
+            ? s.lettersAlbum
+            : [...s.lettersAlbum, item.letterId],
+          postcardsCollected:
+            def && !s.postcardsCollected.includes(def.postcardTemplateId)
+              ? [...s.postcardsCollected, def.postcardTemplateId]
+              : s.postcardsCollected,
+          featureTelemetry: wasOpened
+            ? s.featureTelemetry
+            : {
+                ...s.featureTelemetry,
+                lettersOpened: s.featureTelemetry.lettersOpened + 1,
+              },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      claimMailAttachment: (itemId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const item = state.mailbox.items.find((it) => it.id === itemId);
+        if (!item || item.attachmentClaimed) return false;
+        const def = LETTERS_BY_ID[item.letterId];
+        if (!def?.attachment) return false;
+        const att = def.attachment;
+
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const nextInv = { ...s.inventory };
+          let nextMoney = s.money;
+          let nextCoffeeBuff = s.coffeeBuffDaysRemaining;
+          let nextMemories = s.memoriesUnlocked;
+          let nextBlueprints = s.blueprintsUnlocked;
+          let nextPostcards = s.postcardsCollected;
+          let nextTapes = s.tapesOwned;
+          let nextActiveTapeId = s.activeTapeId;
+
+          if (att.kind === 'COMPONENT' && att.componentKey) {
+            nextInv[att.componentKey] += att.amount ?? 1;
+          } else if (att.kind === 'MONEY') {
+            nextMoney += att.amount ?? MAILBOX_BALANCE.smallCashGiftMin;
+          } else if (att.kind === 'BUFF') {
+            nextCoffeeBuff = Math.max(nextCoffeeBuff, att.amount ?? 1);
+          } else if (att.kind === 'MEMORY' && att.id) {
+            if (!nextMemories.includes(att.id)) {
+              nextMemories = [...nextMemories, att.id];
+            }
+          } else if (att.kind === 'BLUEPRINT' && att.id) {
+            if (!nextBlueprints.includes(att.id)) {
+              nextBlueprints = [...nextBlueprints, att.id];
+            }
+          } else if (att.kind === 'STICKER' && att.id) {
+            if (!nextPostcards.includes(att.id)) {
+              nextPostcards = [...nextPostcards, att.id];
+            }
+          } else if (att.kind === 'NPC_TAPE' && att.shareCode) {
+            const decoded = decodeMixtapeCode(att.shareCode);
+            if (decoded.ok) {
+              const existing = s.tapesOwned.find((t) => t.shareCode === att.shareCode);
+              if (existing) {
+                nextActiveTapeId = existing.id;
+              } else if (s.tapesOwned.length < MIXTAPE_BALANCE.maxCustomTapes) {
+                const npcTape: CustomMixtape = {
+                  id: `tape_npc_${def.id}`,
+                  title: (att.tapeTitle ?? def.subject).slice(
+                    0,
+                    MIXTAPE_BALANCE.maxTitleLength
+                  ),
+                  shareCode: att.shareCode,
+                  createdDay: s.day,
+                  authorName: def.senderName,
+                  isNpcTape: true,
+                  labelColor: '#4EF0D0',
+                  stickerId: 'CASSETTE_HEART',
+                  params: decoded.params,
+                };
+                nextTapes = [...s.tapesOwned, npcTape];
+                nextActiveTapeId = npcTape.id;
+              }
+            }
+          }
+
+          return {
+            inventory: nextInv,
+            money: nextMoney,
+            coffeeBuffDaysRemaining: nextCoffeeBuff,
+            memoriesUnlocked: nextMemories,
+            blueprintsUnlocked: nextBlueprints,
+            postcardsCollected: nextPostcards,
+            tapesOwned: nextTapes,
+            activeTapeId: nextActiveTapeId,
+            mailbox: {
+              ...s.mailbox,
+              items: s.mailbox.items.map((it) =>
+                it.id === itemId ? { ...it, attachmentClaimed: true, opened: true } : it
+              ),
+              unreadIds: s.mailbox.unreadIds.filter((id) => id !== itemId),
+            },
+          };
+        });
+        get().pushFeedback(`Lampiran diterima: ${att.label}`, 'success');
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      replyToMailLetter: (itemId, replyId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const item = state.mailbox.items.find((it) => it.id === itemId);
+        if (!item || item.selectedReplyId) return false;
+        const def = LETTERS_BY_ID[item.letterId];
+        const chosen = def?.replyOptions?.find((r) => r.id === replyId);
+        if (!chosen || !def) return false;
+
+        SoundEngine.playSwitchClick();
+        set((s) => {
+          const prevCust = s.customers[def.senderId];
+          const nextCustomers = prevCust
+            ? {
+                ...s.customers,
+                [def.senderId]: {
+                  ...prevCust,
+                  affinity: clamp(
+                    prevCust.affinity + chosen.affinityDelta,
+                    STORY_BALANCE.minAffinity,
+                    STORY_BALANCE.maxAffinity
+                  ),
+                },
+              }
+            : s.customers;
+          const nextFlags = chosen.flagToSet
+            ? { ...s.storyFlags, [chosen.flagToSet]: true }
+            : s.storyFlags;
+
+          return {
+            customers: nextCustomers,
+            storyFlags: nextFlags,
+            mailbox: {
+              ...s.mailbox,
+              items: s.mailbox.items.map((it) =>
+                it.id === itemId
+                  ? {
+                      ...it,
+                      selectedReplyId: chosen.id,
+                      replyFollowUpText: chosen.responseLine,
+                      opened: true,
+                    }
+                  : it
+              ),
+              unreadIds: s.mailbox.unreadIds.filter((id) => id !== itemId),
+            },
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              lettersReplied: s.featureTelemetry.lettersReplied + 1,
+            },
+          };
+        });
+        get().pushFeedback(`Balasan dikirim kepada ${def.senderName}.`, 'success');
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      markAllMailReadLater: () => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          mailbox: markAllLettersReadCalmly(s.mailbox),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
       },
 
       setTelemetryOptIn: (enabled) => {

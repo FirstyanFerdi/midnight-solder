@@ -1,10 +1,15 @@
 import { Suspense, lazy, useState } from 'react';
-import { Bell, BookOpenCheck, Check, Compass, Eye, Wrench } from 'lucide-react';
+import { Bell, BookOpenCheck, Check, Compass, Eye, Mail, Wrench } from 'lucide-react';
 import { COMMISSIONS_BY_ID } from '../../data/commissions';
 
 const CommissionDesignModal = lazy(() =>
   import('../workbench/CommissionDesignModal').then((m) => ({
     default: m.CommissionDesignModal,
+  }))
+);
+const MailboxModal = lazy(() =>
+  import('../shop/MailboxModal').then((m) => ({
+    default: m.MailboxModal,
   }))
 );
 import { BLUEPRINTS_BY_ID } from '../../data/blueprints';
@@ -39,7 +44,9 @@ export function CounterView() {
   const scheduledArrivals = useGameStore((s) => s.scheduledArrivals);
   const activeOrders = useGameStore((s) => s.activeOrders);
   const activeCommissions = useGameStore((s) => s.activeCommissions);
+  const unreadMailCount = useGameStore((s) => s.mailbox.unreadIds.length);
   const [commissionModalOpen, setCommissionModalOpen] = useState(false);
+  const [mailboxModalOpen, setMailboxModalOpen] = useState(false);
   const decorSlots = useGameStore((s) => s.decorSlots);
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
   const displayShelf = useGameStore((s) => s.displayShelf);
@@ -148,6 +155,20 @@ export function CounterView() {
                   })}
                 </div>
               )}
+
+              <button
+                type="button"
+                onClick={() => setMailboxModalOpen(true)}
+                title="Kotak Surat Pintu Bengkel"
+                aria-label="Buka Kotak Surat Bengkel"
+                className="px-2.5 py-1.5 rounded-lg bg-[#0F1423]/85 border border-[#4EF0D0]/45 text-xs font-mono text-[#4EF0D0] inline-flex items-center gap-1.5 hover:border-[#F5A623]"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Surat</span>
+                {unreadMailCount > 0 && (
+                  <span className="w-2 h-2 rounded-full bg-[#F5A623]" />
+                )}
+              </button>
 
               <CatBautWidget area="COUNTER" />
             </div>
@@ -351,6 +372,14 @@ export function CounterView() {
           <CommissionDesignModal
             isOpen={commissionModalOpen}
             onClose={() => setCommissionModalOpen(false)}
+          />
+        </Suspense>
+      )}
+      {mailboxModalOpen && (
+        <Suspense fallback={null}>
+          <MailboxModal
+            isOpen={mailboxModalOpen}
+            onClose={() => setMailboxModalOpen(false)}
           />
         </Suspense>
       )}
