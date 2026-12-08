@@ -25,6 +25,7 @@ interface TopBarHUDProps {
   onOpenAchievements: () => void;
   onOpenPractice: () => void;
   onOpenNeighborhood?: () => void;
+  onOpenTapeDeck?: () => void;
 }
 
 export function TopBarHUD({
@@ -36,6 +37,7 @@ export function TopBarHUD({
   onOpenAchievements,
   onOpenPractice,
   onOpenNeighborhood,
+  onOpenTapeDeck,
 }: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
@@ -53,6 +55,11 @@ export function TopBarHUD({
   const unlockedTracks = useGameStore((s) => s.unlockedTracks);
   const selectedTrack = useGameStore((s) => s.selectedTrack);
   const selectMusicTrack = useGameStore((s) => s.selectMusicTrack);
+  const tapesOwned = useGameStore((s) => s.tapesOwned);
+  const activeTapeId = useGameStore((s) => s.activeTapeId);
+  const activeCustomTape = activeTapeId
+    ? tapesOwned.find((t) => t.id === activeTapeId) ?? null
+    : null;
   const flow = useGameStore((s) => s.flow);
   const starsWorkshop = useGameStore((s) => s.starsWorkshop);
   const ngPlusCount = useGameStore((s) => s.ngPlusCount);
@@ -273,6 +280,27 @@ export function TopBarHUD({
             <Trophy className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
             <span className="font-mono">{achievementsCount}/{ACHIEVEMENTS.length}</span>
           </button>
+
+          {onOpenTapeDeck && (
+            <button
+              type="button"
+              onClick={onOpenTapeDeck}
+              title={
+                activeCustomTape
+                  ? `Tape Deck · Sedang memutar: ${activeCustomTape.title}`
+                  : 'Tape Deck · Studio Kaset Pita Kustom'
+              }
+              aria-label="Buka Tape Deck Studio Kaset"
+              className={`min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors ${
+                activeCustomTape ? 'text-[#F5A623] bg-[#F5A623]/10' : 'text-[#4EF0D0]'
+              }`}
+            >
+              <Disc3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden 2xl:inline max-w-[90px] truncate">
+                {activeCustomTape ? activeCustomTape.title : 'Tape Deck'}
+              </span>
+            </button>
+          )}
 
           {ownedUpgrades.includes('pemutar_lofi') && unlockedTracks.length > 1 && (
             <button

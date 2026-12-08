@@ -64,6 +64,11 @@ const NeighborhoodMapModal = lazy(() =>
     default: m.NeighborhoodMapModal,
   }))
 );
+const TapeDeckModal = lazy(() =>
+  import('./components/shop/TapeDeckModal').then((m) => ({
+    default: m.TapeDeckModal,
+  }))
+);
 const MorningPrepModal = lazy(() =>
   import('./components/shop/MorningPrepModal').then((m) => ({
     default: m.MorningPrepModal,
@@ -113,6 +118,11 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
   const seed = useGameStore((s) => s.seed);
   const ending = useGameStore((s) => s.ending);
   const radioActive = useGameStore((s) => s.radioState.active);
+  const tapesOwned = useGameStore((s) => s.tapesOwned);
+  const activeTapeId = useGameStore((s) => s.activeTapeId);
+  const activeCustomTape = activeTapeId
+    ? tapesOwned.find((t) => t.id === activeTapeId) ?? null
+    : null;
 
   useEffect(() => {
     const isSilentEndingB = phase === 'ENDING' && ending === 'B_PROFESSIONAL';
@@ -132,6 +142,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
       volumeMusic,
       hasLofiUpgrade: ownedUpgrades.includes('pemutar_lofi'),
       radioActive,
+      customMixtape: activeCustomTape,
     });
   }, [
     phase,
@@ -147,6 +158,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
     seed,
     ending,
     radioActive,
+    activeCustomTape,
     galleryMode,
   ]);
 
@@ -210,6 +222,7 @@ export function App() {
   const [dailyShiftOpen, setDailyShiftOpen] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [neighborhoodOpen, setNeighborhoodOpen] = useState(false);
+  const [tapeDeckOpen, setTapeDeckOpen] = useState(false);
   const [galleryMode, setGalleryMode] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -431,6 +444,7 @@ export function App() {
           onOpenAchievements={() => setAchievementsOpen(true)}
           onOpenPractice={() => setPracticeOpen(true)}
           onOpenNeighborhood={() => setNeighborhoodOpen(true)}
+          onOpenTapeDeck={() => setTapeDeckOpen(true)}
         />
       )}
 
@@ -764,6 +778,14 @@ export function App() {
           <NeighborhoodMapModal
             isOpen={neighborhoodOpen}
             onClose={() => setNeighborhoodOpen(false)}
+          />
+        </Suspense>
+      )}
+      {tapeDeckOpen && (
+        <Suspense fallback={null}>
+          <TapeDeckModal
+            isOpen={tapeDeckOpen}
+            onClose={() => setTapeDeckOpen(false)}
           />
         </Suspense>
       )}

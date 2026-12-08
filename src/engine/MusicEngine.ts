@@ -1,5 +1,6 @@
 import { RADIO_BALANCE } from '../data/balance';
-import { MusicTrackId, WeatherType } from '../types/game';
+import { CustomMixtape, MixtapeInstrument, MixtapeParams, MusicTrackId, WeatherType } from '../types/game';
+import { GeneratedMixtapeTrack, generateTrack } from './MixtapeEngine';
 import {
   generateBar,
   generateProgression,
@@ -22,6 +23,8 @@ export interface MusicSyncState {
   volumeMusic: number;
   hasLofiUpgrade: boolean;
   radioActive?: boolean;
+  customMixtape?: CustomMixtape | null;
+  previewParams?: MixtapeParams | null;
 }
 
 class MusicEngineClass {
@@ -40,6 +43,8 @@ class MusicEngineClass {
   private stepInBar = 0;
   private nextStepTime = 0;
   private progression: MusicProgression | null = null;
+  private customTrack: GeneratedMixtapeTrack | null = null;
+  private customTrackKey = '';
 
   private syncParams: MusicSyncState = {
     isActive: false,
@@ -108,6 +113,21 @@ class MusicEngineClass {
     const prev = this.syncParams;
     this.syncParams = { ...prev, ...next };
 
+    const activeParams =
+      this.syncParams.previewParams ?? this.syncParams.customMixtape?.params ?? null;
+    if (activeParams) {
+      const nextKey = JSON.stringify(activeParams);
+      if (this.customTrackKey !== nextKey || !this.customTrack) {
+        this.customTrack = generateTrack(activeParams, this.syncParams.seed);
+        this.customTrackKey = nextKey;
+        this.barIndex = 0;
+        this.stepInBar = 0;
+      }
+    } else {
+      this.customTrack = null;
+      this.customTrackKey = '';
+    }
+
     const needRebuildProgression =
       !this.progression ||
       prev.trackId !== this.syncParams.trackId ||
@@ -123,7 +143,7 @@ class MusicEngineClass {
     }
 
     const shouldRun =
-      this.syncParams.isActive &&
+      (this.syncParams.isActive || Boolean(this.syncParams.previewParams)) &&
       !this.syncParams.isEndingSilent &&
       this.syncParams.volumeMusic > 0.005;
 
@@ -144,6 +164,15 @@ class MusicEngineClass {
       this.syncParams.volumeMusic * 0.42 * storyDuck * radioDuck * upgradePresence;
     this.musicBus.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.25);
 
+    if (this.vinylGain) {
+      const crackleVal = activeParams ? activeParams.vinylCrackle * 0.04 : 0.08;
+      this.vinylGain.gain.setTargetAtTime(crackleVal, this.ctx.currentTime, 0.15);
+    }
+    if (this.wobbleGain) {
+      const wobbleCents = activeParams ? activeParams.tapeWobble * 3.5 : 4.5;
+      this.wobbleGain.gain.setTargetAtTime(wobbleCents, this.ctx.currentTime, 0.15);
+    }
+
     if (!this.isPlaying) {
       this.isPlaying = true;
       this.barIndex = 0;
@@ -151,6 +180,10 @@ class MusicEngineClass {
       this.nextStepTime = this.ctx.currentTime + 0.08;
       this.schedulerId = window.setInterval(() => this.tickScheduler(), 90);
     }
+  }
+
+  public setPreviewParams(params: MixtapeParams | null): void {
+    this.syncState({ previewParams: params });
   }
 
   public duckBriefly(): void {
@@ -175,16 +208,24 @@ class MusicEngineClass {
   }
 
   private tickScheduler(): void {
-    if (!this.ctx || !this.musicBus || !this.progression || !this.isPlaying) return;
+    if (!this.ctx || !this.musicBus || !this.isPlaying) return;
+    if (!this.customTrack && !this.progression) return;
     const lookaheadSec = 0.22;
+    const tempoBpm = this.customTrack
+      ? this.customTrack.params.tempo
+      : this.progression!.tempoBpm;
+    const swingRatio = this.customTrack
+      ? 0.5 + (this.customTrack.params.swing / 100) * 0.18
+      : this.progression!.swingRatio;
+
     while (this.nextStepTime < this.ctx.currentTime + lookaheadSec) {
       this.scheduleStep(this.barIndex, this.stepInBar, this.nextStepTime);
 
-      const eighthSec = 60 / this.progression.tempoBpm / 2;
+      const eighthSec = 60 / tempoBpm / 2;
       const isEvenStep = this.stepInBar % 2 === 0;
       const stepDur = isEvenStep
-        ? eighthSec * (this.progression.swingRatio * 2)
-        : eighthSec * ((1 - this.progression.swingRatio) * 2);
+        ? eighthSec * (swingRatio * 2)
+        : eighthSec * ((1 - swingRatio) * 2);
 
       this.nextStepTime += stepDur;
       this.stepInBar += 1;
@@ -196,7 +237,60 @@ class MusicEngineClass {
   }
 
   private scheduleStep(barIdx: number, step: number, time: number): void {
-    if (!this.ctx || !this.musicBus || !this.progression) return;
+    if (!this.ctx || !this.musicBus) return;
+    if (this.customTrack) {
+      const ct = this.customTrack;
+      const bar = ct.bars[barIdx % ct.bars.length];
+      const stepSec = 60 / ct.params.tempo / 2;
+      const inst: MixtapeInstrument = ct.params.instrument;
+      const reverbTail = 1 + ct.params.reverbLevel * 0.14;
+      const flowBoost = 0.88 + Math.min(5, this.syncParams.flowLevel) * 0.04;
+
+      for (const ev of bar.chordNotes) {
+        if (ev.step === step) {
+          this.playInstrumentVoice(
+            inst,
+            ev.midi,
+            time,
+            ev.durationSteps * stepSec * 0.92 * reverbTail,
+            ev.velocity * 0.3 * flowBoost
+          );
+        }
+      }
+      for (const ev of bar.bassNotes) {
+        if (ev.step === step) {
+          this.playBassNote(ev.midi, time, ev.durationSteps * stepSec * 0.9, ev.velocity * 0.36);
+        }
+      }
+      for (const ev of bar.melodyNotes) {
+        if (ev.step === step) {
+          this.playInstrumentVoice(
+            inst,
+            ev.midi,
+            time,
+            ev.durationSteps * stepSec * 0.95 * reverbTail,
+            ev.velocity * 0.42 * flowBoost
+          );
+          if (ct.params.hasMiraGuitarLayer && (step === 0 || step === 4)) {
+            this.playInstrumentVoice(
+              'PLUCK',
+              ev.midi + 12,
+              time + 0.03,
+              stepSec * 1.4,
+              0.18
+            );
+          }
+        }
+      }
+      for (const hit of bar.drumHits) {
+        if (hit.step === step) {
+          this.playDrumHit(hit.kind, time, hit.velocity * 0.38);
+        }
+      }
+      return;
+    }
+
+    if (!this.progression) return;
     const chord = this.progression.bars[barIdx % this.progression.bars.length];
     const bar = generateBar({
       seed: this.syncParams.seed,
@@ -231,6 +325,54 @@ class MusicEngineClass {
         this.playDrumHit(hit.kind, time, hit.velocity * 0.4);
       }
     }
+  }
+
+  private playInstrumentVoice(
+    inst: MixtapeInstrument,
+    midi: number,
+    time: number,
+    dur: number,
+    amp: number
+  ): void {
+    if (inst === 'RHODES') {
+      this.playRhodesNote(midi, time, dur, amp);
+      return;
+    }
+    if (!this.ctx || !this.musicBus) return;
+    const freq = midiToFrequency(midi);
+    const osc = this.ctx.createOscillator();
+    osc.type = inst === 'PLUCK' ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(freq, time);
+    if (this.wobbleGain) {
+      this.wobbleGain.connect(osc.detune);
+    }
+
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(inst === 'PLUCK' ? 1950 : 950, time);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(amp, time + (inst === 'PLUCK' ? 0.012 : 0.14));
+    g.gain.exponentialRampToValueAtTime(0.0008, time + Math.max(0.12, dur));
+
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(this.musicBus);
+    osc.onended = () => {
+      if (this.wobbleGain) {
+        try {
+          this.wobbleGain.disconnect(osc.detune);
+        } catch {
+          // ignore
+        }
+      }
+      osc.disconnect();
+      lp.disconnect();
+      g.disconnect();
+    };
+    osc.start(time);
+    osc.stop(time + Math.max(0.14, dur) + 0.04);
   }
 
   private playRhodesNote(midi: number, time: number, dur: number, amp: number): void {

@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, beforeEach } from 'vitest';
 import {
   DEFAULT_MIXTAPE_PARAMS,
+  isDrumPatternUnlocked,
+  isProgressionUnlocked,
   MIXTAPE_DRUM_PATTERNS,
   MIXTAPE_PROGRESSIONS,
 } from '../src/data/mixtapePresets';
+import { useGameStore } from '../src/store/useGameStore';
 import { getTapeTasteProfile, MAIN_CAST_TASTE_PROFILES } from '../src/data/tapeTaste';
 import {
   computeProceduralCoverPattern,
@@ -173,5 +176,68 @@ describe('MixtapeEngine, Taste Matching & KKTAPE Codec', () => {
     const cover = computeProceduralCoverPattern(miraPerfect);
     expect(cover.grid).toHaveLength(4);
     expect(cover.grid[0]).toHaveLength(6);
+  });
+});
+
+describe('Mixtape Store Integration & Unlocks', () => {
+  beforeEach(() => {
+    useGameStore.getState().startNewGame('NORMAL');
+  });
+
+  it('unlocks progressions and drums via workshop progression without FOMO', () => {
+    const progLv3 = MIXTAPE_PROGRESSIONS.find((p) => p.unlockRule?.minLevel === 3)!;
+    const drumMem4 = MIXTAPE_DRUM_PATTERNS.find((d) => d.unlockRule?.minMemories === 4)!;
+
+    expect(isProgressionUnlocked(progLv3, { level: 1, memoriesUnlocked: [], achievements: [] })).toBe(false);
+    expect(isProgressionUnlocked(progLv3, { level: 3, memoriesUnlocked: [], achievements: [] })).toBe(true);
+
+    expect(isDrumPatternUnlocked(drumMem4, { level: 1, memoriesUnlocked: ['a', 'b'] })).toBe(false);
+    expect(isDrumPatternUnlocked(drumMem4, { level: 1, memoriesUnlocked: ['a', 'b', 'c', 'd'] })).toBe(true);
+  });
+
+  it('saves, selects, imports via KKTAPE code, enforces max 12 tapes, and deletes safely', () => {
+    const store = useGameStore.getState();
+    const saved = store.saveCustomMixtape({
+      title: 'Gerimis Jam 1 Pagi',
+      labelColor: '#F5A623',
+      stickerId: 'BAUT_PAW',
+      params: { ...DEFAULT_MIXTAPE_PARAMS, tempo: 80 },
+    });
+    expect(saved).not.toBeNull();
+    expect(useGameStore.getState().activeTapeId).toBe(saved!.id);
+    expect(useGameStore.getState().featureTelemetry.tapesCreated).toBe(1);
+
+    const badImport = useGameStore.getState().importMixtapeFromCode('KKTAPE-SALAH');
+    expect(badImport.ok).toBe(false);
+
+    const goodImport = useGameStore.getState().importMixtapeFromCode(
+      saved!.shareCode,
+      'Impor Sahabat'
+    );
+    expect(goodImport.ok).toBe(true);
+    expect(useGameStore.getState().tapesOwned).toHaveLength(2);
+
+    // Isi hingga 12 dan pastikan ke-13 ditolak rapi
+    for (let i = 2; i < 12; i += 1) {
+      useGameStore.getState().saveCustomMixtape({
+        title: `Kaset #${i + 1}`,
+        labelColor: '#4EF0D0',
+        stickerId: 'NONE',
+        params: DEFAULT_MIXTAPE_PARAMS,
+      });
+    }
+    expect(useGameStore.getState().tapesOwned).toHaveLength(12);
+    const overCap = useGameStore.getState().saveCustomMixtape({
+      title: 'Kaset Ke-13',
+      labelColor: '#4EF0D0',
+      stickerId: 'NONE',
+      params: DEFAULT_MIXTAPE_PARAMS,
+    });
+    expect(overCap).toBeNull();
+
+    // Hapus kaset aktif harus mengembalikan activeTapeId ke null
+    const currActive = useGameStore.getState().activeTapeId!;
+    useGameStore.getState().deleteCustomMixtape(currActive);
+    expect(useGameStore.getState().activeTapeId).toBeNull();
   });
 });

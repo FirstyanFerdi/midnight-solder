@@ -13,6 +13,7 @@ import {
   INTERVIEW_BALANCE,
   JUNK_BIN_BALANCE,
   MARKET_BALANCE,
+  MIXTAPE_BALANCE,
   NG_PLUS_BALANCE,
   PART_QUALITY_SCORES,
   SAVE_VERSION,
@@ -199,9 +200,14 @@ import {
   evaluateCommissionModulesOutcome,
 } from '../engine/CommissionEngine';
 import {
+  decodeMixtapeCode,
+  encodeMixtapeCode,
+} from '../engine/MixtapeEngine';
+import {
   ComponentKey,
   CommissionDesignDraft,
   CommissionOrder,
+  CustomMixtape,
   DecorSlot,
   DiagnosticGuessCategory,
   DifficultyPreset,
@@ -212,6 +218,8 @@ import {
   MemoryFragment,
   MiniGameResult,
   MiniGameType,
+  MixtapeParams,
+  MixtapeStickerId,
   MusicTrackId,
   PerkId,
   QueueCustomer,
@@ -438,6 +446,21 @@ export interface GameActions {
     stars: 1 | 2 | 3 | 4 | 5;
   } | null;
   startFreeCommissionRevision: (commissionId: string) => boolean;
+  // Fase 8: Mixtape Maker
+  saveCustomMixtape: (input: {
+    id?: string;
+    title: string;
+    labelColor: string;
+    stickerId: MixtapeStickerId;
+    params: MixtapeParams;
+  }) => CustomMixtape | null;
+  selectActiveCustomTape: (tapeId: string | null) => void;
+  renameCustomMixtape: (tapeId: string, newTitle: string) => void;
+  deleteCustomMixtape: (tapeId: string) => void;
+  importMixtapeFromCode: (
+    rawCode: string,
+    customTitle?: string
+  ) => { ok: boolean; tape?: CustomMixtape; error?: string };
   setTelemetryOptIn: (enabled: boolean) => void;
   clearTelemetryLogs: () => void;
   exportTelemetryLogsJson: () => string;
@@ -5142,6 +5165,144 @@ export const useGameStore = create<GameStore>()(
         return true;
       },
 
+      saveCustomMixtape: (input) => {
+        SoundEngine.unlock();
+        const state = get();
+        const cleanTitle =
+          input.title.trim().slice(0, MIXTAPE_BALANCE.maxTitleLength) ||
+          `Kaset Malam #${state.tapesOwned.length + 1}`;
+        const shareCode = encodeMixtapeCode(input.params);
+        const existingIdx = input.id
+          ? state.tapesOwned.findIndex((t) => t.id === input.id)
+          : -1;
+
+        if (
+          existingIdx === -1 &&
+          state.tapesOwned.length >= MIXTAPE_BALANCE.maxCustomTapes
+        ) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback(
+            `Rak kaset sudah penuh (${MIXTAPE_BALANCE.maxCustomTapes} kaset). Hapus salah satu untuk merekam baru.`,
+            'warn',
+            true
+          );
+          return null;
+        }
+
+        const tapeObj: CustomMixtape =
+          existingIdx >= 0
+            ? {
+                ...state.tapesOwned[existingIdx],
+                title: cleanTitle,
+                labelColor: input.labelColor,
+                stickerId: input.stickerId,
+                params: input.params,
+                shareCode,
+              }
+            : {
+                id: `tape_${state.day}_${Date.now()}_${state.tapesOwned.length}`,
+                title: cleanTitle,
+                shareCode,
+                createdDay: state.day,
+                authorName: 'Teknisi Bengkel',
+                labelColor: input.labelColor,
+                stickerId: input.stickerId,
+                params: input.params,
+              };
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          tapesOwned:
+            existingIdx >= 0
+              ? s.tapesOwned.map((t, i) => (i === existingIdx ? tapeObj : t))
+              : [...s.tapesOwned, tapeObj],
+          activeTapeId: tapeObj.id,
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            tapesCreated:
+              existingIdx >= 0
+                ? s.featureTelemetry.tapesCreated
+                : s.featureTelemetry.tapesCreated + 1,
+          },
+        }));
+        get().pushFeedback(`Kaset "${tapeObj.title}" direkam & langsung diputar!`, 'success');
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return tapeObj;
+      },
+
+      selectActiveCustomTape: (tapeId) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        const state = get();
+        const found = tapeId ? state.tapesOwned.find((t) => t.id === tapeId) : null;
+        set({ activeTapeId: found ? found.id : null });
+        if (found) {
+          get().pushFeedback(`[kaset diputar: ${found.title}]`, 'info');
+        } else {
+          get().pushFeedback('Kembali ke kaset bawaan pemutar lo-fi.', 'info');
+        }
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      renameCustomMixtape: (tapeId, newTitle) => {
+        const clean = newTitle.trim().slice(0, MIXTAPE_BALANCE.maxTitleLength);
+        if (!clean) return;
+        set((s) => ({
+          tapesOwned: s.tapesOwned.map((t) =>
+            t.id === tapeId ? { ...t, title: clean } : t
+          ),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      deleteCustomMixtape: (tapeId) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          tapesOwned: s.tapesOwned.filter((t) => t.id !== tapeId),
+          activeTapeId: s.activeTapeId === tapeId ? null : s.activeTapeId,
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      importMixtapeFromCode: (rawCode, customTitle) => {
+        SoundEngine.unlock();
+        const decoded = decodeMixtapeCode(rawCode);
+        if (!decoded.ok) {
+          SoundEngine.playErrorBuzz();
+          return { ok: false, error: decoded.error };
+        }
+        const state = get();
+        if (state.tapesOwned.length >= MIXTAPE_BALANCE.maxCustomTapes) {
+          return {
+            ok: false,
+            error: `Rak kaset penuh (${MIXTAPE_BALANCE.maxCustomTapes}/${MIXTAPE_BALANCE.maxCustomTapes}).`,
+          };
+        }
+        const cleanTitle = (customTitle ?? '').trim().slice(0, MIXTAPE_BALANCE.maxTitleLength) ||
+          `Impor Kaset #${state.tapesOwned.length + 1}`;
+        const imported: CustomMixtape = {
+          id: `tape_imp_${Date.now()}_${state.tapesOwned.length}`,
+          title: cleanTitle,
+          shareCode: encodeMixtapeCode(decoded.params),
+          createdDay: state.day,
+          authorName: 'Kode Berbagi',
+          labelColor: '#4EF0D0',
+          stickerId: 'CASSETTE_HEART',
+          params: decoded.params,
+        };
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          tapesOwned: [...s.tapesOwned, imported],
+          activeTapeId: imported.id,
+        }));
+        get().pushFeedback(`Berhasil mengimpor "${imported.title}"!`, 'success');
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return { ok: true, tape: imported };
+      },
+
       setTelemetryOptIn: (enabled) => {
         SoundEngine.unlock();
         SoundEngine.playSwitchClick();
@@ -5178,6 +5339,14 @@ export const useGameStore = create<GameStore>()(
             ...s.stats,
             playTimeSeconds: s.stats.playTimeSeconds + Math.round(deltaSec),
           },
+          featureTelemetry: s.activeTapeId
+            ? {
+                ...s.featureTelemetry,
+                tapeMinutesPlayed:
+                  Math.round((s.featureTelemetry.tapeMinutesPlayed + deltaSec / 60) * 100) /
+                  100,
+              }
+            : s.featureTelemetry,
         }));
       },
 
