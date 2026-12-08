@@ -221,3 +221,27 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 
 53. **Kustomisasi Teknisi Kosmetik Murni & Pengurutan `toolLayout`**
     - Seluruh 24 item kosmetik dan palet warna di `cosmetics.ts` bersifat kosmetik murni (`0` bonus uang/stat tempur); susunan 6 alat pada `ToolRack.tsx` disimpan ke `toolLayout` dan disinkronkan langsung dengan shortcut keyboard `1–6` di `App.tsx`.
+
+---
+
+## Keputusan Tambahan Fase 8 (v1.3)
+
+54. **Migrasi Save `v8 -> v9` & Pemisahan State Fase 8**
+    - `SAVE_VERSION` dinaikkan ke `9` di `src/data/balance.ts` dengan migrasi berantai `v1..v8 -> v9` di `src/engine/SaveManager.ts` untuk `activeCommissions`, `commissionHistory`, `tapesOwned`, `activeTapeId`, `tapeGiftHistory`, `tapeTasteKnown`, `mailbox`, `lettersAlbum`, `postcardsCollected`, dan 9 counter telemetri baru pada `featureTelemetry`.
+    - Pesanan Khusus memakai antrean `CommissionOrder` terpisah (`maxActiveCommissions = 2`, tawaran maksimal `1/malam` mulai Hari 5) sehingga rumus kualitas servis reguler `Q = clamp(0.20*C + 0.50*A + 0.30*K - P, 0, 100)` serta jadwal cerita utama 14 hari tetap tidak tersentuh.
+
+55. **Matriks Komponen Pesanan Khusus Bebas Dominasi & Revisi Gratis 1×**
+    - Seluruh kategori di `src/data/commissionParts.ts` (*7 casing, 7 komponen inti, 5 modul perakitan, 7 pelengkap*) diuji secara matematis pada `tests/CommissionEngine.test.ts` agar tidak ada satu opsi pun yang mendominasi penuh (*strict Pareto dominance*) seluruh 5 atribut (`DAYA`, `TAHAN`, `JELAS`, `MUDAH`, `GAYA`).
+    - Seluruh 42 brief (`32 generik + 10 tokoh utama`) diverifikasi dengan solver `findAchievableSolutionForBrief` agar pasti dapat diselesaikan (`>= 4★`) di hari bukanya; hasil `<= 2★` otomatis memperoleh **1× revisi gratis** tanpa potongan kas atau komponen ulang dan penalti reputasi dibatasi maksimal `-1`.
+
+56. **Codec `KKTAPE-` Crockford Base32 + CRC-8 & Perluasan `MusicEngine`**
+    - Parameter `MixtapeParams` dikemas ke payload 8-byte (termasuk checksum CRC-8 polinomial `0x07`) lalu di-encode ke string `KKTAPE-XXXXX-XXXXX-XXX` memakai alfabet Crockford Base32 tanpa huruf membingungkan `I/L/O/U`, lengkap dengan pemeriksaan padding bit agar mutasi karakter acak ditolak bersih tanpa melempar *exception*.
+    - `MusicEngine.ts` memutar trek buatan `generateTrack(params)` ketika `activeTapeId` menunjuk ke `CustomMixtape` atau pratinjau `TapeDeckModal`, menyesuaikan ketebalan vinyl crackle & wobble kaset, memutar layer gitar tambahan Mira saat dibuka, serta membersihkan seluruh node Web Audio ketika berhenti atau tutup.
+
+57. **Kotak Surat Tanpa Tekanan & Validasi Anti-Spoiler 109 Surat**
+    - Surat diantar tertunda `1–4 hari` (`MAILBOX_BALANCE`), bertahan permanen tanpa kedaluwarsa, memakai indikator titik kecil non-mendesak + tombol **"Baca semua nanti"**, dan mendukung balasan 2 nada (*Hangat* vs *Jenaka*) tanpa jawaban salah.
+    - `validateLettersRegistry()` pada `src/data/letters/index.ts` memvalidasi `>= 100` surat (`109` total, `>= 10` per tokoh utama), validitas seluruh template kartu pos (`14` template di `postcardSprites.ts`), keabsahan semua `StoryFlag`, serta validitas dekode `KKTAPE-` pada kaset kiriman NPC.
+
+58. **Hadiah Kaset Lintas Sistem & Keseimbangan Ekonomi v1.3**
+    - Menghadiahkan mixtape ke pelanggan membuka interaksi khas tiap tokoh (`char_mira`: lapisan gitar akustik pada kaset, `char_hendra`: peluang segmen *Kiriman Pendengar* di Radio Gang, `char_sari` / `char_raka`: kehangatan titik gang) sekaligus mencatat selera di Journal tab *Kaset*.
+    - Simulasi ekonomi `500 × 3` pada `scripts/simulateEconomy.ts` diperluas mencakup bot yang mengerjakan Pesanan Khusus mulai Hari 5, membuktikan keseimbangan pendapatan **Pemain Ahli / Pemain Biasa = 1.26x** (`<= 1.6x`) dengan kelulusan sewa Hari 14 berturut-turut `92.6%`, `100%`, `100%`.

@@ -1,50 +1,50 @@
-# Laporan Simulasi Ekonomi & Keseimbangan — Korslet Kenangan (v1.2)
+# Laporan Simulasi Ekonomi & Keseimbangan — Korslet Kenangan (v1.3)
 
-Dokumen ini merangkum hasil simulasi otomatis `scripts/simulateEconomy.ts` (`corepack pnpm run sim:economy`) sebanyak **500 kali simulasi penuh (Hari 1–14 Cerita + Hari 15–21 Endless)** untuk tiga profil pemain pada v1.2 (mencakup *VarietyDirector* lintas 14 modul meja kerja, 30 perangkat, 90 fragmen Kenangan, Mutator Tier 2–3, **Wawancara Gejala**, **Bangku Proyek & Rak Pajangan**, **Kejadian Malam**, **Peta Gang**, dan **Magang Sore Dimas**).
+Dokumen ini merangkum hasil simulasi otomatis `scripts/simulateEconomy.ts` (`corepack pnpm run sim:economy`) sebanyak **500 kali simulasi penuh (Hari 1–14 Cerita + Hari 15–21 Endless)** untuk tiga profil pemain pada v1.3 (mencakup *VarietyDirector* lintas 14 modul meja kerja, 30 perangkat, 90 fragmen Kenangan, Mutator Tier 2–3, Wawancara Gejala, Bangku Proyek & Rak Pajangan, Kejadian Malam, Peta Gang, Magang Sore Dimas, dan **Pesanan Khusus** mulai Hari ke-5).
 
 ## 1. Profil Bot Simulasi
 
-| Profil Bot | Akurasi Dasar (+Offset Modul) | Tingkat Terima Order | Pakai Komponen Segar | Peluang Overheat | Sukses Tantangan Opsional | Aktivitas Fase 7 (v1.2) |
+| Profil Bot | Akurasi Dasar (+Offset Modul) | Tingkat Terima Order | Pakai Komponen Segar | Peluang Overheat | Sukses Tantangan Opsional | Aktivitas Fase 7–8 (v1.3) |
 | :--- | --- | --- | --- | --- | --- | --- |
-| **Pemula** | 56–74 (±2) | 72% | 78% | 25% | 15% | 10% coba tebak wawancara; 1 kejadian malam/hari; tanpa mutator aktif |
-| **Pemain Biasa** | 75–89 (±2) | 90% | 95% | 8% | 45% | 35% wawancara (60% tepat); merakit 1 proyek/3 hari; kunjungan gang & Magang Dimas |
-| **Pemain Ahli** | 88–97 (±2) | 100% | 100% | 2% | 85% | 65% wawancara (85% tepat); merakit 1 proyek/3 hari; kunjungan gang & Magang Dimas |
+| **Pemula** | 56–74 (±2) | 72% | 78% | 25% | 15% | 10% wawancara; 45% terima Pesanan Khusus (3★); tanpa mutator |
+| **Pemain Biasa** | 75–89 (±2) | 90% | 95% | 8% | 45% | 35% wawancara; 80% terima Pesanan Khusus (4★); 1 rakitan/3 hari; Magang & Peta Gang |
+| **Pemain Ahli** | 88–97 (±2) | 100% | 100% | 2% | 85% | 65% wawancara; 100% terima Pesanan Khusus (5★ + nego); 1 rakitan/3 hari; Magang & Peta Gang |
 
-## 2. Hasil Simulasi Empiris (500 Run / Profil — v1.2)
+## 2. Hasil Simulasi Empiris (500 Run / Profil — v1.3)
 
 | Metrik | Pemula | Pemain Biasa | Pemain Ahli |
 | :--- | --- | --- | --- |
-| **Lulus Sewa Hari 7 (langsung)** | 98.2% | 100.0% | 100.0% |
-| **Lulus Sewa Hari 14** | 87.2% (target >= 35%) | 100.0% (target >= 70%) | 100.0% (target >= 95%) |
-| **Lulus Sewa Endless Hari 21** | 62.8% | 100.0% | 100.0% |
-| **Rata-rata Total Pendapatan 14 Hari** | Rp 5.169.263 | Rp 8.161.708 | Rp 10.059.389 |
-| **Rata-rata Kas Akhir Hari 14** | Rp 791.804 | Rp 2.741.736 | Rp 4.294.161 |
+| **Lulus Sewa Hari 7 (langsung)** | 99.0% | 100.0% | 100.0% |
+| **Lulus Sewa Hari 14** | 92.6% (target >= 35%) | 100.0% (target >= 70%) | 100.0% (target >= 95%) |
+| **Lulus Sewa Endless Hari 21** | 73.6% | 100.0% | 100.0% |
+| **Rata-rata Total Pendapatan 14 Hari** | Rp 5.383.072 | Rp 8.435.672 | Rp 10.613.448 |
+| **Rata-rata Kas Akhir Hari 14** | Rp 886.975 | Rp 3.087.104 | Rp 4.947.984 |
 | **Rata-rata Upgrade Dimiliki** | 2.0 | 4.0 | 6.0 |
-| **Rata-rata Level Bengkel (1–10)** | 8.9 | 10.0 | 10.0 |
-| **Rata-rata Fragmen Kenangan (dari 90)** | 37.1 | 62.6 | 78.8 |
+| **Rata-rata Level Bengkel (1–10)** | 8.8 | 10.0 | 10.0 |
+| **Rata-rata Fragmen Kenangan (dari 90)** | 37.2 | 60.7 | 77.1 |
 | **Modul Meja Kerja Unik Dijumpai (14 Hari)** | 14.0 / 14 | 14.0 / 14 | 14.0 / 14 |
-| **Order Bermutator Selesai (14 Hari)** | 0 (nonaktif) | 11.9 | 12.7 |
+| **Pesanan Khusus Selesai (14 Hari)** | 2.1 | 4.6 | 6.3 |
+| **Order Bermutator Selesai (14 Hari)** | 0 (nonaktif) | 10.9 | 11.1 |
 | **Rakitan Terjual di Etalase (14 Hari)** | 0.0 | 4.0 | 4.0 |
 | **Kejadian Malam Dialami (14 Hari)** | 14.0 | 14.0 | 14.0 |
 | **Total Kehangatan Gang (Akhir H14)** | 9.7 / 40 | 16.6 / 40 | 16.7 / 40 |
-| **Rentang Kas Akhir H14** | Rp 683 – Rp 2.676.854 | Rp 1.221.117 – Rp 3.967.107 | Rp 3.036.600 – Rp 5.842.068 |
+| **Rentang Kas Akhir H14** | Rp 11.319 – Rp 2.599.616 | Rp 1.663.225 – Rp 4.680.050 | Rp 3.627.196 – Rp 6.518.787 |
 
-## 3. Verifikasi Ambang Keseimbangan v1.2
+## 3. Verifikasi Ambang Keseimbangan v1.3
 
-- **Pemain Biasa lulus sewa Hari 7 & Hari 14 `>= 70%`**: **LULUS** (100% Hari 7, 100% Hari 14).
-- **Pemula tetap bisa bertahan (`>= 35%` tanpa buntu)**: **LULUS** (87.2% langsung, tetap dilindungi jalur pinjaman ruko / bantuan pelanggan).
-- **Pemain Ahli lulus sewa Hari 14 `>= 95%`**: **LULUS** (100%).
-- **Rasio pendapatan Ahli vs Biasa tidak melebihi `1.6x`**: **LULUS** — rasio **Pemain Ahli / Pemain Biasa = `1.23x`** (`10.059.389 / 8.161.708 = 1.23`).
+- **Pemain Biasa lulus sewa Hari 7 & Hari 14 `>= 70%`**: **LULUS** (100.0% Hari 7, 100.0% Hari 14).
+- **Pemula tetap bisa bertahan (`>= 35%` tanpa buntu)**: **LULUS** (92.6% langsung, tetap dilindungi jalur pinjaman ruko / bantuan pelanggan).
+- **Pemain Ahli lulus sewa Hari 14 `>= 95%`**: **LULUS** (100.0%).
+- **Rasio pendapatan Ahli vs Biasa tidak melebihi `1.6x`**: **LULUS** — rasio **Pemain Ahli / Pemain Biasa = `1.26x`** (`10.613.448 / 8.435.672 = 1.26`).
 - **Cakupan Variasi Modul (`VarietyDirector`)**: rata-rata **14.0 / 14 modul meja kerja** muncul alami dalam 14 hari pada seluruh tingkat keahlian.
 
-## 4. Catatan Penyetelan (*Tuning Notes*) v1.2
+## 4. Catatan Penyetelan (*Tuning Notes*) v1.3
 
-1. **Keseimbangan Bangku Proyek & Rak Pajangan (Anti-Eksploit)**:
-   - Seluruh 16 cetak biru menetapkan `baseSellPrice` pada margin wajar terhadap harga komponen satuannya, ditambah batas maksimal **3 slot Rak Pajangan** dan maksimal **2 penjualan etalase per malam** (`CRAFTING_BALANCE`), sehingga perakitan terasa hangat & bermakna tanpa pernah menggantikan servis pelanggan.
-2. **Batas Bonus Kehangatan Gang & Alat Bantu Rakitan**:
-   - Seluruh 8 titik Kehangatan Gang (`0–5` per titik) hanya memberi maksimal diskon warung `-12%`, kesabaran ekstra `+8%`, dan bias kejadian positif `+15%` (`GANG_WARMTH_BALANCE`), sedangkan Alat Bantu Rakitan maksimal aktif 2 dan fokus awal dibatasi ketat (`<= +6 Fokus`).
-3. **Keseimbangan Pasar Loak, Magang Sore & Wawancara**:
-   - Kotak Misterius dibatasi maksimal 3 per sore dengan peluang Langka transparan (`22%`); tawar-menawar dibatasi maksimal `35%`; Magang Dimas memiliki upah sukarela `Rp 15.000/sore` tanpa menghukum bila diistirahatkan; dugaan wawancara tepat berhadiah `+8 XP`, `1 part`, dan `+0,5 Aliran` sementara tebakan salah bebas penalti.
+1. **Keseimbangan Pesanan Khusus (1,3–1,6× Tier 3 Net)**:
+   - Peluang tawaran dibatasi maksimal **1 pesanan baru per malam** mulai Hari ke-5 (`COMMISSION_BALANCE.maxNewOffersPerNight`) dan maksimal **2 pesanan aktif sekaligus** (`maxActiveCommissions = 2`), sehingga tidak menggeser servis reguler maupun menggulingkan kurva kas.
+   - Seluruh opsi bodi, inti, modul, dan pelengkap disetel tanpa dominasi Pareto ketat across 5 atribut, dan keterlambatan hanya menurunkan pengali bonus tepat waktu menjadi `0.35×` tanpa memotong bayaran pokok.
+2. **Mixtape Maker & Kotak Surat Anti-Eksploit**:
+   - Hadiah kaset dan bonus Endless dibatasi `endlessComplimentBaseChance = 22%` (+Rp 6.000 tip), sedangkan lampiran Kotak Surat dikirim tertunda `1–4 hari` (`<= 3 surat/pagi`) dengan kas kecil terbatas (`Rp 14.000 – Rp 25.000`) sehingga hangat dan berarti tanpa merusak ekonomi.
 
 ## 5. Perintah Menjalankan Ulang Simulasi
 

@@ -11,6 +11,12 @@ import {
   CLASSIC_MODULE_TYPES,
 } from '../src/data/deviceModules';
 import { BLUEPRINTS_BY_ID } from '../src/data/blueprints';
+import { COMMISSIONS_BY_ID, COMMISSIONS_CATALOG } from '../src/data/commissions';
+import {
+  calculateCommissionPayout,
+  calculateDesignCost,
+  findAchievableSolutionForBrief,
+} from '../src/engine/CommissionEngine';
 import { DEVICES } from '../src/data/devices';
 import { GANG_WARMTH_BALANCE } from '../src/data/balance';
 import {
@@ -122,6 +128,7 @@ export interface ProfileSimulationSummary {
   avgDistinctModules14d: number;
   avgMutatorsCompleted14d: number;
   avgCraftSold14d: number;
+  avgCommissions14d: number;
   avgNightEvents14d: number;
   avgGangWarmth14d: number;
   minEndingMoney14d: number;
@@ -135,6 +142,17 @@ const MODULE_SKILL_OFFSET: Partial<Record<MiniGameType, number>> = {
   LENS_WIPE: 2,
   COLOR_CODE: 1,
 };
+
+const COMMISSION_CACHED_SOLUTIONS = new Map(
+  COMMISSIONS_CATALOG.map((b) => [
+    b.id,
+    findAchievableSolutionForBrief(b, {
+      currentDay: b.unlockDay,
+      avgAccuracy: 82,
+      minTargetStars: 4,
+    }),
+  ])
+);
 
 export function simulateProfileRuns(
   profileId: BotProfileId,
@@ -152,6 +170,7 @@ export function simulateProfileRuns(
   let sumDistinctModules = 0;
   let sumMutators = 0;
   let sumCraftSold = 0;
+  let sumCommissions = 0;
   let sumNightEvents = 0;
   let sumWarmth = 0;
   let minEnd = Number.POSITIVE_INFINITY;
@@ -166,6 +185,7 @@ export function simulateProfileRuns(
     let totalRevenue14d = 0;
     let mutatorsDone14d = 0;
     let craftSold14d = 0;
+    let commissionsDone14d = 0;
     let nightEvents14d = 0;
     const modulesEncountered14d = new Set<MiniGameType>();
 
@@ -251,6 +271,58 @@ export function simulateProfileRuns(
       for (let i = 0; i < arrivals.length; i++) {
         if (rng() > cfg.acceptRate) continue;
         const arr = arrivals[i];
+
+        if (arr.commissionBriefId) {
+          const brief = COMMISSIONS_BY_ID[arr.commissionBriefId];
+          const cachedSol = brief ? COMMISSION_CACHED_SOLUTIONS.get(brief.id) : null;
+          const acceptCommProb =
+            profileId === 'pemula' ? 0.45 : profileId === 'biasa' ? 0.8 : 1.0;
+          if (brief && cachedSol && rng() <= acceptCommProb) {
+            const designCost = calculateDesignCost(cachedSol.design);
+            if (state.money >= designCost.totalEstimatedCost + 20_000) {
+              state.money -= designCost.totalEstimatedCost;
+              const commStars: 3 | 4 | 5 =
+                profileId === 'pemula' ? 3 : profileId === 'biasa' ? 4 : 5;
+              const mockOrder = {
+                id: `sim_comm_${day}_${i}`,
+                briefId: brief.id,
+                customerId: brief.customerId,
+                customerName: brief.customerName,
+                createdDay: day,
+                dueDay: day + brief.deadlineDays,
+                agreedPay:
+                  brief.basePay + (profileId === 'ahli' ? brief.negotiableBonus : 0),
+                clarificationCount: 1,
+                revealedAttrs: [],
+                status: 'READY' as const,
+                design: cachedSol.design,
+                moduleAccuracies: {},
+                stepIndex: cachedSol.design.selectedModules.length,
+                stars: commStars,
+                revisionUsed: false,
+              };
+              const commPay = calculateCommissionPayout(mockOrder, commStars, day + 1);
+              state.money += commPay.grossTotal;
+              if (day <= 14) {
+                totalRevenue14d += commPay.grossTotal;
+                commissionsDone14d += 1;
+              }
+              state.commissionHistory.push({
+                id: mockOrder.id,
+                briefId: brief.id,
+                title: brief.title,
+                customerId: brief.customerId,
+                customerName: brief.customerName,
+                dayCompleted: day + 1,
+                stars: commStars,
+                totalEarned: commPay.grossTotal,
+                revisionUsed: false,
+              });
+              continue;
+            }
+          }
+        }
+
         const devTier = DEVICES[arr.deviceId]?.tier ?? 1;
         const mutator = rollOrderMutator({
           seed,
@@ -509,6 +581,7 @@ export function simulateProfileRuns(
         sumDistinctModules += modulesEncountered14d.size;
         sumMutators += mutatorsDone14d;
         sumCraftSold += craftSold14d;
+        sumCommissions += commissionsDone14d;
         sumNightEvents += nightEvents14d;
         sumWarmth += computeNeighborhoodBonuses(state.neighborhoodWarmth).totalWarmth;
         if (state.money < minEnd) minEnd = state.money;
@@ -540,6 +613,7 @@ export function simulateProfileRuns(
     avgDistinctModules14d: Math.round((sumDistinctModules / runs) * 10) / 10,
     avgMutatorsCompleted14d: Math.round((sumMutators / runs) * 10) / 10,
     avgCraftSold14d: Math.round((sumCraftSold / runs) * 10) / 10,
+    avgCommissions14d: Math.round((sumCommissions / runs) * 10) / 10,
     avgNightEvents14d: Math.round((sumNightEvents / runs) * 10) / 10,
     avgGangWarmth14d: Math.round((sumWarmth / runs) * 10) / 10,
     minEndingMoney14d: Number.isFinite(minEnd) ? minEnd : 0,

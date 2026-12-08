@@ -1,6 +1,6 @@
-# Audit Aksesibilitas — Korslet Kenangan (v1.2)
+# Audit Aksesibilitas — Korslet Kenangan (v1.3)
 
-Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 7 (v1.2)** yang mencakup seluruh UI bengkel, **15 mini-game pluggable**, serta seluruh sistem dunia hidup (Wawancara Gejala, Pasar Loak, Bangku Proyek, Kejadian Malam, Peta Gang, Radio Gang, Magang Sore, Musim Gang, dan Kustomisasi).
+Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 8 (v1.3)** yang mencakup seluruh UI bengkel, **15 mini-game pluggable**, dunia hidup Fase 7, serta **Pesanan Khusus (`CommissionDesignModal`)**, **Tape Deck Studio (`TapeDeckModal`)**, dan **Kotak Surat (`MailboxModal`)**.
 
 ## Ringkasan Daftar Periksa Inti
 
@@ -22,3 +22,4 @@ Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 7 (v1.2)** y
 - **Umum & Navigasi**: `TAB` pindah Konter/Meja Kerja, `1–6` pilih alat sesuai urutan `toolLayout`, `Space` jeda malam, `Esc` tutup modal / buka pengaturan, `Arrow`/`Tab`/`Enter` navigasi daftar & tombol modal.
 - **Pasar Loak Sore**: `ArrowLeft` / `ArrowRight` berpindah lapak (`Rongsokan`, `Komponen Bekas`, `Kaset & Piringan`, `Lapak Misterius`).
 - **Mini-Game (`InputAdapter`)**: `Arrow`/`WASD` menggerakkan kursor/slider/dial, `Space`/`Enter` aksi utama, `Q`/`E` putar polaritas/petak/roda gigi atau lompat target.
+- **Fase 8 (`CommissionDesignModal`, `TapeDeckModal`, `MailboxModal`)**: seluruh modal memakai `useModalFocusTrap`, slider Tempo & Swing standar keyboard (`ArrowLeft`/`ArrowRight`), bilah atribut berlabel teks + nilai numerik (zero color-only), tombol *"Baca semua nanti"* tanpa penalti pada Kotak Surat, animasi reel & VU Meter nonaktif otomatis pada `reduceMotion`, dan keterangan live `[kaset diputar: judul]` bila `captionsEnabled` aktif.

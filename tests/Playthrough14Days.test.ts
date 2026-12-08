@@ -48,6 +48,27 @@ import { evaluateMemoryUnlocks } from '../src/engine/MemoryEngine';
 import { evaluateMutatorRewardBonus, rollOrderMutator } from '../src/engine/MutatorEngine';
 import { MiniGameType } from '../src/types/game';
 import { createInitialGameState, parseAndValidateSave, serializeSave } from '../src/engine/SaveManager';
+import { COMMISSIONS_CATALOG } from '../src/data/commissions';
+import { LETTERS_BY_ID, LETTERS_CATALOG } from '../src/data/letters';
+import { DEFAULT_MIXTAPE_PARAMS } from '../src/data/mixtapePresets';
+import { getTapeTasteProfile } from '../src/data/tapeTaste';
+import {
+  calculateCommissionPayout,
+  computeCommissionSatisfaction,
+  evaluateCommissionModulesOutcome,
+  findAchievableSolutionForBrief,
+} from '../src/engine/CommissionEngine';
+import {
+  deliverDueLettersForMorning,
+  markAllLettersReadCalmly,
+  scheduleMatchingLetterForTrigger,
+} from '../src/engine/MailboxEngine';
+import {
+  decodeMixtapeCode,
+  encodeMixtapeCode,
+  evaluateTapeTasteMatch,
+  generateTrack,
+} from '../src/engine/MixtapeEngine';
 import { SAVE_VERSION } from '../src/data/balance';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../src/engine/StoryEngine';
 import {
@@ -636,5 +657,119 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     }
     const elapsedMs = performance.now() - startMs;
     expect(elapsedMs).toBeLessThan(100);
+  });
+
+  it('verifies Fase 8 (v1.3) Commissions, Mixtape KKTAPE-, Mailbox 100+ Letters & Save v9 across 21 nights', () => {
+    const state = createInitialGameState(2026);
+    expect(SAVE_VERSION).toBe(9);
+
+    // 1. Jalankan Pesanan Khusus Hari 5 via solver & evaluasi hasil + payout
+    state.day = 5;
+    const brief = COMMISSIONS_CATALOG[0];
+    const sol = findAchievableSolutionForBrief(brief, {
+      currentDay: 5,
+      avgAccuracy: 88,
+      minTargetStars: 4,
+    });
+    expect(sol).not.toBeNull();
+    const { finalAttrs, avgAccuracy } = evaluateCommissionModulesOutcome(sol!.design, {
+      [sol!.design.selectedModules[0]]: 88,
+    });
+    const sat = computeCommissionSatisfaction(brief, finalAttrs, avgAccuracy);
+    expect(sat.stars).toBeGreaterThanOrEqual(4);
+    const mockCommOrder = {
+      id: 'play_comm_1',
+      briefId: brief.id,
+      customerId: brief.customerId,
+      customerName: brief.customerName,
+      createdDay: 5,
+      dueDay: 8,
+      agreedPay: brief.basePay,
+      clarificationCount: 1,
+      revealedAttrs: [],
+      status: 'READY' as const,
+      design: sol!.design,
+      moduleAccuracies: {},
+      stepIndex: sol!.design.selectedModules.length,
+      stars: sat.stars,
+      revisionUsed: false,
+    };
+    const payout = calculateCommissionPayout(mockCommOrder, sat.stars, 6);
+    expect(payout.grossTotal).toBeGreaterThan(brief.basePay);
+
+    // 2. Mixtape Maker -> encode/decode KKTAPE- -> hadiah ke Mira -> Radio Gang
+    const tapeParams = {
+      ...DEFAULT_MIXTAPE_PARAMS,
+      mood: 'HANGAT' as const,
+      tempo: 80,
+      instrument: 'PLUCK' as const,
+      hasMiraGuitarLayer: true,
+    };
+    const track = generateTrack(tapeParams, 11);
+    expect(track.bars.length).toBe(4);
+    const code = encodeMixtapeCode(tapeParams);
+    const decoded = decodeMixtapeCode(code);
+    expect(decoded.ok).toBe(true);
+    const tasteEval = evaluateTapeTasteMatch(tapeParams, getTapeTasteProfile('char_mira'));
+    expect(tasteEval.score).toBeGreaterThanOrEqual(80);
+
+    const customTape = {
+      id: 'play_tape_1',
+      title: 'Hujan Di Ujung Rel',
+      shareCode: code,
+      createdDay: 6,
+      authorName: 'Teknisi',
+      labelColor: '#4EF0D0',
+      stickerId: 'BAUT_PAW' as const,
+      params: tapeParams,
+    };
+    state.tapesOwned.push(customTape);
+
+    let heardOnRadio = false;
+    for (let b = 0; b < 40; b += 1) {
+      const seg = selectNextRadioSegment({
+        stationId: 'STASIUN_HENDRA',
+        day: 8,
+        seed: state.seed,
+        weather: 'DRIZZLE',
+        storyFlags: { Hendra_CustomTapeRadio: true },
+        totalWarmth: 8,
+        lastSegmentId: null,
+        tickBucket: b,
+        customTapes: state.tapesOwned,
+      });
+      if (seg.text.includes('Hujan Di Ujung Rel')) {
+        heardOnRadio = true;
+        break;
+      }
+    }
+    expect(heardOnRadio).toBe(true);
+
+    // 3. Kotak Surat lintas Hari 2..21 tanpa kedaluwarsa & bebas spoiler
+    expect(LETTERS_CATALOG.length).toBeGreaterThanOrEqual(100);
+    state.mailbox = scheduleMatchingLetterForTrigger(
+      state.mailbox,
+      LETTERS_CATALOG,
+      state,
+      'commission_good',
+      brief.customerId
+    );
+    let totalLettersArrived = 0;
+    for (let d = 6; d <= 21; d += 1) {
+      state.day = d;
+      const res = deliverDueLettersForMorning(
+        state.mailbox,
+        LETTERS_CATALOG,
+        state,
+        LETTERS_BY_ID
+      );
+      state.mailbox = res.nextMailbox;
+      totalLettersArrived += res.newlyDelivered.length;
+    }
+    expect(totalLettersArrived).toBeGreaterThan(0);
+    const storedCount = state.mailbox.items.length;
+    const calm = markAllLettersReadCalmly(state.mailbox);
+    expect(calm.unreadIds).toEqual([]);
+    expect(calm.items.length).toBe(storedCount);
   });
 });

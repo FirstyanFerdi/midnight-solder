@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.3.0] — Fase 8: Pesanan Khusus, Mixtape Maker & Kotak Surat
+
+### Ditambahkan
+- **Pesanan Khusus ("Buatkan", bukan "Perbaiki") (`commissionParts.ts`, `commissions.ts`, `CommissionEngine.ts`, `CommissionDesignModal.tsx`, `InspectionOverlay.tsx`, `DayScheduler.ts`, `dialogue/commissions.ts`)**:
+  - Mulai Hari 5 ke atas (maksimal 1 tawaran baru/malam, maksimal 2 pesanan aktif), pelanggan dapat meminta perakitan alat khusus dari nol tanpa menggeser antrean cerita utama dan bebas ditolak tanpa penalti reputasi.
+  - **Meja Rancang** interaktif: memilih *1 dari 7 casing*, *komponen inti dari stok (`ORIGINAL` / `SCRAP` / `RARE`)*, *2–3 dari 5 modul perakitan nyata (`MiniGameShell`)*, serta *0–2 dari 7 pelengkap opsional*, dilengkapi 5 bilah atribut live (`DAYA`, `TAHAN`, `JELAS`, `MUDAH`, `GAYA`) dan 2 pertanyaan klarifikasi pembuka target.
+  - **42 Brief Terverifikasi Solver** (`32` brief warga generik + `10` brief pelanggan utama), matriks komponen non-dominan ketat, bayaran net setara `1.3–1.6×` servis Tier 3, keterlambatan hanya memangkas bonus tip, dan **1× revisi gratis** pada hasil `<= 2★`.
+- **Mixtape Maker & Kode Berbagi `KKTAPE-` (`mixtapePresets.ts`, `MixtapeEngine.ts`, `TapeDeckModal.tsx`, `MusicEngine.ts`, `tapeTaste.ts`, `dialogue/tapeGifts.ts`)**:
+  - **Studio Kaset Pita (`TapeDeckModal`)**: atur Tempo `68–92 BPM`, Swing `0–40%`, 4 Mood (*Hangat, Sendu, Ceria, Misterius*), 12 nada dasar, 10 progresi akord & 8 pola drum (sebagian terbuka bertahap via progres bengkel), 3 instrumen (`RHODES`, `PLUCK`, `PAD`), 4 pola bas, kepadatan melodi/akord, 4 tekstur (`Hujan`, `Desis Vinyl`, `Goyang Pita`, `Gema`), panjang `4/8 bar`, sampul piksel prosedural `<canvas>`, label warna & 7 stiker, pratinjau langsung Web Audio, serta simpan hingga **12 kaset**.
+  - **Codec `KKTAPE-` Offline**: encode/decode Crockford Base32 + CRC-8 anti salah ketik, teruji terhadap 1.200+ mutasi string acak tanpa melempar error.
+  - **Hadiah Kaset & Radio Gang**: kaset buatan dapat dihadiahkan di konter berdasarkan profil selera pelanggan (`0–100%`, `+1..+4` afinitas), memicu lapisan gitar akustik dari Mira, segmen *Kiriman Pendengar* pada Radio Gang milik Pak Hendra, kehangatan kedai Bu Sari / menara Raka, dan pujian berbonus kecil di Mode Santai / Musim Gang.
+- **Kotak Surat, Kartu Pos Prosedural & 109 Surat (`postcardSprites.ts`, `letters/*.ts`, `MailboxEngine.ts`, `MailboxModal.tsx`)**:
+  - **14 template kartu pos piksel** prosedural lengkap dengan cap pos dan perangko, diantar tertunda `1–4 hari` oleh perbaikan baik/Masterwork, Pesanan Khusus, hadiah kaset, hadiah rakitan, maupun kejadian malam — tersimpan selamanya tanpa kedaluwarsa, dengan titik kecil tenang + tombol *"Baca semua nanti"*.
+  - **109 Surat Anti-Spoiler** (`10+` surat per tokoh utama lintas `arcStage 0–3` & flag cabang + `59` surat warga generik & Musim Gang), dilengkapi klaim lampiran (komponen, kupon kopi, kas kecil, stiker, serta **kaset NPC `KKTAPE-` yang langsung bisa diputar**) dan balasan opsional 2 nada (*Hangat* / *Jenaka*).
+- **Integrasi Rekap, Journal, +16 Lencana, Telemetri & Save `v9`**:
+  - Tab baru **Pesanan**, **Kaset**, dan **Surat** (termasuk galeri kartu pos) di `JournalModal.tsx`, ringkasan Pesanan/Kaset/Surat di `LedgerModal.tsx`, **16 lencana baru** (**80 total** di `achievements.ts`), bonus spesialisasi `obrolan_hangat` (+1 klarifikasi) & `gelombang_jinak` (+3 Jelas/rank) via `UpgradeEngine.getEffectiveStats`, telemetri lokal v1.3.0, serta migrasi Save berantai `v1..v8 -> v9`.
+
+---
+
 ## [1.2.0] — Fase 7: Dunia Hidup, Detektif Perbaikan & Proyek Rakitan
 
 ### Ditambahkan
