@@ -6,6 +6,7 @@ import {
   MIXTAPE_DRUM_PATTERNS,
   MIXTAPE_PROGRESSIONS,
 } from '../src/data/mixtapePresets';
+import { STORY_FLAGS } from '../src/data/storyFlags';
 import { useGameStore } from '../src/store/useGameStore';
 import { getTapeTasteProfile, MAIN_CAST_TASTE_PROFILES } from '../src/data/tapeTaste';
 import {
@@ -239,5 +240,81 @@ describe('Mixtape Store Integration & Unlocks', () => {
     const currActive = useGameStore.getState().activeTapeId!;
     useGameStore.getState().deleteCustomMixtape(currActive);
     expect(useGameStore.getState().activeTapeId).toBeNull();
+  });
+
+  it('gifts custom mixtape to Mira, Sari, and Hendra with distinct character rewards', () => {
+    const tape = useGameStore.getState().saveCustomMixtape({
+      title: 'Gitar Kamar Malam',
+      labelColor: '#4EF0D0',
+      stickerId: 'CASSETTE_HEART',
+      params: {
+        ...DEFAULT_MIXTAPE_PARAMS,
+        mood: 'HANGAT',
+        tempo: 80,
+        instrument: 'PLUCK',
+        tapeWobble: 1,
+      },
+    })!;
+
+    useGameStore.setState({
+      day: 6,
+      queue: [
+        {
+          queueId: 'q_mira_gift',
+          customerId: 'char_mira',
+          customerName: 'Mira',
+          deviceId: 'kaset_tape',
+          patience: 80,
+          maxPatience: 80,
+          arrivalMinute: 10,
+          greetingLine: 'Halo Kak!',
+          isPickup: false,
+        },
+        {
+          queueId: 'q_sari_gift',
+          customerId: 'char_sari',
+          customerName: 'Bu Sari',
+          deviceId: 'pemanas_air',
+          patience: 80,
+          maxPatience: 80,
+          arrivalMinute: 20,
+          greetingLine: 'Malam Nak!',
+          isPickup: false,
+        },
+        {
+          queueId: 'q_hendra_gift',
+          customerId: 'char_hendra',
+          customerName: 'Pak Hendra',
+          deviceId: 'radio_kayu',
+          patience: 80,
+          maxPatience: 80,
+          arrivalMinute: 30,
+          greetingLine: 'Selamat malam!',
+          isPickup: false,
+        },
+      ],
+    });
+
+    const beforeMiraAff = useGameStore.getState().customers.char_mira.affinity;
+    const miraRes = useGameStore.getState().giftTapeToCustomer(tape.id, 'q_mira_gift');
+    expect(miraRes).not.toBeNull();
+    expect(miraRes!.score).toBeGreaterThanOrEqual(85);
+    expect(useGameStore.getState().customers.char_mira.affinity).toBe(
+      beforeMiraAff + miraRes!.affinityGain
+    );
+    expect(useGameStore.getState().tapesOwned[0].params.hasMiraGuitarLayer).toBe(true);
+    expect(useGameStore.getState().tapeTasteKnown.char_mira.length).toBeGreaterThan(0);
+
+    const beforeSariWarmth = useGameStore.getState().neighborhoodWarmth.kedai_sari;
+    useGameStore.getState().giftTapeToCustomer(tape.id, 'q_sari_gift');
+    expect(useGameStore.getState().neighborhoodWarmth.kedai_sari).toBe(
+      beforeSariWarmth + 1
+    );
+
+    useGameStore.getState().giftTapeToCustomer(tape.id, 'q_hendra_gift');
+    expect(useGameStore.getState().storyFlags[STORY_FLAGS.HENDRA_CUSTOM_TAPE_RADIO]).toBe(
+      true
+    );
+    expect(useGameStore.getState().featureTelemetry.tapeGiftsGiven).toBe(3);
   });
 });

@@ -1,6 +1,6 @@
 import { RADIO_SEGMENTS, RADIO_STATIONS, RadioSegment } from '../data/radio/segments';
 import { STORY_FLAGS, StoryFlag } from '../data/storyFlags';
-import { RadioStationId, WeatherType } from '../types/game';
+import { CustomMixtape, RadioStationId, WeatherType } from '../types/game';
 import { createSeededRng } from '../utils/rng';
 
 export function isRadioStationAvailable(
@@ -37,8 +37,26 @@ export function selectNextRadioSegment(params: {
   totalWarmth: number;
   lastSegmentId: string | null;
   tickBucket: number;
+  customTapes?: readonly CustomMixtape[];
 }): RadioSegment {
-  const pool = RADIO_SEGMENTS.filter((seg) => {
+  const dynamicListenerSegments: RadioSegment[] = [];
+  const customTapes = params.customTapes ?? [];
+  if (
+    customTapes.length > 0 &&
+    (params.stationId === 'STASIUN_HENDRA' || params.stationId === 'GANG_FM')
+  ) {
+    const host = params.stationId === 'STASIUN_HENDRA' ? 'Pak Hendra' : 'Roni · Kiriman Pendengar';
+    for (const tape of customTapes) {
+      dynamicListenerSegments.push({
+        id: `rad_custom_${params.stationId}_${tape.id}`,
+        stationId: params.stationId,
+        hostLabel: host,
+        text: `Kiriman pendengar malam ini: memutar kaset "${tape.title}" dari bengkel ujung gang (${tape.params.tempo} BPM, suasana ${tape.params.mood.toLowerCase()}).`,
+      });
+    }
+  }
+
+  const staticPool = RADIO_SEGMENTS.filter((seg) => {
     if (seg.stationId !== params.stationId) return false;
     if (seg.minDay && params.day < seg.minDay) return false;
     if (seg.minWarmth && params.totalWarmth < seg.minWarmth) return false;
@@ -47,18 +65,23 @@ export function selectNextRadioSegment(params: {
     return true;
   });
 
-  const nonRepeat = pool.filter((seg) => seg.id !== params.lastSegmentId);
+  const combinedPool = [...staticPool, ...dynamicListenerSegments];
+  const nonRepeat = combinedPool.filter((seg) => seg.id !== params.lastSegmentId);
   const candidates =
     nonRepeat.length > 0
       ? nonRepeat
       : RADIO_SEGMENTS.filter((seg) => seg.stationId === params.stationId);
 
-  // Prioritaskan segmen reaktif terhadap flag cerita atau cuaca aktif secara halus
+  const listenerOnly = candidates.filter((seg) => seg.id.startsWith('rad_custom_'));
   const reactive = candidates.filter((seg) => Boolean(seg.requiredFlag || seg.weatherFilter));
   const rng = createSeededRng(
     params.seed + params.day * 2011 + params.tickBucket * 131 + params.stationId.length * 17
   );
 
+  const hasHendraShowcase = Boolean(params.storyFlags[STORY_FLAGS.HENDRA_CUSTOM_TAPE_RADIO]);
+  if (listenerOnly.length > 0 && rng() < (hasHendraShowcase ? 0.36 : 0.22)) {
+    return listenerOnly[Math.floor(rng() * listenerOnly.length)] ?? candidates[0];
+  }
   if (reactive.length > 0 && rng() < 0.38) {
     return reactive[Math.floor(rng() * reactive.length)] ?? candidates[0];
   }

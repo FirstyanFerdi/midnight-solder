@@ -4,6 +4,7 @@ import {
   RADIO_STATIONS,
   validateRadioRegistry,
 } from '../src/data/radio/segments';
+import { DEFAULT_MIXTAPE_PARAMS } from '../src/data/mixtapePresets';
 import { STORY_FLAGS } from '../src/data/storyFlags';
 import {
   isRadioStationAvailable,
@@ -73,5 +74,34 @@ describe('Radio Gang (RadioEngine & 120+ Segmen)', () => {
     st = useGameStore.getState();
     expect(st.radioState.stationId).toBe('STASIUN_HENDRA');
     expect(st.featureTelemetry.radioSegmentsPlayed).toBe(3);
+  });
+
+  it('memutar segmen Kiriman Pendengar saat pemain memiliki kaset kustom dan menghadiahkannya ke Hendra', () => {
+    const customTape = useGameStore.getState().saveCustomMixtape({
+      title: 'Senja Ujung Rel',
+      labelColor: '#F5A623',
+      stickerId: 'BAUT_PAW',
+      params: { ...DEFAULT_MIXTAPE_PARAMS, mood: 'SENDU', tempo: 72 },
+    })!;
+
+    let sawCustomSegment = false;
+    for (let b = 0; b < 40; b += 1) {
+      const seg = selectNextRadioSegment({
+        stationId: 'STASIUN_HENDRA',
+        day: 8,
+        seed: 77,
+        weather: 'DRIZZLE',
+        storyFlags: { [STORY_FLAGS.HENDRA_CUSTOM_TAPE_RADIO]: true },
+        totalWarmth: 8,
+        lastSegmentId: null,
+        tickBucket: b,
+        customTapes: [customTape],
+      });
+      if (seg.id.startsWith('rad_custom_') && seg.text.includes('Senja Ujung Rel')) {
+        sawCustomSegment = true;
+        break;
+      }
+    }
+    expect(sawCustomSegment).toBe(true);
   });
 });

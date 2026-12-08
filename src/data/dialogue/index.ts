@@ -11,6 +11,7 @@ import { MIRA_DIALOGUES } from './mira';
 import { RAKA_DIALOGUES } from './raka';
 import { SARI_DIALOGUES } from './sari';
 import { SEASON_DIALOGUES } from './seasons';
+import { TAPE_GIFT_DIALOGUES } from './tapeGifts';
 
 export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...SARI_DIALOGUES,
@@ -25,4 +26,5 @@ export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...COMMISSION_DIALOGUES,
   ...INTERN_DIMAS_DIALOGUES,
   ...SEASON_DIALOGUES,
+  ...TAPE_GIFT_DIALOGUES,
 };

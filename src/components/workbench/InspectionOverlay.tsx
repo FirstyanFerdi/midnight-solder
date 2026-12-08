@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Award, CheckCircle2, Clock, Gift, Heart, HelpCircle, Lightbulb, MessageSquare, Percent, Search, Wrench, XCircle } from 'lucide-react';
+import { Award, CheckCircle2, Clock, Disc3, Gift, Heart, HelpCircle, Lightbulb, MessageSquare, Percent, Search, Wrench, XCircle } from 'lucide-react';
 import { ParticlePool } from '../../art/Particles';
 import { ECONOMY_BALANCE, INTERVIEW_BALANCE, WEATHER_BALANCE } from '../../data/balance';
 import { COMPONENT_CATALOG } from '../../data/components';
@@ -48,11 +48,16 @@ export function InspectionOverlay() {
   const craftedItems = useGameStore((s) => s.craftedItems);
   const giftsGivenHistory = useGameStore((s) => s.giftsGivenHistory);
   const giftCraftedItemToCustomer = useGameStore((s) => s.giftCraftedItemToCustomer);
+  const tapesOwned = useGameStore((s) => s.tapesOwned);
+  const tapeGiftHistory = useGameStore((s) => s.tapeGiftHistory);
+  const tapeTasteKnown = useGameStore((s) => s.tapeTasteKnown);
+  const giftTapeToCustomer = useGameStore((s) => s.giftTapeToCustomer);
   const zenMode = useGameStore((s) => s.settings.zenMode);
   const [inspectMode, setInspectMode] = useState<'INTERVIEW' | 'QUICK'>('INTERVIEW');
   const [commissionNegoTried, setCommissionNegoTried] = useState(false);
   const [selectedGuess, setSelectedGuess] = useState<DiagnosticGuessCategory>('SOLDER_JOINT');
   const [giftDrawerOpen, setGiftDrawerOpen] = useState(false);
+  const [tapeDrawerOpen, setTapeDrawerOpen] = useState(false);
   const [giftReaction, setGiftReaction] = useState<{ text: string; lines?: string[] } | null>(
     null
   );
@@ -674,6 +679,63 @@ export function InspectionOverlay() {
                       {isFav && <Heart className="w-3 h-3 text-[#F5A623] fill-[#F5A623]" />}
                       <span>{it.name}</span>
                       <span className="text-[#4EF0D0]">{isFav ? '(+3♡)' : '(+1♡)'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {(tapesOwned.length > 0 || (tapeTasteKnown[profile.id]?.length ?? 0) > 0) && (
+          <div className="rounded-lg border border-[#F5A623]/30 bg-[#161B2C] p-3 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono font-bold text-[#F5A623] inline-flex items-center gap-1.5">
+                <Disc3 className="w-3.5 h-3.5" />
+                <span>Hadiahkan Kaset Mixtape (Opsional)</span>
+              </span>
+              {tapesOwned.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTapeDrawerOpen((v) => !v)}
+                  className="px-2 py-0.5 rounded bg-[#0F1423] border border-[#F5A623]/40 text-[11px] font-mono text-[#F5A623]"
+                >
+                  {tapeDrawerOpen ? 'Tutup' : `Pilih Kaset (${tapesOwned.length})`}
+                </button>
+              )}
+            </div>
+            {(tapeTasteKnown[profile.id]?.length ?? 0) > 0 && (
+              <div className="text-[11px] font-mono text-[#4EF0D0]/90">
+                Selera diketahui: {tapeTasteKnown[profile.id].slice(0, 2).join(' · ')}
+              </div>
+            )}
+            {tapeDrawerOpen && tapesOwned.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {tapesOwned.map((t) => {
+                  const giftedAlready = tapeGiftHistory.some(
+                    (g) =>
+                      g.recipientId === profile.id &&
+                      (g.dayGiven === day || g.tapeId === t.id)
+                  );
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      disabled={giftedAlready}
+                      onClick={() => {
+                        const res = giftTapeToCustomer(t.id, qc.queueId);
+                        if (res) {
+                          setGiftReaction({
+                            text: res.reactionLine,
+                            lines: res.dialogueLines,
+                          });
+                          setTapeDrawerOpen(false);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded bg-[#0F1423] border border-[#4EF0D0]/40 hover:border-[#F5A623] disabled:opacity-45 text-[11px] font-mono inline-flex items-center gap-1"
+                    >
+                      <Disc3 className="w-3 h-3 text-[#4EF0D0]" />
+                      <span>{t.title}</span>
                     </button>
                   );
                 })}

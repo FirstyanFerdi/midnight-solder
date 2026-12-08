@@ -202,7 +202,9 @@ import {
 import {
   decodeMixtapeCode,
   encodeMixtapeCode,
+  evaluateTapeTasteMatch,
 } from '../engine/MixtapeEngine';
+import { getTapeTasteProfile } from '../data/tapeTaste';
 import {
   ComponentKey,
   CommissionDesignDraft,
@@ -461,6 +463,15 @@ export interface GameActions {
     rawCode: string,
     customTitle?: string
   ) => { ok: boolean; tape?: CustomMixtape; error?: string };
+  giftTapeToCustomer: (
+    tapeId: string,
+    queueId: string
+  ) => {
+    score: number;
+    affinityGain: number;
+    reactionLine: string;
+    dialogueLines: string[];
+  } | null;
   setTelemetryOptIn: (enabled: boolean) => void;
   clearTelemetryLogs: () => void;
   exportTelemetryLogsJson: () => string;
@@ -1696,6 +1707,7 @@ export const useGameStore = create<GameStore>()(
           totalWarmth: getTotalGangWarmth(state.neighborhoodWarmth),
           lastSegmentId: state.radioState.lastSegmentId,
           tickBucket: Math.floor(state.clockMinutes / 20),
+          customTapes: state.tapesOwned,
         });
         SoundEngine.playRadioCue(validStation);
         set((s) => ({
@@ -1735,6 +1747,7 @@ export const useGameStore = create<GameStore>()(
           totalWarmth: getTotalGangWarmth(state.neighborhoodWarmth),
           lastSegmentId: state.radioState.lastSegmentId,
           tickBucket: state.radioState.segmentsHeardCount + 1,
+          customTapes: state.tapesOwned,
         });
         SoundEngine.playRadioCue(stationId);
         set((s) => ({
@@ -1773,6 +1786,7 @@ export const useGameStore = create<GameStore>()(
           totalWarmth: getTotalGangWarmth(state.neighborhoodWarmth),
           lastSegmentId: state.radioState.lastSegmentId,
           tickBucket: state.radioState.segmentsHeardCount + 1,
+          customTapes: state.tapesOwned,
         });
         SoundEngine.playRadioCue(validStation);
         set((s) => ({
@@ -3178,6 +3192,27 @@ export const useGameStore = create<GameStore>()(
             }
           }
 
+          let tapeComplimentBonus = 0;
+          let tapeComplimentTitle: string | null = null;
+          if (
+            (s.endlessMode || s.seasonsProgress.activeSeasonId) &&
+            s.activeTapeId &&
+            !order.storyEventId &&
+            payout.resultTier !== 'BOTCHED'
+          ) {
+            const activeTape = s.tapesOwned.find((t) => t.id === s.activeTapeId);
+            const tapeRoll = createSeededRng(
+              s.seed + s.day * 43 + s.dailyStats.repairsCompleted
+            )();
+            if (
+              activeTape &&
+              tapeRoll < MIXTAPE_BALANCE.endlessComplimentBaseChance
+            ) {
+              tapeComplimentBonus = MIXTAPE_BALANCE.endlessComplimentTipBonus;
+              tapeComplimentTitle = activeTape.title;
+            }
+          }
+
           const nextBlueprintsUnlocked = computeUnlockedBlueprints(s.blueprintsUnlocked, {
             level: xpAward.nextLevel,
             memoriesUnlockedCount: memEval.nextUnlockedIds.length,
@@ -3185,7 +3220,14 @@ export const useGameStore = create<GameStore>()(
           });
 
           return {
-            money: Math.max(0, s.money + payout.netDelta + mutatorBonus.tipBonus + shelfSaleBonus),
+            money: Math.max(
+              0,
+              s.money +
+                payout.netDelta +
+                mutatorBonus.tipBonus +
+                shelfSaleBonus +
+                tapeComplimentBonus
+            ),
             reputation: clamp(s.reputation + payout.reputationDelta, 0, 100),
             customers: nextCustomers,
             inventory: nextInventory,
@@ -3224,7 +3266,9 @@ export const useGameStore = create<GameStore>()(
             lastPayoutPreview: null,
             lastHandoverMessage: shelfSoldItemName
               ? `${profile.name}: "${line}" (Juga membeli "${shelfSoldItemName}" dari Rak Pajangan!)`
-              : `${profile.name}: "${line}"`,
+              : tapeComplimentTitle
+                ? `${profile.name}: "${line}" (Suka kaset "${tapeComplimentTitle}" · +Tip Musik!)`
+                : `${profile.name}: "${line}"`,
             dailyStats: {
               ...s.dailyStats,
               revenue:
@@ -3233,7 +3277,7 @@ export const useGameStore = create<GameStore>()(
                 payout.challengeBonus -
                 payout.penaltyRefund +
                 shelfSaleBonus,
-              tips: s.dailyStats.tips + payout.tip,
+              tips: s.dailyStats.tips + payout.tip + tapeComplimentBonus,
               repairsCompleted: s.dailyStats.repairsCompleted + 1,
               challengesCompleted:
                 (s.dailyStats.challengesCompleted ?? 0) + (challengeSuccess ? 1 : 0),
@@ -5301,6 +5345,135 @@ export const useGameStore = create<GameStore>()(
         get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
         return { ok: true, tape: imported };
+      },
+
+      giftTapeToCustomer: (tapeId, queueId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const tape = state.tapesOwned.find((t) => t.id === tapeId);
+        const qc = state.queue.find((q) => q.queueId === queueId);
+        if (!tape || !qc) return null;
+
+        const alreadySameCustDay = state.tapeGiftHistory.some(
+          (g) =>
+            g.recipientId === qc.customerId &&
+            (g.dayGiven === state.day || g.tapeId === tapeId)
+        );
+        if (alreadySameCustDay) {
+          get().pushFeedback('Pelanggan ini sudah menerima hadiah kaset.', 'info');
+          return null;
+        }
+
+        const tasteProfile = getTapeTasteProfile(qc.customerId);
+        const evalRes = evaluateTapeTasteMatch(tape.params, tasteProfile);
+        const dialogMap: Record<string, string> = {
+          char_sari: 'tape_gift_sari',
+          char_hendra: 'tape_gift_hendra',
+          char_mira: 'tape_gift_mira',
+          char_raka: 'tape_gift_raka',
+          char_k: 'tape_gift_k',
+        };
+        const dNode = dialogMap[qc.customerId]
+          ? STORY_DIALOGUES[dialogMap[qc.customerId]]
+          : undefined;
+
+        const reactionLine =
+          evalRes.score >= 78
+            ? `Cocok sekali dengan seleranya! (Skor ${evalRes.score}% · +${evalRes.affinityGain}♡)`
+            : `Diterima dengan senyum hangat (Skor ${evalRes.score}% · +${evalRes.affinityGain}♡)`;
+
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const prevCust = s.customers[qc.customerId];
+          const nextCustomers = prevCust
+            ? {
+                ...s.customers,
+                [qc.customerId]: {
+                  ...prevCust,
+                  affinity: clamp(
+                    prevCust.affinity + evalRes.affinityGain,
+                    STORY_BALANCE.minAffinity,
+                    STORY_BALANCE.maxAffinity
+                  ),
+                },
+              }
+            : s.customers;
+
+          let nextTapes = s.tapesOwned;
+          let nextWarmth = s.neighborhoodWarmth;
+          let nextFlags = s.storyFlags;
+
+          if (qc.customerId === 'char_mira') {
+            nextTapes = s.tapesOwned.map((t) =>
+              t.id === tape.id
+                ? {
+                    ...t,
+                    params: { ...t.params, hasMiraGuitarLayer: true },
+                    shareCode: encodeMixtapeCode({
+                      ...t.params,
+                      hasMiraGuitarLayer: true,
+                    }),
+                  }
+                : t
+            );
+          } else if (qc.customerId === 'char_hendra') {
+            nextFlags = {
+              ...s.storyFlags,
+              [STORY_FLAGS.HENDRA_CUSTOM_TAPE_RADIO]: true,
+            };
+          } else if (qc.customerId === 'char_sari') {
+            nextWarmth = applySpotWarmth(s.neighborhoodWarmth, 'kedai_sari', 1);
+          } else if (qc.customerId === 'char_raka') {
+            nextWarmth = applySpotWarmth(s.neighborhoodWarmth, 'menara_raka', 1);
+          }
+
+          const knownPrev = s.tapeTasteKnown[qc.customerId] ?? [];
+          const knownMerged = Array.from(
+            new Set([
+              ...knownPrev,
+              ...evalRes.matchedTraits,
+              ...(evalRes.score >= 65 ? [tasteProfile.hintText] : []),
+            ])
+          );
+
+          return {
+            customers: nextCustomers,
+            tapesOwned: nextTapes,
+            neighborhoodWarmth: nextWarmth,
+            storyFlags: nextFlags,
+            tapeTasteKnown: {
+              ...s.tapeTasteKnown,
+              [qc.customerId]: knownMerged,
+            },
+            tapeGiftHistory: [
+              ...s.tapeGiftHistory,
+              {
+                id: `tg_${s.day}_${Date.now()}`,
+                tapeId: tape.id,
+                tapeTitle: tape.title,
+                recipientId: qc.customerId,
+                recipientName: qc.customerName,
+                dayGiven: s.day,
+                matchScore: evalRes.score,
+                affinityGain: evalRes.affinityGain,
+              },
+            ],
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              tapeGiftsGiven: s.featureTelemetry.tapeGiftsGiven + 1,
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return {
+          score: evalRes.score,
+          affinityGain: evalRes.affinityGain,
+          reactionLine,
+          dialogueLines: dNode?.lines ?? [
+            `Terima kasih kaset "${tape.title}"-nya! Akan langsung kupasang malam ini.`,
+          ],
+        };
       },
 
       setTelemetryOptIn: (enabled) => {
