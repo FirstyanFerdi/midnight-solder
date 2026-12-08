@@ -21,6 +21,16 @@ export const STORY_FLAGS = {
   SEASON_PASAR_MALAM_DONE: 'Season_PasarMalamDone',
   SEASON_MATI_LAMPU_DONE: 'Season_MatiLampuDone',
   SEASON_HUJAN_ABADI_DONE: 'Season_HujanAbadiDone',
+  COMM_SARI_1: 'Comm_Sari_1',
+  COMM_SARI_2: 'Comm_Sari_2',
+  COMM_HENDRA_1: 'Comm_Hendra_1',
+  COMM_HENDRA_2: 'Comm_Hendra_2',
+  COMM_MIRA_1: 'Comm_Mira_1',
+  COMM_MIRA_2: 'Comm_Mira_2',
+  COMM_RAKA_1: 'Comm_Raka_1',
+  COMM_RAKA_2: 'Comm_Raka_2',
+  COMM_K_1: 'Comm_K_1',
+  COMM_K_2: 'Comm_K_2',
 } as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[keyof typeof STORY_FLAGS];

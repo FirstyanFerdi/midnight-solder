@@ -1,4 +1,5 @@
-import { STORY_BALANCE, TIME_BALANCE, WEEKEND_BALANCE } from '../data/balance';
+import { COMMISSION_BALANCE, STORY_BALANCE, TIME_BALANCE, WEEKEND_BALANCE } from '../data/balance';
+import { COMMISSIONS_BY_ID, COMMISSIONS_CATALOG } from '../data/commissions';
 import {
   GENERIC_CUSTOMERS,
   getCustomerProfile,
@@ -180,23 +181,67 @@ export function generateDailyArrivals(
     : GENERIC_CUSTOMERS;
 
   if (genericSlots > 0) {
+    // Cek kelayakan menawarkan maks 1 Pesanan Khusus mulai Hari 5 tanpa menggeser slot cerita
+    let chosenCommissionBriefId: string | null = null;
+    if (
+      state &&
+      day >= COMMISSION_BALANCE.unlockDay &&
+      !state.dailyShiftState?.active &&
+      (state.activeCommissions?.length ?? 0) < COMMISSION_BALANCE.maxActiveCommissions
+    ) {
+      const activeBriefIds = new Set((state.activeCommissions ?? []).map((c) => c.briefId));
+      const completedMainIds = new Set(
+        (state.commissionHistory ?? [])
+          .filter((h) => COMMISSIONS_BY_ID[h.briefId]?.isMainCast)
+          .map((h) => h.briefId)
+      );
+      const eligibleBriefs = COMMISSIONS_CATALOG.filter((b) => {
+        if (b.unlockDay > day) return false;
+        if (activeBriefIds.has(b.id)) return false;
+        if (b.isMainCast) {
+          if (completedMainIds.has(b.id)) return false;
+          const cust = state.customers?.[b.customerId];
+          if (!cust || cust.arcStage < b.requiredArcStage) return false;
+        }
+        return true;
+      });
+      const offerChance = day === COMMISSION_BALANCE.unlockDay ? 1 : 0.6;
+      if (eligibleBriefs.length > 0 && rng() < offerChance) {
+        // Prioritaskan brief pelanggan utama yang baru terbuka atau belum dikerjakan
+        const mainEligible = eligibleBriefs.filter((b) => b.isMainCast);
+        const poolBriefs =
+          mainEligible.length > 0 && rng() < 0.65 ? mainEligible : eligibleBriefs;
+        chosenCommissionBriefId = pickRandom(rng, poolBriefs).id;
+      }
+    }
+
     const slotWindow = Math.floor(300 / genericSlots);
+    const commissionSlotIdx =
+      chosenCommissionBriefId !== null ? Math.min(genericSlots - 1, 1) : -1;
     for (let i = 0; i < genericSlots; i++) {
       const slotStart = 8 + i * slotWindow;
       const slotEnd = Math.min(318, slotStart + Math.max(6, slotWindow - 6));
       const minute = randomInt(rng, slotStart, Math.max(slotStart, slotEnd));
-      const customer = pickCustomerWeightedByLoyalty(genericPool, state?.customers, rng);
+      const commBrief =
+        i === commissionSlotIdx && chosenCommissionBriefId
+          ? COMMISSIONS_BY_ID[chosenCommissionBriefId]
+          : undefined;
+      const customer = commBrief
+        ? null
+        : pickCustomerWeightedByLoyalty(genericPool, state?.customers, rng);
       const tier = selectDeviceTierForDay(day, rng, weather, adaptive?.tier3Bias ?? 0);
       const deviceId = pickDeviceIdByTier(tier, rng, state?.memoriesUnlocked);
-      const requiresSameNight = weekend && rng() < WEEKEND_BALANCE.sameNightProbability;
+      const requiresSameNight =
+        !commBrief && weekend && rng() < WEEKEND_BALANCE.sameNightProbability;
 
       arrivals.push({
         minute,
-        customerId: customer.id,
+        customerId: commBrief ? commBrief.customerId : customer!.id,
         deviceId,
         spawned: false,
         isWarrantyReturn: false,
         requiresSameNight,
+        commissionBriefId: commBrief?.id,
       });
     }
   }
@@ -214,11 +259,16 @@ export function createQueueCustomer(
   isWeekend = false
 ): QueueCustomer {
   const rng = createSeededRng(seed + day * 101 + index * 37);
+  const commBrief = arrival.commissionBriefId
+    ? COMMISSIONS_BY_ID[arrival.commissionBriefId]
+    : undefined;
   const profile = getCustomerProfile(arrival.customerId);
 
   let greetingLine: string;
   if (carryOverOrder) {
     greetingLine = pickRandom(rng, profile.pickupLines);
+  } else if (commBrief) {
+    greetingLine = `Malam! Saya mau ajukan pesanan khusus: ${commBrief.title}.`;
   } else if (arrival.isWarrantyReturn) {
     greetingLine =
       'Maaf mampir lagi, barang kemarin agak kumat lagi nih. Boleh servis ulang garansi?';
@@ -238,7 +288,7 @@ export function createQueueCustomer(
   return {
     queueId: `q_d${day}_${index}_${arrival.customerId}`,
     customerId: profile.id,
-    customerName: profile.name,
+    customerName: commBrief ? commBrief.customerName : profile.name,
     deviceId: carryOverOrder ? carryOverOrder.deviceId : arrival.deviceId,
     patience: maxPatience,
     maxPatience,
@@ -252,6 +302,7 @@ export function createQueueCustomer(
     storyEventId: arrival.storyEventId,
     introNodeId: arrival.introNodeId,
     handoverNodePrefix: arrival.handoverNodePrefix,
+    commissionBriefId: arrival.commissionBriefId,
   };
 }
 

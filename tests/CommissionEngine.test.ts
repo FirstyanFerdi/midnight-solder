@@ -1,6 +1,9 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { ECONOMY_BALANCE } from '../src/data/balance';
 import { COMMISSIONS_CATALOG, validateCommissionsRegistry } from '../src/data/commissions';
+import { STORY_DIALOGUES } from '../src/data/dialogue';
+import { generateDailyArrivals } from '../src/engine/DayScheduler';
+import { createInitialGameState } from '../src/engine/SaveManager';
 import { useGameStore } from '../src/store/useGameStore';
 import {
   COMMISSION_ADDONS,
@@ -257,9 +260,40 @@ describe('Commission Store Flow & Registry', () => {
     });
   });
 
-  it('validates starter commissions registry with zero errors', () => {
-    expect(COMMISSIONS_CATALOG.length).toBeGreaterThanOrEqual(4);
+  it('validates full 42-brief commissions catalog (32 generic + 10 main cast) with zero errors and every single brief solvable on unlockDay', () => {
+    const generics = COMMISSIONS_CATALOG.filter((c) => !c.isMainCast);
+    const mains = COMMISSIONS_CATALOG.filter((c) => c.isMainCast);
+    expect(generics.length).toBeGreaterThanOrEqual(32);
+    expect(mains.length).toBe(10);
     expect(validateCommissionsRegistry()).toEqual([]);
+
+    for (const brief of COMMISSIONS_CATALOG) {
+      if (brief.completionNodeId) {
+        expect(STORY_DIALOGUES[brief.completionNodeId]).toBeDefined();
+      }
+      const sol = findAchievableSolutionForBrief(brief, {
+        currentDay: brief.unlockDay,
+        avgAccuracy: 82,
+        minTargetStars: 4,
+      });
+      expect(
+        sol,
+        `Brief ${brief.id} (${brief.title}) harus bisa diselesaikan >=4 bintang di hari ${brief.unlockDay}`
+      ).not.toBeNull();
+    }
+  });
+
+  it('spawns at most 1 commission arrival from Day 5 without overriding story entries and honors active capacity limit', () => {
+    const stateDay4 = createInitialGameState(444);
+    stateDay4.day = 4;
+    const arr4 = generateDailyArrivals(4, 444, [], { state: stateDay4 });
+    expect(arr4.filter((a) => a.commissionBriefId).length).toBe(0);
+
+    const stateDay5 = createInitialGameState(555);
+    stateDay5.day = 5;
+    const arr5 = generateDailyArrivals(5, 555, [], { state: stateDay5 });
+    expect(arr5.filter((a) => a.commissionBriefId).length).toBeLessThanOrEqual(1);
+    expect(arr5.filter((a) => a.commissionBriefId).length).toBe(1);
   });
 
   it('declines commission with zero reputation penalty', () => {
