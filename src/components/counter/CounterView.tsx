@@ -1,4 +1,12 @@
-import { Bell, BookOpenCheck, Check, Eye, Wrench } from 'lucide-react';
+import { Suspense, lazy, useState } from 'react';
+import { Bell, BookOpenCheck, Check, Compass, Eye, Wrench } from 'lucide-react';
+import { COMMISSIONS_BY_ID } from '../../data/commissions';
+
+const CommissionDesignModal = lazy(() =>
+  import('../workbench/CommissionDesignModal').then((m) => ({
+    default: m.CommissionDesignModal,
+  }))
+);
 import { BLUEPRINTS_BY_ID } from '../../data/blueprints';
 import { DECOR_SPRITE_BY_ID } from '../../art/sprites/decorSprites';
 import { TIME_BALANCE } from '../../data/balance';
@@ -30,6 +38,8 @@ export function CounterView() {
   const queue = useGameStore((s) => s.queue);
   const scheduledArrivals = useGameStore((s) => s.scheduledArrivals);
   const activeOrders = useGameStore((s) => s.activeOrders);
+  const activeCommissions = useGameStore((s) => s.activeCommissions);
+  const [commissionModalOpen, setCommissionModalOpen] = useState(false);
   const decorSlots = useGameStore((s) => s.decorSlots);
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
   const displayShelf = useGameStore((s) => s.displayShelf);
@@ -168,7 +178,9 @@ export function CounterView() {
                     o.deviceId === qc.deviceId &&
                     o.status === 'IN_PROGRESS'
                 );
-                const deviceName = DEVICES[qc.deviceId]?.name ?? qc.deviceId;
+                const deviceName = qc.commissionBriefId
+                  ? `Pesanan: ${COMMISSIONS_BY_ID[qc.commissionBriefId]?.title ?? 'Khusus'}`
+                  : DEVICES[qc.deviceId]?.name ?? qc.deviceId;
                 const patienceRatio = Math.max(0, Math.min(1, qc.patience / qc.maxPatience));
                 const barColor =
                   patienceRatio > 0.5
@@ -303,6 +315,16 @@ export function CounterView() {
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
+          {activeCommissions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setCommissionModalOpen(true)}
+              className="px-3.5 py-3 rounded-lg bg-[#161B2C] border border-[#F5A623]/70 text-[#F5A623] font-bold text-sm hover:bg-[#1A3B3A] inline-flex items-center gap-2 transition-colors"
+            >
+              <Compass className="w-4 h-4" />
+              <span>Pesanan ({activeCommissions.length})</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setViewMode('WORKBENCH')}
@@ -324,6 +346,14 @@ export function CounterView() {
           )}
         </div>
       </div>
+      {commissionModalOpen && (
+        <Suspense fallback={null}>
+          <CommissionDesignModal
+            isOpen={commissionModalOpen}
+            onClose={() => setCommissionModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

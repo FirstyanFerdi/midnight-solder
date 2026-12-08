@@ -3,6 +3,7 @@ import { Award, CheckCircle2, Clock, Gift, Heart, HelpCircle, Lightbulb, Message
 import { ParticlePool } from '../../art/Particles';
 import { ECONOMY_BALANCE, INTERVIEW_BALANCE, WEATHER_BALANCE } from '../../data/balance';
 import { COMPONENT_CATALOG } from '../../data/components';
+import { COMMISSIONS_BY_ID } from '../../data/commissions';
 import { getCustomerProfile } from '../../data/customers';
 import { DEVICES } from '../../data/devices';
 import { GUESS_CATEGORIES, INTERVIEW_QUESTIONS } from '../../data/interviews';
@@ -38,6 +39,9 @@ export function InspectionOverlay() {
   const rejectCustomerOrder = useGameStore((s) => s.rejectCustomerOrder);
   const cancelCustomerInteraction = useGameStore((s) => s.cancelCustomerInteraction);
   const completeHandover = useGameStore((s) => s.completeHandover);
+  const activeCommissions = useGameStore((s) => s.activeCommissions);
+  const acceptCommissionBrief = useGameStore((s) => s.acceptCommissionBrief);
+  const declineCommissionBrief = useGameStore((s) => s.declineCommissionBrief);
   const activeInterview = useGameStore((s) => s.activeInterview);
   const askInterviewQuestion = useGameStore((s) => s.askInterviewQuestion);
   const submitInterviewGuess = useGameStore((s) => s.submitInterviewGuess);
@@ -46,6 +50,7 @@ export function InspectionOverlay() {
   const giftCraftedItemToCustomer = useGameStore((s) => s.giftCraftedItemToCustomer);
   const zenMode = useGameStore((s) => s.settings.zenMode);
   const [inspectMode, setInspectMode] = useState<'INTERVIEW' | 'QUICK'>('INTERVIEW');
+  const [commissionNegoTried, setCommissionNegoTried] = useState(false);
   const [selectedGuess, setSelectedGuess] = useState<DiagnosticGuessCategory>('SOLDER_JOINT');
   const [giftDrawerOpen, setGiftDrawerOpen] = useState(false);
   const [giftReaction, setGiftReaction] = useState<{ text: string; lines?: string[] } | null>(
@@ -201,6 +206,99 @@ export function InspectionOverlay() {
   }
 
   if (!qc) return null;
+  if (qc.commissionBriefId && COMMISSIONS_BY_ID[qc.commissionBriefId]) {
+    const brief = COMMISSIONS_BY_ID[qc.commissionBriefId];
+    const profileComm = getCustomerProfile(qc.customerId);
+    const slotFull = activeCommissions.length >= 2;
+    return (
+      <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="w-full max-w-xl rounded-xl border-2 border-[#F5A623]/80 bg-[#0F1423] p-5 shadow-2xl animate-pop-in space-y-4">
+          <div className="flex items-start justify-between gap-3 border-b border-[#EAE4D3]/15 pb-3">
+            <div>
+              <div className="text-xs font-mono text-[#F5A623] uppercase font-bold">
+                Pesanan Khusus · Rancang Dari Nol
+              </div>
+              <h3 className="text-lg font-bold text-[#EAE4D3]">{brief.title}</h3>
+            </div>
+            <button
+              type="button"
+              onClick={cancelCustomerInteraction}
+              className="px-2.5 py-1 rounded border border-[#EAE4D3]/20 text-xs font-mono text-[#EAE4D3]/75 hover:text-white"
+            >
+              Tutup
+            </button>
+          </div>
+
+          <DialogueBox
+            speaker={profileComm.name}
+            role={profileComm.role}
+            portraitCustomerId={profileComm.id}
+            text={brief.briefText}
+            reduceMotion={reduceMotion}
+          />
+
+          <div className="rounded-xl border border-[#4EF0D0]/30 bg-[#161B2C] p-3.5 text-xs font-mono space-y-1.5">
+            <div className="flex justify-between">
+              <span className="text-[#EAE4D3]/70">Target Selesai Lembut:</span>
+              <span className="text-[#4EF0D0]">Hari {day + brief.deadlineDays}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#EAE4D3]/70">Tawaran Bayaran:</span>
+              <span className="text-[#F5A623] font-bold">
+                {formatRupiah(
+                  brief.basePay + (commissionNegoTried ? brief.negotiableBonus : 0)
+                )}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#EAE4D3]/70">Fokus Utama Pelanggan:</span>
+              <span className="text-[#EAE4D3]">
+                {brief.requiredAttrs.map((r) => r.attr).join(', ')}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {!commissionNegoTried && (
+              <button
+                type="button"
+                onClick={() => setCommissionNegoTried(true)}
+                className="px-3.5 py-2 rounded-lg border border-[#F5A623]/60 bg-[#161B2C] text-[#F5A623] text-xs font-bold hover:bg-[#1A3B3A]"
+              >
+                Ajukan Nego (+{formatRupiah(brief.negotiableBonus)})
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={slotFull}
+              onClick={() => {
+                const ok = acceptCommissionBrief(qc.queueId, brief.id, commissionNegoTried);
+                if (ok) setCommissionNegoTried(false);
+              }}
+              className={`flex-1 py-2.5 px-4 rounded-lg font-bold text-xs inline-flex items-center justify-center gap-1.5 ${
+                slotFull
+                  ? 'bg-[#2C353D] text-[#EAE4D3]/40 cursor-not-allowed'
+                  : 'bg-[#4EF0D0] text-[#0F1423] hover:brightness-110'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{slotFull ? 'Slot Penuh (Maks 2)' : 'Terima Pesanan Khusus'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCommissionNegoTried(false);
+                declineCommissionBrief(qc.queueId);
+              }}
+              className="px-4 py-2.5 rounded-lg border border-[#EAE4D3]/25 bg-[#161B2C] text-[#EAE4D3]/80 text-xs font-semibold hover:text-white"
+            >
+              Tolak Ramah (Tanpa Penalti)
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const blueprint = DEVICES[qc.deviceId] ?? Object.values(DEVICES)[0];
   const profile = getCustomerProfile(qc.customerId);
   const stormBonus =

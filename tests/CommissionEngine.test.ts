@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, beforeEach } from 'vitest';
 import { ECONOMY_BALANCE } from '../src/data/balance';
+import { COMMISSIONS_CATALOG, validateCommissionsRegistry } from '../src/data/commissions';
+import { useGameStore } from '../src/store/useGameStore';
 import {
   COMMISSION_ADDONS,
   COMMISSION_CASINGS,
@@ -206,5 +208,161 @@ describe('CommissionEngine & Trade-off Matrix', () => {
     });
     expect(solution).not.toBeNull();
     expect(solution!.satisfaction.stars).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('Commission Store Flow & Registry', () => {
+  beforeEach(() => {
+    useGameStore.getState().startNewGame('NORMAL');
+    useGameStore.setState({
+      day: 7,
+      phase: 'NIGHT_SHIFT',
+      money: 500_000,
+      reputation: 60,
+      inventory: {
+        solderTin: 10,
+        resistor: 4,
+        capacitor: 4,
+        copperWire: 5,
+        icChip: 3,
+        batteryBelt: 4,
+        scrapPart: 3,
+      },
+      queue: [
+        {
+          queueId: 'q_comm_test',
+          customerId: 'gen_pos_ronda',
+          customerName: 'Pak Bima',
+          deviceId: 'radio_kayu',
+          patience: 90,
+          maxPatience: 90,
+          arrivalMinute: 15,
+          greetingLine: 'Halo, mau pesan radio pos ronda.',
+          isPickup: false,
+          commissionBriefId: 'comm_gen_radio_pos',
+        },
+        {
+          queueId: 'q_comm_decline',
+          customerId: 'gen_kos_malam',
+          customerName: 'Nadia',
+          deviceId: 'lampu_meja',
+          patience: 90,
+          maxPatience: 90,
+          arrivalMinute: 25,
+          greetingLine: 'Halo, mau pesan lampu.',
+          isPickup: false,
+          commissionBriefId: 'comm_gen_lampu_baca',
+        },
+      ],
+    });
+  });
+
+  it('validates starter commissions registry with zero errors', () => {
+    expect(COMMISSIONS_CATALOG.length).toBeGreaterThanOrEqual(4);
+    expect(validateCommissionsRegistry()).toEqual([]);
+  });
+
+  it('declines commission with zero reputation penalty', () => {
+    const beforeRep = useGameStore.getState().reputation;
+    useGameStore.getState().declineCommissionBrief('q_comm_decline');
+    const after = useGameStore.getState();
+    expect(after.reputation).toBe(beforeRep);
+    expect(after.queue.find((q) => q.queueId === 'q_comm_decline')).toBeUndefined();
+  });
+
+  it('completes accept -> clarify -> design -> assemble -> soft-fail free revision -> deliver', () => {
+    const store = useGameStore.getState();
+    const okAccept = store.acceptCommissionBrief('q_comm_test', 'comm_gen_radio_pos', true);
+    expect(okAccept).toBe(true);
+
+    const comm = useGameStore.getState().activeCommissions[0];
+    expect(comm.agreedPay).toBe(180_000);
+
+    // Klarifikasi pertama mengungkapkan TAHAN
+    expect(useGameStore.getState().askCommissionClarification(comm.id, 0)).toBe(true);
+    expect(useGameStore.getState().activeCommissions[0].revealedAttrs).toContain('TAHAN');
+
+    // Mulai dengan desain yang kurang tahan & daya agar memicu <= 2 bintang (soft fail)
+    const weakDesign: CommissionDesignDraft = {
+      casingId: 'casing_kardus_tebal',
+      coreComponent: 'scrapPart',
+      selectedModules: ['COMPONENT_SWAP', 'TUNER_DIAL'],
+      selectedAddons: [],
+      qualityTierUsed: 'SCRAP',
+    };
+    expect(useGameStore.getState().startCommissionDesign(comm.id, weakDesign)).toBe(true);
+    const step1 = useGameStore.getState().recordCommissionModuleResult(comm.id, 0, {
+      accuracy: 70,
+      durationMs: 12000,
+      attempts: 1,
+      mistakes: 1,
+      usedAssist: false,
+      skipped: false,
+      flawless: false,
+    });
+    expect(step1.done).toBe(false);
+    const step2 = useGameStore.getState().recordCommissionModuleResult(comm.id, 1, {
+      accuracy: 70,
+      durationMs: 12000,
+      attempts: 1,
+      mistakes: 1,
+      usedAssist: false,
+      skipped: false,
+      flawless: false,
+    });
+    expect(step2.done).toBe(true);
+    expect(step2.order?.stars).toBeLessThanOrEqual(2);
+    expect(step2.order?.status).toBe('FAILED_SOFT');
+
+    // Revisi gratis 1x tanpa potong uang lagi!
+    const moneyBeforeRev = useGameStore.getState().money;
+    expect(useGameStore.getState().startFreeCommissionRevision(comm.id)).toBe(true);
+
+    const strongDesign: CommissionDesignDraft = {
+      casingId: 'casing_aluminium',
+      coreComponent: 'batteryBelt',
+      selectedModules: ['SOLDERING', 'OSCILLOSCOPE', 'CIRCUIT_ROUTE'],
+      selectedAddons: ['addon_trafo_stabil', 'addon_kaki_karet'],
+      qualityTierUsed: 'ORIGINAL',
+    };
+    expect(useGameStore.getState().startCommissionDesign(comm.id, strongDesign)).toBe(true);
+    expect(useGameStore.getState().money).toBe(moneyBeforeRev);
+
+    useGameStore.getState().recordCommissionModuleResult(comm.id, 0, {
+      accuracy: 92,
+      durationMs: 10000,
+      attempts: 1,
+      mistakes: 0,
+      usedAssist: false,
+      skipped: false,
+      flawless: true,
+    });
+    useGameStore.getState().recordCommissionModuleResult(comm.id, 1, {
+      accuracy: 90,
+      durationMs: 10000,
+      attempts: 1,
+      mistakes: 0,
+      usedAssist: false,
+      skipped: false,
+      flawless: false,
+    });
+    const finalStep = useGameStore.getState().recordCommissionModuleResult(comm.id, 2, {
+      accuracy: 91,
+      durationMs: 10000,
+      attempts: 1,
+      mistakes: 0,
+      usedAssist: false,
+      skipped: false,
+      flawless: false,
+    });
+    expect(finalStep.order?.stars).toBeGreaterThanOrEqual(4);
+
+    const delivery = useGameStore.getState().deliverCommissionOrder(comm.id);
+    expect(delivery).not.toBeNull();
+    expect(delivery!.payout.grossTotal).toBeGreaterThan(180_000);
+    expect(useGameStore.getState().activeCommissions).toHaveLength(0);
+    expect(useGameStore.getState().commissionHistory).toHaveLength(1);
+    expect(useGameStore.getState().featureTelemetry.commissionsCompleted).toBe(1);
+    expect(useGameStore.getState().featureTelemetry.commissionRevisionsUsed).toBe(1);
   });
 });

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Cable,
   CheckCircle2,
+  Compass,
   Flame,
   Hammer,
   Power,
@@ -37,6 +38,9 @@ import {
 
 const CraftBenchModal = lazy(() =>
   import('./CraftBenchModal').then((m) => ({ default: m.CraftBenchModal }))
+);
+const CommissionDesignModal = lazy(() =>
+  import('./CommissionDesignModal').then((m) => ({ default: m.CommissionDesignModal }))
 );
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
 import { ComponentDrawer } from './ComponentDrawer';
@@ -108,6 +112,7 @@ function computeStageLabel(order: RepairOrder): string {
 
 export function WorkbenchView() {
   const activeOrders = useGameStore((s) => s.activeOrders);
+  const activeCommissions = useGameStore((s) => s.activeCommissions);
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
   const selectedTool = useGameStore((s) => s.selectedTool);
   const inventory = useGameStore((s) => s.inventory);
@@ -144,9 +149,10 @@ export function WorkbenchView() {
   const cursorSpriteRef = useRef<HTMLDivElement | null>(null);
   const matRef = useRef<HTMLElement | null>(null);
 
-  // Hook modal mini-game & Bangku Proyek
+  // Hook modal mini-game, Bangku Proyek & Meja Rancang Pesanan Khusus
   const [activeMiniGameModule, setActiveMiniGameModule] = useState<RepairModule | null>(null);
   const [craftBenchOpen, setCraftBenchOpen] = useState(false);
+  const [commissionBenchOpen, setCommissionBenchOpen] = useState(false);
   const closeMiniGame = useCallback(() => setActiveMiniGameModule(null), []);
 
   // Bersihkan rAF hold jika unmount atau ganti order
@@ -398,6 +404,14 @@ export function WorkbenchView() {
                 >
                   <Hammer className="w-4 h-4" />
                   <span>Bangku Proyek</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCommissionBenchOpen(true)}
+                  className="px-4 py-2 rounded-lg bg-[#1A3B3A] border border-[#F5A623] text-[#F5A623] font-bold text-sm inline-flex items-center gap-2 hover:bg-[#1E5631]"
+                >
+                  <Compass className="w-4 h-4" />
+                  <span>Pesanan Khusus ({activeCommissions.length})</span>
                 </button>
               </div>
             </div>
@@ -692,6 +706,14 @@ export function WorkbenchView() {
       {craftBenchOpen && (
         <Suspense fallback={null}>
           <CraftBenchModal isOpen={craftBenchOpen} onClose={() => setCraftBenchOpen(false)} />
+        </Suspense>
+      )}
+      {commissionBenchOpen && (
+        <Suspense fallback={null}>
+          <CommissionDesignModal
+            isOpen={commissionBenchOpen}
+            onClose={() => setCommissionBenchOpen(false)}
+          />
         </Suspense>
       )}
     </div>

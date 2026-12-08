@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { PersistStorage, StorageValue, persist } from 'zustand/middleware';
 import {
+  COMMISSION_BALANCE,
   CRAFTING_BALANCE,
   DAILY_SHIFT_BALANCE,
   DEFAULT_KEYBINDINGS,
@@ -189,8 +190,18 @@ import {
   isWeekendNight,
   shouldTriggerWeekendSnack,
 } from '../engine/WeatherEngine';
+import { COMMISSIONS_BY_ID } from '../data/commissions';
+import {
+  calculateCommissionPayout,
+  calculateDesignCost,
+  computeCommissionSatisfaction,
+  createRevisionOrder,
+  evaluateCommissionModulesOutcome,
+} from '../engine/CommissionEngine';
 import {
   ComponentKey,
+  CommissionDesignDraft,
+  CommissionOrder,
   DecorSlot,
   DiagnosticGuessCategory,
   DifficultyPreset,
@@ -199,6 +210,7 @@ import {
   InterviewAnswerEntry,
   InterviewQuestionId,
   MemoryFragment,
+  MiniGameResult,
   MiniGameType,
   MusicTrackId,
   PerkId,
@@ -405,6 +417,27 @@ export interface GameActions {
   recordPracticeResult: (moduleType: string, result: import('../types/game').MiniGameResult) => void;
   startDailyShift: (dateKey?: string) => void;
   exitDailyShiftToTitle: () => void;
+  // Fase 8: Pesanan Khusus
+  acceptCommissionBrief: (
+    queueId: string,
+    briefId: string,
+    negotiatedBonus: boolean
+  ) => boolean;
+  declineCommissionBrief: (queueId: string) => void;
+  askCommissionClarification: (commissionId: string, questionIdx: number) => boolean;
+  startCommissionDesign: (commissionId: string, design: CommissionDesignDraft) => boolean;
+  recordCommissionModuleResult: (
+    commissionId: string,
+    stepIndex: number,
+    result: MiniGameResult
+  ) => { done: boolean; order: CommissionOrder | null };
+  deliverCommissionOrder: (
+    commissionId: string
+  ) => {
+    payout: ReturnType<typeof calculateCommissionPayout>;
+    stars: 1 | 2 | 3 | 4 | 5;
+  } | null;
+  startFreeCommissionRevision: (commissionId: string) => boolean;
   setTelemetryOptIn: (enabled: boolean) => void;
   clearTelemetryLogs: () => void;
   exportTelemetryLogsJson: () => string;
@@ -2466,6 +2499,15 @@ export const useGameStore = create<GameStore>()(
             selectedOrderId: readyOrder.orderId,
             nightSubState: 'HANDOVER',
             lastPayoutPreview: payout,
+          });
+          return;
+        }
+
+        if (customer.commissionBriefId) {
+          set({
+            activeQueueCustomerId: queueId,
+            activeInterview: null,
+            nightSubState: 'INSPECTION',
           });
           return;
         }
@@ -4780,6 +4822,324 @@ export const useGameStore = create<GameStore>()(
           phase: 'TITLE',
         });
         saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      acceptCommissionBrief: (queueId, briefId, negotiatedBonus) => {
+        SoundEngine.unlock();
+        const state = get();
+        const brief = COMMISSIONS_BY_ID[briefId];
+        if (!brief) return false;
+        if (state.activeCommissions.length >= COMMISSION_BALANCE.maxActiveCommissions) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Slot Pesanan Khusus sedang penuh (maks 2 aktif).', 'warn', true);
+          return false;
+        }
+        const qc = state.queue.find((q) => q.queueId === queueId);
+        const orderId = `comm_${state.day}_${Date.now()}_${state.commissionHistory.length}`;
+        const newOrder: CommissionOrder = {
+          id: orderId,
+          briefId: brief.id,
+          customerId: qc?.customerId ?? brief.customerId,
+          customerName: qc?.customerName ?? brief.customerName,
+          createdDay: state.day,
+          dueDay: state.day + brief.deadlineDays,
+          agreedPay: brief.basePay + (negotiatedBonus ? brief.negotiableBonus : 0),
+          clarificationCount: 0,
+          revealedAttrs: [],
+          status: 'BRIEFED',
+          design: null,
+          moduleAccuracies: {},
+          stepIndex: 0,
+          stars: 0,
+          revisionUsed: false,
+        };
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          activeCommissions: [...s.activeCommissions, newOrder],
+          queue: s.queue.filter((q) => q.queueId !== queueId),
+          activeQueueCustomerId:
+            s.activeQueueCustomerId === queueId ? null : s.activeQueueCustomerId,
+          nightSubState: 'COUNTER_IDLE',
+          lastHandoverMessage: `Pesanan Khusus "${brief.title}" diterima! Rakit di Meja Rancang sebelum Hari ${newOrder.dueDay}.`,
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      declineCommissionBrief: (queueId) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          queue: s.queue.filter((q) => q.queueId !== queueId),
+          activeQueueCustomerId:
+            s.activeQueueCustomerId === queueId ? null : s.activeQueueCustomerId,
+          nightSubState: 'COUNTER_IDLE',
+          lastHandoverMessage: 'Pesanan Khusus ditolak dengan ramah tanpa mengurangi reputasi.',
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      askCommissionClarification: (commissionId, questionIdx) => {
+        SoundEngine.unlock();
+        const state = get();
+        const order = state.activeCommissions.find((c) => c.id === commissionId);
+        if (!order) return false;
+        const brief = COMMISSIONS_BY_ID[order.briefId];
+        if (!brief) return false;
+        const clar = brief.clarifications[questionIdx];
+        if (!clar) return false;
+        const maxClar =
+          COMMISSION_BALANCE.maxClarifications + ((state.perks.obrolan_hangat ?? 0) > 0 ? 1 : 0);
+        if (order.clarificationCount >= maxClar) return false;
+        if (order.revealedAttrs.includes(clar.revealedAttr)) return false;
+
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          activeCommissions: s.activeCommissions.map((c) =>
+            c.id === commissionId
+              ? {
+                  ...c,
+                  clarificationCount: c.clarificationCount + 1,
+                  revealedAttrs: [...c.revealedAttrs, clar.revealedAttr],
+                }
+              : c
+          ),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      startCommissionDesign: (commissionId, design) => {
+        SoundEngine.unlock();
+        const state = get();
+        const order = state.activeCommissions.find((c) => c.id === commissionId);
+        if (!order) return false;
+
+        const isFreeRevision = order.revisionUsed && order.status === 'DESIGNING';
+        const cost = calculateDesignCost(design);
+
+        if (!isFreeRevision) {
+          if (state.money < cost.cashCost) {
+            SoundEngine.playErrorBuzz();
+            get().pushFeedback('Kas tidak mencukupi untuk membeli bahan casing/pelengkap.', 'error', true);
+            return false;
+          }
+          if (design.qualityTierUsed === 'SCRAP' && state.inventory.scrapPart < 1) {
+            SoundEngine.playErrorBuzz();
+            get().pushFeedback('Stok komponen loak habis.', 'error', true);
+            return false;
+          }
+          if (design.qualityTierUsed === 'RARE' && state.rareParts < 1) {
+            SoundEngine.playErrorBuzz();
+            get().pushFeedback('Stok komponen langka habis.', 'error', true);
+            return false;
+          }
+          if (
+            design.qualityTierUsed === 'ORIGINAL' &&
+            state.inventory[design.coreComponent] < 1
+          ) {
+            SoundEngine.playErrorBuzz();
+            get().pushFeedback('Stok komponen inti yang dipilih kosong.', 'error', true);
+            return false;
+          }
+        }
+
+        SoundEngine.playSwitchClick();
+        set((s) => {
+          const nextInventory = { ...s.inventory };
+          let nextRare = s.rareParts;
+          let nextMoney = s.money;
+          let nextExpenses = s.dailyStats.expenses;
+
+          if (!isFreeRevision) {
+            nextMoney -= cost.cashCost;
+            nextExpenses += cost.cashCost;
+            if (design.qualityTierUsed === 'SCRAP') {
+              nextInventory.scrapPart = Math.max(0, nextInventory.scrapPart - 1);
+            } else if (design.qualityTierUsed === 'RARE') {
+              nextRare = Math.max(0, nextRare - 1);
+            } else {
+              nextInventory[design.coreComponent] = Math.max(
+                0,
+                nextInventory[design.coreComponent] - 1
+              );
+            }
+          }
+
+          return {
+            money: nextMoney,
+            inventory: nextInventory,
+            rareParts: nextRare,
+            dailyStats: { ...s.dailyStats, expenses: nextExpenses },
+            activeCommissions: s.activeCommissions.map((c) =>
+              c.id === commissionId
+                ? {
+                    ...c,
+                    design,
+                    status: 'DESIGNING',
+                    stepIndex: 0,
+                    moduleAccuracies: {},
+                  }
+                : c
+            ),
+          };
+        });
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      recordCommissionModuleResult: (commissionId, stepIndex, result) => {
+        const state = get();
+        const order = state.activeCommissions.find((c) => c.id === commissionId);
+        if (!order || !order.design) return { done: false, order: null };
+        const modType = order.design.selectedModules[stepIndex];
+        if (!modType) return { done: false, order };
+
+        const nextAccs = {
+          ...order.moduleAccuracies,
+          [`${modType}_${stepIndex}`]: Math.round(result.accuracy),
+        };
+        const nextStep = stepIndex + 1;
+        const done = nextStep >= order.design.selectedModules.length;
+        let updatedOrder: CommissionOrder = {
+          ...order,
+          moduleAccuracies: nextAccs,
+          stepIndex: nextStep,
+        };
+
+        if (done) {
+          const brief = COMMISSIONS_BY_ID[order.briefId];
+          const jelasBonus = (state.perks.gelombang_jinak ?? 0) * 3;
+          const { finalAttrs, avgAccuracy } = evaluateCommissionModulesOutcome(
+            order.design,
+            nextAccs,
+            jelasBonus
+          );
+          if (brief) {
+            const sat = computeCommissionSatisfaction(brief, finalAttrs, avgAccuracy);
+            updatedOrder = {
+              ...updatedOrder,
+              stars: sat.stars,
+              status: sat.stars <= 2 ? 'FAILED_SOFT' : 'READY',
+              lastFeedbackText: sat.feedbackText,
+            };
+          } else {
+            updatedOrder = {
+              ...updatedOrder,
+              stars: 4,
+              status: 'READY',
+            };
+          }
+        }
+
+        set((s) => ({
+          activeCommissions: s.activeCommissions.map((c) =>
+            c.id === commissionId ? updatedOrder : c
+          ),
+        }));
+        if (done && updatedOrder.stars >= 4) {
+          SoundEngine.playSuccessTing();
+        }
+        saveStateToLocalStorage(extractGameState(get()));
+        return { done, order: updatedOrder };
+      },
+
+      deliverCommissionOrder: (commissionId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const order = state.activeCommissions.find((c) => c.id === commissionId);
+        if (!order || (order.status !== 'READY' && order.status !== 'FAILED_SOFT')) {
+          return null;
+        }
+        const brief = COMMISSIONS_BY_ID[order.briefId];
+        const stars = clamp(order.stars || 3, 1, 5) as 1 | 2 | 3 | 4 | 5;
+        const payout = calculateCommissionPayout(order, stars, state.day);
+        const repDelta = COMMISSION_BALANCE.reputationGainByStars[stars] ?? 0;
+
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const nextCustomers = { ...s.customers };
+          const targetCust = nextCustomers[order.customerId];
+          if (targetCust && targetCust.isMainCast) {
+            const affGain = stars >= 4 ? 2 : stars === 3 ? 1 : 0;
+            nextCustomers[order.customerId] = {
+              ...targetCust,
+              affinity: clamp(
+                targetCust.affinity + affGain,
+                STORY_BALANCE.minAffinity,
+                STORY_BALANCE.maxAffinity
+              ),
+            };
+          }
+          const nextFlags =
+            brief?.completionFlag && stars >= 3
+              ? { ...s.storyFlags, [brief.completionFlag]: true }
+              : s.storyFlags;
+
+          return {
+            money: s.money + payout.grossTotal,
+            reputation: clamp(s.reputation + repDelta, 0, 100),
+            xp: s.xp + (stars >= 4 ? 18 : 10),
+            customers: nextCustomers,
+            storyFlags: nextFlags,
+            dailyStats: {
+              ...s.dailyStats,
+              revenue: s.dailyStats.revenue + payout.baseGross,
+              tips: s.dailyStats.tips + payout.onTimeBonus + payout.starTip,
+            },
+            runStats: {
+              ...s.runStats,
+              totalRevenue: s.runStats.totalRevenue + payout.baseGross,
+              totalTips: s.runStats.totalTips + payout.onTimeBonus + payout.starTip,
+            },
+            activeCommissions: s.activeCommissions.filter((c) => c.id !== commissionId),
+            commissionHistory: [
+              ...s.commissionHistory,
+              {
+                id: order.id,
+                briefId: order.briefId,
+                title: brief?.title ?? order.briefId,
+                customerId: order.customerId,
+                customerName: order.customerName,
+                dayCompleted: s.day,
+                stars,
+                totalEarned: payout.grossTotal,
+                revisionUsed: order.revisionUsed,
+              },
+            ],
+            lastHandoverMessage: `Pesanan Khusus "${brief?.title ?? order.briefId}" (${stars}★) selesai! +${payout.grossTotal.toLocaleString('id-ID')} masuk kas.`,
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              commissionsCompleted: s.featureTelemetry.commissionsCompleted + 1,
+              commissionFiveStars:
+                s.featureTelemetry.commissionFiveStars + (stars === 5 ? 1 : 0),
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return { payout, stars };
+      },
+
+      startFreeCommissionRevision: (commissionId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const order = state.activeCommissions.find((c) => c.id === commissionId);
+        if (!order) return false;
+        const revised = createRevisionOrder(order);
+        if (!revised) return false;
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          activeCommissions: s.activeCommissions.map((c) =>
+            c.id === commissionId ? revised : c
+          ),
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            commissionRevisionsUsed: s.featureTelemetry.commissionRevisionsUsed + 1,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
       },
 
       setTelemetryOptIn: (enabled) => {
