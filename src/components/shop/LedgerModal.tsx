@@ -49,6 +49,9 @@ export function LedgerModal() {
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
   const internState = useGameStore((s) => s.internState);
   const seasonsProgress = useGameStore((s) => s.seasonsProgress);
+  const tapesOwned = useGameStore((s) => s.tapesOwned);
+  const activeTapeId = useGameStore((s) => s.activeTapeId);
+  const unreadMailCount = useGameStore((s) => s.mailbox.unreadIds.length);
   const rentPaidDay7 = useGameStore((s) => s.rentPaidDay7);
   const rentSettledForDay = useGameStore((s) => s.rentSettledForDay);
   const advanceHelpUsed = useGameStore((s) => s.advanceHelpUsed);
@@ -328,6 +331,12 @@ export function LedgerModal() {
                 <span>Magang Dimas: {internState.recruited ? `Rank ${internState.rank}` : 'Belum'}</span>
                 <span>
                   Musim Gang: {seasonsProgress.activeSeasonId ? `Malam ${seasonsProgress.seasonDay}/7` : `${seasonsProgress.completedSeasons.length}/3 selesai`}
+                </span>
+                <span>
+                  Pesanan Khusus: {featureTelemetry.commissionsCompleted} selesai
+                </span>
+                <span>
+                  Kaset: {activeTapeId ? tapesOwned.find((t) => t.id === activeTapeId)?.title ?? 'Kustom' : 'Bawaan'} · Surat baru: {unreadMailCount}
                 </span>
               </div>
             </div>

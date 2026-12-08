@@ -1,4 +1,5 @@
 import { GameState } from '../types/game';
+import { STORY_FLAGS } from './storyFlags';
 
 export interface AchievementDefinition {
   id: string;
@@ -469,6 +470,122 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     description: 'Buka minimal 8 item kosmetik penampilan teknisi.',
     category: 'KOLEKSI',
     rule: (s) => s.cosmeticsUnlocked.length >= 8,
+  },
+  // Fase 8: Pesanan Khusus, Mixtape & Kotak Surat (+16 Lencana)
+  {
+    id: 'ach_pesanan_pertama',
+    name: 'Desainer Meja Kerja',
+    description: 'Selesaikan Pesanan Khusus pertamamu dari tahap brief hingga serah terima.',
+    category: 'BENGKEL',
+    rule: (s) => s.featureTelemetry.commissionsCompleted >= 1,
+  },
+  {
+    id: 'ach_bintang_lima_pertama',
+    name: 'Presisi Lima Bintang',
+    description: 'Raih penilaian 5★ pertama pada Pesanan Khusus pelanggan.',
+    category: 'BENGKEL',
+    rule: (s) => s.featureTelemetry.commissionFiveStars >= 1,
+  },
+  {
+    id: 'ach_perancang_gang',
+    name: 'Perancang Andal Gang Pelita',
+    description: 'Selesaikan minimal 8 Pesanan Khusus warga atau tokoh utama.',
+    category: 'BENGKEL',
+    rule: (s) => s.featureTelemetry.commissionsCompleted >= 8,
+  },
+  {
+    id: 'ach_revisi_tidak_perlu',
+    name: 'Sekali Rakit Langsung Pas',
+    description: 'Tuntaskan minimal 3 Pesanan Khusus tanpa pernah memakai revisi gratis.',
+    category: 'UNIK',
+    rule: (s) => s.commissionHistory.filter((c) => !c.revisionUsed).length >= 3,
+  },
+  {
+    id: 'ach_tanpa_menyerah',
+    name: 'Belajar Dari Revisi',
+    description: 'Manfaatkan 1× revisi gratis untuk memperbaiki Pesanan Khusus pelanggan.',
+    category: 'UNIK',
+    rule: (s) => s.featureTelemetry.commissionRevisionsUsed >= 1,
+  },
+  {
+    id: 'ach_studio_rumahan',
+    name: 'Studio Pita Rumahan',
+    description: 'Rekam dan simpan mixtape pertamamu di Tape Deck.',
+    category: 'KOLEKSI',
+    rule: (s) => s.featureTelemetry.tapesCreated >= 1,
+  },
+  {
+    id: 'ach_koleksi_kaset',
+    name: 'Kurator Pita Analog',
+    description: 'Kumpulkan minimal 5 kaset kustom atau kaset tamu di Rak Kaset.',
+    category: 'KOLEKSI',
+    rule: (s) => s.tapesOwned.length >= 5,
+  },
+  {
+    id: 'ach_pembuat_selera',
+    name: 'Pembuat Selera Musik',
+    description: 'Berikan hadiah mixtape ke 3 pelanggan dan temukan seleranya.',
+    category: 'CERITA',
+    rule: (s) => s.featureTelemetry.tapeGiftsGiven >= 3,
+  },
+  {
+    id: 'ach_pas_seleranya_mira',
+    name: 'Produser Kamar Kos',
+    description: 'Hadiahkan mixtape kepada Mira hingga ia menambahkan lapisan gitarnya.',
+    category: 'CERITA',
+    rule: (s) => s.tapesOwned.some((t) => Boolean(t.params.hasMiraGuitarLayer)),
+  },
+  {
+    id: 'ach_hadiah_nada_sari',
+    name: 'Nada Hangat Warung Sari',
+    description: 'Hadiahkan kaset mixtape untuk menemani meja kasir kedai Bu Sari.',
+    category: 'CERITA',
+    rule: (s) => s.tapeGiftHistory.some((g) => g.recipientId === 'char_sari'),
+  },
+  {
+    id: 'ach_masuk_radio_hendra',
+    name: 'Kiriman Pendengar Mengudara',
+    description: 'Hadiahkan mixtape kepada Pak Hendra agar mengudara di Stasiun Hendra.',
+    category: 'CERITA',
+    rule: (s) => Boolean(s.storyFlags[STORY_FLAGS.HENDRA_CUSTOM_TAPE_RADIO]),
+  },
+  {
+    id: 'ach_surat_menyurat',
+    name: 'Kotak Surat Hidup',
+    description: 'Terima dan buka minimal 5 surat kartu pos dari warga gang.',
+    category: 'CERITA',
+    rule: (s) => s.featureTelemetry.lettersOpened >= 5,
+  },
+  {
+    id: 'ach_penjaga_kartu_pos',
+    name: 'Kolektor Kartu Pos Kota',
+    description: 'Kumpulkan minimal 6 template kartu pos berbeda di album.',
+    category: 'KOLEKSI',
+    rule: (s) => s.postcardsCollected.length >= 6,
+  },
+  {
+    id: 'ach_balas_ramah',
+    name: 'Pena Hangat Tengah Malam',
+    description: 'Kirim balasan singkat pada minimal 3 surat di Kotak Surat.',
+    category: 'CERITA',
+    rule: (s) => s.featureTelemetry.lettersReplied >= 3,
+  },
+  {
+    id: 'ach_kaset_dari_sahabat',
+    name: 'Pita Titipan Sahabat',
+    description: 'Klaim kaset NPC yang dapat diputar dari lampiran surat pelanggan.',
+    category: 'KOLEKSI',
+    rule: (s) => s.tapesOwned.some((t) => Boolean(t.isNpcTape)),
+  },
+  {
+    id: 'ach_ahli_tiga_pilar',
+    name: 'Harmoni Bengkel v1.3',
+    description: 'Selesaikan 1 Pesanan Khusus, buat 1 mixtape, dan buka 1 surat kartu pos.',
+    category: 'UNIK',
+    rule: (s) =>
+      s.featureTelemetry.commissionsCompleted >= 1 &&
+      s.featureTelemetry.tapesCreated >= 1 &&
+      s.featureTelemetry.lettersOpened >= 1,
   },
 ];
 

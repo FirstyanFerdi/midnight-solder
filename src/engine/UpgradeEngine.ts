@@ -39,6 +39,8 @@ export interface EffectiveStats {
   negotiationDiscountReduction: number;
   secretMemoryChance: number;
   decorStartingFocusBonus: number;
+  commissionExtraClarifications: number;
+  commissionJelasBonus: number;
 }
 
 /**
@@ -131,6 +133,8 @@ export function getEffectiveStats(
           1000
       ) / 1000,
     decorStartingFocusBonus,
+    commissionExtraClarifications: rank('obrolan_hangat') > 0 ? 1 : 0,
+    commissionJelasBonus: rank('gelombang_jinak') * 3,
   };
 }
 

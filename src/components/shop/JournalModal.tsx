@@ -1,12 +1,15 @@
 import { useRef, useState } from 'react';
-import { Award, Bell, BookOpen, CheckCircle2, Heart, Store, Users, Wrench, X } from 'lucide-react';
+import { Award, Bell, BookOpen, CheckCircle2, Compass, Disc3, Heart, Mail, Store, Users, Wrench, X } from 'lucide-react';
+import { POSTCARD_TEMPLATES } from '../../art/sprites/postcardSprites';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers';
 import { MICRO_STORIES } from '../../data/dialogue/microStories';
+import { LETTERS_BY_ID, LETTERS_CATALOG } from '../../data/letters';
 import { NIGHT_EVENTS } from '../../data/nightEvents';
 import { FLEA_STALL_META, FLEA_VENDORS } from '../../data/vendors';
 import { TECHNICIAN_TIPS, TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
+import { formatRupiah } from '../../utils/format';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
 interface JournalModalProps {
@@ -24,7 +27,14 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
   const marketState = useGameStore((s) => s.marketState);
   const vendorMissions = useGameStore((s) => s.vendorMissions);
   const nightEventHistory = useGameStore((s) => s.nightEventHistory);
-  const [tab, setTab] = useState<'MAIN' | 'LOYAL' | 'VENDORS' | 'EVENTS' | 'TIPS'>('MAIN');
+  const commissionHistory = useGameStore((s) => s.commissionHistory);
+  const tapesOwned = useGameStore((s) => s.tapesOwned);
+  const tapeTasteKnown = useGameStore((s) => s.tapeTasteKnown);
+  const mailbox = useGameStore((s) => s.mailbox);
+  const postcardsCollected = useGameStore((s) => s.postcardsCollected);
+  const [tab, setTab] = useState<
+    'MAIN' | 'LOYAL' | 'VENDORS' | 'EVENTS' | 'TIPS' | 'COMMISSIONS' | 'TAPES' | 'LETTERS'
+  >('MAIN');
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(isOpen, modalRef, onClose);
@@ -135,10 +145,183 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
             <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Catatan Teknisi ({modulesSeen.length})</span>
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'COMMISSIONS'}
+            onClick={() => setTab('COMMISSIONS')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'COMMISSIONS'
+                ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Pesanan ({commissionHistory.length})</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'TAPES'}
+            onClick={() => setTab('TAPES')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'TAPES'
+                ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <Disc3 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Kaset ({tapesOwned.length})</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'LETTERS'}
+            onClick={() => setTab('LETTERS')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'LETTERS'
+                ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Surat ({mailbox.items.length}/{LETTERS_CATALOG.length})</span>
+          </button>
         </div>
 
         <div className="space-y-3 flex-1 overflow-y-auto p-6">
-          {tab === 'VENDORS' ? (
+          {tab === 'COMMISSIONS' ? (
+            <div className="space-y-2.5">
+              {commissionHistory.length === 0 ? (
+                <p className="text-xs font-mono text-[#EAE4D3]/60 text-center py-4">
+                  Belum ada riwayat Pesanan Khusus selesai. Pesanan mulai datang dari Hari ke-5 ke atas.
+                </p>
+              ) : (
+                commissionHistory.map((c) => (
+                  <div
+                    key={c.id}
+                    className="rounded-lg border border-[#F5A623]/30 bg-[#161B2C] p-3 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <div className="font-bold text-[#F5A623]">{c.title}</div>
+                      <div className="text-[11px] font-mono text-[#EAE4D3]/75">
+                        {c.customerName} · Hari {c.dayCompleted}{' '}
+                        {c.revisionUsed ? '· Pakai 1× Revisi' : '· Sekali Jadi'}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono">
+                      <div className="text-[#F5A623] font-bold">{c.stars}★</div>
+                      <div className="text-[#4EF0D0]">{formatRupiah(c.totalEarned)}</div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : tab === 'TAPES' ? (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div className="text-xs font-mono text-[#4EF0D0] font-bold">
+                  Koleksi Kaset ({tapesOwned.length}/12)
+                </div>
+                {tapesOwned.length === 0 ? (
+                  <p className="text-xs font-mono text-[#EAE4D3]/60">
+                    Belum ada kaset buatan atau kiriman NPC. Buka Tape Deck di bar atas!
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {tapesOwned.map((t) => (
+                      <div
+                        key={t.id}
+                        className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3 text-xs space-y-1"
+                      >
+                        <div className="font-bold text-[#F5A623]">{t.title}</div>
+                        <div className="text-[11px] font-mono text-[#4EF0D0]">
+                          {t.params.mood} · {t.params.tempo} BPM · {t.params.instrument}
+                        </div>
+                        <div className="text-[10px] font-mono text-[#EAE4D3]/60 truncate">
+                          {t.shareCode}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-mono text-[#F5A623] font-bold">
+                  Selera Musik Pelanggan Diketahui
+                </div>
+                {Object.keys(tapeTasteKnown).length === 0 ? (
+                  <p className="text-xs font-mono text-[#EAE4D3]/60">
+                    Hadiahkan kaset saat pelanggan datang di Konter untuk mencatat selera mereka.
+                  </p>
+                ) : (
+                  Object.entries(tapeTasteKnown).map(([cid, traits]) => (
+                    <div
+                      key={cid}
+                      className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-2.5 text-xs"
+                    >
+                      <span className="font-bold text-[#4EF0D0]">{cid}:</span>{' '}
+                      <span className="text-[#EAE4D3]/85">{traits.join(' · ')}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          ) : tab === 'LETTERS' ? (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3 space-y-2">
+                <div className="text-xs font-mono font-bold text-[#F5A623]">
+                  Galeri Kartu Pos Terkumpul ({postcardsCollected.length}/{POSTCARD_TEMPLATES.length})
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {POSTCARD_TEMPLATES.map((pc) => {
+                    const hasPc = postcardsCollected.includes(pc.id);
+                    return (
+                      <span
+                        key={pc.id}
+                        className={`px-2 py-0.5 rounded border text-[10px] font-mono ${
+                          hasPc
+                            ? 'bg-[#1A3B3A] border-[#4EF0D0] text-[#4EF0D0]'
+                            : 'bg-[#0F1423] border-[#EAE4D3]/10 text-[#EAE4D3]/35'
+                        }`}
+                      >
+                        {hasPc ? `✓ ${pc.title}` : '???'}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {mailbox.items.length === 0 ? (
+                  <p className="text-xs font-mono text-[#EAE4D3]/60 text-center py-3">
+                    Belum ada surat diterima di Kotak Surat.
+                  </p>
+                ) : (
+                  mailbox.items.map((it) => {
+                    const def = LETTERS_BY_ID[it.letterId];
+                    return (
+                      <div
+                        key={it.id}
+                        className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3 text-xs space-y-1"
+                      >
+                        <div className="flex justify-between font-bold text-[#F5A623]">
+                          <span>{def?.subject ?? it.letterId}</span>
+                          <span className="text-[10px] font-mono text-[#4EF0D0]">
+                            H-{it.receivedDay}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-mono text-[#EAE4D3]/70">
+                          Dari {def?.senderName ?? 'Warga'} · {def?.postmarkCity ?? ''}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          ) : tab === 'VENDORS' ? (
             <div className="space-y-3">
               {FLEA_VENDORS.map((vendor) => {
                 const isMet = marketState.vendorsMetIds.includes(vendor.id);
