@@ -1191,6 +1191,7 @@ export function parseAndValidateSave(jsonText: string): SaveValidationResult {
 
 export function saveStateToLocalStorage(state: GameState): boolean {
   if (typeof localStorage === 'undefined') return false;
+  if (state.activeScenarioRunId) return false;
   try {
     localStorage.setItem(STORAGE_KEY, serializeSave(state));
     return true;

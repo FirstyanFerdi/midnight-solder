@@ -54,6 +54,11 @@ const DailyShiftModal = lazy(() =>
     default: m.DailyShiftModal,
   }))
 );
+const OtherNightsModal = lazy(() =>
+  import('./components/shop/OtherNightsModal').then((m) => ({
+    default: m.OtherNightsModal,
+  }))
+);
 const NightEventModal = lazy(() =>
   import('./components/counter/NightEventModal').then((m) => ({
     default: m.NightEventModal,
@@ -220,6 +225,8 @@ export function App() {
   const [decorOpen, setDecorOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [dailyShiftOpen, setDailyShiftOpen] = useState(false);
+  const [otherNightsOpen, setOtherNightsOpen] = useState(false);
+  const lastScenarioOutcome = useGameStore((s) => s.lastScenarioOutcome);
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [neighborhoodOpen, setNeighborhoodOpen] = useState(false);
   const [tapeDeckOpen, setTapeDeckOpen] = useState(false);
@@ -503,6 +510,14 @@ export function App() {
                 </button>
               )}
 
+              <button
+                type="button"
+                onClick={() => setOtherNightsOpen(true)}
+                className="retro-btn w-full min-h-[40px] py-2 px-4 rounded-lg bg-[#162238] border border-[#F5A623]/60 text-[#F5A623] font-bold text-xs font-mono inline-flex items-center justify-center gap-2 hover:bg-[#1E2E4A]"
+              >
+                <span>🌙 Malam Lain (24 Skenario Tematik)</span>
+              </button>
+
               <div className="rounded-xl bg-[#0F1423]/75 border border-[#EAE4D3]/15 p-3 text-left space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-mono uppercase tracking-wider text-[#EAE4D3]/75">
@@ -762,6 +777,17 @@ export function App() {
           <DailyShiftModal
             isOpen={dailyShiftOpen}
             onClose={() => setDailyShiftOpen(false)}
+          />
+        </Suspense>
+      )}
+      {(otherNightsOpen || Boolean(lastScenarioOutcome)) && (
+        <Suspense fallback={null}>
+          <OtherNightsModal
+            isOpen={otherNightsOpen || Boolean(lastScenarioOutcome)}
+            onClose={() => {
+              setOtherNightsOpen(false);
+              useGameStore.getState().dismissScenarioOutcome();
+            }}
           />
         </Suspense>
       )}

@@ -37,6 +37,11 @@ const HeirloomStationModal = lazy(() =>
     default: m.HeirloomStationModal,
   }))
 );
+const OtherNightsModal = lazy(() =>
+  import('./OtherNightsModal').then((m) => ({
+    default: m.OtherNightsModal,
+  }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -72,6 +77,7 @@ export function MorningPrepModal() {
   const [styleOpen, setStyleOpen] = useState(false);
   const [mailboxOpen, setMailboxOpen] = useState(false);
   const [heirloomOpen, setHeirloomOpen] = useState(false);
+  const [otherNightsOpen, setOtherNightsOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -234,6 +240,15 @@ export function MorningPrepModal() {
                 </span>
                 <span className="text-[10px] text-[#EAE4D3]/70">{totalMailCount}</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setOtherNightsOpen(true)}
+                className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#F5A623]/35 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors col-span-2"
+              >
+                <span className="text-[#F5A623] font-bold">🌙 Malam Lain (Mode Skenario)</span>
+                <span className="text-[10px] text-[#4EF0D0]">Terpisah</span>
+              </button>
             </div>
 
             {showNightCards && offeredCards.length > 0 && (
@@ -377,6 +392,14 @@ export function MorningPrepModal() {
           <HeirloomStationModal
             isOpen={heirloomOpen}
             onClose={() => setHeirloomOpen(false)}
+          />
+        </Suspense>
+      )}
+      {otherNightsOpen && (
+        <Suspense fallback={null}>
+          <OtherNightsModal
+            isOpen={otherNightsOpen}
+            onClose={() => setOtherNightsOpen(false)}
           />
         </Suspense>
       )}

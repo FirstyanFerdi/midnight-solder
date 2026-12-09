@@ -99,6 +99,19 @@ import {
 } from '../engine/HeirloomEngine';
 import { getHeirloomById } from '../data/heirlooms';
 import {
+  applyScenarioRulesToOrder,
+  buildScenarioSandboxState,
+  computeUpdatedUnlockedChapters,
+  evaluateScenarioStars,
+  extractScenarioModifiers,
+  ScenarioStarResult,
+} from '../engine/ScenarioEngine';
+import {
+  getScenarioById,
+  SCENARIO_CHAPTER_META,
+  SCENARIOS_CATALOG,
+} from '../data/scenarios';
+import {
   petCatBaut,
   stepCatState,
   tryPickCatObservation,
@@ -285,6 +298,12 @@ export interface GameActions {
   activeMemoryToast: MemoryFragment | null;
   newMemoriesTonight: MemoryFragment[];
   activeAchievementToast: AchievementDefinition | null;
+  lastScenarioOutcome: {
+    scenarioId: string;
+    result: ScenarioStarResult;
+    durationMs: number;
+    newlyUnlockedChapter: import('../types/game').ScenarioChapterId | null;
+  } | null;
   hasSavedProgress: () => boolean;
   startNewGame: (preset?: DifficultyPreset) => void;
   startNewGamePlus: () => void;
@@ -512,6 +531,12 @@ export interface GameActions {
     isFreeRetry: boolean
   ) => { justCompleted: boolean; unlockedFragmentTitles: string[] };
   liftHeirloomCurtain: (heirloomId: string) => void;
+  // Fase 9: Malam Lain (Scenario sandbox)
+  startScenarioRun: (scenarioId: string) => boolean;
+  retryActiveScenarioRun: (scenarioId: string) => boolean;
+  finishScenarioRun: () => ScenarioStarResult | null;
+  abortScenarioRun: () => void;
+  dismissScenarioOutcome: () => void;
   setTelemetryOptIn: (enabled: boolean) => void;
   clearTelemetryLogs: () => void;
   exportTelemetryLogsJson: () => string;
@@ -689,6 +714,7 @@ const saveFilePersistStorage: PersistStorage<GameState> = {
   },
   setItem: (name, value) => {
     if (typeof localStorage === 'undefined') return;
+    if (value.state.activeScenarioRunId) return;
     try {
       localStorage.setItem(name, serializeSave(value.state));
     } catch {
@@ -720,6 +746,17 @@ function findReadyOrderForQueue(
 
 let feedbackSeq = 1;
 let nightTelemetryAcc = createEmptyTelemetryAccumulator();
+let scenarioLiveAcc = {
+  ordersCompleted: 0,
+  qualitySum: 0,
+  botchedCount: 0,
+  flawlessCount: 0,
+  usedAssist: false,
+  revenue: 0,
+  startedAtMs: 0,
+  realElapsedSeconds: 0,
+  lastBlackoutTriggerAtSec: 0,
+};
 
 export const useGameStore = create<GameStore>()(
   persist(
@@ -734,6 +771,7 @@ export const useGameStore = create<GameStore>()(
       activeMemoryToast: null,
       newMemoriesTonight: [],
       activeAchievementToast: null,
+      lastScenarioOutcome: null,
 
       hasSavedProgress: () => {
         const s = get();
@@ -2400,6 +2438,32 @@ export const useGameStore = create<GameStore>()(
           return;
         }
 
+        const scenarioSpec = state.activeScenarioRunId
+          ? getScenarioById(state.activeScenarioRunId)
+          : undefined;
+        const scenarioMods = scenarioSpec ? extractScenarioModifiers(scenarioSpec) : null;
+        if (scenarioMods) {
+          scenarioLiveAcc.realElapsedSeconds += clampedDelta;
+          for (const ev of scenarioMods.scheduledEvents) {
+            if (
+              ev.kind === 'BLACKOUT' &&
+              scenarioLiveAcc.realElapsedSeconds - scenarioLiveAcc.lastBlackoutTriggerAtSec >=
+                ev.everySeconds
+            ) {
+              scenarioLiveAcc.lastBlackoutTriggerAtSec = scenarioLiveAcc.realElapsedSeconds;
+              SoundEngine.playErrorBuzz();
+              const activated = activateBlackout(state.blackoutState);
+              set({ blackoutState: activated });
+              get().pushFeedback(
+                'Pemadaman Skenario! Nyalakan sakelar aki cadangan.',
+                'error',
+                true
+              );
+              return;
+            }
+          }
+        }
+
         const decorBuffs = computeDecorBuffs(state.decorSlots);
         const cardMods = getNightCardModifiers(state.activeNightCardId);
         const stats = getEffectiveStats(
@@ -2413,10 +2477,9 @@ export const useGameStore = create<GameStore>()(
           }
         );
 
-        const minuteRate = getGameMinutesPerRealSecond(
-          state.viewMode,
-          state.settings.zenMode
-        );
+        const minuteRate =
+          getGameMinutesPerRealSecond(state.viewMode, state.settings.zenMode) *
+          (scenarioMods?.timeScale ?? 1);
         const nextMinutes = Math.min(
           TIME_BALANCE.nightDurationMinutes,
           state.clockMinutes + clampedDelta * minuteRate
@@ -2969,7 +3032,7 @@ export const useGameStore = create<GameStore>()(
             : null;
         const usedInterview = Boolean(interviewSession && interviewSession.askedIds.length > 0);
 
-        const newOrder: RepairOrder = {
+        const newOrderBase: RepairOrder = {
           ...baseOrder,
           modules: mutatedModules,
           challenge: rolledChallenge,
@@ -2988,6 +3051,12 @@ export const useGameStore = create<GameStore>()(
               }
             : undefined,
         };
+        const activeScSpec = state.activeScenarioRunId
+          ? getScenarioById(state.activeScenarioRunId)
+          : undefined;
+        const newOrder = activeScSpec
+          ? applyScenarioRulesToOrder(newOrderBase, activeScSpec)
+          : newOrderBase;
 
         const nextInterviewHistory = usedInterview && interviewSession
           ? [
@@ -3453,6 +3522,14 @@ export const useGameStore = create<GameStore>()(
               : s.dailyShiftState,
           };
         });
+        if (get().activeScenarioRunId) {
+          scenarioLiveAcc.ordersCompleted += 1;
+          scenarioLiveAcc.qualitySum += payout.qualityScore;
+          if (payout.resultTier === 'BOTCHED') {
+            scenarioLiveAcc.botchedCount += 1;
+          }
+          scenarioLiveAcc.revenue += Math.max(0, payout.netDelta);
+        }
 
         if (newlyUnlockedCount > 0) {
           SoundEngine.playMemoryUnlock();
@@ -3940,6 +4017,10 @@ export const useGameStore = create<GameStore>()(
         if (!options?.preservePartMeta) {
           SoundEngine.playSuccessTing();
         }
+        if (state.activeScenarioRunId) {
+          if (result.usedAssist) scenarioLiveAcc.usedAssist = true;
+          if (result.flawless) scenarioLiveAcc.flawlessCount += 1;
+        }
 
         const seenSet = new Set(state.modulesSeen);
         seenSet.add(targetMod.type);
@@ -4085,6 +4166,10 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         SoundEngine.playSwitchClick();
         const state = get();
+        if (state.activeScenarioRunId) {
+          get().finishScenarioRun();
+          return;
+        }
         const electricityCost = calculateDailyElectricity(
           state.ownedUpgrades,
           state.highPowerToolUsedToday
@@ -6096,6 +6181,224 @@ export const useGameStore = create<GameStore>()(
       },
 
       dismissAchievementToast: () => set({ activeAchievementToast: null }),
+
+      startScenarioRun: (scenarioId) => {
+        const spec = getScenarioById(scenarioId);
+        if (!spec) return false;
+        SoundEngine.unlock();
+        SoundEngine.playSuccessTing();
+        const prev = get();
+
+        if (
+          typeof localStorage !== 'undefined' &&
+          !prev.activeScenarioRunId &&
+          !prev.dailyShiftState?.active &&
+          (prev.phase !== 'TITLE' || prev.day > 1 || prev.dailyStats.repairsCompleted > 0)
+        ) {
+          try {
+            localStorage.setItem(
+              'korslet_kenangan_scenario_backup_v1',
+              serializeSave(extractGameState(prev))
+            );
+          } catch {
+            // Abaikan error quota opsional
+          }
+        }
+
+        const sandbox = buildScenarioSandboxState(spec, {
+          settings: prev.settings,
+          keyBindings: prev.keyBindings,
+          scenarioRecords: prev.scenarioRecords,
+          unlockedScenarioChapters: prev.unlockedScenarioChapters,
+          achievements: prev.achievements,
+          personalRecords: prev.personalRecords,
+          ghostIndex: prev.ghostIndex,
+          ghostSettings: prev.ghostSettings,
+        });
+
+        scenarioLiveAcc = {
+          ordersCompleted: 0,
+          qualitySum: 0,
+          botchedCount: 0,
+          flawlessCount: 0,
+          usedAssist: false,
+          revenue: 0,
+          startedAtMs: Date.now(),
+          realElapsedSeconds: 0,
+          lastBlackoutTriggerAtSec: 0,
+        };
+
+        set({
+          ...sandbox,
+          selectedTool: 'SCREWDRIVER',
+          activeQueueCustomerId: null,
+          activeInterview: null,
+          lastPayoutPreview: null,
+          rentSettledForDay: null,
+          feedback: null,
+          lastScenarioOutcome: null,
+        });
+        get().pushFeedback(`Malam Lain dimulai: ${spec.title}`, 'info');
+        return true;
+      },
+
+      retryActiveScenarioRun: (scenarioId) => {
+        return get().startScenarioRun(scenarioId);
+      },
+
+      finishScenarioRun: () => {
+        const curr = get();
+        const scId = curr.activeScenarioRunId;
+        if (!scId) return null;
+        const spec = getScenarioById(scId);
+        if (!spec) {
+          get().abortScenarioRun();
+          return null;
+        }
+
+        const ordersCompleted = scenarioLiveAcc.ordersCompleted;
+        const avgQuality =
+          ordersCompleted > 0
+            ? Math.round(scenarioLiveAcc.qualitySum / ordersCompleted)
+            : 0;
+        const result = evaluateScenarioStars(spec, {
+          ordersCompleted,
+          avgQuality,
+          revenue: scenarioLiveAcc.revenue,
+          botchedCount: scenarioLiveAcc.botchedCount,
+          usedAssist: scenarioLiveAcc.usedAssist,
+          flawlessCount: scenarioLiveAcc.flawlessCount,
+        });
+        const durationMs = Math.max(1000, Date.now() - (scenarioLiveAcc.startedAtMs || Date.now()));
+
+        const prevRec = curr.scenarioRecords[scId];
+        const nextRecord: import('../types/game').ScenarioRecordEntry = {
+          scenarioId: scId,
+          stars: Math.max(prevRec?.stars ?? 0, result.stars),
+          bestScore: Math.max(prevRec?.bestScore ?? 0, result.score),
+          bestDurationMs:
+            prevRec && prevRec.bestDurationMs > 0
+              ? Math.min(prevRec.bestDurationMs, durationMs)
+              : durationMs,
+          attempts: (prevRec?.attempts ?? 0) + 1,
+        };
+
+        const nextRecords = {
+          ...curr.scenarioRecords,
+          [scId]: nextRecord,
+        };
+        const prevChapters = curr.unlockedScenarioChapters;
+        const nextChapters = computeUpdatedUnlockedChapters(
+          SCENARIOS_CATALOG,
+          nextRecords,
+          prevChapters
+        );
+        const newlyUnlockedChapter =
+          nextChapters.find((c) => !prevChapters.includes(c)) ?? null;
+
+        let restored: GameState | null = null;
+        if (typeof localStorage !== 'undefined') {
+          try {
+            const raw = localStorage.getItem('korslet_kenangan_scenario_backup_v1');
+            if (raw) {
+              const parsed = parseAndValidateSave(raw);
+              if (parsed.ok && parsed.save) {
+                restored = parsed.save.state;
+              }
+              localStorage.removeItem('korslet_kenangan_scenario_backup_v1');
+            }
+          } catch {
+            // Abaikan bila backup tidak terbaca
+          }
+        }
+
+        const baseTarget = restored ?? createInitialGameState(curr.seed);
+        const chMeta = SCENARIO_CHAPTER_META[spec.chapter];
+        const nextBlueprints =
+          result.stars >= 1 && !baseTarget.blueprintsUnlocked.includes(chMeta.rewardBlueprintId)
+            ? [...baseTarget.blueprintsUnlocked, chMeta.rewardBlueprintId]
+            : baseTarget.blueprintsUnlocked;
+        const nextCosmetics =
+          result.stars >= 1 &&
+          spec.rewardStickerId &&
+          !baseTarget.cosmeticsUnlocked.includes(spec.rewardStickerId)
+            ? [...baseTarget.cosmeticsUnlocked, spec.rewardStickerId]
+            : baseTarget.cosmeticsUnlocked;
+        const mergedToolSkins = { ...baseTarget.toolSkins };
+        if (result.stars >= 1 && spec.rewardSkinId) {
+          const skMeta = TOOL_SKIN_CATALOG.find((sk) => sk.id === spec.rewardSkinId);
+          if (skMeta) mergedToolSkins[skMeta.tool] = skMeta.id;
+        }
+
+        const merged: GameState = {
+          ...baseTarget,
+          activeScenarioRunId: null,
+          scenarioRecords: nextRecords,
+          unlockedScenarioChapters: nextChapters,
+          blueprintsUnlocked: nextBlueprints,
+          cosmeticsUnlocked: nextCosmetics,
+          toolSkins: mergedToolSkins,
+          personalRecords: curr.personalRecords,
+          ghostIndex: curr.ghostIndex,
+          achievements: Array.from(new Set([...baseTarget.achievements, ...curr.achievements])),
+          featureTelemetry: {
+            ...baseTarget.featureTelemetry,
+            scenariosPlayed: baseTarget.featureTelemetry.scenariosPlayed + 1,
+          },
+        };
+
+        set({
+          ...merged,
+          selectedTool: 'SCREWDRIVER',
+          activeQueueCustomerId: null,
+          lastPayoutPreview: null,
+          lastScenarioOutcome: {
+            scenarioId: scId,
+            result,
+            durationMs,
+            newlyUnlockedChapter,
+          },
+        });
+        saveStateToLocalStorage(merged);
+        get().refreshAchievements();
+        return result;
+      },
+
+      abortScenarioRun: () => {
+        const curr = get();
+        if (!curr.activeScenarioRunId) return;
+        let restored: GameState | null = null;
+        if (typeof localStorage !== 'undefined') {
+          try {
+            const raw = localStorage.getItem('korslet_kenangan_scenario_backup_v1');
+            if (raw) {
+              const parsed = parseAndValidateSave(raw);
+              if (parsed.ok && parsed.save) {
+                restored = parsed.save.state;
+              }
+              localStorage.removeItem('korslet_kenangan_scenario_backup_v1');
+            }
+          } catch {
+            // Abaikan
+          }
+        }
+        const merged: GameState = {
+          ...(restored ?? createInitialGameState(curr.seed)),
+          activeScenarioRunId: null,
+          scenarioRecords: curr.scenarioRecords,
+          unlockedScenarioChapters: curr.unlockedScenarioChapters,
+        };
+        set({
+          ...merged,
+          selectedTool: 'SCREWDRIVER',
+          activeQueueCustomerId: null,
+          lastPayoutPreview: null,
+          lastScenarioOutcome: null,
+        });
+        saveStateToLocalStorage(merged);
+      },
+
+      dismissScenarioOutcome: () => set({ lastScenarioOutcome: null }),
 
       dismissMemoryToast: () => set({ activeMemoryToast: null }),
 
