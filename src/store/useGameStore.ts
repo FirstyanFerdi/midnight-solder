@@ -99,6 +99,7 @@ import {
 } from '../engine/HeirloomEngine';
 import { buildGhostRecordKey } from '../engine/GhostEngine';
 import { clearGhostVault, saveGhostRunToStorage } from '../engine/GhostStorage';
+import { appendClosingLineHistory, selectClosingLine } from '../engine/ClosingRitualEngine';
 import { getHeirloomById } from '../data/heirlooms';
 import {
   applyScenarioRulesToOrder,
@@ -306,6 +307,7 @@ export interface GameActions {
     durationMs: number;
     newlyUnlockedChapter: import('../types/game').ScenarioChapterId | null;
   } | null;
+  closingRitualActive: boolean;
   hasSavedProgress: () => boolean;
   startNewGame: (preset?: DifficultyPreset) => void;
   startNewGamePlus: () => void;
@@ -550,6 +552,7 @@ export interface GameActions {
   updateGhostSettings: (partial: Partial<import('../types/game').GhostSettings>) => void;
   clearAllGhostData: () => void;
   setClosingRitualEnabled: (enabled: boolean) => void;
+  finishClosingRitual: (watchedFull: boolean) => void;
   setTelemetryOptIn: (enabled: boolean) => void;
   clearTelemetryLogs: () => void;
   exportTelemetryLogsJson: () => string;
@@ -785,6 +788,7 @@ export const useGameStore = create<GameStore>()(
       newMemoriesTonight: [],
       activeAchievementToast: null,
       lastScenarioOutcome: null,
+      closingRitualActive: false,
 
       hasSavedProgress: () => {
         const s = get();
@@ -4248,11 +4252,29 @@ export const useGameStore = create<GameStore>()(
             });
           }
 
+          const chosenClosingLine = selectClosingLine({
+            weather: s.weather,
+            isWeekendRush: s.isWeekendRush,
+            hasHeirloomShowcase:
+              s.activeHeirloomIds.length > 0 || s.etalaseHeirloomIds.length > 0,
+            repairsCompleted: s.dailyStats.repairsCompleted,
+            masterworksToday: nightTelemetryAcc.repairsByTier.MASTERWORK,
+            lastClosingLines: s.lastClosingLines,
+            seed: s.seed,
+            day: s.day,
+          });
+          const nextClosingHistory = appendClosingLineHistory(
+            s.lastClosingLines,
+            chosenClosingLine.id
+          );
+
           return {
             phase: 'DAILY_LEDGER',
             viewMode: 'COUNTER',
             nightSubState: 'COUNTER_IDLE',
             isPaused: false,
+            closingRitualActive: s.closingRitualEnabled,
+            lastClosingLines: nextClosingHistory,
             money: nextMoney,
             pendingKStoryId: nextPendingK,
             dailyShiftState: nextDailyShift,
@@ -6250,6 +6272,7 @@ export const useGameStore = create<GameStore>()(
           rentSettledForDay: null,
           feedback: null,
           lastScenarioOutcome: null,
+      closingRitualActive: false,
         });
         get().pushFeedback(`Malam Lain dimulai: ${spec.title}`, 'info');
         return true;
@@ -6407,6 +6430,7 @@ export const useGameStore = create<GameStore>()(
           activeQueueCustomerId: null,
           lastPayoutPreview: null,
           lastScenarioOutcome: null,
+      closingRitualActive: false,
         });
         saveStateToLocalStorage(merged);
       },
@@ -6504,6 +6528,21 @@ export const useGameStore = create<GameStore>()(
       setClosingRitualEnabled: (enabled) => {
         SoundEngine.playSwitchClick();
         set({ closingRitualEnabled: enabled });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      finishClosingRitual: (watchedFull) => {
+        set((s) => ({
+          closingRitualActive: false,
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            closingRitualsWatched:
+              s.featureTelemetry.closingRitualsWatched + (watchedFull ? 1 : 0),
+          },
+        }));
+        if (watchedFull) {
+          get().refreshAchievements();
+        }
         saveStateToLocalStorage(extractGameState(get()));
       },
 

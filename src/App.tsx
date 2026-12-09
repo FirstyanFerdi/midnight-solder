@@ -89,6 +89,11 @@ const LedgerModal = lazy(() =>
     default: m.LedgerModal,
   }))
 );
+const ClosingRitualOverlay = lazy(() =>
+  import('./components/counter/ClosingRitualOverlay').then((m) => ({
+    default: m.ClosingRitualOverlay,
+  }))
+);
 const WorkbenchView = lazy(() =>
   import('./components/workbench/WorkbenchView').then((m) => ({
     default: m.WorkbenchView,
@@ -123,6 +128,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
   const seed = useGameStore((s) => s.seed);
   const ending = useGameStore((s) => s.ending);
   const radioActive = useGameStore((s) => s.radioState.active);
+  const closingRitualActive = useGameStore((s) => s.closingRitualActive);
   const tapesOwned = useGameStore((s) => s.tapesOwned);
   const activeTapeId = useGameStore((s) => s.activeTapeId);
   const activeCustomTape = activeTapeId
@@ -136,13 +142,13 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
       !blackoutActive &&
       (phase === 'MORNING_PREP' || phase === 'NIGHT_SHIFT' || phase === 'DAILY_LEDGER');
     MusicEngine.syncState({
-      isActive: isPlayablePhase && !isPaused,
+      isActive: isPlayablePhase && !isPaused && !closingRitualActive,
       trackId: selectedTrack,
       seed,
       flowLevel: flow,
       weather,
       clockMinutes: clockMinuteStep * 10,
-      isStoryScene: nightSubState === 'STORY_SCENE',
+      isStoryScene: nightSubState === 'STORY_SCENE' || closingRitualActive,
       isEndingSilent: isSilentEndingB,
       volumeMusic,
       hasLofiUpgrade: ownedUpgrades.includes('pemutar_lofi'),
@@ -163,6 +169,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
     seed,
     ending,
     radioActive,
+    closingRitualActive,
     activeCustomTape,
     galleryMode,
   ]);
@@ -198,6 +205,7 @@ export function App() {
   const day = useGameStore((s) => s.day);
   const difficultyPreset = useGameStore((s) => s.difficultyPreset);
   const activeNightEventId = useGameStore((s) => s.activeNightEventId);
+  const closingRitualActive = useGameStore((s) => s.closingRitualActive);
 
   const [titlePreset, setTitlePreset] = useState<DifficultyPreset>(difficultyPreset);
   const [audioCaption, setAudioCaption] = useState<string | null>(null);
@@ -680,7 +688,7 @@ export function App() {
       {phase === 'DAILY_LEDGER' && (
         <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <Suspense fallback={null}>
-            <LedgerModal />
+            {closingRitualActive ? <ClosingRitualOverlay /> : <LedgerModal />}
           </Suspense>
         </main>
       )}
