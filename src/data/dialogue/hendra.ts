@@ -56,6 +56,38 @@ export const HENDRA_DIALOGUES: Record<string, DialogueNode> = {
         summary: 'Radio Tabung 1978 Pak Hendra pulih; tes sinyalnya memancar ke sekitar gang.',
       },
     ],
+    next: 'hendra_arc2_sultan_offer',
+  },
+  hendra_arc2_sultan_offer: {
+    id: 'hendra_arc2_sultan_offer',
+    speakerId: 'char_hendra',
+    lines: [
+      'Oh iya... Di loteng masih ada Radio Tabung "Sultan" 1962 peninggalan almarhum adik saya.',
+      'Jika nanti bengkelmu sedang senggang, bolehkah saya titipkan di gudangmu untuk dipugar pelan-pelan?',
+    ],
+    choices: [
+      {
+        id: 'hendra_sultan_accept',
+        label: 'Tentu, Pak. Taruh saja di gudang—nanti kita kerjakan bertahap.',
+        effects: [
+          { type: 'setFlag', flag: STORY_FLAGS.HENDRA_SULTAN_GIFTED, value: true },
+          { type: 'addAffinity', customerId: 'char_hendra', delta: 1 },
+        ],
+      },
+      {
+        id: 'hendra_sultan_later',
+        label: 'Meja masih penuh malam ini, Pak—nanti saya kabari kalau sudah longgar.',
+        effects: [],
+        next: 'hendra_arc2_sultan_reply_later',
+      },
+    ],
+  },
+  hendra_arc2_sultan_reply_later: {
+    id: 'hendra_arc2_sultan_reply_later',
+    speakerId: 'char_hendra',
+    lines: [
+      'Baik, Nak. Tidak usah terburu-buru—radio itu sudah menunggu puluhan tahun, seminggu lagi pun tidak akan ke mana-mana.',
+    ],
   },
 
   // === HARI 12: ARC 3 (Pilihan Frekuensi Legal vs Lama) ===

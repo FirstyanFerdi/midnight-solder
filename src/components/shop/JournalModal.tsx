@@ -1,9 +1,17 @@
 import { useRef, useState } from 'react';
 import { Award, Bell, BookOpen, CheckCircle2, Compass, Disc3, Heart, Mail, Store, Users, Wrench, X } from 'lucide-react';
 import { POSTCARD_TEMPLATES } from '../../art/sprites/postcardSprites';
+import {
+  ALL_HEIRLOOM_SPRITES,
+  getHeirloomSpriteVisualState,
+  HEIRLOOM_SPRITE_BY_ID,
+} from '../../art/sprites/heirloomSprites';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers';
 import { MICRO_STORIES } from '../../data/dialogue/microStories';
+import { HEIRLOOMS_CATALOG } from '../../data/heirlooms';
 import { LETTERS_BY_ID, LETTERS_CATALOG } from '../../data/letters';
+import { computeHeirloomPassiveFocusBonus } from '../../engine/HeirloomEngine';
+import { SpriteIcon } from '../common/SpriteIcon';
 import { NIGHT_EVENTS } from '../../data/nightEvents';
 import { FLEA_STALL_META, FLEA_VENDORS } from '../../data/vendors';
 import { TECHNICIAN_TIPS, TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
@@ -32,8 +40,18 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
   const tapeTasteKnown = useGameStore((s) => s.tapeTasteKnown);
   const mailbox = useGameStore((s) => s.mailbox);
   const postcardsCollected = useGameStore((s) => s.postcardsCollected);
+  const heirlooms = useGameStore((s) => s.heirlooms);
+  const etalaseHeirloomIds = useGameStore((s) => s.etalaseHeirloomIds);
   const [tab, setTab] = useState<
-    'MAIN' | 'LOYAL' | 'VENDORS' | 'EVENTS' | 'TIPS' | 'COMMISSIONS' | 'TAPES' | 'LETTERS'
+    | 'MAIN'
+    | 'LOYAL'
+    | 'VENDORS'
+    | 'EVENTS'
+    | 'TIPS'
+    | 'COMMISSIONS'
+    | 'TAPES'
+    | 'LETTERS'
+    | 'HEIRLOOMS'
   >('MAIN');
 
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -187,10 +205,89 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
             <Mail className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Surat ({mailbox.items.length}/{LETTERS_CATALOG.length})</span>
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'HEIRLOOMS'}
+            onClick={() => setTab('HEIRLOOMS')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'HEIRLOOMS'
+                ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <Award className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Pusaka ({etalaseHeirloomIds.length}/{HEIRLOOMS_CATALOG.length})</span>
+          </button>
         </div>
 
         <div className="space-y-3 flex-1 overflow-y-auto p-6">
-          {tab === 'COMMISSIONS' ? (
+          {tab === 'HEIRLOOMS' ? (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-[#F5A623]/35 bg-[#161B2C] p-3 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[#F5A623] font-bold">
+                  Etalase Pusaka: {etalaseHeirloomIds.length}/{HEIRLOOMS_CATALOG.length} Dipajang
+                </span>
+                <span className="text-[#4EF0D0]">
+                  Bonus Fokus Pasif: +{computeHeirloomPassiveFocusBonus(heirlooms)}/10
+                </span>
+              </div>
+              {HEIRLOOMS_CATALOG.map((spec) => {
+                const prog = heirlooms[spec.id];
+                const isKnown = Boolean(prog);
+                const sprite = HEIRLOOM_SPRITE_BY_ID[spec.id] ?? ALL_HEIRLOOM_SPRITES[0];
+                const frags = prog
+                  ? spec.storyFragments.filter((f) => f.stageIndex < prog.stageScores.length)
+                  : [];
+
+                return (
+                  <div
+                    key={spec.id}
+                    className="rounded-xl border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-2"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-12 h-12 rounded-lg bg-[#0A0E17] border border-[#EAE4D3]/15 flex items-center justify-center shrink-0">
+                        <SpriteIcon
+                          sprite={sprite}
+                          variant={getHeirloomSpriteVisualState(prog).variant}
+                          frame={getHeirloomSpriteVisualState(prog).frame}
+                          scale={2}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-[#F5A623]">
+                            {isKnown ? spec.name : '??? (Pusaka Belum Terbuka)'}
+                          </span>
+                          <span className="text-[11px] font-mono text-[#4EF0D0]">
+                            {!prog
+                              ? `Terkunci · H${spec.minDay}+`
+                              : prog.status === 'COMPLETED'
+                                ? `${prog.grade ?? 'SELESAI'} · ${prog.lusterScore}%`
+                                : `${prog.stageScores.length}/${spec.stages.length} Tahap`}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#EAE4D3]/75 mt-0.5">
+                          {isKnown
+                            ? `${spec.oldOwnerName} — ${spec.introSummary}`
+                            : 'Temukan melalui Pasar Loak, Pak Hendra, Kejadian Malam, Surat, atau Musim Gang.'}
+                        </p>
+                      </div>
+                    </div>
+                    {frags.length > 0 && (
+                      <div className="pl-3 border-l-2 border-[#4EF0D0]/45 space-y-1">
+                        {frags.map((fr) => (
+                          <p key={fr.title} className="text-[11px] text-[#EAE4D3]/85">
+                            <strong className="text-[#4EF0D0]">{fr.title}:</strong> {fr.text}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : tab === 'COMMISSIONS' ? (
             <div className="space-y-2.5">
               {commissionHistory.length === 0 ? (
                 <p className="text-xs font-mono text-[#EAE4D3]/60 text-center py-4">

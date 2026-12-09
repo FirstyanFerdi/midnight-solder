@@ -92,6 +92,7 @@ import {
   activateHeirloomFromVault,
   canStartHeirloomStage,
   computeHeirloomPassiveFocusBonus,
+  pickEligibleHeirloomToUnlock,
   recordHeirloomStageOutcome,
   resetHeirloomNightRetries,
   unlockHeirloomToVault,
@@ -1216,6 +1217,18 @@ export const useGameStore = create<GameStore>()(
               : `Kotak Misterius terbuka: dapat ${partNames}.`,
             'success'
           );
+          if (state.day >= HEIRLOOM_BALANCE.unlockDay) {
+            const ownedIds = Object.keys(get().heirlooms);
+            const preferred = pickEligibleHeirloomToUnlock(state.day, ownedIds, 'FLEA_MARKET');
+            const fallback =
+              !preferred && state.day >= 12
+                ? pickEligibleHeirloomToUnlock(state.day, ownedIds)
+                : undefined;
+            const foundHeirloom = preferred ?? fallback;
+            if (foundHeirloom && (mysteryResult.rareCount > 0 || nextBoxesOpened >= 2)) {
+              get().unlockHeirloom(foundHeirloom.id);
+            }
+          }
         } else {
           get().pushFeedback(`Dibeli dari Pasar Loak: ${listing.name}.`, 'success');
         }
@@ -1687,6 +1700,16 @@ export const useGameStore = create<GameStore>()(
             nightEventsResolved: s.featureTelemetry.nightEventsResolved + 1,
           },
         }));
+        if (choice.positive && state.day >= 7) {
+          const eventHeirloom = pickEligibleHeirloomToUnlock(
+            state.day,
+            Object.keys(get().heirlooms),
+            'NIGHT_EVENT'
+          );
+          if (eventHeirloom) {
+            get().unlockHeirloom(eventHeirloom.id);
+          }
+        }
       },
 
       dismissNightEvent: () => {
@@ -1965,6 +1988,16 @@ export const useGameStore = create<GameStore>()(
           `Memulai Musim Gang "${def.title}" (Malam 1/7)! Buka toko malam untuk memulai kisah.`,
           'success'
         );
+        if (state.day >= 9) {
+          const seasonHeirloom = pickEligibleHeirloomToUnlock(
+            state.day,
+            Object.keys(get().heirlooms),
+            'SEASON'
+          );
+          if (seasonHeirloom) {
+            get().unlockHeirloom(seasonHeirloom.id);
+          }
+        }
         saveStateToLocalStorage(extractGameState(get()));
         return true;
       },
@@ -3529,6 +3562,12 @@ export const useGameStore = create<GameStore>()(
           activeStoryNodeId: null,
           storySceneReturnState: null,
         });
+        if (
+          updatedState.storyFlags[STORY_FLAGS.HENDRA_SULTAN_GIFTED] &&
+          !updatedState.heirlooms['heirloom_radio_sultan_1962']
+        ) {
+          get().unlockHeirloom('heirloom_radio_sultan_1962');
+        }
         saveStateToLocalStorage(extractGameState(get()));
       },
 
@@ -5617,6 +5656,18 @@ export const useGameStore = create<GameStore>()(
                 lettersOpened: s.featureTelemetry.lettersOpened + 1,
               },
         }));
+        if (
+          item.letterId === 'mail_heirloom_kamera_discovery' &&
+          !state.heirlooms['heirloom_kamera_lipat']
+        ) {
+          get().unlockHeirloom('heirloom_kamera_lipat');
+        } else if (
+          state.day >= 8 &&
+          !state.heirlooms['heirloom_kamera_lipat'] &&
+          def?.triggerTag === 'repair_good'
+        ) {
+          get().unlockHeirloom('heirloom_kamera_lipat');
+        }
         saveStateToLocalStorage(extractGameState(get()));
       },
 
@@ -5945,6 +5996,33 @@ export const useGameStore = create<GameStore>()(
           const nextEtalase = prev.etalaseHeirloomIds.includes(heirloomId)
             ? prev.etalaseHeirloomIds
             : [...prev.etalaseHeirloomIds, heirloomId];
+          const doneMailMap: Record<string, string> = {
+            heirloom_radio_sultan_1962: 'mail_heirloom_done_radio_sultan',
+            heirloom_mesin_jahit_antik: 'mail_heirloom_done_mesin_jahit',
+            heirloom_proyektor_8mm: 'mail_heirloom_done_proyektor',
+            heirloom_gramofon_kayu: 'mail_heirloom_done_gramofon',
+            heirloom_kamera_lipat: 'mail_heirloom_done_kamera',
+            heirloom_jam_berlonceng: 'mail_heirloom_done_jam',
+          };
+          const thankLetterId = doneMailMap[heirloomId];
+          const alreadyScheduledOrDelivered =
+            !thankLetterId ||
+            prev.mailbox.deliveredLetterIds.includes(thankLetterId) ||
+            prev.mailbox.scheduledDeliveries.some((d) => d.letterId === thankLetterId);
+          const nextMailbox =
+            alreadyScheduledOrDelivered || !thankLetterId
+              ? prev.mailbox
+              : {
+                  ...prev.mailbox,
+                  scheduledDeliveries: [
+                    ...prev.mailbox.scheduledDeliveries,
+                    {
+                      letterId: thankLetterId,
+                      deliverOnDay: prev.day + 1,
+                      contextLabel: spec.name,
+                    },
+                  ],
+                };
 
           return {
             heirlooms: {
@@ -5959,6 +6037,7 @@ export const useGameStore = create<GameStore>()(
             ownedDecor: nextDecor,
             unlockedTracks: nextTracks,
             toolSkins: nextToolSkins,
+            mailbox: nextMailbox,
           };
         });
         get().pushFeedback(

@@ -32,6 +32,7 @@ export const STORY_FLAGS = {
   COMM_K_1: 'Comm_K_1',
   COMM_K_2: 'Comm_K_2',
   HENDRA_CUSTOM_TAPE_RADIO: 'Hendra_CustomTapeRadio',
+  HENDRA_SULTAN_GIFTED: 'Hendra_SultanGifted',
 } as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[keyof typeof STORY_FLAGS];
