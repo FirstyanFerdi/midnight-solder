@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.4.0] — Fase 9: Restorasi Pusaka, Malam Lain, Hantu Rekor & Penutup Malam
+
+### Ditambahkan
+- **2 Modul Mini-Game Pluggable Baru (`RustScrubEngine.ts`, `RustScrubGame.tsx`, `CoilWindingEngine.ts`, `CoilWindingGame.tsx`, `MiniGameRegistry.ts`)**:
+  - **`RUST_SCRUB` ("Gosok Karat Logam")**: bersihkan karat logam mengikuti arah serat (`0°`, `45°`, `90°`) lewat pointer drag atau keyboard (`WASD`/`Panah` + `Spasi`/`Q`/`E`) sambil menjaga bar Tekanan tetap aman. Teruji solvable di 200+ seed per tingkat kesulitan.
+  - **`COIL_WINDING` ("Gulung Kumparan")**: gulung lapisan kawat tembaga berirama dengan bar Zona Rapi, kontrol klik-tahan / `Spasi` / `Q`-`E` / Scroll, serta audio naik per lapisan selesai. Teruji deterministik di 200+ seed per tingkat kesulitan.
+  - Total kini **17 modul pluggable** terdaftar di `MiniGameRegistry`.
+- **Restorasi Pusaka Multi-Malam & Etalase Konter (`heirlooms.ts`, `HeirloomEngine.ts`, `heirloomSprites.ts`, `HeirloomStationModal.tsx`, `CounterSceneCanvas.tsx`, `JournalModal.tsx`)**:
+  - **6 Pusaka Bersejarah**: *Radio Tabung "Sultan" 1962*, *Mesin Jahit Antik "Merpati 58"*, *Proyektor Film 8mm*, *Gramofon Piringan Kayu*, *Kamera Lipat Klasik 1954*, dan *Jam Meja Listrik Berlonceng* — masing-masing memiliki 5–7 tahap bervariasi, sprite bertahap (karat -> bersih sebagian -> tirai/kilap penuh), dan 4–6 fragmen kisah asal-usul anti-spoiler.
+  - **Stasiun Restorasi & Etalase Konter**: kerjakan di Fase Sore (`-10` Fokus awal malam, gratis di Zen) atau jam malam sepi (`+30` menit), ulangi tahap **1× gratis per malam** untuk menaikkan Kemilau (`BIASA` / `BAGUS` / `ISTIMEWA`), buka tirai Etalase di Konter dengan lampu sorot progresif, dapatkan surat terima kasih pemilik lama di Kotak Surat, serta bonus pasif Fokus maksimal **`+10`** total.
+  - **5 Jalur Perolehan Bebas FOMO**: titipan cerita Pak Hendra (dialihkan via dialog arc 2 tanpa mengubah cerita utama), Lapak Misterius Pasar Loak, Kejadian Malam, Kotak Surat, dan Musim Gang (termasuk fallback Pasar Loak agar tidak pernah terlewat permanen).
+- **Mode Skenario "Malam Lain" (`ScenarioEngine.ts`, `data/scenarios/chapter1..4.ts`, `OtherNightsModal.tsx`)**:
+  - **24 skenario buatan tangan dalam 4 bab** (*Pemanasan Gang*, *Musim Hajatan*, *Gang Berguncang*, *Teknisi Sejati*) berjalan di sandbox terisolasi penuh (`saveStateToLocalStorage` ditahan saat `activeScenarioRunId` aktif sehingga tidak menyentuh save cerita utama), lengkap dengan 12 jenis `ScenarioRule`, petunjuk strategi gratis, ulangi instan seed identik, target 1–3 bintang, pembukaan bab berambang 6★, dan tab **Piala Gang**.
+- **Hantu Rekor Lokal & Papan Rekor (`GhostEngine.ts`, `GhostStorage.ts`, `MiniGameShell.tsx`, `PracticeRoomModal.tsx`, `AudioControls.tsx`)**:
+  - Perekaman 20 Hz terkuantisasi + codec delta-RLE + checksum (`<= 4 KB/run`) di penyimpanan browser terpisah (`<= 200` rekaman / `<= 600 KB` dengan LRU aman), ekspor/impor `.json` tervalidasi, serta kursor hantu semi-transparan + Pembanding Waktu langsung (`-2,3d` / `+0,8d`) pada **Ruang Latihan Seed Tetap A/B/C**, **Malam Lain**, dan **Shift Harian**.
+  - Tab baru **Rekor** di `JournalModal.tsx` menampilkan rekor pribadi, grafik sparkline tren akurasi, dan tombol **"Lawan Hantu"** langsung.
+- **Penutup Malam Interaktif (`closingLines.ts`, `ClosingRitualEngine.ts`, `ClosingRitualOverlay.tsx`)**:
+  - Urutan tutup toko interaktif berbatas maksimal `7,5 detik` (matikan sakelar neon, meja, etalase, kunci pintu, Baut tidur) dengan **62 kalimat "Selamat Malam"** kontekstual anti-ulang dalam jendela 5 malam, bisa dilewati instan (`Spasi` / `Esc`) atau dimatikan di Pengaturan.
+- **Integrasi, +20 Lencana, Spesialisasi & Save `v10`**:
+  - **20 lencana baru** (**100 total** di `achievements.ts`), perluasan `kuas_lembut` (`RUST_SCRUB`) dan `tangan_dingin` (`COIL_WINDING`) via `UpgradeEngine.getEffectiveStats`, ringkasan Pusaka/Malam Lain/Rekor di `LedgerModal.tsx`, telemetri `v1.4.0`, lencana versi **`v1.4`** di layar judul, serta migrasi Save berantai `v1..v9 -> v10`.
+
+---
+
 ## [1.3.0] — Fase 8: Pesanan Khusus, Mixtape Maker & Kotak Surat
 
 ### Ditambahkan

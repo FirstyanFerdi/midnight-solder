@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Korslet Kenangan - Dev Server (v1.2)
+title Korslet Kenangan - Dev Server (v1.4)
 
 set "NEED_INSTALL=0"
 if not exist "node_modules\" set "NEED_INSTALL=1"

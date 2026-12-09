@@ -1,6 +1,6 @@
-# Korslet Kenangan — Bengkel Setrum Tengah Malam (v1.3)
+# Korslet Kenangan — Bengkel Setrum Tengah Malam (v1.4)
 
-Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal — kini lengkap dengan **15 mini-game pluggable**, **30 perangkat**, **90 fragmen Kenangan**, **Wawancara Gejala**, **Pasar Loak 4 lapak**, **Bangku Proyek (16 cetak biru)**, **Pesanan Khusus (42 brief + Meja Rancang)**, **Mixtape Maker (`KKTAPE-`)**, **Kotak Surat (109 surat + 14 kartu pos prosedural)**, **36 Kejadian Malam**, **Peta Gang 8 titik**, **Radio Gang 125+ segmen**, **Magang Sore Dimas**, **3 Musim Gang**, dan **Kustomisasi Teknisi & Meja**.
+Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal — kini lengkap dengan **17 mini-game pluggable** (termasuk *Gosok Karat* & *Gulung Kumparan*), **6 Pusaka Bersejarah & Etalase**, **24 skenario Malam Lain (4 Bab)**, **Hantu Rekor lokal (`<=4 KB`, Vault terpisah)**, **Penutup Malam interaktif**, **30 perangkat**, **90 fragmen Kenangan**, **Wawancara Gejala**, **Pasar Loak 4 lapak**, **Bangku Proyek (16 cetak biru)**, **Pesanan Khusus (42 brief + Meja Rancang)**, **Mixtape Maker (`KKTAPE-`)**, **Kotak Surat (116 surat + 14 kartu pos prosedural)**, **36 Kejadian Malam**, **Peta Gang 8 titik**, **Radio Gang 125+ segmen**, **Magang Sore Dimas**, **3 Musim Gang**, **100 Lencana**, dan **Kustomisasi Teknisi & Meja**.
 
 ## Cara Menjalankan
 

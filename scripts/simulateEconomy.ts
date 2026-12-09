@@ -47,6 +47,16 @@ import { evaluateMutatorRewardBonus, rollOrderMutator } from '../src/engine/Muta
 import { applySpotWarmth, computeNeighborhoodBonuses } from '../src/engine/NeighborhoodEngine';
 import { createInitialGameState } from '../src/engine/SaveManager';
 import { getEffectiveStats } from '../src/engine/UpgradeEngine';
+import {
+  activateHeirloomFromVault,
+  computeHeirloomPassiveFocusBonus,
+  pickEligibleHeirloomToUnlock,
+  recordHeirloomStageOutcome,
+  unlockHeirloomToVault,
+} from '../src/engine/HeirloomEngine';
+import { getHeirloomById } from '../src/data/heirlooms';
+import { SCENARIOS_CATALOG } from '../src/data/scenarios';
+import { simulateScenarioBotRates } from '../src/engine/ScenarioEngine';
 import { getWeatherForDay, isWeekendNight } from '../src/engine/WeatherEngine';
 import { MiniGameType, UpgradeId } from '../src/types/game';
 import { clamp } from '../src/utils/math';
@@ -131,6 +141,7 @@ export interface ProfileSimulationSummary {
   avgCommissions14d: number;
   avgNightEvents14d: number;
   avgGangWarmth14d: number;
+  avgHeirloomsDone21d: number;
   minEndingMoney14d: number;
   maxEndingMoney14d: number;
 }
@@ -173,6 +184,7 @@ export function simulateProfileRuns(
   let sumCommissions = 0;
   let sumNightEvents = 0;
   let sumWarmth = 0;
+  let sumHeirloomsDone21d = 0;
   let minEnd = Number.POSITIVE_INFINITY;
   let maxEnd = Number.NEGATIVE_INFINITY;
   const allowedModuleSet = new Set<MiniGameType>(ALL_WORKBENCH_MODULE_TYPES);
@@ -260,6 +272,56 @@ export function simulateProfileRuns(
           }
         }
       }
+
+      // Fase 9: Bot biasa & ahli secara bertahap memugar Pusaka (biaya bahan kecil, tanpa eksploit uang)
+      if (day >= 6 && profileId !== 'pemula') {
+        const shouldWorkHeirloom = profileId === 'ahli' || day % 2 === 0;
+        if (shouldWorkHeirloom) {
+          if (state.activeHeirloomIds.length === 0) {
+            const pickH = pickEligibleHeirloomToUnlock(day, Object.keys(state.heirlooms));
+            if (pickH) {
+              const uRes = unlockHeirloomToVault(state, pickH.id);
+              state.heirlooms = uRes.heirlooms;
+              state.heirloomVaultIds = uRes.heirloomVaultIds;
+              const aRes = activateHeirloomFromVault(state, pickH.id);
+              if (aRes.ok) {
+                state.heirlooms = aRes.heirlooms;
+                state.heirloomVaultIds = aRes.heirloomVaultIds;
+                state.activeHeirloomIds = aRes.activeHeirloomIds;
+              }
+            }
+          }
+          const activeId = state.activeHeirloomIds[0];
+          if (activeId) {
+            const hSpec = getHeirloomById(activeId);
+            const hProg = state.heirlooms[activeId];
+            if (hSpec && hProg && hProg.status === 'ACTIVE') {
+              const stageCostApprox = 8_000;
+              if (state.money > cfg.upgradeReserveBuffer + stageCostApprox) {
+                state.money -= stageCostApprox;
+                const stageAcc = profileId === 'ahli' ? 92 : 80;
+                const hOut = recordHeirloomStageOutcome(
+                  hProg,
+                  hProg.currentStageIndex,
+                  stageAcc,
+                  day,
+                  false
+                );
+                state.heirlooms[activeId] = hOut.nextProgress;
+                if (hOut.justCompleted) {
+                  state.activeHeirloomIds = state.activeHeirloomIds.filter(
+                    (id) => id !== activeId
+                  );
+                  if (!state.etalaseHeirloomIds.includes(activeId)) {
+                    state.etalaseHeirloomIds.push(activeId);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      void computeHeirloomPassiveFocusBonus(state.heirlooms);
 
       const arrivals = generateDailyArrivals(day, seed, state.shoddyReturnQueue, { state });
       const stats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
@@ -589,6 +651,7 @@ export function simulateProfileRuns(
       }
 
       if (day === 21) {
+        sumHeirloomsDone21d += state.etalaseHeirloomIds.length;
         const rent21 = calculateRentDue(21, state.debt, true, state.difficultyPreset, 0);
         if (state.money >= rent21) {
           state.money -= rent21;
@@ -616,6 +679,7 @@ export function simulateProfileRuns(
     avgCommissions14d: Math.round((sumCommissions / runs) * 10) / 10,
     avgNightEvents14d: Math.round((sumNightEvents / runs) * 10) / 10,
     avgGangWarmth14d: Math.round((sumWarmth / runs) * 10) / 10,
+    avgHeirloomsDone21d: Math.round((sumHeirloomsDone21d / runs) * 10) / 10,
     minEndingMoney14d: Number.isFinite(minEnd) ? minEnd : 0,
     maxEndingMoney14d: Number.isFinite(maxEnd) ? maxEnd : 0,
   };
@@ -631,6 +695,18 @@ export function runAllEconomySimulations(runsPerProfile = 500) {
       ? Math.round((ahli.avgTotalRevenue14d / biasa.avgTotalRevenue14d) * 100) / 100
       : 0;
 
+  const scenariosBalanced24 =
+    SCENARIOS_CATALOG.length === 24 &&
+    SCENARIOS_CATALOG.every((sc) => {
+      const rep = simulateScenarioBotRates(sc, 80);
+      return (
+        rep.biasaStar1Rate >= 0.8 &&
+        rep.biasaStar2Rate >= 0.4 &&
+        rep.ahliStar3Rate >= 0.4 &&
+        rep.pemulaStar3Rate < 0.1
+      );
+    });
+
   return {
     runsPerProfile,
     profiles: { pemula, biasa, ahli },
@@ -640,6 +716,7 @@ export function runAllEconomySimulations(runsPerProfile = 500) {
       ahliDay14Gte95: ahli.day14RentPassRate >= 95,
       ahliVsBiasaRatio,
       ahliWithin160PctOfBiasa: ahliVsBiasaRatio <= 1.6,
+      scenariosBalanced24,
     },
   };
 }

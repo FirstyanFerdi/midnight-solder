@@ -245,3 +245,19 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 58. **Hadiah Kaset Lintas Sistem & Keseimbangan Ekonomi v1.3**
     - Menghadiahkan mixtape ke pelanggan membuka interaksi khas tiap tokoh (`char_mira`: lapisan gitar akustik pada kaset, `char_hendra`: peluang segmen *Kiriman Pendengar* di Radio Gang, `char_sari` / `char_raka`: kehangatan titik gang) sekaligus mencatat selera di Journal tab *Kaset*.
     - Simulasi ekonomi `500 × 3` pada `scripts/simulateEconomy.ts` diperluas mencakup bot yang mengerjakan Pesanan Khusus mulai Hari 5, membuktikan keseimbangan pendapatan **Pemain Ahli / Pemain Biasa = 1.26x** (`<= 1.6x`) dengan kelulusan sewa Hari 14 berturut-turut `92.6%`, `100%`, `100%`.
+
+59. **Save `v10` Berantai (`v1..v9 -> v10`) & Prinsip Anti-Dark-Pattern Fase 9**
+    - `SAVE_VERSION` dinaikkan ke `10` di `src/data/balance.ts` dengan migrasi berantai `v1..v9 -> v10` di `src/engine/SaveManager.ts` untuk `heirlooms`, `activeHeirloomIds`, `heirloomVaultIds`, `etalaseHeirloomIds`, `heirloomStageDoneMorningDay`, `scenarioRecords`, `unlockedScenarioChapters`, `activeScenarioRunId`, `personalRecords`, `ghostIndex`, `ghostSettings`, `closingRitualEnabled`, `lastClosingLines`, dan 5 counter baru pada `featureTelemetry`.
+    - `docs/DESIGN_PRINCIPLES.md` diperluas dengan Seksi 6 (*Aturan Etika Fase 9*): tidak ada hukuman bila Pusaka ditunda, mode *Malam Lain* diisolasi penuh dari save cerita, Hantu Rekor murni visual tanpa keuntungan uang/FOMO, dan *Penutup Malam* dapat dilewati kapan saja.
+
+60. **Penyimpanan Terpisah Hantu Rekor (`<= 4 KB/run`, `<= 600 KB` Total, LRU Non-Destruktif)**
+    - Rekaman kursor 20 Hz + event diskret di-encode memakai delta-encoding, RLE statis, serta checksum FNV-1a (`KKG1:`) dengan pemangkasan sampel `MOVE` deterministik bila melebihi `4.096 byte` (`GhostEngine.ts`), dan disimpan terpisah di `localStorage['korslet_kenangan_ghosts_v1']` (`GhostStorage.ts`) sehingga ukuran berkas save utama tidak membengkak.
+    - Pemangkasan LRU (cap `200` rekaman / `600 KB`) memprioritaskan penghapusan entri `LAST` dan selalu menjaga rekaman `BEST` pribadi, serta menolak `1.050+` input fuzz rusak tanpa exception.
+
+61. **Isolasi Sandbox *Malam Lain* & Validasi Kurva Bintang 24 Skenario**
+    - Saat `activeScenarioRunId` aktif, `saveStateToLocalStorage()` dan `saveFilePersistStorage.setItem()` otomatis menahan penulisan ke save utama dan memulihkan cadangan save cerita (`korslet_kenangan_scenario_backup_v1`) saat selesai/batal, hanya menyinkronkan `scenarioRecords`, bab terbuka, lencana, dan hadiah kosmetik.
+    - Seluruh **24 skenario** across 4 bab diverifikasi oleh `simulateScenarioBotRates` agar `biasa >= 80% 1★`, `biasa >= 40% 2★`, `ahli >= 40% 3★`, dan `pemula < 10% 3★`.
+
+62. **Restorasi Pusaka Multi-Malam Tanpa Eksploit Ekonomi**
+    - Tiap tahap Pusaka memiliki biaya bahan kecil dan hanya dapat dikerjakan 1 tahap per sore (`-10` Fokus awal malam, gratis di Zen Mode) atau saat konter sepi (`30` menit jam malam), dengan **1× ulang gratis per malam** (`retriedStagesTonight` direset tiap pagi) untuk memperbaiki skor tahap tanpa mengulang biaya bahan.
+    - Hadiah utama berupa pameran permanen di **Etalase Konter**, fragmen cerita asal-usul, surat terima kasih pemilik lama, dekorasi/kaset/skin, serta bonus Fokus awal dibatasi maksimal **`+10` total** (`HEIRLOOM_BALANCE.maxPassiveFocusBonusTotal`), menjaga rasio pendapatan simulasi Ahli/Biasa tetap `1.26x`.

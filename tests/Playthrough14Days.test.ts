@@ -47,7 +47,12 @@ import {
 import { evaluateMemoryUnlocks } from '../src/engine/MemoryEngine';
 import { evaluateMutatorRewardBonus, rollOrderMutator } from '../src/engine/MutatorEngine';
 import { MiniGameType } from '../src/types/game';
-import { createInitialGameState, parseAndValidateSave, serializeSave } from '../src/engine/SaveManager';
+import {
+  createInitialGameState,
+  parseAndValidateSave,
+  saveStateToLocalStorage,
+  serializeSave,
+} from '../src/engine/SaveManager';
 import { COMMISSIONS_CATALOG } from '../src/data/commissions';
 import { LETTERS_BY_ID, LETTERS_CATALOG } from '../src/data/letters';
 import { DEFAULT_MIXTAPE_PARAMS } from '../src/data/mixtapePresets';
@@ -63,6 +68,29 @@ import {
   markAllLettersReadCalmly,
   scheduleMatchingLetterForTrigger,
 } from '../src/engine/MailboxEngine';
+import { HEIRLOOMS_CATALOG } from '../src/data/heirlooms';
+import { SCENARIOS_CATALOG } from '../src/data/scenarios';
+import {
+  activateHeirloomFromVault,
+  computeHeirloomPassiveFocusBonus,
+  recordHeirloomStageOutcome,
+  unlockHeirloomToVault,
+} from '../src/engine/HeirloomEngine';
+import {
+  buildScenarioSandboxState,
+  computeUpdatedUnlockedChapters,
+  evaluateScenarioStars,
+} from '../src/engine/ScenarioEngine';
+import {
+  decodeGhost,
+  encodeGhost,
+  GhostRecorder,
+} from '../src/engine/GhostEngine';
+import {
+  appendClosingLineHistory,
+  selectClosingLine,
+} from '../src/engine/ClosingRitualEngine';
+import { GHOST_BALANCE } from '../src/data/balance';
 import {
   decodeMixtapeCode,
   encodeMixtapeCode,
@@ -771,5 +799,123 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     const calm = markAllLettersReadCalmly(state.mailbox);
     expect(calm.unreadIds).toEqual([]);
     expect(calm.items.length).toBe(storedCount);
+  });
+
+  it('verifies Fase 9 (v1.4) Heirlooms, 24 Scenarios Sandbox, Ghost Codec & Closing Ritual across 21 nights + v1..v9->v10', () => {
+    const state = createInitialGameState(2026);
+    expect(SAVE_VERSION).toBe(10);
+
+    // 1. Alur Pusaka multi-malam dari Vault -> Active -> Selesai + Etalase Focus Cap
+    state.day = 6;
+    const h0 = HEIRLOOMS_CATALOG[0];
+    const u0 = unlockHeirloomToVault(state, h0.id);
+    state.heirlooms = u0.heirlooms;
+    state.heirloomVaultIds = u0.heirloomVaultIds;
+    const a0 = activateHeirloomFromVault(state, h0.id);
+    expect(a0.ok).toBe(true);
+    state.heirlooms = a0.heirlooms;
+    state.activeHeirloomIds = a0.activeHeirloomIds;
+
+    let prog = state.heirlooms[h0.id];
+    for (let sIdx = 0; sIdx < h0.stages.length; sIdx += 1) {
+      const out = recordHeirloomStageOutcome(prog, sIdx, 92, 6 + sIdx, false);
+      prog = out.nextProgress;
+    }
+    expect(prog.status).toBe('COMPLETED');
+    expect(prog.grade).toBe('ISTIMEWA');
+    state.heirlooms[h0.id] = { ...prog, curtainLifted: true };
+    expect(computeHeirloomPassiveFocusBonus(state.heirlooms)).toBe(3);
+
+    // 2. Sandbox Malam Lain 24 Skenario tanpa menyentuh save cerita utama
+    expect(SCENARIOS_CATALOG.length).toBe(24);
+    const sc = SCENARIOS_CATALOG[0];
+    const sandbox = buildScenarioSandboxState(sc);
+    expect(sandbox.activeScenarioRunId).toBe(sc.id);
+    expect(saveStateToLocalStorage(sandbox)).toBe(false);
+    const scEval = evaluateScenarioStars(sc, {
+      ordersCompleted: sc.starTargets.minOrdersCompleted,
+      avgQuality: 90,
+      revenue: 160_000,
+      botchedCount: 0,
+      usedAssist: false,
+      flawlessCount: 2,
+    });
+    expect(scEval.stars).toBe(3);
+    const unlockedCh = computeUpdatedUnlockedChapters(
+      SCENARIOS_CATALOG,
+      {
+        [sc.id]: {
+          scenarioId: sc.id,
+          stars: 3,
+          bestScore: 5000,
+          bestDurationMs: 60000,
+          attempts: 1,
+        },
+        [SCENARIOS_CATALOG[1].id]: {
+          scenarioId: SCENARIOS_CATALOG[1].id,
+          stars: 3,
+          bestScore: 5000,
+          bestDurationMs: 60000,
+          attempts: 1,
+        },
+      },
+      [1]
+    );
+    expect(unlockedCh).toContain(2);
+
+    // 3. Hantu Rekor codec <= 4KB + Penutup Malam bebas pengulangan
+    const rec = new GhostRecorder({
+      seed: GHOST_BALANCE.fixedPracticeSeeds[0],
+      moduleType: 'RUST_SCRUB',
+      variant: 'CLASSIC',
+      recordedAtDay: 6,
+    });
+    rec.record(100, 100, 0, 'DOWN');
+    rec.record(180, 100, 150, 'MOVE');
+    rec.record(180, 100, 300, 'UP');
+    const ghostPayload = rec.finish({ accuracy: 95, durationMs: 300, flawless: true });
+    const enc = encodeGhost(ghostPayload);
+    expect(enc.length).toBeLessThanOrEqual(GHOST_BALANCE.maxGhostBytesPerRun);
+    const dec = decodeGhost(enc);
+    expect(dec.ok).toBe(true);
+
+    let closingHistory: string[] = [];
+    for (let d = 1; d <= 10; d += 1) {
+      const line = selectClosingLine({
+        weather: d % 2 === 0 ? 'HEAVY_RAIN' : 'DRIZZLE',
+        isWeekendRush: d % 7 === 0,
+        hasHeirloomShowcase: d >= 6,
+        repairsCompleted: 3,
+        masterworksToday: 1,
+        lastClosingLines: closingHistory,
+        seed: 2026,
+        day: d,
+      });
+      expect(closingHistory.slice(-5)).not.toContain(line.id);
+      closingHistory = appendClosingLineHistory(closingHistory, line.id);
+    }
+
+    // 4. Verifikasi migrasi save v9 -> v10
+    const {
+      heirlooms: _h,
+      activeHeirloomIds: _ah,
+      heirloomVaultIds: _hv,
+      etalaseHeirloomIds: _eh,
+      heirloomStageDoneMorningDay: _hm,
+      scenarioRecords: _sr,
+      unlockedScenarioChapters: _uc,
+      activeScenarioRunId: _as,
+      personalRecords: _pr,
+      ghostIndex: _gi,
+      ghostSettings: _gs,
+      closingRitualEnabled: _cr,
+      lastClosingLines: _lc,
+      ...v9State
+    } = state;
+    const migrated = parseAndValidateSave(
+      JSON.stringify({ version: 9, savedAt: '2026-12-09T00:00:00Z', state: v9State })
+    );
+    expect(migrated.ok).toBe(true);
+    expect(migrated.save?.version).toBe(10);
   });
 });
