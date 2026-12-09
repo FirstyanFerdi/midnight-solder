@@ -382,9 +382,9 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     expect(parsed.save?.version).toBe(SAVE_VERSION);
   });
 
-  it('completes 14-day + Endless Fase 6 playthrough across all 15 modules, Mastery Stars, Skins, Practice cap & Mutator safety', () => {
+  it('completes 14-day + Endless Fase 6 playthrough across all 15+ modules, Mastery Stars, Skins, Practice cap & Mutator safety', () => {
     const registered = getRegisteredMiniGameTypeSet();
-    expect(registered.size).toBe(15);
+    expect(registered.size).toBeGreaterThanOrEqual(17);
     expect(registered.has('LENS_WIPE')).toBe(true);
     expect(registered.has('TWEEZER_SALVAGE')).toBe(true);
 

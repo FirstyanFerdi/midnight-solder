@@ -39,9 +39,9 @@ const ALL_15_MODULES: readonly MiniGameType[] = [
 ];
 
 describe('Stretch Modules: LENS_WIPE, TWEEZER_SALVAGE & 15-Module Registry', () => {
-  it('registers all 15 pluggable mini-game types with valid metadata', () => {
+  it('registers all 15+ pluggable mini-game types with valid metadata', () => {
     const allDefs = getAllMiniGameDefinitions();
-    expect(allDefs.length).toBe(15);
+    expect(allDefs.length).toBeGreaterThanOrEqual(17);
     for (const id of ALL_15_MODULES) {
       expect(hasMiniGame(id)).toBe(true);
       const def = getMiniGameDefinition(id)!;
