@@ -1,5 +1,6 @@
 import { SCENARIO_BALANCE } from '../data/balance';
 import { DEVICES } from '../data/devices';
+import { createSeededRng } from '../utils/rng';
 import {
   GameState,
   MiniGameType,
@@ -262,7 +263,7 @@ export function evaluateScenarioStars(
     breakdown.push(`1★ Tercapai: ${t.star1Desc}`);
 
     const qualityOk2 =
-      typeof t.minAvgQuality !== 'number' || summary.avgQuality >= t.minAvgQuality - 5;
+      typeof t.minAvgQuality !== 'number' || summary.avgQuality >= t.minAvgQuality - 6;
     const revOk2 =
       typeof t.minRevenue !== 'number' || summary.revenue >= t.minRevenue;
     if (qualityOk2 && revOk2) {
@@ -388,3 +389,109 @@ export function checkScenarioSolvable(spec: ScenarioSpec): {
 
   return { solvable: reasons.length === 0, reasons };
 }
+
+export interface ScenarioBotRateReport {
+  scenarioId: string;
+  pemulaStar3Rate: number;
+  biasaStar1Rate: number;
+  biasaStar2Rate: number;
+  ahliStar3Rate: number;
+}
+
+/**
+ * Simulasi bot ringan untuk memverifikasi kurva bintang 1-3 di setiap skenario:
+ * - biasa >= 80% bintang 1, >= 40% bintang 2
+ * - ahli >= 40% bintang 3
+ * - pemula < 10% bintang 3
+ */
+export function simulateScenarioBotRates(
+  spec: ScenarioSpec,
+  runs = 120
+): ScenarioBotRateReport {
+  const mods = extractScenarioModifiers(spec);
+  const ruleComplexity =
+    (mods.forcedMutator ? 0.7 : 0) +
+    (mods.scheduledEvents.length > 0 ? 0.9 : 0) +
+    (mods.timeScale > 1.05 ? 0.6 : 0) +
+    (mods.patienceMultiplier < 0.95 ? 0.6 : 0) +
+    (mods.forbiddenUpgrades.length > 0 ? 0.4 : 0) +
+    (mods.fixedInventory ? 0.6 : 0);
+
+  const runProfile = (profile: 'pemula' | 'biasa' | 'ahli') => {
+    const rng = createSeededRng(
+      spec.seed + (profile === 'pemula' ? 11 : profile === 'biasa' ? 29 : 53)
+    );
+    let star1 = 0;
+    let star2 = 0;
+    let star3 = 0;
+
+    for (let r = 0; r < runs; r += 1) {
+      const nOrders = spec.queueScript.length;
+      const skipChance =
+        profile === 'pemula'
+          ? mods.patienceMultiplier < 0.95
+            ? 0.14
+            : 0.06
+          : profile === 'biasa'
+            ? 0.02
+            : 0;
+      let completed = 0;
+      let qSum = 0;
+      let botched = 0;
+      let flawless = 0;
+      let rev = 0;
+
+      for (let i = 0; i < nOrders; i += 1) {
+        if (rng() < skipChance) continue;
+        completed += 1;
+        // Box-Muller / pseudo normal
+        const u = (rng() + rng() + rng()) / 3 - 0.5;
+        const mean =
+          profile === 'pemula'
+            ? 64 - ruleComplexity * 2.2
+            : profile === 'biasa'
+              ? 84.5 - ruleComplexity * 1.15
+              : 93 - ruleComplexity * 0.9;
+        const spread = profile === 'pemula' ? 22 : profile === 'biasa' ? 12 : 9;
+        const q = clamp(Math.round(mean + u * spread), 28, 100);
+        qSum += q;
+        if (q < 40) botched += 1;
+        if (q >= 90) flawless += 1;
+        rev += 42_000 + Math.round(q * 250);
+      }
+
+      const avgQ = completed > 0 ? qSum / completed : 0;
+      const usedAssist = profile === 'pemula' ? rng() < 0.45 : profile === 'biasa' ? rng() < 0.08 : false;
+      const evalRes = evaluateScenarioStars(spec, {
+        ordersCompleted: completed,
+        avgQuality: avgQ,
+        revenue: rev,
+        botchedCount: botched,
+        usedAssist,
+        flawlessCount: flawless,
+      });
+      if (evalRes.stars >= 1) star1 += 1;
+      if (evalRes.stars >= 2) star2 += 1;
+      if (evalRes.stars >= 3) star3 += 1;
+    }
+
+    return {
+      s1: star1 / runs,
+      s2: star2 / runs,
+      s3: star3 / runs,
+    };
+  };
+
+  const pemula = runProfile('pemula');
+  const biasa = runProfile('biasa');
+  const ahli = runProfile('ahli');
+
+  return {
+    scenarioId: spec.id,
+    pemulaStar3Rate: pemula.s3,
+    biasaStar1Rate: biasa.s1,
+    biasaStar2Rate: biasa.s2,
+    ahliStar3Rate: ahli.s3,
+  };
+}
+

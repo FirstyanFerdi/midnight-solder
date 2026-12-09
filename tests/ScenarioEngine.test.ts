@@ -10,6 +10,7 @@ import {
   extractScenarioModifiers,
   getScenarioHint,
   isScenarioChapterUnlocked,
+  simulateScenarioBotRates,
 } from '../src/engine/ScenarioEngine';
 import { createOrderFromDevice } from '../src/engine/DayScheduler';
 import { saveStateToLocalStorage } from '../src/engine/SaveManager';
@@ -52,7 +53,7 @@ describe('ScenarioEngine & Malam Lain Sandbox', () => {
     expect(
       evaluateScenarioStars(spec, {
         ordersCompleted: 3,
-        avgQuality: 85,
+        avgQuality: 81,
         revenue: 150_000,
         botchedCount: 0,
         usedAssist: false,
@@ -126,5 +127,28 @@ describe('ScenarioEngine & Malam Lain Sandbox', () => {
     const modified = applyScenarioRulesToOrder(base, customSpec);
     expect(modified.modules[0].type).toBe('RUST_SCRUB');
     expect(modified.modules[0].mutator).toBe('MEJA_GOYANG');
+  });
+
+  it('validates all 24 scenarios (4 chapters x 6), verifies solvability & statistical star balance across bots', () => {
+    expect(SCENARIOS_CATALOG.length).toBe(24);
+    for (const ch of [1, 2, 3, 4] as const) {
+      expect(SCENARIOS_CATALOG.filter((s) => s.chapter === ch).length).toBe(6);
+    }
+
+    const seenIds = new Set<string>();
+    for (const spec of SCENARIOS_CATALOG) {
+      expect(seenIds.has(spec.id)).toBe(false);
+      seenIds.add(spec.id);
+
+      const sol = checkScenarioSolvable(spec);
+      expect(sol.reasons).toEqual([]);
+      expect(sol.solvable).toBe(true);
+
+      const report = simulateScenarioBotRates(spec, 120);
+      expect(report.biasaStar1Rate).toBeGreaterThanOrEqual(0.8);
+      expect(report.biasaStar2Rate).toBeGreaterThanOrEqual(0.4);
+      expect(report.ahliStar3Rate).toBeGreaterThanOrEqual(0.4);
+      expect(report.pemulaStar3Rate).toBeLessThan(0.1);
+    }
   });
 });

@@ -1,4 +1,8 @@
 import { ScenarioChapterId, ScenarioSpec } from '../../types/game';
+import { CHAPTER_1_SCENARIOS } from './chapter1';
+import { CHAPTER_2_SCENARIOS } from './chapter2';
+import { CHAPTER_3_SCENARIOS } from './chapter3';
+import { CHAPTER_4_SCENARIOS } from './chapter4';
 
 export interface ScenarioChapterMeta {
   id: ScenarioChapterId;
@@ -35,65 +39,10 @@ export const SCENARIO_CHAPTER_META: Record<ScenarioChapterId, ScenarioChapterMet
 };
 
 export const SCENARIOS_CATALOG: readonly ScenarioSpec[] = [
-  {
-    id: 'sc_1_1_malam_pertama',
-    chapter: 1,
-    orderInChapter: 1,
-    title: 'Malam Pertama Kali',
-    intro: 'Gerimis tipis turun di gang. Tiga tetangga menitipkan barang sederhana untuk dicoba pelan-pelan.',
-    closingMessage: 'Meja bersih, kopi masih hangat. Pemanasan yang manis!',
-    hintText: 'Bersihkan debu di atas 80% dan jangan terburu-buru saat menyolder.',
-    seed: 10101,
-    startMoney: 150_000,
-    rules: [
-      { type: 'StartMoney', amount: 150_000, description: 'Modal awal Rp150.000' },
-      { type: 'ForcedWeather', weather: 'DRIZZLE', description: 'Cuaca gerimis tenang' },
-    ],
-    queueScript: [
-      { customerId: 'gen_1', deviceId: 'senter_jadul', minute: 5 },
-      { customerId: 'gen_2', deviceId: 'radio_saku', minute: 35 },
-      { customerId: 'gen_3', deviceId: 'jam_digital', minute: 70 },
-    ],
-    starTargets: {
-      star1Desc: 'Selesaikan 3 order (Q ≥ 40)',
-      star2Desc: 'Rata-rata Q ≥ 78',
-      star3Desc: 'Rata-rata Q ≥ 88 & tanpa Botched',
-      minOrdersCompleted: 3,
-      minAvgQuality: 88,
-      maxBotchedAllowed: 0,
-    },
-    rewardLabel: 'Kenangan Malam Lain #1',
-  },
-  {
-    id: 'sc_1_2_banyak_baterai',
-    chapter: 1,
-    orderInChapter: 2,
-    title: 'Malam Banyak Baterai',
-    intro: 'Satu blok kos mendadak kehabisan daya bersamaan setelah lampu gang berkedip.',
-    closingMessage: 'Semua senter dan walkman kembali berdenyut lancar.',
-    hintText: 'Pastikan polaritas + / − baterai koin tidak terbalik.',
-    seed: 10102,
-    startMoney: 120_000,
-    rules: [
-      { type: 'StartMoney', amount: 120_000, description: 'Modal awal Rp120.000' },
-      { type: 'PatienceMultiplier', multiplier: 1.1, description: 'Pelanggan agak lebih sabar (+10%)' },
-    ],
-    queueScript: [
-      { customerId: 'gen_2', deviceId: 'walkman', minute: 5 },
-      { customerId: 'gen_4', deviceId: 'senter_jadul', minute: 40 },
-      { customerId: 'gen_5', deviceId: 'kalkulator_tabung', minute: 80 },
-    ],
-    starTargets: {
-      star1Desc: 'Selesaikan 3 order (Q ≥ 40)',
-      star2Desc: 'Rata-rata Q ≥ 76',
-      star3Desc: 'Rata-rata Q ≥ 86 & tanpa Botched',
-      minOrdersCompleted: 3,
-      minAvgQuality: 86,
-      maxBotchedAllowed: 0,
-    },
-    rewardLabel: 'Stiker Album: Baterai Kembar',
-    rewardStickerId: 'stiker_baterai_kembar',
-  },
+  ...CHAPTER_1_SCENARIOS,
+  ...CHAPTER_2_SCENARIOS,
+  ...CHAPTER_3_SCENARIOS,
+  ...CHAPTER_4_SCENARIOS,
 ];
 
 export const SCENARIOS_BY_ID: Record<string, ScenarioSpec> = Object.fromEntries(
