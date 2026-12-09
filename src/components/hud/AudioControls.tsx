@@ -89,7 +89,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `korslet-kenangan-save.json`;
+    link.download = `midnight-solder-save.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -570,7 +570,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                         const url = URL.createObjectURL(blob);
                         const link = document.createElement('a');
                         link.href = url;
-                        link.download = 'korslet-kenangan-playtest-log.json';
+                        link.download = 'midnight-solder-playtest-log.json';
                         link.click();
                         URL.revokeObjectURL(url);
                       }}

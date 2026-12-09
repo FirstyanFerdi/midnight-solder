@@ -1,4 +1,4 @@
-# Audit Aksesibilitas — Korslet Kenangan (v1.3)
+# Audit Aksesibilitas — Midnight Solder (v1.4)
 
 Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 8 (v1.3)** yang mencakup seluruh UI bengkel, **15 mini-game pluggable**, dunia hidup Fase 7, serta **Pesanan Khusus (`CommissionDesignModal`)**, **Tape Deck Studio (`TapeDeckModal`)**, dan **Kotak Surat (`MailboxModal`)**.
 

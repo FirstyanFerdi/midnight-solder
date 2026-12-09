@@ -333,7 +333,7 @@ export function CounterView() {
             />
           ) : (
             <DialogueBox
-              speaker="Kios Korslet Kenangan"
+              speaker="Kios Midnight Solder"
               text={
                 isClosingTime
                   ? ID_STRINGS.counter.closingTimeNote

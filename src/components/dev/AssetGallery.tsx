@@ -104,7 +104,7 @@ export function AssetGallery({
               <span>Asset Gallery (Dev Preview · ?gallery=1)</span>
             </div>
             <h1 className="text-2xl font-black text-[#F5A623] mt-1">
-              Korslet Kenangan — Fondasi Pixel Art & Palet
+              Midnight Solder — Fondasi Pixel Art & Palet
             </h1>
           </div>
 

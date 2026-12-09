@@ -1,6 +1,6 @@
-# Panduan Seni & Pixel Art — Korslet Kenangan
+# Panduan Seni & Pixel Art — Midnight Solder
 
-Dokumen ini menjadi acuan visual tunggal untuk seluruh sprite, latar belakang, UI, dan pencahayaan pada proyek **Korslet Kenangan** (gaya Hi-Bit Pixel Art, 100% aset prosedural/kode orisinal).
+Dokumen ini menjadi acuan visual tunggal untuk seluruh sprite, latar belakang, UI, dan pencahayaan pada proyek **Midnight Solder** (gaya Hi-Bit Pixel Art, 100% aset prosedural/kode orisinal).
 
 ## 1. Resolusi Logis & Upscaling
 - **Counter View**: `480 × 270` piksel logis (rasio 16:9).

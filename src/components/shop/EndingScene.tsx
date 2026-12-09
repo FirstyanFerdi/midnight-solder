@@ -114,7 +114,7 @@ function drawEndingSceneCanvas(
     ctx.fillStyle = '#4EF0D0';
     ctx.font = 'bold 13px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('KORSLET KENANGAN', width * 0.5, 56);
+    ctx.fillText('MIDNIGHT SOLDER', width * 0.5, 56);
     ctx.restore();
   }
 
@@ -245,9 +245,12 @@ function drawEndingSceneCanvas(
     ctx.fill();
     ctx.fillStyle = '#755033';
     ctx.fillRect(width * 0.44, height * 0.39 + bob, 68, 22);
+    ctx.save();
     ctx.fillStyle = '#4EF0D0';
     ctx.font = 'bold 8px monospace';
-    ctx.fillText('KORSLET', width * 0.46, height * 0.415 + bob);
+    ctx.textAlign = 'center';
+    ctx.fillText('M. SOLDER', width * 0.44 + 34, height * 0.415 + bob);
+    ctx.restore();
   }
 }
 
@@ -360,7 +363,7 @@ export function EndingScene() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `korslet-kenangan-ending-h${fullState.day}.json`;
+    a.download = `midnight-solder-ending-h${fullState.day}.json`;
     a.click();
     URL.revokeObjectURL(url);
     pushFeedback('Save ending berhasil diekspor sebagai JSON.', 'success');

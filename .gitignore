@@ -44,6 +44,7 @@ secrets/
 *.secret.*
 
 # File save ekspor pemain
+midnight-solder-save*.json
 korslet-kenangan-save*.json
 saves/
 

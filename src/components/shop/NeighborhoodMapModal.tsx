@@ -96,7 +96,7 @@ export function NeighborhoodMapModal({ isOpen, onClose }: NeighborhoodMapModalPr
               className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded bg-[#F5A623] text-[#0F1423] font-mono text-[10px] font-bold shadow-lg"
               style={{ left: '50%', top: '50%' }}
             >
-              Kios Korslet
+              Midnight Solder
             </div>
 
             {GANG_SPOTS.map((sp) => {

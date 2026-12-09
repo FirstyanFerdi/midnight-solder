@@ -7,7 +7,7 @@ import {
 } from '../src/engine/EventDirector';
 import { useGameStore } from '../src/store/useGameStore';
 
-describe('EventDirector & 36 Kejadian Malam (Korslet Gang)', () => {
+describe('EventDirector & 36 Kejadian Malam (Midnight Solder)', () => {
   beforeEach(() => {
     useGameStore.getState().startNewGame('NORMAL');
   });

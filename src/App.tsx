@@ -483,7 +483,7 @@ export function App() {
 
             <div>
               <h1 className="font-pixel-heading text-3xl sm:text-4xl font-black tracking-wide text-[#F5A623]">
-                <span className="neon-flicker-k">K</span>ORSLET KENANGAN
+                <span className="neon-flicker-k">M</span>IDNIGHT SOLDER
               </h1>
               <p className="mt-1.5 text-sm sm:text-base font-mono text-[#4EF0D0]">
                 "{ID_STRINGS.app.tagline}"
@@ -627,7 +627,7 @@ export function App() {
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.href = url;
-                    link.download = `korslet-kenangan-h${day}.json`;
+                    link.download = `midnight-solder-h${day}.json`;
                     link.click();
                     URL.revokeObjectURL(url);
                     pushFeedback('Save berhasil diekspor.', 'success');

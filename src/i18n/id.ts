@@ -1,8 +1,8 @@
 export const ID_STRINGS = {
   app: {
-    title: 'Korslet Kenangan',
+    title: 'Midnight Solder',
     tagline: 'Servis barang, benerin kenangan.',
-    subtitle: 'Bengkel Setrum Tengah Malam · MVP v0.1',
+    subtitle: 'Bengkel Jam Malam',
     startGame: 'Mulai Shift Malam',
     continueGame: 'Lanjutkan Shift',
     resetSave: 'Mulai Baru',
@@ -219,7 +219,7 @@ export const ID_STRINGS = {
     rentPaidBadge: 'Sewa Lunas',
     debtCarriedLabel: 'Utang Terbawa',
     mvpSummaryTitle: 'Catatan 3 Hari MVP Tercapai!',
-    mvpSummaryDesc: 'Kamu sudah melewati 3 hari penuh di Korslet Kenangan. Lanjutkan bermain atau ekspor save JSON kapan saja.',
+    mvpSummaryDesc: 'Kamu sudah melewati 3 hari penuh di Midnight Solder. Lanjutkan bermain atau ekspor save JSON kapan saja.',
   },
   journal: {
     title: 'Jurnal Pelanggan Malam',
@@ -231,7 +231,7 @@ export const ID_STRINGS = {
     close: 'Tutup',
   },
   ending: {
-    subtitle: 'Akhir Dua Minggu di Korslet Kenangan',
+    subtitle: 'Akhir Dua Minggu di Midnight Solder',
     continueEndlessButton: 'Lanjut ke Mode Santai (Endless Cozy Mode)',
     titles: {
       A_LIGHTS_ON: 'Ending A — Lampu Tetap Menyala',

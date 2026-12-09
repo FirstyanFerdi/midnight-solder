@@ -221,6 +221,11 @@ describe('GhostEngine, Compact Codec (<=4KB) & Storage Resilience', () => {
     expect(imported.ok).toBe(true);
     expect(imported.data).toEqual(validRun);
 
+    const legacyExported = exported.replace('MIDNIGHT_SOLDER_GHOST_FILE', 'KORSLET_GHOST_FILE');
+    const legacyImported = importGhostArtifactJson(legacyExported);
+    expect(legacyImported.ok).toBe(true);
+    expect(legacyImported.data).toEqual(validRun);
+
     // 1050 fuzz inputs
     const rng = createSeededRng(998877);
     const alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:{}[],.-_!@#';

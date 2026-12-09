@@ -2,6 +2,9 @@
 
 ## [1.4.0] — Fase 9: Restorasi Pusaka, Malam Lain, Hantu Rekor & Penutup Malam
 
+### Diubah (Rebrand)
+- **Identitas Baru: Midnight Solder (*Bengkel Jam Malam*)**: seluruh nama game di Layar Judul (`index.html`, `src/i18n/id.ts`, `src/App.tsx`), dialog konter & peta gang (`CounterView.tsx`, `NeighborhoodMapModal.tsx`), papan neon & adegan akhir (`EndingScene.tsx`, `EndingEngine.ts`, `endings.ts`), telemetri (`TelemetryEngine.ts`), nama berkas ekspor (`midnight-solder-*.json`), skrip peluncur (`dev.bat`, `package.json`), serta dokumentasi diperbarui ke **Midnight Solder**, sementara kunci `localStorage` historis (`korslet_kenangan_save_v1`, `korslet_kenangan_ghosts_v1`), kode berbagi (`KKTAPE-`, `KKG1:`, `KK-`), dan pembacaan impor format hantu `KORSLET_GHOST_FILE` tetap dipertahankan demi kompatibilitas penuh save lama.
+
 ### Ditambahkan
 - **2 Modul Mini-Game Pluggable Baru (`RustScrubEngine.ts`, `RustScrubGame.tsx`, `CoilWindingEngine.ts`, `CoilWindingGame.tsx`, `MiniGameRegistry.ts`)**:
   - **`RUST_SCRUB` ("Gosok Karat Logam")**: bersihkan karat logam mengikuti arah serat (`0°`, `45°`, `90°`) lewat pointer drag atau keyboard (`WASD`/`Panah` + `Spasi`/`Q`/`E`) sambil menjaga bar Tekanan tetap aman. Teruji solvable di 200+ seed per tingkat kesulitan.

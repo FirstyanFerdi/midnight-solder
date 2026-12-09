@@ -1,4 +1,4 @@
-# Korslet Kenangan — Bengkel Setrum Tengah Malam (v1.4)
+# Midnight Solder — Bengkel Jam Malam (v1.4)
 
 Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal — kini lengkap dengan **17 mini-game pluggable** (termasuk *Gosok Karat* & *Gulung Kumparan*), **6 Pusaka Bersejarah & Etalase**, **24 skenario Malam Lain (4 Bab)**, **Hantu Rekor lokal (`<=4 KB`, Vault terpisah)**, **Penutup Malam interaktif**, **30 perangkat**, **90 fragmen Kenangan**, **Wawancara Gejala**, **Pasar Loak 4 lapak**, **Bangku Proyek (16 cetak biru)**, **Pesanan Khusus (42 brief + Meja Rancang)**, **Mixtape Maker (`KKTAPE-`)**, **Kotak Surat (116 surat + 14 kartu pos prosedural)**, **36 Kejadian Malam**, **Peta Gang 8 titik**, **Radio Gang 125+ segmen**, **Magang Sore Dimas**, **3 Musim Gang**, **100 Lencana**, dan **Kustomisasi Teknisi & Meja**.
 
@@ -54,7 +54,7 @@ corepack pnpm run sim:economy
 - **`Esc`**: Buka / tutup menu Pengaturan, Audio, Aksesibilitas, Kustomisasi Tombol, Tutorial, dan Ekspor/Impor Save JSON.
 - **`?gallery=1`**: tambahkan `?gallery=1` ke URL dev/preview untuk membuka **Galeri Aset Piksel**.
 
-## Struktur Proyek (v1.3)
+## Struktur Proyek (v1.4)
 
 ```text
 ├── dev.bat
@@ -175,4 +175,4 @@ corepack pnpm run sim:economy
 │       ├── minigames/ (SolderingGame, ComponentSwapGame, CircuitGridGame, OscilloscopeGame, ProbeHuntGame, ColorCodeGame, FlowTilesGame, BeltPulleyGame, GearMeshGame, TubeWarmupGame, DischargeGame, TunerDialGame, ReflowGame, LensWipeGame, TweezerSalvageGame + core/)
 │       ├── shop/ (AchievementsStatsModal, AlbumModal, DailyShiftModal, DecorModal, EndingScene, FleaMarketModal, InternModal, JournalModal, JunkBinModal, LedgerModal, MailboxModal, MorningPrepModal, NeighborhoodMapModal, PracticeRoomModal, SeasonModal, SpecializationModal, SupplierCatalog, TapeDeckModal, TechnicianStyleModal)
 │       └── hud/ (AchievementToast, AudioControls, BlackoutOverlay, ClockWidget, ContextualHintBanner, FocusCoffeeWidget, MemoryUnlockToast, TopBarHUD, TutorialOverlay)
-└── tests/ (53 test suites — 218+ test terintegrasi penuh Fase 1–8)
+└── tests/ (59 test suites — 245+ test terintegrasi penuh Fase 1–9)

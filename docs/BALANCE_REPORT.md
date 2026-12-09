@@ -1,4 +1,4 @@
-# Laporan Simulasi Ekonomi & Keseimbangan — Korslet Kenangan (v1.4)
+# Laporan Simulasi Ekonomi & Keseimbangan — Midnight Solder (v1.4)
 
 Dokumen ini merangkum hasil simulasi otomatis `scripts/simulateEconomy.ts` (`corepack pnpm run sim:economy`) sebanyak **500 kali simulasi penuh (Hari 1–14 Cerita + Hari 15–21 Endless)** untuk tiga profil pemain pada v1.4 (mencakup *VarietyDirector* lintas modul meja kerja + `RUST_SCRUB` & `COIL_WINDING`, 30 perangkat, 90 fragmen Kenangan, Mutator Tier 2–3, Wawancara Gejala, Bangku Proyek & Rak Pajangan, Kejadian Malam, Peta Gang, Magang Sore Dimas, Pesanan Khusus mulai Hari ke-5, **Restorasi Pusaka Multi-Malam** mulai Hari ke-6, dan verifikasi statistik **24 Skenario Malam Lain**).
 

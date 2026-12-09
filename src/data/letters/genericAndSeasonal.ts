@@ -528,7 +528,7 @@ const RAW_GENERIC_AND_SEASONAL: GenericLetterBlueprint[] = [
       'Makasih udah sabar ngajarin cara pegang kuas anti-statis tanpa buru-buru.',
     ],
     postcardTemplateId: 'pc_workshop_door',
-    postmarkCity: 'Bengkel Korslet',
+    postmarkCity: 'Bengkel Midnight Solder',
   },
   {
     id: 'mail_gen_dimas_2',
@@ -542,7 +542,7 @@ const RAW_GENERIC_AND_SEASONAL: GenericLetterBlueprint[] = [
       'Nanti malam aku bantu bersihin meja sebelum shift buka ya Kak.',
     ],
     postcardTemplateId: 'pc_cassette_desk',
-    postmarkCity: 'Bengkel Korslet',
+    postmarkCity: 'Bengkel Midnight Solder',
     attachment: { kind: 'COMPONENT', componentKey: 'solderTin', amount: 1, label: '1× Timah Latihan' },
   },
   // Tambahan surat warga lintas pemicu (repair_good, repair_masterwork, craft_gifted, ambient, seasons) agar >= 55 surat generik/musiman!

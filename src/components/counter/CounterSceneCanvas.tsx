@@ -954,7 +954,7 @@ export function CounterSceneCanvas({
       onPointerMove={handlePointerMove}
       style={{ imageRendering: 'pixelated' }}
       className="absolute inset-0 w-full h-full block"
-      aria-label="Adegan jendela toko dan konter piksel Korslet Kenangan"
+      aria-label="Adegan jendela toko dan konter piksel Midnight Solder"
     />
   );
 }

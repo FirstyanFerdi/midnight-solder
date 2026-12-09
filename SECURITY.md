@@ -1,4 +1,4 @@
-# Keamanan Repositori — Korslet Kenangan
+# Keamanan Repositori — Midnight Solder
 
 Proyek ini 100% berjalan di browser (client-side) tanpa backend, API key, maupun akun pengguna.
 
@@ -8,7 +8,7 @@ Proyek ini 100% berjalan di browser (client-side) tanpa backend, API key, maupun
    - Dependensi & hasil build (`node_modules/`, `dist/`, `*.tsbuildinfo`, `coverage/`).
    - File environment & konfigurasi lokal (`.env`, `.env.*`, `.npmrc`).
    - Kunci privat, sertifikat, & kredensial (`*.pem`, `*.key`, `*credentials*.json`, `secrets/`).
-   - File ekspor save pemain (`korslet-kenangan-save*.json`) dan file sementara OS/IDE.
+   - File ekspor save pemain (`midnight-solder-save*.json`, `korslet-kenangan-save*.json`) dan file sementara OS/IDE.
 
 2. **Pre-Commit Secret Scanner (`scripts/check-secrets.mjs`)**:
    - Terhubung ke `.githooks/pre-commit` (diaktifkan lewat `git config core.hooksPath .githooks`).

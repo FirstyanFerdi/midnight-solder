@@ -34,7 +34,7 @@ describe('EndingEngine & endings data', () => {
     const lines = composeEpilogue(base);
     expect(lines.some((l) => l.includes('Warung Bu Sari'))).toBe(true);
     expect(lines.some((l) => l.includes('frekuensi lama'))).toBe(true);
-    expect(lines.some((l) => l.includes('Korslet Kenangan'))).toBe(true);
+    expect(lines.some((l) => l.includes('Midnight Solder'))).toBe(true);
     expect(lines.some((l) => l.includes('18 perangkat'))).toBe(true);
     expect(lines.some((l) => l.includes('sengketa lahan'))).toBe(true);
   });

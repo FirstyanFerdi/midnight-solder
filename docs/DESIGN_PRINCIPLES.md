@@ -1,4 +1,4 @@
-# Prinsip Desain & Etika — Korslet Kenangan (v1.4)
+# Prinsip Desain & Etika — Midnight Solder (v1.4)
 
 Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–9** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
 

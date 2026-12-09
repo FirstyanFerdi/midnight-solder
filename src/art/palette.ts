@@ -1,5 +1,5 @@
 /**
- * Palet warna resmi Korslet Kenangan (Hi-Bit Pixel Art).
+ * Palet warna resmi Midnight Solder (Hi-Bit Pixel Art).
  * Aturan shading: bayangan condong ke Midnight Rain Indigo (#0F1423),
  * highlight condong ke Warm Amber Glow (#F5A623) atau Soft Paper Cream (#EAE4D3).
  */

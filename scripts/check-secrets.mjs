@@ -9,6 +9,7 @@ const FORBIDDEN_FILE_PATTERNS = [
   /(^|\/)id_(rsa|ed25519)/i,
   /credentials.*\.json$/i,
   /service-account.*\.json$/i,
+  /^midnight-solder-save.*\.json$/i,
   /^korslet-kenangan-save.*\.json$/i,
 ];
 

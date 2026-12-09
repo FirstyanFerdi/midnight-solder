@@ -194,7 +194,7 @@ export function exportGhostArtifactJson(baseKey: string): string | null {
   const encoded = encodeGhost(data);
   return JSON.stringify(
     {
-      format: 'KORSLET_GHOST_FILE',
+      format: 'MIDNIGHT_SOLDER_GHOST_FILE',
       version: 1,
       payload: encoded,
     },
@@ -221,7 +221,9 @@ export function importGhostArtifactJson(rawJson: string): {
     return { ok: false, error: 'Isi berkas hantu bukan objek JSON.' };
   }
   const obj = parsed as { format?: unknown; version?: unknown; payload?: unknown };
-  if (obj.format !== 'KORSLET_GHOST_FILE' || obj.version !== 1 || typeof obj.payload !== 'string') {
+  const validFormat =
+    obj.format === 'MIDNIGHT_SOLDER_GHOST_FILE' || obj.format === 'KORSLET_GHOST_FILE';
+  if (!validFormat || obj.version !== 1 || typeof obj.payload !== 'string') {
     return { ok: false, error: 'Header atau versi berkas hantu tidak dikenali.' };
   }
   const decoded = decodeGhost(obj.payload);

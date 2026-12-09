@@ -45,7 +45,7 @@ export function composeEpilogue(state: GameState): string[] {
 
   if (ending === 'A_LIGHTS_ON') {
     lines.push(
-      'Sewa ruko lunas tepat waktu, dan papan neon Korslet Kenangan kembali berdenyut tenang di balik tirai gerimis gang.'
+      'Sewa ruko lunas tepat waktu, dan papan neon Midnight Solder kembali berdenyut tenang di balik tirai gerimis gang.'
     );
   } else if (ending === 'B_PROFESSIONAL') {
     lines.push(
@@ -86,7 +86,7 @@ export function composeEpilogue(state: GameState): string[] {
   // Mira
   if (state.hasMiraCassette || flags[STORY_FLAGS.MIRA_DISCOUNT]) {
     lines.push(
-      'Kaset rekaman "Korslet Kenangan" milik Mira berputar lembut di dek konter setiap pukul sebelas malam—hadiah kecil dari malam-malam lembur.'
+      'Kaset rekaman "Midnight Solder" milik Mira berputar lembut di dek konter setiap pukul sebelas malam—hadiah kecil dari malam-malam lembur.'
     );
   }
 

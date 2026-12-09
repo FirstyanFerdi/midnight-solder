@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Korslet Kenangan - Dev Server (v1.4)
+title Midnight Solder - Dev Server (v1.4)
 
 set "NEED_INSTALL=0"
 if not exist "node_modules\" set "NEED_INSTALL=1"
@@ -26,7 +26,7 @@ if "%NEED_INSTALL%"=="1" (
 set "OPEN_ARG=--open"
 if /I "%~1"=="gallery" set "OPEN_ARG=--open /?gallery=1"
 
-echo [INFO] Menjalankan Korslet Kenangan (Vite Dev Server)...
+echo [INFO] Menjalankan Midnight Solder (Vite Dev Server)...
 echo [INFO] Tips: tambahkan ?gallery=1 di URL (atau jalankan "dev.bat gallery") untuk Galeri Aset.
 echo [INFO] Tekan Ctrl+C untuk menghentikan server.
 node "node_modules\vite\bin\vite.js" %OPEN_ARG%

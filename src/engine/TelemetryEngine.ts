@@ -114,7 +114,7 @@ export function serializeTelemetryLogs(
 ): string {
   return JSON.stringify(
     {
-      app: 'Korslet Kenangan',
+      app: 'Midnight Solder',
       version: '1.4.0',
       anonymousLocalOnly: true,
       exportedAt: new Date().toISOString(),
