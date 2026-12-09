@@ -73,7 +73,10 @@ function getModuleIcon(type: MiniGameType) {
     case 'TWEEZER_SALVAGE':
       return Wrench;
     case 'LENS_WIPE':
+    case 'RUST_SCRUB':
       return Sparkles;
+    case 'COIL_WINDING':
+      return Disc;
   }
 }
 

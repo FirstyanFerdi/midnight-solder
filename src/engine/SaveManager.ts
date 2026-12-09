@@ -304,6 +304,11 @@ export function createInitialGameState(seed = 20261201): GameState {
       lettersReceived: 0,
       lettersOpened: 0,
       lettersReplied: 0,
+      heirloomStagesDone: 0,
+      heirloomsCompleted: 0,
+      scenariosPlayed: 0,
+      ghostRacesWon: 0,
+      closingRitualsWatched: 0,
     },
     activeCommissions: [],
     commissionHistory: [],
@@ -319,6 +324,23 @@ export function createInitialGameState(seed = 20261201): GameState {
     },
     lettersAlbum: [],
     postcardsCollected: [],
+    heirlooms: {},
+    activeHeirloomIds: [],
+    heirloomVaultIds: [],
+    etalaseHeirloomIds: [],
+    heirloomStageDoneMorningDay: 0,
+    scenarioRecords: {},
+    unlockedScenarioChapters: [1],
+    activeScenarioRunId: null,
+    personalRecords: {},
+    ghostIndex: {},
+    ghostSettings: {
+      enabled: true,
+      showTrail: true,
+      mode: 'BEST',
+    },
+    closingRitualEnabled: true,
+    lastClosingLines: [],
   };
 }
 
@@ -681,6 +703,54 @@ export function migrateSave(raw: SaveFile): SaveFile {
     };
   }
 
+  if (sourceVersion < 10) {
+    state = {
+      ...state,
+      heirlooms: isPlainObject(state.heirlooms)
+        ? { ...(state.heirlooms as GameState['heirlooms']) }
+        : {},
+      activeHeirloomIds: Array.isArray(state.activeHeirloomIds) ? [...state.activeHeirloomIds] : [],
+      heirloomVaultIds: Array.isArray(state.heirloomVaultIds) ? [...state.heirloomVaultIds] : [],
+      etalaseHeirloomIds: Array.isArray(state.etalaseHeirloomIds)
+        ? [...state.etalaseHeirloomIds]
+        : [],
+      heirloomStageDoneMorningDay:
+        typeof state.heirloomStageDoneMorningDay === 'number'
+          ? state.heirloomStageDoneMorningDay
+          : 0,
+      scenarioRecords: isPlainObject(state.scenarioRecords)
+        ? { ...(state.scenarioRecords as GameState['scenarioRecords']) }
+        : {},
+      unlockedScenarioChapters:
+        Array.isArray(state.unlockedScenarioChapters) && state.unlockedScenarioChapters.length > 0
+          ? [...state.unlockedScenarioChapters]
+          : [1],
+      activeScenarioRunId:
+        typeof state.activeScenarioRunId === 'string' ? state.activeScenarioRunId : null,
+      personalRecords: isPlainObject(state.personalRecords)
+        ? { ...(state.personalRecords as GameState['personalRecords']) }
+        : {},
+      ghostIndex: isPlainObject(state.ghostIndex)
+        ? { ...(state.ghostIndex as GameState['ghostIndex']) }
+        : {},
+      ghostSettings: isPlainObject(state.ghostSettings)
+        ? {
+            ...base.ghostSettings,
+            ...(state.ghostSettings as Partial<GameState['ghostSettings']>),
+          }
+        : { ...base.ghostSettings },
+      closingRitualEnabled:
+        typeof state.closingRitualEnabled === 'boolean' ? state.closingRitualEnabled : true,
+      lastClosingLines: Array.isArray(state.lastClosingLines) ? [...state.lastClosingLines] : [],
+      featureTelemetry: isPlainObject(state.featureTelemetry)
+        ? {
+            ...base.featureTelemetry,
+            ...(state.featureTelemetry as Partial<GameState['featureTelemetry']>),
+          }
+        : { ...base.featureTelemetry },
+    };
+  }
+
   // Langkah migrasi v8 -> v9 (Fase 8 - Pesanan Khusus, Mixtape Maker & Kotak Surat)
   if (sourceVersion < 9) {
     const rawMailbox = isPlainObject(state.mailbox)
@@ -716,6 +786,54 @@ export function migrateSave(raw: SaveFile): SaveFile {
       postcardsCollected: Array.isArray(state.postcardsCollected)
         ? [...state.postcardsCollected]
         : [],
+      featureTelemetry: isPlainObject(state.featureTelemetry)
+        ? {
+            ...base.featureTelemetry,
+            ...(state.featureTelemetry as Partial<GameState['featureTelemetry']>),
+          }
+        : { ...base.featureTelemetry },
+    };
+  }
+
+  if (sourceVersion < 10) {
+    state = {
+      ...state,
+      heirlooms: isPlainObject(state.heirlooms)
+        ? { ...(state.heirlooms as GameState['heirlooms']) }
+        : {},
+      activeHeirloomIds: Array.isArray(state.activeHeirloomIds) ? [...state.activeHeirloomIds] : [],
+      heirloomVaultIds: Array.isArray(state.heirloomVaultIds) ? [...state.heirloomVaultIds] : [],
+      etalaseHeirloomIds: Array.isArray(state.etalaseHeirloomIds)
+        ? [...state.etalaseHeirloomIds]
+        : [],
+      heirloomStageDoneMorningDay:
+        typeof state.heirloomStageDoneMorningDay === 'number'
+          ? state.heirloomStageDoneMorningDay
+          : 0,
+      scenarioRecords: isPlainObject(state.scenarioRecords)
+        ? { ...(state.scenarioRecords as GameState['scenarioRecords']) }
+        : {},
+      unlockedScenarioChapters:
+        Array.isArray(state.unlockedScenarioChapters) && state.unlockedScenarioChapters.length > 0
+          ? [...state.unlockedScenarioChapters]
+          : [1],
+      activeScenarioRunId:
+        typeof state.activeScenarioRunId === 'string' ? state.activeScenarioRunId : null,
+      personalRecords: isPlainObject(state.personalRecords)
+        ? { ...(state.personalRecords as GameState['personalRecords']) }
+        : {},
+      ghostIndex: isPlainObject(state.ghostIndex)
+        ? { ...(state.ghostIndex as GameState['ghostIndex']) }
+        : {},
+      ghostSettings: isPlainObject(state.ghostSettings)
+        ? {
+            ...base.ghostSettings,
+            ...(state.ghostSettings as Partial<GameState['ghostSettings']>),
+          }
+        : { ...base.ghostSettings },
+      closingRitualEnabled:
+        typeof state.closingRitualEnabled === 'boolean' ? state.closingRitualEnabled : true,
+      lastClosingLines: Array.isArray(state.lastClosingLines) ? [...state.lastClosingLines] : [],
       featureTelemetry: isPlainObject(state.featureTelemetry)
         ? {
             ...base.featureTelemetry,
@@ -962,6 +1080,44 @@ export function migrateSave(raw: SaveFile): SaveFile {
     postcardsCollected: Array.isArray(state.postcardsCollected)
       ? [...state.postcardsCollected]
       : [],
+    heirlooms: isPlainObject(state.heirlooms)
+      ? { ...(state.heirlooms as GameState['heirlooms']) }
+      : {},
+    activeHeirloomIds: Array.isArray(state.activeHeirloomIds) ? [...state.activeHeirloomIds] : [],
+    heirloomVaultIds: Array.isArray(state.heirloomVaultIds) ? [...state.heirloomVaultIds] : [],
+    etalaseHeirloomIds: Array.isArray(state.etalaseHeirloomIds)
+      ? [...state.etalaseHeirloomIds]
+      : [],
+    heirloomStageDoneMorningDay:
+      typeof state.heirloomStageDoneMorningDay === 'number'
+        ? state.heirloomStageDoneMorningDay
+        : base.heirloomStageDoneMorningDay,
+    scenarioRecords: isPlainObject(state.scenarioRecords)
+      ? { ...(state.scenarioRecords as GameState['scenarioRecords']) }
+      : {},
+    unlockedScenarioChapters:
+      Array.isArray(state.unlockedScenarioChapters) && state.unlockedScenarioChapters.length > 0
+        ? [...state.unlockedScenarioChapters]
+        : [...base.unlockedScenarioChapters],
+    activeScenarioRunId:
+      typeof state.activeScenarioRunId === 'string' ? state.activeScenarioRunId : null,
+    personalRecords: isPlainObject(state.personalRecords)
+      ? { ...(state.personalRecords as GameState['personalRecords']) }
+      : {},
+    ghostIndex: isPlainObject(state.ghostIndex)
+      ? { ...(state.ghostIndex as GameState['ghostIndex']) }
+      : {},
+    ghostSettings: isPlainObject(state.ghostSettings)
+      ? {
+          ...base.ghostSettings,
+          ...(state.ghostSettings as Partial<GameState['ghostSettings']>),
+        }
+      : { ...base.ghostSettings },
+    closingRitualEnabled:
+      typeof state.closingRitualEnabled === 'boolean'
+        ? state.closingRitualEnabled
+        : base.closingRitualEnabled,
+    lastClosingLines: Array.isArray(state.lastClosingLines) ? [...state.lastClosingLines] : [],
   };
 
   return {

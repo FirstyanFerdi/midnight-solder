@@ -10,7 +10,7 @@ import {
   WeatherType,
 } from '../types/game';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 export const STORAGE_KEY = 'korslet_kenangan_save_v1';
 
 export const ECONOMY_BALANCE = {
@@ -597,4 +597,45 @@ export const MAILBOX_BALANCE = {
   maxLettersPerNightDelivery: 3,
   smallCashGiftMin: 12_000,
   smallCashGiftMax: 25_000,
+} as const;
+
+export const HEIRLOOM_BALANCE = {
+  unlockDay: 6,
+  maxActiveDefault: 1,
+  maxActiveUpgraded: 2,
+  upgradeLevelRequired: 6,
+  morningFocusCost: 10,
+  nightMinutesCost: 30,
+  maxRetriesPerStagePerNight: 1,
+  maxPassiveFocusBonusTotal: 10,
+  focusBonusByGrade: {
+    ISTIMEWA: 3,
+    BAGUS: 2,
+    BIASA: 1,
+  } as const,
+  lusterThresholds: {
+    ISTIMEWA: 88,
+    BAGUS: 68,
+    BIASA: 0,
+  } as const,
+} as const;
+
+export const SCENARIO_BALANCE = {
+  chaptersCount: 4,
+  scenariosPerChapter: 6,
+  starsToUnlockNextChapter: 6,
+} as const;
+
+export const GHOST_BALANCE = {
+  storageKey: 'korslet_kenangan_ghosts_v1',
+  maxGhostBytesPerRun: 4096,
+  maxStoredGhosts: 200,
+  maxTotalStorageBytes: 600 * 1024,
+  sampleIntervalMs: 50,
+  fixedPracticeSeeds: [1011, 2027, 3049] as const,
+} as const;
+
+export const CLOSING_RITUAL_BALANCE = {
+  maxAutoDurationMs: 7500,
+  noRepeatWindow: 5,
 } as const;

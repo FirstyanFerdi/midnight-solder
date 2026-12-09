@@ -568,4 +568,74 @@ describe('SaveManager', () => {
     expect(res.save?.state.featureTelemetry.tapesCreated).toBe(0);
     expect(res.save?.state.featureTelemetry.lettersReceived).toBe(0);
   });
+
+  it('migrates save v9 -> v10 with default Fase 9 fields intact', () => {
+    const base = createInitialGameState();
+    const {
+      heirlooms: _h,
+      activeHeirloomIds: _ah,
+      heirloomVaultIds: _hv,
+      etalaseHeirloomIds: _eh,
+      heirloomStageDoneMorningDay: _hd,
+      scenarioRecords: _sr,
+      unlockedScenarioChapters: _uc,
+      activeScenarioRunId: _as,
+      personalRecords: _pr,
+      ghostIndex: _gi,
+      ghostSettings: _gs,
+      closingRitualEnabled: _cr,
+      lastClosingLines: _lc,
+      ...v9State
+    } = base;
+    const raw = JSON.stringify({
+      version: 9,
+      savedAt: '2026-12-09T00:00:00.000Z',
+      state: v9State,
+    });
+    const res = parseAndValidateSave(raw);
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.heirlooms).toEqual({});
+    expect(res.save?.state.activeHeirloomIds).toEqual([]);
+    expect(res.save?.state.unlockedScenarioChapters).toEqual([1]);
+    expect(res.save?.state.ghostSettings).toEqual({
+      enabled: true,
+      showTrail: true,
+      mode: 'BEST',
+    });
+    expect(res.save?.state.closingRitualEnabled).toBe(true);
+    expect(res.save?.state.lastClosingLines).toEqual([]);
+    expect(res.save?.state.featureTelemetry.heirloomStagesDone).toBe(0);
+    expect(res.save?.state.featureTelemetry.closingRitualsWatched).toBe(0);
+  });
+
+  it('chains save v1 -> v10 cleanly without dropping defaults', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      savedAt: '2026-01-01T00:00:00.000Z',
+      state: {
+        day: 4,
+        money: 150000,
+        reputation: 65,
+        clockMinutes: 0,
+        phase: 'MORNING_PREP',
+        inventory: {
+          solderTin: 5,
+          resistor: 2,
+          capacitor: 2,
+          copperWire: 1,
+          icChip: 0,
+          batteryBelt: 1,
+          scrapPart: 2,
+        },
+      },
+    });
+    const res = parseAndValidateSave(raw);
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.day).toBe(4);
+    expect(res.save?.state.money).toBe(150000);
+    expect(res.save?.state.unlockedScenarioChapters).toEqual([1]);
+    expect(res.save?.state.ghostIndex).toEqual({});
+  });
 });

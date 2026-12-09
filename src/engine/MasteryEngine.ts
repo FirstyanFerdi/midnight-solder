@@ -121,6 +121,14 @@ export const TECHNICIAN_TIPS: Record<
     title: 'Pembersihan Lensa Optik',
     dryTip: 'Lensa berjamur tidak bisa dibersihkan pakai ujung baju kemeja. Putar kain lembut dari tengah ke pinggir.',
   },
+  RUST_SCRUB: {
+    title: 'Gosok Karat Logam',
+    dryTip: 'Menekan sekuat tenaga memang terlihat heroik, tapi yang bersih malah tergores. Ikuti arah serat pelan-pelan.',
+  },
+  COIL_WINDING: {
+    title: 'Gulung Kumparan Tembaga',
+    dryTip: 'Kawat kumparan yang bertumpuk mirip kabel headset di saku celana: rapi di mata tidak, di arus juga ngambek.',
+  },
 };
 
 export function computeModuleMasteryStars(stat?: MasteryStatEntry): 0 | 1 | 2 | 3 {

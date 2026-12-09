@@ -1,6 +1,6 @@
-# Prinsip Desain & Etika — Korslet Kenangan (v1.3)
+# Prinsip Desain & Etika — Korslet Kenangan (v1.4)
 
-Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–8** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
+Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–9** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
 
 ## 1. Tiga Lapis Tujuan Pemain
 - **Detik ke Menit**: Meter Aliran (*Flow Combo*), umpan balik audio-visual hangat, serta Tantangan Opsional per order.
@@ -32,3 +32,9 @@ Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–8** agar permainan
 2. **Transparansi Rancangan Tanpa Tebak Buta**: bilah atribut (`DAYA`, `TAHAN`, `JELAS`, `MUDAH`, `GAYA`) ditampilkan langsung saat merancang, serta tersedia maksimal 2 pertanyaan klarifikasi untuk membuka angka target pelanggan.
 3. **Mixtape Maker Bebas *Lockout* & *Offline-First***: pemain selalu mulai dengan preset dasar yang nyaman dan membuka pola/suara tambahan murni lewat progres bermain biasa. Kode berbagi `KKTAPE-...` murni lokal (*string Base32* + *checksum* CRC-8) tanpa server, tanpa akun, dan gagal validasi tidak pernah melempar error ke pemain.
 4. **Kotak Surat Tanpa Tekanan & Tanpa *FOMO***: surat di Kotak Surat **tidak pernah kedaluwarsa** atau terhapus, tidak ada notifikasi sistem di luar game, tidak ada angka penghitung merah yang mendesak (cukup titik kecil tenang dan tombol *"Baca semua nanti"*), serta pilihan balasan bersifat hangat/ekspresif tanpa opsi yang "salah".
+
+## 6. Aturan Etika Fase 9 (Restorasi Pusaka, Malam Lain, Hantu Rekor & Penutup Malam)
+1. **Restorasi Pusaka Tanpa Tenggat & Tanpa Eksploit Kas**: tahap Pusaka tidak pernah kedaluwarsa, tidak menggantikan slot pelanggan utama, tidak bisa gagal total (skor rendah hanya memengaruhi Kemilau akhir serta bisa diulang gratis 1× per malam), dan hadiahnya berupa koleksi Etalase, cerita asal-usul, Kenangan, dekorasi/kaset, plus buff Fokus awal berbatas total (`HEIRLOOM_BALANCE.maxPassiveFocusBonusTotal = +10`).
+2. **Malam Lain Terisolasi Penuh (*Zero Save Pollution*)**: seluruh 24 skenario dijalankan dari sandbox terpisah tanpa mengubah kas/stok/reputasi save utama, selalu punya tombol **"Lihat Petunjuk"** gratis (tidak memotong bintang), tombol **"Coba Lagi"** instan dengan seed identik, serta bab terbuka tetap dapat dipilih bebas tanpa urutan paksa.
+3. **Hantu Rekor 100% Kosmetik & Terpisah Storage**: rekaman kursor disimpan terpisah dari save utama dengan batas `200` hantu / `600 KB`, tidak pernah memengaruhi hasil atau bayaran mini-game, dapat dimatikan beserta jejaknya kapan saja, dan menghormati *Reduce Motion* dengan penanda statis + perbandingan angka.
+4. **Penutup Malam Ringan & Selalu Bisa Dilewati**: ritual mematikan sakelar sebelum Rekap Malam berlangsung maksimal `7,5–8 detik`, dapat dilewati instan kapan saja (`Space`/klik/tombol Lewati), dan dapat dinonaktifkan permanen lewat Pengaturan (`closingRitualEnabled: false`).

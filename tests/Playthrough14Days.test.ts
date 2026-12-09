@@ -659,9 +659,9 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     expect(elapsedMs).toBeLessThan(100);
   });
 
-  it('verifies Fase 8 (v1.3) Commissions, Mixtape KKTAPE-, Mailbox 100+ Letters & Save v9 across 21 nights', () => {
+  it('verifies Fase 8 (v1.3) Commissions, Mixtape KKTAPE-, Mailbox 100+ Letters & Save v9+ across 21 nights', () => {
     const state = createInitialGameState(2026);
-    expect(SAVE_VERSION).toBe(9);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(9);
 
     // 1. Jalankan Pesanan Khusus Hari 5 via solver & evaluasi hasil + payout
     state.day = 5;

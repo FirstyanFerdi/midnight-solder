@@ -36,10 +36,12 @@ export function mapModuleTypeToGuessCategory(type: MiniGameType): DiagnosticGues
       return 'SIGNAL_DRIFT';
     case 'BELT_PULLEY':
     case 'GEAR_MESH':
+    case 'COIL_WINDING':
       return 'MECHANICAL_WEAR';
     case 'TUBE_WARMUP':
     case 'LENS_WIPE':
     case 'TWEEZER_SALVAGE':
+    case 'RUST_SCRUB':
       return 'THERMAL_OPTIC';
   }
 }

@@ -632,6 +632,19 @@ function extractGameState(store: GameStore): GameState {
     mailbox: store.mailbox,
     lettersAlbum: store.lettersAlbum,
     postcardsCollected: store.postcardsCollected,
+    heirlooms: store.heirlooms,
+    activeHeirloomIds: store.activeHeirloomIds,
+    heirloomVaultIds: store.heirloomVaultIds,
+    etalaseHeirloomIds: store.etalaseHeirloomIds,
+    heirloomStageDoneMorningDay: store.heirloomStageDoneMorningDay,
+    scenarioRecords: store.scenarioRecords,
+    unlockedScenarioChapters: store.unlockedScenarioChapters,
+    activeScenarioRunId: store.activeScenarioRunId,
+    personalRecords: store.personalRecords,
+    ghostIndex: store.ghostIndex,
+    ghostSettings: store.ghostSettings,
+    closingRitualEnabled: store.closingRitualEnabled,
+    lastClosingLines: store.lastClosingLines,
   };
 }
 

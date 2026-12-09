@@ -343,6 +343,20 @@ function moduleClueSentence(type: MiniGameType, part?: ComponentKey): {
         burnLine: 'Beberapa bagian sisa fluks gosong menempel di sekeliling pin.',
         historyLine: 'Barang pernah jatuh sehingga serpihan komponen berantakan di dalam.',
       };
+    case 'RUST_SCRUB':
+      return {
+        hintLine: `Plat logam kontaknya berkerak karat tebal dan butuh digosok mengikuti serat${partTxt}.`,
+        soundLine: 'Kontak mekaniknya berderik kesat saat digerakkan.',
+        burnLine: 'Bukan bekas terbakar—permukaannya teroksidasi lembap berwarna cokelat karat.',
+        historyLine: 'Lama tergeletak di gudang yang atapnya sering menetes saat hujan.',
+      };
+    case 'COIL_WINDING':
+      return {
+        hintLine: `Kumparan tembaga di dalamnya renggang atau putus dan harus digulung ulang${partTxt}.`,
+        soundLine: 'Terdengar dengung magnet lemah dari arah lilitan kawat.',
+        burnLine: 'Lapisan email pada kawat lilitan tampak kusam dan terkelupas tipis.',
+        historyLine: 'Pernah digulung ulang terburu-buru sehingga lilitannya bertumpuk.',
+      };
   }
 }
 

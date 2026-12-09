@@ -18,7 +18,9 @@ export type MiniGameType =
   | 'TUNER_DIAL'
   | 'REFLOW'
   | 'TWEEZER_SALVAGE'
-  | 'LENS_WIPE';
+  | 'LENS_WIPE'
+  | 'RUST_SCRUB'
+  | 'COIL_WINDING';
 
 export type ModuleMutatorId =
   | 'REMANG'
@@ -513,6 +515,12 @@ export interface FeatureTelemetryCounters {
   lettersReceived: number;
   lettersOpened: number;
   lettersReplied: number;
+  // Fase 9 (Restorasi Pusaka, Malam Lain & Hantu Rekor)
+  heirloomStagesDone: number;
+  heirloomsCompleted: number;
+  scenariosPlayed: number;
+  ghostRacesWon: number;
+  closingRitualsWatched: number;
 }
 
 // ============================================================
@@ -763,6 +771,200 @@ export interface MailboxState {
   unreadIds: string[];
   scheduledDeliveries: ScheduledLetterDelivery[];
   deliveredLetterIds: string[];
+}
+
+// ============================================================
+// Fase 9: Restorasi Pusaka, Malam Lain, Hantu Rekor & Penutup Malam
+// ============================================================
+export type HeirloomStageType =
+  | 'BONGKAR'
+  | 'RUST_SCRUB'
+  | 'COIL_WINDING'
+  | 'GANTI_LANGKA'
+  | 'SAMBUNG_JALUR'
+  | 'PENALAAN'
+  | 'POLES'
+  | 'UJI_BERTAHAP';
+
+export type HeirloomGrade = 'BIASA' | 'BAGUS' | 'ISTIMEWA';
+
+export interface HeirloomStageSpec {
+  id: string;
+  label: string;
+  moduleType: MiniGameType;
+  stageKind: HeirloomStageType;
+  materials: Partial<Record<ComponentKey, number>>;
+  rareParts?: number;
+  focusCostEvening: number;
+  minutesNight: number;
+  difficulty: 1 | 2 | 3;
+}
+
+export interface HeirloomStoryFragment {
+  stageIndex: number;
+  title: string;
+  text: string;
+}
+
+export interface HeirloomSpec {
+  id: string;
+  name: string;
+  eraYear: number;
+  oldOwnerName: string;
+  oldOwnerRole: string;
+  introSummary: string;
+  unlockSource: 'FLEA_MARKET' | 'STORY_HENDRA' | 'NIGHT_EVENT' | 'MAILBOX' | 'SEASON';
+  minDay: number;
+  stages: HeirloomStageSpec[];
+  storyFragments: HeirloomStoryFragment[];
+  completionReward: {
+    memoryId?: string;
+    decorId?: string;
+    trackId?: MusicTrackId;
+    gangSpot?: GangSpotId;
+    skinId?: string;
+  };
+}
+
+export type HeirloomRuntimeStatus = 'VAULT' | 'ACTIVE' | 'COMPLETED';
+
+export interface HeirloomProgressState {
+  heirloomId: string;
+  status: HeirloomRuntimeStatus;
+  currentStageIndex: number;
+  stageScores: number[];
+  retriedStagesTonight: number[];
+  lusterScore: number;
+  grade: HeirloomGrade | null;
+  completedDay: number | null;
+  curtainLifted: boolean;
+}
+
+export type ScenarioChapterId = 1 | 2 | 3 | 4;
+
+export type ScenarioRule =
+  | { type: 'StartMoney'; amount: number; description: string }
+  | { type: 'FixedInventory'; stock: ComponentStock; description: string }
+  | { type: 'ForbiddenTools'; tools: WorkbenchTool[]; description: string }
+  | { type: 'ForbiddenUpgrades'; upgrades: UpgradeId[]; description: string }
+  | { type: 'ForcedMutator'; mutator: ModuleMutatorId; description: string }
+  | { type: 'ForcedWeather'; weather: WeatherType; description: string }
+  | { type: 'ForcedModule'; moduleType: MiniGameType; description: string }
+  | { type: 'BannedModule'; moduleType: MiniGameType; description: string }
+  | { type: 'TimeScale'; multiplier: number; description: string }
+  | { type: 'PatienceMultiplier'; multiplier: number; description: string }
+  | { type: 'ScoreMultiplier'; multiplier: number; description: string }
+  | {
+      type: 'ScheduledEvent';
+      everySeconds: number;
+      kind: 'BLACKOUT' | 'RUSH';
+      description: string;
+    };
+
+export interface ScenarioStarTargets {
+  star1Desc: string;
+  star2Desc: string;
+  star3Desc: string;
+  minOrdersCompleted: number;
+  minAvgQuality?: number;
+  minRevenue?: number;
+  maxBotchedAllowed?: number;
+  requireZeroAssist?: boolean;
+  minPerfectCount?: number;
+}
+
+export interface ScenarioQueueEntry {
+  customerId: string;
+  deviceId: string;
+  minute: number;
+  sameNight?: boolean;
+}
+
+export interface ScenarioSpec {
+  id: string;
+  chapter: ScenarioChapterId;
+  orderInChapter: number;
+  title: string;
+  intro: string;
+  closingMessage: string;
+  hintText: string;
+  seed: number;
+  rules: ScenarioRule[];
+  queueScript: ScenarioQueueEntry[];
+  startMoney: number;
+  fixedInventory?: ComponentStock;
+  starTargets: ScenarioStarTargets;
+  rewardLabel: string;
+  rewardSkinId?: string;
+  rewardStickerId?: string;
+  rewardBlueprintId?: string;
+}
+
+export interface ScenarioRecordEntry {
+  scenarioId: string;
+  stars: number;
+  bestScore: number;
+  bestDurationMs: number;
+  attempts: number;
+}
+
+export type GhostSampleEvent = 'MOVE' | 'DOWN' | 'UP' | 'ROTATE' | 'DROP' | 'SNAP';
+
+export interface GhostSample {
+  dtMs: number;
+  x: number;
+  y: number;
+  event: GhostSampleEvent;
+}
+
+export interface GhostReplayData {
+  version: number;
+  seed: number;
+  moduleType: MiniGameType;
+  variant: string;
+  accuracy: number;
+  durationMs: number;
+  flawless: boolean;
+  recordedAtDay: number;
+  samples: GhostSample[];
+}
+
+export interface GhostRecordMeta {
+  key: string;
+  moduleType: MiniGameType;
+  variant: string;
+  seed: number;
+  bestAccuracy: number;
+  bestDurationMs: number;
+  hasGhostBlob: boolean;
+  updatedAt: number;
+}
+
+export interface PersonalModuleRecord {
+  bestAccuracy: number;
+  bestDurationMs: number;
+  attempts: number;
+  accuracyHistory: number[];
+}
+
+export interface GhostSettings {
+  enabled: boolean;
+  showTrail: boolean;
+  mode: 'BEST' | 'LAST';
+}
+
+export type ClosingLineCategory =
+  | 'RAIN'
+  | 'THUNDER'
+  | 'GOOD_NIGHT'
+  | 'BUSY_WEEKEND'
+  | 'HEIRLOOM'
+  | 'CALM';
+
+export interface ClosingLineSpec {
+  id: string;
+  category: ClosingLineCategory;
+  text: string;
 }
 
 export interface BlackoutState {
@@ -1144,6 +1346,20 @@ export interface GameState {
   mailbox: MailboxState;
   lettersAlbum: string[];
   postcardsCollected: string[];
+  // Save v10 (Fase 9 - Restorasi Pusaka, Malam Lain, Hantu Rekor & Penutup Malam)
+  heirlooms: Record<string, HeirloomProgressState>;
+  activeHeirloomIds: string[];
+  heirloomVaultIds: string[];
+  etalaseHeirloomIds: string[];
+  heirloomStageDoneMorningDay: number;
+  scenarioRecords: Record<string, ScenarioRecordEntry>;
+  unlockedScenarioChapters: ScenarioChapterId[];
+  activeScenarioRunId: string | null;
+  personalRecords: Record<string, PersonalModuleRecord>;
+  ghostIndex: Record<string, GhostRecordMeta>;
+  ghostSettings: GhostSettings;
+  closingRitualEnabled: boolean;
+  lastClosingLines: string[];
 }
 
 export interface SaveFile {
