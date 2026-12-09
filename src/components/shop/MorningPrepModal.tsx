@@ -32,6 +32,11 @@ const TechnicianStyleModal = lazy(() =>
 const MailboxModal = lazy(() =>
   import('./MailboxModal').then((m) => ({ default: m.MailboxModal }))
 );
+const HeirloomStationModal = lazy(() =>
+  import('../workbench/HeirloomStationModal').then((m) => ({
+    default: m.HeirloomStationModal,
+  }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -52,6 +57,8 @@ export function MorningPrepModal() {
   const lastMorningCardOfferIds = useGameStore((s) => s.lastMorningCardOfferIds);
   const unreadMailCount = useGameStore((s) => s.mailbox.unreadIds.length);
   const totalMailCount = useGameStore((s) => s.mailbox.items.length);
+  const activeHeirloomCount = useGameStore((s) => s.activeHeirloomIds.length);
+  const vaultHeirloomCount = useGameStore((s) => s.heirloomVaultIds.length);
   const selectNightCard = useGameStore((s) => s.selectNightCard);
   const openShopNightShift = useGameStore((s) => s.openShopNightShift);
 
@@ -64,6 +71,7 @@ export function MorningPrepModal() {
   const [seasonOpen, setSeasonOpen] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false);
   const [mailboxOpen, setMailboxOpen] = useState(false);
+  const [heirloomOpen, setHeirloomOpen] = useState(false);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -160,6 +168,21 @@ export function MorningPrepModal() {
               >
                 <span className="text-[#F5A623] font-bold">🛠️ Bangku Proyek</span>
                 <span className="text-[10px] text-[#EAE4D3]/70">Rakitan</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setHeirloomOpen(true)}
+                className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/45 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-1.5 transition-colors"
+              >
+                <span className="text-[#4EF0D0] font-bold">🏺 Pusaka</span>
+                <span className="text-[10px] text-[#F5A623]">
+                  {activeHeirloomCount > 0
+                    ? `${activeHeirloomCount} Aktif`
+                    : vaultHeirloomCount > 0
+                      ? `${vaultHeirloomCount} Gudang`
+                      : 'Etalase'}
+                </span>
               </button>
 
               <button
@@ -347,6 +370,14 @@ export function MorningPrepModal() {
       {mailboxOpen && (
         <Suspense fallback={null}>
           <MailboxModal isOpen={mailboxOpen} onClose={() => setMailboxOpen(false)} />
+        </Suspense>
+      )}
+      {heirloomOpen && (
+        <Suspense fallback={null}>
+          <HeirloomStationModal
+            isOpen={heirloomOpen}
+            onClose={() => setHeirloomOpen(false)}
+          />
         </Suspense>
       )}
     </div>

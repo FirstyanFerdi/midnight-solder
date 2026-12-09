@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { validateSpriteDefinition } from '../src/art/SpriteFactory';
+import {
+  ALL_HEIRLOOM_SPRITES,
+  getHeirloomSpriteVisualState,
+} from '../src/art/sprites/heirloomSprites';
 import { hasMiniGame } from '../src/components/minigames/core/MiniGameRegistry';
 import { HEIRLOOM_BALANCE } from '../src/data/balance';
 import { HEIRLOOMS_CATALOG, validateHeirloomsRegistry } from '../src/data/heirlooms';
@@ -137,6 +142,16 @@ describe('HeirloomEngine & 6 Pusaka Catalog', () => {
     // 6 x 3 = 18 -> di-cap menjadi maxPassiveFocusBonusTotal (10)
     expect(computeHeirloomPassiveFocusBonus(completed)).toBe(
       HEIRLOOM_BALANCE.maxPassiveFocusBonusTotal
+    );
+
+    // Validasi seluruh sprite Pusaka beserta varian progresifnya
+    expect(ALL_HEIRLOOM_SPRITES.length).toBe(6);
+    for (const spr of ALL_HEIRLOOM_SPRITES) {
+      expect(validateSpriteDefinition(spr)).toEqual([]);
+    }
+    expect(getHeirloomSpriteVisualState(undefined).variant).toBe('rusty');
+    expect(getHeirloomSpriteVisualState(completed['heirloom_radio_sultan_1962']).variant).toBe(
+      'polished'
     );
   });
 });

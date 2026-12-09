@@ -10,6 +10,7 @@ import {
   FLEA_MARKET_BALANCE,
   FOCUS_BALANCE,
   GANG_WARMTH_BALANCE,
+  HEIRLOOM_BALANCE,
   INTERVIEW_BALANCE,
   JUNK_BIN_BALANCE,
   MAILBOX_BALANCE,
@@ -87,6 +88,15 @@ import {
   formatDateKey,
   recordDailyShiftEntry,
 } from '../engine/DailyShiftEngine';
+import {
+  activateHeirloomFromVault,
+  canStartHeirloomStage,
+  computeHeirloomPassiveFocusBonus,
+  recordHeirloomStageOutcome,
+  resetHeirloomNightRetries,
+  unlockHeirloomToVault,
+} from '../engine/HeirloomEngine';
+import { getHeirloomById } from '../data/heirlooms';
 import {
   petCatBaut,
   stepCatState,
@@ -182,6 +192,7 @@ import {
   computeAllMasteryStars,
   computePracticeXpAward,
   evaluateUnlockedToolSkins,
+  TOOL_SKIN_CATALOG,
 } from '../engine/MasteryEngine';
 import { evaluateGenericCustomerLoyalty } from '../engine/LoyaltyEngine';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
@@ -485,6 +496,21 @@ export interface GameActions {
   claimMailAttachment: (itemId: string) => boolean;
   replyToMailLetter: (itemId: string, replyId: string) => boolean;
   markAllMailReadLater: () => void;
+  // Fase 9: Restorasi Pusaka
+  unlockHeirloom: (heirloomId: string) => boolean;
+  activateHeirloom: (heirloomId: string) => boolean;
+  startHeirloomStageCost: (
+    heirloomId: string,
+    mode: 'MORNING' | 'NIGHT' | 'RETRY_FREE',
+    stageIndexOverride?: number
+  ) => boolean;
+  completeHeirloomStage: (
+    heirloomId: string,
+    stageIndex: number,
+    accuracy: number,
+    isFreeRetry: boolean
+  ) => { justCompleted: boolean; unlockedFragmentTitles: string[] };
+  liftHeirloomCurtain: (heirloomId: string) => void;
   setTelemetryOptIn: (enabled: boolean) => void;
   clearTelemetryLogs: () => void;
   exportTelemetryLogsJson: () => string;
@@ -2150,13 +2176,23 @@ export const useGameStore = create<GameStore>()(
           const key = pk as ComponentKey;
           nextInvAfterIntern[key] = (nextInvAfterIntern[key] ?? 0) + (q ?? 0);
         }
+        const heirloomFocusBonus = computeHeirloomPassiveFocusBonus(state.heirlooms);
+        const morningHeirloomDrain =
+          !state.settings.zenMode && state.heirloomStageDoneMorningDay === state.day
+            ? HEIRLOOM_BALANCE.morningFocusCost
+            : 0;
         const initialFocus = Math.min(
           FOCUS_BALANCE.maxFocus,
-          FOCUS_BALANCE.startingNightFocus +
-            stats.decorStartingFocusBonus +
-            craftBuffs.focusStartBonus +
-            internRun.focusBonusApplied +
-            (sariSnack ? WEEKEND_BALANCE.sariSnackFocusBonus : 0)
+          Math.max(
+            20,
+            FOCUS_BALANCE.startingNightFocus +
+              stats.decorStartingFocusBonus +
+              craftBuffs.focusStartBonus +
+              heirloomFocusBonus +
+              internRun.focusBonusApplied +
+              (sariSnack ? WEEKEND_BALANCE.sariSnackFocusBonus : 0) -
+              morningHeirloomDrain
+          )
         );
         const ranInternTask = internRun.nextInternState.tasksCompleted > state.internState.tasksCompleted;
         const arcNodeToTrigger =
@@ -2180,6 +2216,7 @@ export const useGameStore = create<GameStore>()(
           inventory: nextInvAfterIntern,
           internState: nextInternWithArc,
           displaySoldTonight: 0,
+          heirlooms: resetHeirloomNightRetries(s.heirlooms),
           activeNightEventId: null,
           activeNightEventStage: null,
           activeNightEventOutcomeText: null,
@@ -4307,6 +4344,7 @@ export const useGameStore = create<GameStore>()(
           flow: getNextDayStartingFlow(s.flow),
           nightChallengeCount: 0,
           displaySoldTonight: 0,
+          heirlooms: resetHeirloomNightRetries(s.heirlooms),
           activeNightEventId: null,
           activeNightEventStage: null,
           activeNightEventOutcomeText: null,
@@ -5733,6 +5771,201 @@ export const useGameStore = create<GameStore>()(
         set((s) => ({
           mailbox: markAllLettersReadCalmly(s.mailbox),
         }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      unlockHeirloom: (heirloomId) => {
+        const s = get();
+        const res = unlockHeirloomToVault(s, heirloomId);
+        if (!res.changed) return false;
+        const spec = getHeirloomById(heirloomId);
+        SoundEngine.playMemoryUnlock();
+        set({
+          heirlooms: res.heirlooms,
+          heirloomVaultIds: res.heirloomVaultIds,
+        });
+        if (spec) {
+          get().pushFeedback(`Pusaka masuk Gudang: ${spec.name}!`, 'success');
+        }
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      activateHeirloom: (heirloomId) => {
+        const s = get();
+        const res = activateHeirloomFromVault(s, heirloomId);
+        if (!res.ok) {
+          if (res.reason) get().pushFeedback(res.reason, 'warn');
+          return false;
+        }
+        SoundEngine.playSwitchClick();
+        set({
+          heirlooms: res.heirlooms,
+          heirloomVaultIds: res.heirloomVaultIds,
+          activeHeirloomIds: res.activeHeirloomIds,
+        });
+        const spec = getHeirloomById(heirloomId);
+        if (spec) {
+          get().pushFeedback(`Mulai restorasi ${spec.name} di Etalase!`, 'info');
+        }
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      startHeirloomStageCost: (heirloomId, mode, stageIndexOverride) => {
+        const s = get();
+        const check = canStartHeirloomStage(s, heirloomId, mode, stageIndexOverride);
+        if (!check.ok) {
+          if (check.reason) get().pushFeedback(check.reason, 'warn');
+          return false;
+        }
+        const spec = getHeirloomById(heirloomId);
+        const prog = s.heirlooms[heirloomId];
+        if (!spec || !prog) return false;
+        if (mode === 'RETRY_FREE') {
+          SoundEngine.playSwitchClick();
+          return true;
+        }
+
+        const stage = spec.stages[prog.currentStageIndex];
+        if (!stage) return false;
+
+        const nextInv = { ...s.inventory };
+        for (const [k, qty] of Object.entries(stage.materials)) {
+          const key = k as ComponentKey;
+          nextInv[key] = Math.max(0, (nextInv[key] ?? 0) - (qty ?? 0));
+        }
+        const nextRare = Math.max(0, s.rareParts - (stage.rareParts ?? 0));
+
+        SoundEngine.playSwitchClick();
+        set((prev) => ({
+          inventory: nextInv,
+          rareParts: nextRare,
+          heirloomStageDoneMorningDay:
+            mode === 'MORNING' ? prev.day : prev.heirloomStageDoneMorningDay,
+          clockMinutes:
+            mode === 'NIGHT'
+              ? Math.min(TIME_BALANCE.nightDurationMinutes, prev.clockMinutes + stage.minutesNight)
+              : prev.clockMinutes,
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      completeHeirloomStage: (heirloomId, stageIndex, accuracy, isFreeRetry) => {
+        const s = get();
+        const prog = s.heirlooms[heirloomId];
+        const spec = getHeirloomById(heirloomId);
+        if (!prog || !spec) {
+          return { justCompleted: false, unlockedFragmentTitles: [] };
+        }
+        const outcome = recordHeirloomStageOutcome(
+          prog,
+          stageIndex,
+          accuracy,
+          s.day,
+          isFreeRetry
+        );
+        const xpAwarded = isFreeRetry ? 0 : 12;
+        const levelRes = applyXpAward(s.level, s.xp, s.skillPoints, xpAwarded);
+
+        set((prev) => ({
+          heirlooms: {
+            ...prev.heirlooms,
+            [heirloomId]: outcome.nextProgress,
+          },
+          activeHeirloomIds: outcome.justCompleted
+            ? prev.activeHeirloomIds.filter((id) => id !== heirloomId)
+            : prev.activeHeirloomIds,
+          etalaseHeirloomIds:
+            outcome.justCompleted && !prev.etalaseHeirloomIds.includes(heirloomId)
+              ? [...prev.etalaseHeirloomIds, heirloomId]
+              : prev.etalaseHeirloomIds,
+          xp: levelRes.nextXp,
+          level: levelRes.nextLevel,
+          skillPoints: levelRes.nextSkillPoints,
+          featureTelemetry: {
+            ...prev.featureTelemetry,
+            heirloomStagesDone: prev.featureTelemetry.heirloomStagesDone + (isFreeRetry ? 0 : 1),
+            heirloomsCompleted:
+              prev.featureTelemetry.heirloomsCompleted + (outcome.justCompleted ? 1 : 0),
+          },
+        }));
+
+        if (outcome.newlyUnlockedFragmentTitles.length > 0) {
+          get().pushFeedback(
+            `Fragmen Asal-Usul terbuka: "${outcome.newlyUnlockedFragmentTitles[0]}"`,
+            'info'
+          );
+        }
+        if (outcome.justCompleted) {
+          SoundEngine.playSuccessTing();
+          get().pushFeedback(
+            `${spec.name} selesai direstorasi! Buka tirai di Etalase!`,
+            'success'
+          );
+        }
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return {
+          justCompleted: outcome.justCompleted,
+          unlockedFragmentTitles: outcome.newlyUnlockedFragmentTitles,
+        };
+      },
+
+      liftHeirloomCurtain: (heirloomId) => {
+        const s = get();
+        const prog = s.heirlooms[heirloomId];
+        const spec = getHeirloomById(heirloomId);
+        if (!prog || !spec || prog.status !== 'COMPLETED' || prog.curtainLifted) return;
+        SoundEngine.playMemoryUnlock();
+
+        set((prev) => {
+          const nextWarmth = { ...prev.neighborhoodWarmth };
+          if (spec.completionReward.gangSpot) {
+            const spot = spec.completionReward.gangSpot;
+            nextWarmth[spot] = Math.min(5, (nextWarmth[spot] ?? 0) + 1);
+          }
+          const nextDecor =
+            spec.completionReward.decorId &&
+            !prev.ownedDecor.includes(spec.completionReward.decorId)
+              ? [...prev.ownedDecor, spec.completionReward.decorId]
+              : prev.ownedDecor;
+          const nextTracks =
+            spec.completionReward.trackId &&
+            !prev.unlockedTracks.includes(spec.completionReward.trackId)
+              ? [...prev.unlockedTracks, spec.completionReward.trackId]
+              : prev.unlockedTracks;
+          const skinMeta = spec.completionReward.skinId
+            ? TOOL_SKIN_CATALOG.find((sk) => sk.id === spec.completionReward.skinId)
+            : undefined;
+          const nextToolSkins = skinMeta
+            ? { ...prev.toolSkins, [skinMeta.tool]: skinMeta.id }
+            : prev.toolSkins;
+          const nextEtalase = prev.etalaseHeirloomIds.includes(heirloomId)
+            ? prev.etalaseHeirloomIds
+            : [...prev.etalaseHeirloomIds, heirloomId];
+
+          return {
+            heirlooms: {
+              ...prev.heirlooms,
+              [heirloomId]: {
+                ...prog,
+                curtainLifted: true,
+              },
+            },
+            etalaseHeirloomIds: nextEtalase,
+            neighborhoodWarmth: nextWarmth,
+            ownedDecor: nextDecor,
+            unlockedTracks: nextTracks,
+            toolSkins: nextToolSkins,
+          };
+        });
+        get().pushFeedback(
+          `Tirai ${spec.name} dibuka (${prog.grade ?? 'BAGUS'} · Kemilau ${prog.lusterScore}%)!`,
+          'success'
+        );
+        get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
       },
 

@@ -51,6 +51,9 @@ export function CounterView() {
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
   const displayShelf = useGameStore((s) => s.displayShelf);
   const craftedItems = useGameStore((s) => s.craftedItems);
+  const heirlooms = useGameStore((s) => s.heirlooms);
+  const activeHeirloomIds = useGameStore((s) => s.activeHeirloomIds);
+  const etalaseHeirloomIds = useGameStore((s) => s.etalaseHeirloomIds);
   const equippedCosmetics = useGameStore((s) => s.equippedCosmetics);
   const lastHandoverMessage = useGameStore((s) => s.lastHandoverMessage);
 
@@ -79,6 +82,11 @@ export function CounterView() {
       return it ? BLUEPRINTS_BY_ID[it.blueprintId]?.spriteId : undefined;
     })
     .filter((id): id is string => Boolean(id));
+  const etalaseHeirloomList = Array.from(
+    new Set([...etalaseHeirloomIds, ...activeHeirloomIds])
+  )
+    .map((id) => heirlooms[id])
+    .filter((h): h is NonNullable<typeof h> => Boolean(h));
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col justify-between overflow-hidden bg-[#080B14]">
@@ -99,6 +107,7 @@ export function CounterView() {
           isPaused={isPaused}
           litNeighborWindows={gangBonuses.litWindowsCount}
           displayCraftSpriteIds={displayCraftSpriteIds}
+          etalaseHeirlooms={etalaseHeirloomList}
           onLightning={() => {
             SoundEngine.playThunder();
             advanceCatBehavior(true);

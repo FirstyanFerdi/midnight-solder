@@ -13,10 +13,14 @@ import {
   PROP_STICKY_NOTE_SPRITE,
 } from '../../art/sprites/counterSprites';
 import { CRAFT_SPRITE_BY_ID } from '../../art/sprites/craftSprites';
+import {
+  getHeirloomSpriteVisualState,
+  HEIRLOOM_SPRITE_BY_ID,
+} from '../../art/sprites/heirloomSprites';
 import { PROP_DESK_LAMP_SPRITE } from '../../art/sprites/foundationSprites';
 import { WEATHER_BALANCE } from '../../data/balance';
 import { getQualityConfig } from '../../engine/QualityEngine';
-import { GraphicsQuality, WeatherType } from '../../types/game';
+import { GraphicsQuality, HeirloomProgressState, WeatherType } from '../../types/game';
 import { createSeededRng } from '../../utils/rng';
 
 export interface CounterSceneCanvasProps {
@@ -34,6 +38,7 @@ export interface CounterSceneCanvasProps {
   isPaused: boolean;
   litNeighborWindows?: number;
   displayCraftSpriteIds?: string[];
+  etalaseHeirlooms?: HeirloomProgressState[];
   onLightning?: () => void;
 }
 
@@ -107,6 +112,7 @@ export function CounterSceneCanvas({
   isPaused,
   litNeighborWindows = 3,
   displayCraftSpriteIds = [],
+  etalaseHeirlooms = [],
   onLightning,
 }: CounterSceneCanvasProps) {
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -131,6 +137,7 @@ export function CounterSceneCanvas({
     isPaused,
     litNeighborWindows,
     displayCraftSpriteIds,
+    etalaseHeirlooms,
   });
   propsRef.current = {
     weather,
@@ -146,6 +153,7 @@ export function CounterSceneCanvas({
     isPaused,
     litNeighborWindows,
     displayCraftSpriteIds,
+    etalaseHeirlooms,
   };
 
   const onLightningRef = useRef(onLightning);
@@ -820,6 +828,38 @@ export function CounterSceneCanvas({
         const spr = CRAFT_SPRITE_BY_ID[cur.displayCraftSpriteIds[ci]];
         if (spr) {
           SpriteFactory.drawSprite(ctx, spr, 276 + ci * 18, 182);
+        }
+      }
+
+      // Etalase Kaca Pusaka di kiri konter dengan lampu sorot progresif
+      if (cur.etalaseHeirlooms.length > 0) {
+        const shown = cur.etalaseHeirlooms.slice(0, 2);
+        const boxW = shown.length > 1 ? 46 : 26;
+        const boxX = 104;
+        const boxY = 172;
+        ctx.fillStyle = 'rgba(15, 20, 35, 0.72)';
+        ctx.fillRect(boxX, boxY, boxW, 24);
+        ctx.strokeStyle = PALETTE.amber3;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(boxX + 0.5, boxY + 0.5, boxW - 1, 23);
+
+        for (let hi = 0; hi < shown.length; hi += 1) {
+          const prog = shown[hi];
+          const vis = getHeirloomSpriteVisualState(prog);
+          const spr = HEIRLOOM_SPRITE_BY_ID[prog.heirloomId];
+          const hx = boxX + 5 + hi * 20;
+          const hy = boxY + 4;
+          if (!cur.blackoutActive) {
+            const beamAlpha = (0.14 + vis.progressRatio * 0.34).toFixed(2);
+            ctx.fillStyle = `rgba(245, 166, 35, ${beamAlpha})`;
+            ctx.fillRect(hx + 2, boxY + 1, 12, 21);
+          }
+          if (spr) {
+            SpriteFactory.drawSprite(ctx, spr, hx, hy, {
+              variant: vis.variant,
+              frame: vis.frame,
+            });
+          }
         }
       }
 

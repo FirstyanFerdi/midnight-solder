@@ -42,6 +42,9 @@ const CraftBenchModal = lazy(() =>
 const CommissionDesignModal = lazy(() =>
   import('./CommissionDesignModal').then((m) => ({ default: m.CommissionDesignModal }))
 );
+const HeirloomStationModal = lazy(() =>
+  import('./HeirloomStationModal').then((m) => ({ default: m.HeirloomStationModal }))
+);
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
 import { ComponentDrawer } from './ComponentDrawer';
 import { DeviceBoardCanvas } from './DeviceBoardCanvas';
@@ -113,6 +116,7 @@ function computeStageLabel(order: RepairOrder): string {
 export function WorkbenchView() {
   const activeOrders = useGameStore((s) => s.activeOrders);
   const activeCommissions = useGameStore((s) => s.activeCommissions);
+  const activeHeirloomIds = useGameStore((s) => s.activeHeirloomIds);
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
   const selectedTool = useGameStore((s) => s.selectedTool);
   const inventory = useGameStore((s) => s.inventory);
@@ -153,6 +157,7 @@ export function WorkbenchView() {
   const [activeMiniGameModule, setActiveMiniGameModule] = useState<RepairModule | null>(null);
   const [craftBenchOpen, setCraftBenchOpen] = useState(false);
   const [commissionBenchOpen, setCommissionBenchOpen] = useState(false);
+  const [heirloomBenchOpen, setHeirloomBenchOpen] = useState(false);
   const closeMiniGame = useCallback(() => setActiveMiniGameModule(null), []);
 
   // Bersihkan rAF hold jika unmount atau ganti order
@@ -412,6 +417,14 @@ export function WorkbenchView() {
                 >
                   <Compass className="w-4 h-4" />
                   <span>Pesanan Khusus ({activeCommissions.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHeirloomBenchOpen(true)}
+                  className="px-4 py-2 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0] text-[#4EF0D0] font-bold text-sm inline-flex items-center gap-2 hover:bg-[#1E5631]"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Restorasi Pusaka ({activeHeirloomIds.length})</span>
                 </button>
               </div>
             </div>
@@ -713,6 +726,14 @@ export function WorkbenchView() {
           <CommissionDesignModal
             isOpen={commissionBenchOpen}
             onClose={() => setCommissionBenchOpen(false)}
+          />
+        </Suspense>
+      )}
+      {heirloomBenchOpen && (
+        <Suspense fallback={null}>
+          <HeirloomStationModal
+            isOpen={heirloomBenchOpen}
+            onClose={() => setHeirloomBenchOpen(false)}
           />
         </Suspense>
       )}
