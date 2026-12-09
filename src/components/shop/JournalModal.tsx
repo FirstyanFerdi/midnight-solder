@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Award, Bell, BookOpen, CheckCircle2, Compass, Disc3, Heart, Mail, Store, Users, Wrench, X } from 'lucide-react';
+import { Award, Bell, BookOpen, CheckCircle2, Compass, Disc3, Heart, Mail, Play, Store, Trophy, Users, Wrench, X } from 'lucide-react';
 import { POSTCARD_TEMPLATES } from '../../art/sprites/postcardSprites';
 import {
   ALL_HEIRLOOM_SPRITES,
@@ -10,6 +10,7 @@ import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers
 import { MICRO_STORIES } from '../../data/dialogue/microStories';
 import { HEIRLOOMS_CATALOG } from '../../data/heirlooms';
 import { LETTERS_BY_ID, LETTERS_CATALOG } from '../../data/letters';
+import { SCENARIOS_CATALOG } from '../../data/scenarios';
 import { computeHeirloomPassiveFocusBonus } from '../../engine/HeirloomEngine';
 import { SpriteIcon } from '../common/SpriteIcon';
 import { NIGHT_EVENTS } from '../../data/nightEvents';
@@ -17,15 +18,21 @@ import { FLEA_STALL_META, FLEA_VENDORS } from '../../data/vendors';
 import { TECHNICIAN_TIPS, TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
+import { MiniGameType } from '../../types/game';
 import { formatRupiah } from '../../utils/format';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
 interface JournalModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onLaunchGhostChallenge?: (moduleType: MiniGameType, variant: string) => void;
 }
 
-export function JournalModal({ isOpen, onClose }: JournalModalProps) {
+export function JournalModal({
+  isOpen,
+  onClose,
+  onLaunchGhostChallenge,
+}: JournalModalProps) {
   const customers = useGameStore((s) => s.customers);
   const journalEntries = useGameStore((s) => s.journalEntries);
   const microStoriesSeen = useGameStore((s) => s.microStoriesSeen);
@@ -42,6 +49,8 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
   const postcardsCollected = useGameStore((s) => s.postcardsCollected);
   const heirlooms = useGameStore((s) => s.heirlooms);
   const etalaseHeirloomIds = useGameStore((s) => s.etalaseHeirloomIds);
+  const personalRecords = useGameStore((s) => s.personalRecords);
+  const scenarioRecords = useGameStore((s) => s.scenarioRecords);
   const [tab, setTab] = useState<
     | 'MAIN'
     | 'LOYAL'
@@ -52,6 +61,7 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
     | 'TAPES'
     | 'LETTERS'
     | 'HEIRLOOMS'
+    | 'RECORDS'
   >('MAIN');
 
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -219,10 +229,109 @@ export function JournalModal({ isOpen, onClose }: JournalModalProps) {
             <Award className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Pusaka ({etalaseHeirloomIds.length}/{HEIRLOOMS_CATALOG.length})</span>
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'RECORDS'}
+            onClick={() => setTab('RECORDS')}
+            className={`min-h-[32px] px-3 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 ${
+              tab === 'RECORDS'
+                ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
+                : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Rekor ({Object.keys(personalRecords).length})</span>
+          </button>
         </div>
 
         <div className="space-y-3 flex-1 overflow-y-auto p-6">
-          {tab === 'HEIRLOOMS' ? (
+          {tab === 'RECORDS' ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                <span className="text-[#F5A623] font-bold inline-flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4" />
+                  Piala Gang (Malam Lain):{' '}
+                  {Object.values(scenarioRecords).filter((r) => r.stars >= 3).length}/
+                  {SCENARIOS_CATALOG.length} Skenario 3★
+                </span>
+                <span className="text-[#4EF0D0]">
+                  Total Bintang:{' '}
+                  {SCENARIOS_CATALOG.reduce((s, sc) => s + (scenarioRecords[sc.id]?.stars ?? 0), 0)}
+                  /{SCENARIOS_CATALOG.length * 3}★
+                </span>
+              </div>
+
+              {Object.keys(personalRecords).length === 0 ? (
+                <p className="text-xs font-mono text-[#EAE4D3]/60 text-center py-6">
+                  Belum ada rekaman rekor modul. Selesaikan perbaikan atau Latihan Seed Tetap untuk mencatat rekormu!
+                </p>
+              ) : (
+                Object.entries(personalRecords).map(([recKey, rec]) => {
+                  const [modTypeRaw, variantRaw] = recKey.split(':');
+                  const modType = modTypeRaw as MiniGameType;
+                  const variant = variantRaw || 'CLASSIC';
+                  const info = TECHNICIAN_TIPS[modType];
+                  const hist = rec.accuracyHistory ?? [rec.bestAccuracy];
+                  const pts = hist
+                    .map((v, i) => {
+                      const px = hist.length > 1 ? (i / (hist.length - 1)) * 76 + 2 : 40;
+                      const py = 22 - (Math.max(0, Math.min(100, v)) / 100) * 18;
+                      return `${px.toFixed(1)},${py.toFixed(1)}`;
+                    })
+                    .join(' ');
+
+                  return (
+                    <div
+                      key={recKey}
+                      className="rounded-xl border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="font-bold text-sm text-[#4EF0D0]">
+                          {info?.title ?? modType} · <span className="text-[#F5A623]">{variant}</span>
+                        </div>
+                        <div className="text-xs font-mono text-[#EAE4D3]/80">
+                          Terbaik: <strong>{rec.bestAccuracy}%</strong> · Waktu:{' '}
+                          <strong>{(rec.bestDurationMs / 1000).toFixed(1)}d</strong> · Percobaan:{' '}
+                          {rec.attempts}×
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <svg
+                          width="80"
+                          height="24"
+                          viewBox="0 0 80 24"
+                          className="rounded bg-[#0A0E17] border border-[#EAE4D3]/15"
+                          aria-label={`Tren akurasi ${hist.join(', ')}`}
+                        >
+                          <polyline
+                            fill="none"
+                            stroke="#4EF0D0"
+                            strokeWidth="1.8"
+                            points={pts}
+                          />
+                        </svg>
+                        {onLaunchGhostChallenge && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClose();
+                              onLaunchGhostChallenge(modType, variant);
+                            }}
+                            className="px-2.5 py-1.5 rounded bg-[#4EF0D0] text-[#0F1423] font-bold text-xs inline-flex items-center gap-1 hover:brightness-110"
+                          >
+                            <Play className="w-3 h-3" />
+                            <span>Lawan Hantu</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : tab === 'HEIRLOOMS' ? (
             <div className="space-y-3">
               <div className="rounded-lg border border-[#F5A623]/35 bg-[#161B2C] p-3 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[#F5A623] font-bold">

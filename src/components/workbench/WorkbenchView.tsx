@@ -117,6 +117,8 @@ export function WorkbenchView() {
   const activeOrders = useGameStore((s) => s.activeOrders);
   const activeCommissions = useGameStore((s) => s.activeCommissions);
   const activeHeirloomIds = useGameStore((s) => s.activeHeirloomIds);
+  const dailyShiftActive = useGameStore((s) => Boolean(s.dailyShiftState?.active));
+  const activeScenarioRunId = useGameStore((s) => s.activeScenarioRunId);
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
   const selectedTool = useGameStore((s) => s.selectedTool);
   const inventory = useGameStore((s) => s.inventory);
@@ -711,6 +713,7 @@ export function WorkbenchView() {
             definition={def}
             module={activeMiniGameModule}
             orderSeedOffset={order.orderId.length * 17 + order.tier * 101}
+            ghostEligible={dailyShiftActive || Boolean(activeScenarioRunId)}
             onClose={closeMiniGame}
           />
         );

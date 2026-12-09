@@ -15,7 +15,7 @@ import { MusicEngine } from './engine/MusicEngine';
 import { SoundEngine } from './engine/SoundEngine';
 import { ID_STRINGS } from './i18n/id';
 import { useGameStore } from './store/useGameStore';
-import { DifficultyPreset, WorkbenchTool } from './types/game';
+import { DifficultyPreset, MiniGameType, WorkbenchTool } from './types/game';
 
 const AssetGallery = lazy(() =>
   import('./components/dev/AssetGallery').then((m) => ({ default: m.AssetGallery }))
@@ -228,6 +228,11 @@ export function App() {
   const [otherNightsOpen, setOtherNightsOpen] = useState(false);
   const lastScenarioOutcome = useGameStore((s) => s.lastScenarioOutcome);
   const [practiceOpen, setPracticeOpen] = useState(false);
+  const [practiceGhostTarget, setPracticeGhostTarget] = useState<{
+    moduleType: MiniGameType;
+    variant: string;
+    seedIndex?: 0 | 1 | 2;
+  } | null>(null);
   const [neighborhoodOpen, setNeighborhoodOpen] = useState(false);
   const [tapeDeckOpen, setTapeDeckOpen] = useState(false);
   const [galleryMode, setGalleryMode] = useState(
@@ -746,7 +751,14 @@ export function App() {
       )}
       {journalOpen && (
         <Suspense fallback={null}>
-          <JournalModal isOpen={journalOpen} onClose={() => setJournalOpen(false)} />
+          <JournalModal
+            isOpen={journalOpen}
+            onClose={() => setJournalOpen(false)}
+            onLaunchGhostChallenge={(moduleType, variant) => {
+              setPracticeGhostTarget({ moduleType, variant, seedIndex: 0 });
+              setPracticeOpen(true);
+            }}
+          />
         </Suspense>
       )}
       {specOpen && (
@@ -795,7 +807,11 @@ export function App() {
         <Suspense fallback={null}>
           <PracticeRoomModal
             isOpen={practiceOpen}
-            onClose={() => setPracticeOpen(false)}
+            initialGhostTarget={practiceGhostTarget}
+            onClose={() => {
+              setPracticeOpen(false);
+              setPracticeGhostTarget(null);
+            }}
           />
         </Suspense>
       )}

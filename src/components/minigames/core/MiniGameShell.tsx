@@ -26,8 +26,21 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MINIGAME_SHELL_BALANCE } from '../../../data/balance';
 import { SoundEngine } from '../../../engine/SoundEngine';
+import {
+  buildGhostRecordKey,
+  deltaAtTime,
+  GhostRecorder,
+  sampleGhostAtTime,
+} from '../../../engine/GhostEngine';
+import { loadGhostForPlayback } from '../../../engine/GhostStorage';
 import { useGameStore } from '../../../store/useGameStore';
-import { MiniGameResult, MiniGameType, ModuleSpec, RepairModule } from '../../../types/game';
+import {
+  GhostReplayData,
+  MiniGameResult,
+  MiniGameType,
+  ModuleSpec,
+  RepairModule,
+} from '../../../types/game';
 import { clamp } from '../../../utils/math';
 import { createSeededRng } from '../../../utils/rng';
 import { UnifiedInputController } from './InputAdapter';
@@ -102,6 +115,7 @@ export interface MiniGameShellProps {
   module: RepairModule;
   orderSeedOffset?: number;
   isPractice?: boolean;
+  ghostEligible?: boolean;
   onComplete?: (result: MiniGameResult) => void;
   onClose: () => void;
 }
@@ -111,16 +125,20 @@ export function MiniGameShell({
   module,
   orderSeedOffset = 0,
   isPractice = false,
+  ghostEligible = false,
   onComplete,
   onClose,
 }: MiniGameShellProps) {
   const seed = useGameStore((s) => s.seed);
+  const day = useGameStore((s) => s.day);
   const settings = useGameStore((s) => s.settings);
   const modulesSeen = useGameStore((s) => s.modulesSeen);
   const hintsSeen = useGameStore((s) => s.hintsSeen);
+  const ghostSettings = useGameStore((s) => s.ghostSettings);
   const markHintSeen = useGameStore((s) => s.markHintSeen);
   const markModuleSeen = useGameStore((s) => s.markModuleSeen);
   const completeModuleWithResult = useGameStore((s) => s.completeModuleWithResult);
+  const recordPersonalAndGhostRun = useGameStore((s) => s.recordPersonalAndGhostRun);
 
   const introHintKey = `mod_intro_${definition.id}`;
   const shouldOfferFirstIntro =
@@ -143,8 +161,15 @@ export function MiniGameShell({
   const [resultState, setResultState] = useState<MiniGameResult | null>(null);
   const [untangledWire, setUntangledWire] = useState(false);
   const [spotlightPos, setSpotlightPos] = useState({ x: 50, y: 50 });
+  const [ghostOutcomeBadge, setGhostOutcomeBadge] = useState<{
+    isNewBest: boolean;
+    beatGhost: boolean;
+  } | null>(null);
+  const [ghostTickMs, setGhostTickMs] = useState(0);
 
   const mountedAtRef = useRef<number>(Date.now());
+  const ghostRecorderRef = useRef<GhostRecorder | null>(null);
+  const ghostReplayRef = useRef<GhostReplayData | null>(null);
   const onCloseRef = useRef(onClose);
   const onCompleteRef = useRef(onComplete);
   onCloseRef.current = onClose;
@@ -165,10 +190,66 @@ export function MiniGameShell({
     setStatusTone('normal');
     setResultState(null);
     setUntangledWire(false);
+    setGhostOutcomeBadge(null);
+    setGhostTickMs(0);
     if (!isPractice) {
       markModuleSeen(definition.id);
     }
   }, [definition, module.id, resetNonce, isPractice, markModuleSeen]);
+
+  // Spec deterministik per modul & seed
+  const spec: ModuleSpec = useMemo(() => {
+    const resolvedSeed =
+      module.moduleSeed ?? seed + orderSeedOffset + hashString(module.id) + module.difficulty * 97;
+    return {
+      type: definition.id,
+      variant: module.variant ?? definition.variants[0]?.id,
+      difficulty: module.difficulty,
+      seed: resolvedSeed,
+      mutator: settings.zenMode ? undefined : module.mutator,
+      partsRequired: module.requiredPart ? [module.requiredPart] : undefined,
+    };
+  }, [
+    definition.id,
+    definition.variants,
+    module.difficulty,
+    module.id,
+    module.moduleSeed,
+    module.mutator,
+    module.requiredPart,
+    orderSeedOffset,
+    seed,
+    settings.zenMode,
+  ]);
+
+  useEffect(() => {
+    if (!ghostEligible) {
+      ghostRecorderRef.current = null;
+      ghostReplayRef.current = null;
+      return;
+    }
+    const v = spec.variant ?? 'CLASSIC';
+    ghostRecorderRef.current = new GhostRecorder({
+      seed: spec.seed,
+      moduleType: definition.id,
+      variant: v,
+      recordedAtDay: day,
+    });
+    const gKey = buildGhostRecordKey(definition.id, v, spec.seed);
+    ghostReplayRef.current = ghostSettings.enabled
+      ? loadGhostForPlayback(gKey, ghostSettings.mode)
+      : null;
+  }, [day, definition.id, ghostEligible, ghostSettings.enabled, ghostSettings.mode, resetNonce, spec.seed, spec.variant]);
+
+  useEffect(() => {
+    if (!ghostEligible || !ghostSettings.enabled || !ghostReplayRef.current || isPaused || resultState) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      setGhostTickMs(Math.max(0, Date.now() - mountedAtRef.current));
+    }, 80);
+    return () => window.clearInterval(id);
+  }, [ghostEligible, ghostSettings.enabled, isPaused, resetNonce, resultState]);
 
   // Binding keyboard terpadu pada shell (Arrow/WASD, Enter/Space, Q/E, Escape)
   useEffect(() => {
@@ -218,31 +299,6 @@ export function MiniGameShell({
     };
   }, [isPaused, resultState]);
 
-  // Spec deterministik per modul & seed
-  const spec: ModuleSpec = useMemo(() => {
-    const resolvedSeed =
-      module.moduleSeed ?? seed + orderSeedOffset + hashString(module.id) + module.difficulty * 97;
-    return {
-      type: definition.id,
-      variant: module.variant ?? definition.variants[0]?.id,
-      difficulty: module.difficulty,
-      seed: resolvedSeed,
-      mutator: settings.zenMode ? undefined : module.mutator,
-      partsRequired: module.requiredPart ? [module.requiredPart] : undefined,
-    };
-  }, [
-    definition.id,
-    definition.variants,
-    module.difficulty,
-    module.id,
-    module.moduleSeed,
-    module.mutator,
-    module.requiredPart,
-    orderSeedOffset,
-    seed,
-    settings.zenMode,
-  ]);
-
   const instance = useMemo(() => {
     const rng = createSeededRng(spec.seed);
     return definition.generate(spec, rng);
@@ -282,6 +338,21 @@ export function MiniGameShell({
       };
       setProgress(1);
       setResultState(finalResult);
+      const ghostData = ghostRecorderRef.current
+        ? ghostRecorderRef.current.finish({
+            accuracy: finalResult.accuracy,
+            durationMs: finalResult.durationMs,
+            flawless: finalResult.flawless,
+          })
+        : null;
+      const badge = recordPersonalAndGhostRun({
+        moduleType: definition.id,
+        variant: spec.variant ?? 'CLASSIC',
+        seed: spec.seed,
+        result: finalResult,
+        ghostRunData: ghostEligible ? ghostData : null,
+      });
+      setGhostOutcomeBadge(badge);
       if (storeCommit) {
         storeCommit();
         if (!isPractice) {
@@ -292,7 +363,18 @@ export function MiniGameShell({
       }
       onCompleteRef.current?.(finalResult);
     },
-    [completeModuleWithResult, isPractice, module.id, resultState, usedAssistEver]
+    [
+      completeModuleWithResult,
+      definition.id,
+      ghostEligible,
+      isPractice,
+      module.id,
+      recordPersonalAndGhostRun,
+      resultState,
+      spec.seed,
+      spec.variant,
+      usedAssistEver,
+    ]
   );
 
   const handleSkip = () => {
@@ -504,21 +586,95 @@ export function MiniGameShell({
         )}
 
         {/* Area Interaksi Modul */}
-        <div
-          onPointerMove={(e) => {
-            if (spec.mutator !== 'REMANG') return;
+        {(() => {
+          const activeGhost =
+            ghostEligible && ghostSettings.enabled ? ghostReplayRef.current : null;
+          const ghostSample = activeGhost
+            ? sampleGhostAtTime(activeGhost, ghostTickMs)
+            : null;
+          const ghostDelta =
+            activeGhost && !resultState
+              ? deltaAtTime(ghostTickMs, progress, activeGhost.durationMs)
+              : null;
+
+          const recordPointer = (
+            e: React.PointerEvent<HTMLDivElement>,
+            ev: 'MOVE' | 'DOWN' | 'UP'
+          ) => {
+            if (!ghostRecorderRef.current || resultState || isPaused) return;
             const rect = e.currentTarget.getBoundingClientRect();
-            setSpotlightPos({
-              x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100,
-              y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100,
-            });
-          }}
-          className={`relative ${
-            spec.mutator === 'MEJA_GOYANG' && !settings.reduceMotion && !isPaused
-              ? 'animate-wobble-subtle'
-              : ''
-          }`}
-        >
+            const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 480;
+            const ny = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 250;
+            ghostRecorderRef.current.record(
+              nx,
+              ny,
+              Math.max(0, Date.now() - mountedAtRef.current),
+              ev
+            );
+          };
+
+          return (
+            <div
+              onPointerDown={(e) => recordPointer(e, 'DOWN')}
+              onPointerUp={(e) => recordPointer(e, 'UP')}
+              onPointerMove={(e) => {
+                recordPointer(e, 'MOVE');
+                if (spec.mutator !== 'REMANG') return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                setSpotlightPos({
+                  x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100,
+                  y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100,
+                });
+              }}
+              className={`relative ${
+                spec.mutator === 'MEJA_GOYANG' && !settings.reduceMotion && !isPaused
+                  ? 'animate-wobble-subtle'
+                  : ''
+              }`}
+            >
+              {ghostDelta && (
+                <div
+                  className={`mb-1.5 px-2.5 py-1 rounded border text-[11px] font-mono flex items-center justify-between ${
+                    ghostDelta.isAhead
+                      ? 'bg-[#122D2D] border-[#4EF0D0]/60 text-[#4EF0D0]'
+                      : 'bg-[#2A1D12] border-[#F5A623]/60 text-[#F5A623]'
+                  }`}
+                >
+                  <span>
+                    👻 Hantu ({ghostSettings.mode === 'BEST' ? 'Rekor' : 'Terakhir'}):{' '}
+                    <strong>{ghostDelta.label}</strong>
+                  </span>
+                  {settings.captionsEnabled && (
+                    <span className="text-[10px] opacity-85">{ghostDelta.caption}</span>
+                  )}
+                </div>
+              )}
+
+              {ghostSample && !resultState && !ghostSample.finished && (
+                <svg
+                  viewBox="0 0 480 250"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-20"
+                  aria-hidden="true"
+                >
+                  {ghostSettings.showTrail &&
+                    !settings.reduceMotion &&
+                    ghostSample.trail.length > 1 && (
+                      <polyline
+                        fill="none"
+                        stroke="rgba(78, 240, 208, 0.35)"
+                        strokeWidth="2"
+                        strokeDasharray="4 4"
+                        points={ghostSample.trail.map((pt) => `${pt.x},${pt.y}`).join(' ')}
+                      />
+                    )}
+                  <polygon
+                    points={`${ghostSample.x},${ghostSample.y - 7} ${ghostSample.x + 7},${ghostSample.y} ${ghostSample.x},${ghostSample.y + 7} ${ghostSample.x - 7},${ghostSample.y}`}
+                    fill="rgba(245, 166, 35, 0.45)"
+                    stroke="#4EF0D0"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+              )}
           {shouldOfferFirstIntro && !introDismissed && !resultState && definition.tutorialSteps.length > 0 && (
             <div className="mb-2 rounded-lg border-2 border-[#4EF0D0] bg-[#19223B]/95 p-3 space-y-2 shadow-lg">
               <div className="flex items-center justify-between gap-2 text-xs font-mono">
@@ -664,6 +820,13 @@ export function MiniGameShell({
                   MOMEN SEMPURNA · Tanpa Kesalahan (+2 XP)
                 </div>
               )}
+              {ghostOutcomeBadge?.isNewBest && !resultState.skipped && (
+                <div className="px-2.5 py-0.5 rounded-full bg-[#3A270B] border border-[#F5A623] text-[11px] font-mono font-bold text-[#F5A623]">
+                  {ghostOutcomeBadge.beatGhost
+                    ? 'REKOR BARU · Hantu Terkalahkan!'
+                    : 'REKOR PRIBADI BARU!'}
+                </div>
+              )}
               <p className="text-[11px] text-[#EAE4D3]/80 italic max-w-xs">
                 "{pickResultMicrocopy(resultState)}"
               </p>
@@ -676,7 +839,9 @@ export function MiniGameShell({
               </button>
             </div>
           )}
-        </div>
+            </div>
+          );
+        })()}
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#EAE4D3]/60 pt-1">
           <span>{definition.captionAriaText}</span>

@@ -1,8 +1,9 @@
 import { Award, Lock, Play, Star, Wrench, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { GHOST_BALANCE } from '../../data/balance';
 import { TOOL_SKIN_CATALOG, computeModuleMasteryStars, isModuleUnlockedInPractice } from '../../engine/MasteryEngine';
 import { useGameStore } from '../../store/useGameStore';
-import { MiniGameResult, RepairModule } from '../../types/game';
+import { MiniGameResult, MiniGameType, RepairModule } from '../../types/game';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 import { getAllMiniGameDefinitions } from '../minigames/core/MiniGameRegistry';
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
@@ -11,9 +12,18 @@ import type { MiniGameDefinition } from '../minigames/core/types';
 interface PracticeRoomModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialGhostTarget?: {
+    moduleType: MiniGameType;
+    variant: string;
+    seedIndex?: 0 | 1 | 2;
+  } | null;
 }
 
-export function PracticeRoomModal({ isOpen, onClose }: PracticeRoomModalProps) {
+export function PracticeRoomModal({
+  isOpen,
+  onClose,
+  initialGhostTarget,
+}: PracticeRoomModalProps) {
   const modulesSeen = useGameStore((s) => s.modulesSeen);
   const masteryStats = useGameStore((s) => s.masteryStats);
   const masteryStars = useGameStore((s) => s.masteryStars);
@@ -28,6 +38,17 @@ export function PracticeRoomModal({ isOpen, onClose }: PracticeRoomModalProps) {
   const [selectedDiff, setSelectedDiff] = useState<1 | 2 | 3>(1);
   const [variantChoiceByType, setVariantChoiceByType] = useState<Record<string, string>>({});
   const [diffChoiceByType, setDiffChoiceByType] = useState<Record<string, 1 | 2 | 3>>({});
+  const [fixedSeedIdx, setFixedSeedIdx] = useState<0 | 1 | 2 | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !initialGhostTarget) return;
+    const def = getAllMiniGameDefinitions().find((d) => d.id === initialGhostTarget.moduleType);
+    if (!def) return;
+    setSelectedVariant(initialGhostTarget.variant || def.variants[0]?.id || 'CLASSIC');
+    setSelectedDiff(1);
+    setFixedSeedIdx(initialGhostTarget.seedIndex ?? 0);
+    setActiveDef(def);
+  }, [initialGhostTarget, isOpen]);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(isOpen && !activeDef, modalRef, onClose);
@@ -45,13 +66,23 @@ export function PracticeRoomModal({ isOpen, onClose }: PracticeRoomModalProps) {
     setActiveDef(def);
   };
 
+  const resolvedPracticeSeed =
+    fixedSeedIdx !== null
+      ? GHOST_BALANCE.fixedPracticeSeeds[fixedSeedIdx]
+      : activeDef
+        ? 4040 + activeDef.id.length * 73 + selectedDiff * 19
+        : 4040;
+
   const practiceModule: RepairModule | null = activeDef
     ? {
-        id: `practice_${activeDef.id}_${Date.now()}`,
-        label: `Latihan · ${activeDef.displayName}`,
+        id: `practice_${activeDef.id}_${fixedSeedIdx !== null ? `seed${fixedSeedIdx}` : Date.now()}`,
+        label:
+          fixedSeedIdx !== null
+            ? `Tantangan Seed ${['A', 'B', 'C'][fixedSeedIdx]} · ${activeDef.displayName}`
+            : `Latihan · ${activeDef.displayName}`,
         type: activeDef.id,
         variant: selectedVariant,
-        moduleSeed: 4040 + activeDef.id.length * 73 + selectedDiff * 19,
+        moduleSeed: resolvedPracticeSeed,
         position: { x: 50, y: 50 },
         requiredPart: activeDef.id === 'COMPONENT_SWAP' ? 'resistor' : undefined,
         difficulty: selectedDiff,
@@ -91,6 +122,43 @@ export function PracticeRoomModal({ isOpen, onClose }: PracticeRoomModalProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {/* Pilihan Seed Tetap (Tantangan Hantu A / B / C) */}
+          <div className="rounded-lg border border-[#4EF0D0]/30 bg-[#141D31] p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span className="text-[#4EF0D0] font-bold">
+              Mode Seed Latihan (Hantu Rekor):
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setFixedSeedIdx(null)}
+                className={`px-2.5 py-1 rounded border text-[11px] ${
+                  fixedSeedIdx === null
+                    ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
+                    : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+                }`}
+              >
+                Acak Harian
+              </button>
+              {(['A', 'B', 'C'] as const).map((lbl, idx) => {
+                const sIdx = idx as 0 | 1 | 2;
+                return (
+                  <button
+                    key={lbl}
+                    type="button"
+                    onClick={() => setFixedSeedIdx(sIdx)}
+                    className={`px-2.5 py-1 rounded border text-[11px] ${
+                      fixedSeedIdx === sIdx
+                        ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
+                        : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20'
+                    }`}
+                  >
+                    Tantangan {lbl} (#{GHOST_BALANCE.fixedPracticeSeeds[sIdx]})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Ringkasan Skin Alat */}
           <div className="rounded-lg border border-[#F5A623]/30 bg-[#161B2C] p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
             <span className="text-[#F5A623] inline-flex items-center gap-1.5 font-bold">
@@ -237,6 +305,7 @@ export function PracticeRoomModal({ isOpen, onClose }: PracticeRoomModalProps) {
           definition={activeDef}
           module={practiceModule}
           isPractice={true}
+          ghostEligible={fixedSeedIdx !== null}
           onComplete={(res: MiniGameResult) => {
             recordPracticeResult(activeDef.id, res);
           }}

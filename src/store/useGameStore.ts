@@ -97,6 +97,8 @@ import {
   resetHeirloomNightRetries,
   unlockHeirloomToVault,
 } from '../engine/HeirloomEngine';
+import { buildGhostRecordKey } from '../engine/GhostEngine';
+import { clearGhostVault, saveGhostRunToStorage } from '../engine/GhostStorage';
 import { getHeirloomById } from '../data/heirlooms';
 import {
   applyScenarioRulesToOrder,
@@ -537,6 +539,17 @@ export interface GameActions {
   finishScenarioRun: () => ScenarioStarResult | null;
   abortScenarioRun: () => void;
   dismissScenarioOutcome: () => void;
+  // Fase 9: Hantu Rekor & Penutup Malam
+  recordPersonalAndGhostRun: (params: {
+    moduleType: MiniGameType;
+    variant: string;
+    seed: number;
+    result: MiniGameResult;
+    ghostRunData?: import('../types/game').GhostReplayData | null;
+  }) => { isNewBest: boolean; beatGhost: boolean };
+  updateGhostSettings: (partial: Partial<import('../types/game').GhostSettings>) => void;
+  clearAllGhostData: () => void;
+  setClosingRitualEnabled: (enabled: boolean) => void;
   setTelemetryOptIn: (enabled: boolean) => void;
   clearTelemetryLogs: () => void;
   exportTelemetryLogsJson: () => string;
@@ -6399,6 +6412,100 @@ export const useGameStore = create<GameStore>()(
       },
 
       dismissScenarioOutcome: () => set({ lastScenarioOutcome: null }),
+
+      recordPersonalAndGhostRun: ({ moduleType, variant, seed, result, ghostRunData }) => {
+        const s = get();
+        const recKey = `${moduleType}:${variant || 'CLASSIC'}`;
+        const prev = s.personalRecords[recKey];
+        const nextAcc = Math.round(clamp(result.accuracy, 0, 100));
+        const dur = Math.max(200, Math.round(result.durationMs));
+        const isFirst = !prev;
+        const beatPrevRecord =
+          Boolean(prev) &&
+          (nextAcc > prev.bestAccuracy ||
+            (nextAcc === prev.bestAccuracy && dur < prev.bestDurationMs));
+
+        const nextPersonal = {
+          bestAccuracy: prev ? Math.max(prev.bestAccuracy, nextAcc) : nextAcc,
+          bestDurationMs: prev ? Math.min(prev.bestDurationMs, dur) : dur,
+          attempts: (prev?.attempts ?? 0) + 1,
+          accuracyHistory: [...(prev?.accuracyHistory ?? []), nextAcc].slice(-10),
+        };
+
+        let isNewBest = isFirst || beatPrevRecord;
+        let beatGhost = false;
+        let nextGhostIndex = s.ghostIndex;
+
+        if (ghostRunData && !result.skipped && nextAcc >= 65) {
+          const gKey = buildGhostRecordKey(moduleType, variant || 'CLASSIC', seed);
+          const hadPrevGhost = Boolean(s.ghostIndex[gKey]?.hasGhostBlob);
+          const saveRes = saveGhostRunToStorage({
+            baseKey: gKey,
+            runData: ghostRunData,
+          });
+          if (saveRes.ok) {
+            beatGhost = hadPrevGhost && saveRes.isNewBest;
+            isNewBest = isNewBest || saveRes.isNewBest;
+            nextGhostIndex = {
+              ...s.ghostIndex,
+              [gKey]: {
+                key: gKey,
+                moduleType,
+                variant: variant || 'CLASSIC',
+                seed,
+                bestAccuracy: Math.max(s.ghostIndex[gKey]?.bestAccuracy ?? 0, nextAcc),
+                bestDurationMs: s.ghostIndex[gKey]
+                  ? Math.min(s.ghostIndex[gKey].bestDurationMs, dur)
+                  : dur,
+                hasGhostBlob: true,
+                updatedAt: Date.now(),
+              },
+            };
+          } else if (saveRes.error) {
+            get().pushFeedback(saveRes.error, 'warn');
+          }
+        }
+
+        set((curr) => ({
+          personalRecords: {
+            ...curr.personalRecords,
+            [recKey]: nextPersonal,
+          },
+          ghostIndex: nextGhostIndex,
+          featureTelemetry: {
+            ...curr.featureTelemetry,
+            ghostRacesWon: curr.featureTelemetry.ghostRacesWon + (beatGhost ? 1 : 0),
+          },
+        }));
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return { isNewBest, beatGhost };
+      },
+
+      updateGhostSettings: (partial) => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          ghostSettings: {
+            ...s.ghostSettings,
+            ...partial,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      clearAllGhostData: () => {
+        SoundEngine.playSwitchClick();
+        clearGhostVault();
+        set({ ghostIndex: {} });
+        get().pushFeedback('Rekaman hantu rekor dibersihkan.', 'info');
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      setClosingRitualEnabled: (enabled) => {
+        SoundEngine.playSwitchClick();
+        set({ closingRitualEnabled: enabled });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
 
       dismissMemoryToast: () => set({ activeMemoryToast: null }),
 

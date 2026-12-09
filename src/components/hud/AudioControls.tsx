@@ -3,6 +3,7 @@ import { Accessibility, Disc3, Download, Lock, RotateCcw, Sliders, Upload, Volum
 import { DIFFICULTY_PRESETS } from '../../data/balance';
 import { MUSIC_CASSETTES } from '../../data/musicTracks';
 import { evaluateAdaptiveDifficulty } from '../../engine/AdaptiveEngine';
+import { getGhostStorageStats } from '../../engine/GhostStorage';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { ColorBlindMode, DifficultyPreset, GraphicsQuality } from '../../types/game';
@@ -47,6 +48,12 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   const setTelemetryOptIn = useGameStore((s) => s.setTelemetryOptIn);
   const clearTelemetryLogs = useGameStore((s) => s.clearTelemetryLogs);
   const exportTelemetryLogsJson = useGameStore((s) => s.exportTelemetryLogsJson);
+  const ghostSettings = useGameStore((s) => s.ghostSettings);
+  const updateGhostSettings = useGameStore((s) => s.updateGhostSettings);
+  const clearAllGhostData = useGameStore((s) => s.clearAllGhostData);
+  const closingRitualEnabled = useGameStore((s) => s.closingRitualEnabled);
+  const setClosingRitualEnabled = useGameStore((s) => s.setClosingRitualEnabled);
+  const ghostVaultStats = getGhostStorageStats();
   const adaptiveAssessment = evaluateAdaptiveDifficulty({
     adaptiveDifficulty,
     consecutiveBotched,
@@ -323,6 +330,72 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                     className="mt-1 h-4 w-4 accent-[#4EF0D0]"
                   />
                 </label>
+
+                <div className="border-t border-[#EAE4D3]/15 pt-2.5 space-y-2">
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#F5A623]">
+                    Hantu Rekor &amp; Ritual Penutup Malam
+                  </div>
+
+                  <label className="flex items-center justify-between gap-4 cursor-pointer text-xs">
+                    <span>Tampilkan Penutup Malam (Sakelar Lampu &amp; Baut Tidur)</span>
+                    <input
+                      type="checkbox"
+                      checked={closingRitualEnabled}
+                      onChange={(e) => setClosingRitualEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-[#4EF0D0]"
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-4 cursor-pointer text-xs">
+                    <span>Tampilkan Hantu Rekor Pribadi (Seed Tetap / Skenario / Shift)</span>
+                    <input
+                      type="checkbox"
+                      checked={ghostSettings.enabled}
+                      onChange={(e) => updateGhostSettings({ enabled: e.target.checked })}
+                      className="h-4 w-4 accent-[#4EF0D0]"
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-4 cursor-pointer text-xs">
+                    <span>Jejak Lintasan Hantu (Mati otomatis saat Reduce Motion)</span>
+                    <input
+                      type="checkbox"
+                      checked={ghostSettings.showTrail}
+                      onChange={(e) => updateGhostSettings({ showTrail: e.target.checked })}
+                      className="h-4 w-4 accent-[#4EF0D0]"
+                    />
+                  </label>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-mono text-[11px] text-[#EAE4D3]/75">
+                      Hantu ({ghostVaultStats.count}/200 · {Math.round(ghostVaultStats.bytesUsed / 1024)} KB)
+                      {ghostVaultStats.corrupted ? ' · Data terdeteksi rusak!' : ''}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {(['BEST', 'LAST'] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => updateGhostSettings({ mode: m })}
+                          className={`px-2 py-0.5 rounded border text-[10px] font-mono ${
+                            ghostSettings.mode === m
+                              ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
+                              : 'bg-[#161B2C] text-[#EAE4D3]/75 border-[#EAE4D3]/20'
+                          }`}
+                        >
+                          {m === 'BEST' ? 'Terbaik' : 'Terakhir'}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={clearAllGhostData}
+                        className="px-2 py-0.5 rounded border border-[#E05A47]/60 bg-[#251A24] text-[#FFC4A8] text-[10px] font-mono hover:brightness-110"
+                      >
+                        Bersihkan Hantu
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">
