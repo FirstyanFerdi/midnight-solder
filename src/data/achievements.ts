@@ -587,6 +587,161 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
       s.featureTelemetry.tapesCreated >= 1 &&
       s.featureTelemetry.lettersOpened >= 1,
   },
+  // Fase 9: Pusaka, Malam Lain, Hantu Rekor & Penutup Malam (20 Lencana Baru)
+  {
+    id: 'ach_pusaka_pertama_gudang',
+    name: 'Titipan Lintas Dekade',
+    description: 'Terima Pusaka bersejarah pertamamu ke dalam Gudang Bengkel.',
+    category: 'KOLEKSI',
+    rule: (s) => Object.keys(s.heirlooms).length >= 1,
+  },
+  {
+    id: 'ach_tahap_pertama_pusaka',
+    name: 'Karat Pertama Gugur',
+    description: 'Selesaikan minimal 1 tahap restorasi Pusaka.',
+    category: 'BENGKEL',
+    rule: (s) => s.featureTelemetry.heirloomStagesDone >= 1,
+  },
+  {
+    id: 'ach_tinggal_satu_tahap',
+    name: 'Tinggal Satu Tahap',
+    description: 'Selesaikan tahap terakhir Pusaka dan buka tirai Etalase pertamamu.',
+    category: 'KOLEKSI',
+    rule: (s) => s.etalaseHeirloomIds.length >= 1,
+  },
+  {
+    id: 'ach_penghuni_etalase',
+    name: 'Penghuni Etalase',
+    description: 'Pajang minimal 3 Pusaka yang telah selesai direstorasi di Etalase konter.',
+    category: 'KOLEKSI',
+    rule: (s) => s.etalaseHeirloomIds.length >= 3,
+  },
+  {
+    id: 'ach_kilap_abadi',
+    name: 'Kilap Abadi',
+    description: 'Raih mutu Istimewa (Kemilau ≥ 88%) saat merestorasi Pusaka.',
+    category: 'BENGKEL',
+    rule: (s) => Object.values(s.heirlooms).some((h) => h.grade === 'ISTIMEWA'),
+  },
+  {
+    id: 'ach_museum_gang',
+    name: 'Kurator Gang Melati',
+    description: 'Selesaikan dan pajang seluruh 6 Pusaka bersejarah di Etalase bengkel.',
+    category: 'KOLEKSI',
+    rule: (s) => s.etalaseHeirloomIds.length >= 6,
+  },
+  {
+    id: 'ach_sabut_lembut',
+    name: 'Serat Tanpa Gores',
+    description: 'Selesaikan modul Gosok Karat (RUST_SCRUB) dengan nilai maksimal.',
+    category: 'BENGKEL',
+    rule: (s) => (s.masteryStats['RUST_SCRUB']?.completions ?? 0) >= 1,
+  },
+  {
+    id: 'ach_lilitan_presisi',
+    name: 'Trafo Rapat',
+    description: 'Selesaikan modul Gulung Kumparan (COIL_WINDING) tanpa tumpang tindih.',
+    category: 'BENGKEL',
+    rule: (s) => (s.masteryStats['COIL_WINDING']?.completions ?? 0) >= 1,
+  },
+  {
+    id: 'ach_malam_lain_pertama',
+    name: 'Satu Malam Berbeda',
+    description: 'Raih minimal 1 bintang di mode skenario Malam Lain.',
+    category: 'UNIK',
+    rule: (s) => Object.values(s.scenarioRecords).some((r) => r.stars >= 1),
+  },
+  {
+    id: 'ach_pembuka_bab_dua',
+    name: 'Kunci Musim Hajatan',
+    description: 'Buka Bab 2 di mode Malam Lain dengan mengumpulkan bintang bab pertama.',
+    category: 'UNIK',
+    rule: (s) => s.unlockedScenarioChapters.includes(2),
+  },
+  {
+    id: 'ach_pembuka_bab_empat',
+    name: 'Pintu Teknisi Sejati',
+    description: 'Buka seluruh 4 bab skenario Malam Lain.',
+    category: 'UNIK',
+    rule: (s) => s.unlockedScenarioChapters.length >= 4,
+  },
+  {
+    id: 'ach_bintang_semua_bab',
+    name: 'Bintang Penuh Satu Bab',
+    description: 'Kumpulkan seluruh 18 bintang penuh di Bab 1 Malam Lain.',
+    category: 'UNIK',
+    rule: (s) => {
+      const ch1Keys = [
+        'sc_1_1_malam_pertama',
+        'sc_1_2_banyak_baterai',
+        'sc_1_3_malam_debu',
+        'sc_1_4_tanpa_obeng_cepat',
+        'sc_1_5_dua_sekering',
+        'sc_1_6_kopi_habis',
+      ];
+      return ch1Keys.every((id) => (s.scenarioRecords[id]?.stars ?? 0) >= 3);
+    },
+  },
+  {
+    id: 'ach_kolektor_piala_gang',
+    name: 'Piala Sepuluh Malam Lain',
+    description: 'Raih 3 bintang pada minimal 10 skenario Malam Lain.',
+    category: 'KOLEKSI',
+    rule: (s) =>
+      Object.values(s.scenarioRecords).filter((r) => r.stars >= 3).length >= 10,
+  },
+  {
+    id: 'ach_jejak_hantu_pertama',
+    name: 'Bayangan Kemarin',
+    description: 'Rekam hantu rekor pertamamu pada mode Seed Tetap, Skenario, atau Shift.',
+    category: 'UNIK',
+    rule: (s) => Object.keys(s.ghostIndex).length >= 1,
+  },
+  {
+    id: 'ach_bermain_dengan_hantu',
+    name: 'Bermain Dengan Hantu',
+    description: 'Kalahkan rekor hantu dirimu sendiri sebanyak 10 kali.',
+    category: 'BENGKEL',
+    rule: (s) => s.featureTelemetry.ghostRacesWon >= 10,
+  },
+  {
+    id: 'ach_pekerja_rekor_lima',
+    name: 'Pemburu Rekor Pribadi',
+    description: 'Catat rekor pribadi minimal pada 5 modul atau varian berbeda.',
+    category: 'KOLEKSI',
+    rule: (s) => Object.keys(s.personalRecords).length >= 5,
+  },
+  {
+    id: 'ach_pekerja_rekor_lima_belas',
+    name: 'Ensiklopedia Kecepatan',
+    description: 'Catat rekor pribadi pada 15 modul atau varian bengkel.',
+    category: 'KOLEKSI',
+    rule: (s) => Object.keys(s.personalRecords).length >= 15,
+  },
+  {
+    id: 'ach_ritual_penutup_pertama',
+    name: 'Lampu Neon Padam',
+    description: 'Tuntaskan seluruh sakelar Penutup Malam saat menutup bengkel.',
+    category: 'CERITA',
+    rule: (s) => s.featureTelemetry.closingRitualsWatched >= 1,
+  },
+  {
+    id: 'ach_selamat_malam_baut',
+    name: 'Selamat Malam, Baut',
+    description: 'Tonton dan selesaikan urutan Penutup Malam sebanyak 30 kali.',
+    category: 'CERITA',
+    rule: (s) => s.featureTelemetry.closingRitualsWatched >= 30,
+  },
+  {
+    id: 'ach_sempurna_fase9',
+    name: 'Penjaga Bengkel Abadi',
+    description: 'Pajang minimal 1 Pusaka Istimewa, raih 3★ di Malam Lain, dan kalahkan hantumu sendiri.',
+    category: 'UNIK',
+    rule: (s) =>
+      Object.values(s.heirlooms).some((h) => h.grade === 'ISTIMEWA') &&
+      Object.values(s.scenarioRecords).some((r) => r.stars >= 3) &&
+      s.featureTelemetry.ghostRacesWon >= 1,
+  },
 ];
 
 export const ACHIEVEMENTS_BY_ID: Record<string, AchievementDefinition> =

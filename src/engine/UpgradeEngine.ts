@@ -41,6 +41,8 @@ export interface EffectiveStats {
   decorStartingFocusBonus: number;
   commissionExtraClarifications: number;
   commissionJelasBonus: number;
+  rustScrubRadiusMultiplier: number;
+  coilWindingToleranceBonus: number;
 }
 
 /**
@@ -135,6 +137,8 @@ export function getEffectiveStats(
     decorStartingFocusBonus,
     commissionExtraClarifications: rank('obrolan_hangat') > 0 ? 1 : 0,
     commissionJelasBonus: rank('gelombang_jinak') * 3,
+    rustScrubRadiusMultiplier: Math.round((1 + rank('kuas_lembut') * 0.1) * 100) / 100,
+    coilWindingToleranceBonus: Math.round(rank('tangan_dingin') * 0.035 * 1000) / 1000,
   };
 }
 

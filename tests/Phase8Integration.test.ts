@@ -72,14 +72,14 @@ describe('Fase 8 Integration (Achievements, Perks, Telemetry v1.3)', () => {
     expect(perkStats.commissionJelasBonus).toBe(6);
   });
 
-  it('exports telemetry JSON version 1.3.0 with all Fase 8 featureTelemetry counters', () => {
+  it('exports telemetry JSON version with all Fase 8 featureTelemetry counters', () => {
     const st = createInitialGameState(999);
     st.featureTelemetry.commissionsCompleted = 2;
     st.featureTelemetry.tapesCreated = 3;
     st.featureTelemetry.lettersReplied = 4;
 
     const json = JSON.parse(serializeTelemetryLogs(st.telemetryLogs, st.featureTelemetry));
-    expect(json.version).toBe('1.3.0');
+    expect(json.version).toBe('1.4.0');
     expect(json.anonymousLocalOnly).toBe(true);
     expect(json.featureTelemetry.commissionsCompleted).toBe(2);
     expect(json.featureTelemetry.tapesCreated).toBe(3);

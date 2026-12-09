@@ -478,7 +478,7 @@ export function App() {
           <div className="relative z-10 my-auto retro-panel max-w-2xl w-full rounded-2xl p-6 sm:p-7 text-center space-y-4 animate-pop-in">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1A3B3A] border border-[#4EF0D0]/45 text-xs font-mono text-[#4EF0D0]">
               <CloudRain className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{ID_STRINGS.app.subtitle} · v1.3</span>
+              <span>{ID_STRINGS.app.subtitle} · v1.4</span>
             </div>
 
             <div>

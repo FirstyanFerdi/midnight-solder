@@ -115,7 +115,7 @@ export function serializeTelemetryLogs(
   return JSON.stringify(
     {
       app: 'Korslet Kenangan',
-      version: '1.3.0',
+      version: '1.4.0',
       anonymousLocalOnly: true,
       exportedAt: new Date().toISOString(),
       count: logs.length,

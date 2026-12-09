@@ -62,6 +62,12 @@ export function LedgerModal() {
   const newMemoriesTonight = useGameStore((s) => s.newMemoriesTonight);
   const weatherByDay = useGameStore((s) => s.weatherByDay);
   const pendingKStoryId = useGameStore((s) => s.pendingKStoryId);
+  const heirlooms = useGameStore((s) => s.heirlooms);
+  const activeHeirloomIds = useGameStore((s) => s.activeHeirloomIds);
+  const etalaseHeirloomIds = useGameStore((s) => s.etalaseHeirloomIds);
+  const scenarioRecords = useGameStore((s) => s.scenarioRecords);
+  const unlockedScenarioChapters = useGameStore((s) => s.unlockedScenarioChapters);
+  const personalRecords = useGameStore((s) => s.personalRecords);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
 
   const payRentNormal = useGameStore((s) => s.payRentNormal);
@@ -160,6 +166,23 @@ export function LedgerModal() {
     weatherByDay,
     pendingKStoryId,
   });
+  const activeHeirloomCountText =
+    activeHeirloomIds.length > 0
+      ? (() => {
+          const p = heirlooms[activeHeirloomIds[0]];
+          return p
+            ? `Pusaka aktif di tahap ${p.currentStageIndex} (Kemilau ${p.lusterScore}%)`
+            : 'Ada Pusaka aktif';
+        })()
+      : `${etalaseHeirloomIds.length}/6 dipajang`;
+  const totalScenarioStars = Object.values(scenarioRecords).reduce(
+    (sum, r) => sum + r.stars,
+    0
+  );
+  const heirloomTeaserSuffix =
+    activeHeirloomIds.length > 0
+      ? ' Selain itu, satu tahap Pusaka menunggu di meja restorasi besok sore.'
+      : '';
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-[#0F1423] px-4 sm:px-6 py-5 flex items-start md:items-center justify-center">
@@ -338,6 +361,12 @@ export function LedgerModal() {
                 <span>
                   Kaset: {activeTapeId ? tapesOwned.find((t) => t.id === activeTapeId)?.title ?? 'Kustom' : 'Bawaan'} · Surat baru: {unreadMailCount}
                 </span>
+                <span>
+                  Pusaka: {activeHeirloomCountText}
+                </span>
+                <span>
+                  Malam Lain: {totalScenarioStars}★ (Bab {unlockedScenarioChapters.length}/4) · Rekor: {Object.keys(personalRecords).length}
+                </span>
               </div>
             </div>
 
@@ -346,6 +375,7 @@ export function LedgerModal() {
                 Teaser Besok
               </span>
               {tomorrowTeaser}
+              {heirloomTeaserSuffix}
             </div>
           </div>
         </div>
