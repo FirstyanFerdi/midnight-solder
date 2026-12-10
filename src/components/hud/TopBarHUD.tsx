@@ -73,6 +73,18 @@ export function TopBarHUD({
   const activeNightCardId = useGameStore((s) => s.activeNightCardId);
   const activeNightCard = activeNightCardId ? NIGHT_CARDS_BY_ID[activeNightCardId] : null;
   const settings = useGameStore((s) => s.settings);
+  const endlessMode = useGameStore((s) => s.endlessMode);
+  const activeTargets = useGameStore((s) => s.activeTargets);
+  const unreadMailCount = useGameStore((s) => s.mailbox.unreadIds.length);
+  const showAll = Boolean(settings.showAllFeatures) || endlessMode || ngPlusCount > 0;
+  const bookHasCalmDot =
+    unreadMailCount > 0 || activeTargets.some((t) => t.completed && !t.claimed);
+  const canShowSpec = showAll || day >= 2 || level >= 2;
+  const canShowMemories = showAll || day >= 2;
+  const canShowDecor = showAll || day >= 3;
+  const canShowAmbience = showAll || day >= 4;
+  const canShowGangMap = showAll || day >= 6;
+  const canShowTapeDeck = showAll || day >= 7;
   const flowBonusPercent = Math.round(getFlowTipMultiplierBonus(flow, settings.zenMode) * 100);
   const queueCount = useGameStore((s) => s.queue.length);
   const readyCount = useGameStore(
@@ -161,7 +173,7 @@ export function TopBarHUD({
           </span>
         </div>
 
-        {onOpenAmbience && (
+        {onOpenAmbience && canShowAmbience && (
           <button
             type="button"
             onClick={onOpenAmbience}
@@ -255,45 +267,51 @@ export function TopBarHUD({
             <span className="hidden 2xl:inline">{ID_STRINGS.hud.zenActive}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenSpecialization}
-            title="Buka Level Bengkel & Spesialisasi"
-            className="min-h-[30px] px-2 py-1 rounded text-xs font-mono hover:bg-[#1A3B3A] inline-flex items-center gap-1"
-          >
-            <span className="text-[#4EF0D0] font-bold">Lv.{level}</span>
-            {skillPoints > 0 && (
-              <span className="px-1 rounded bg-[#F5A623] text-[#0F1423] text-[10px] font-bold">
-                +{skillPoints}
-              </span>
-            )}
-          </button>
+          {canShowSpec && (
+            <button
+              type="button"
+              onClick={onOpenSpecialization}
+              title="Buka Level Bengkel & Spesialisasi"
+              className="min-h-[30px] px-2 py-1 rounded text-xs font-mono hover:bg-[#1A3B3A] inline-flex items-center gap-1"
+            >
+              <span className="text-[#4EF0D0] font-bold">Lv.{level}</span>
+              {skillPoints > 0 && (
+                <span className="px-1 rounded bg-[#F5A623] text-[#0F1423] text-[10px] font-bold">
+                  +{skillPoints}
+                </span>
+              )}
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={onOpenAlbum}
-            title="Buka Buku Album Kenangan"
-            className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
-          >
-            <Camera className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
-            <span className="font-mono">{memoriesCount}/{MEMORY_FRAGMENTS.length}</span>
-          </button>
+          {canShowMemories && (
+            <button
+              type="button"
+              onClick={onOpenAlbum}
+              title="Buka Buku Album Kenangan (Buku Teknisi)"
+              className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
+            >
+              <Camera className="w-3.5 h-3.5 text-[#F5A623]" aria-hidden="true" />
+              <span className="font-mono">{memoriesCount}/{MEMORY_FRAGMENTS.length}</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={onOpenDecor}
-            title="Mode Dekorasi & Toko Bintang Bengkel"
-            aria-label="Dekorasi Toko"
-            className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
-          >
-            <Palette className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
-            {starsWorkshop > 0 && (
-              <span className="px-1 rounded bg-[#F5A623]/20 text-[#F5A623] font-mono text-[10px] inline-flex items-center gap-0.5">
-                <Star className="w-2.5 h-2.5 fill-[#F5A623]" aria-hidden="true" />
-                {starsWorkshop}
-              </span>
-            )}
-          </button>
+          {canShowDecor && (
+            <button
+              type="button"
+              onClick={onOpenDecor}
+              title="Mode Dekorasi, 6 Tema & Bintang Bengkel"
+              aria-label="Dekorasi Toko"
+              className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
+            >
+              <Palette className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
+              {starsWorkshop > 0 && (
+                <span className="px-1 rounded bg-[#F5A623]/20 text-[#F5A623] font-mono text-[10px] inline-flex items-center gap-0.5">
+                  <Star className="w-2.5 h-2.5 fill-[#F5A623]" aria-hidden="true" />
+                  {starsWorkshop}
+                </span>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -305,7 +323,7 @@ export function TopBarHUD({
             <span className="font-mono">{achievementsCount}/{ACHIEVEMENTS.length}</span>
           </button>
 
-          {onOpenTapeDeck && (
+          {onOpenTapeDeck && canShowTapeDeck && (
             <button
               type="button"
               onClick={onOpenTapeDeck}
@@ -342,7 +360,7 @@ export function TopBarHUD({
             </button>
           )}
 
-          {onOpenNeighborhood && (
+          {onOpenNeighborhood && canShowGangMap && (
             <button
               type="button"
               onClick={onOpenNeighborhood}
@@ -369,12 +387,18 @@ export function TopBarHUD({
           <button
             type="button"
             onClick={onOpenJournal}
-            title={ID_STRINGS.hud.journalButton}
-            aria-label={ID_STRINGS.hud.journalButton}
-            className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors"
+            title="Buku Teknisi (Pintasan B): Papan Target, Tokoh, Kenangan, & Rekor"
+            aria-label="Buku Teknisi"
+            className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] transition-colors relative"
           >
             <BookOpen className="w-3.5 h-3.5 text-[#4EF0D0]" />
-            <span className="hidden 2xl:inline">{ID_STRINGS.hud.journalButton}</span>
+            <span className="hidden 2xl:inline">Buku Teknisi</span>
+            {bookHasCalmDot && (
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-[#F5A623]"
+                aria-label="Catatan baru"
+              />
+            )}
           </button>
 
           <button

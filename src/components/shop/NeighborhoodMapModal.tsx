@@ -12,16 +12,21 @@ import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 interface NeighborhoodMapModalProps {
   isOpen: boolean;
   onClose: () => void;
+  embedded?: boolean;
 }
 
-export function NeighborhoodMapModal({ isOpen, onClose }: NeighborhoodMapModalProps) {
+export function NeighborhoodMapModal({
+  isOpen,
+  onClose,
+  embedded = false,
+}: NeighborhoodMapModalProps) {
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
   const gangInteractionsToday = useGameStore((s) => s.gangInteractionsToday);
   const interactNeighborhoodSpot = useGameStore((s) => s.interactNeighborhoodSpot);
   const [selectedId, setSelectedId] = useState<GangSpotId>('kedai_sari');
 
   const modalRef = useRef<HTMLDivElement | null>(null);
-  useModalFocusTrap(isOpen, modalRef, onClose);
+  useModalFocusTrap(isOpen && !embedded, modalRef, onClose);
 
   if (!isOpen) return null;
 
@@ -31,15 +36,19 @@ export function NeighborhoodMapModal({ isOpen, onClose }: NeighborhoodMapModalPr
   const visitedToday = gangInteractionsToday.includes(spot.id);
   const visitsLeft = Math.max(0, 3 - gangInteractionsToday.length);
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Peta Gang & Kehangatan Tetangga"
-        className="w-full max-w-4xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl animate-pop-in overflow-hidden"
-      >
+  const content = (
+    <div
+      ref={embedded ? undefined : modalRef}
+      role={embedded ? undefined : 'dialog'}
+      aria-modal={embedded ? undefined : 'true'}
+      aria-label={embedded ? undefined : 'Peta Gang & Kehangatan Tetangga'}
+      className={
+        embedded
+          ? 'flex-1 flex flex-col min-h-0 overflow-hidden'
+          : 'w-full max-w-4xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl animate-pop-in overflow-hidden'
+      }
+    >
+      {!embedded && (
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#EAE4D3]/15 shrink-0">
           <div>
             <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
@@ -59,6 +68,7 @@ export function NeighborhoodMapModal({ isOpen, onClose }: NeighborhoodMapModalPr
             <X className="w-4 h-4" />
           </button>
         </div>
+      )}
 
         <div className="px-6 py-2.5 bg-[#161B2C] border-b border-[#EAE4D3]/10 flex flex-wrap items-center justify-between gap-2 text-xs font-mono shrink-0">
           <span className="text-[#4EF0D0] font-bold">
@@ -185,6 +195,13 @@ export function NeighborhoodMapModal({ isOpen, onClose }: NeighborhoodMapModalPr
           </div>
         </div>
       </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      {content}
     </div>
   );
 }

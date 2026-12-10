@@ -61,6 +61,15 @@ import {
   getTotalGangWarmth,
 } from '../engine/NeighborhoodEngine';
 import { evaluateShopAmbience } from '../engine/AmbienceEngine';
+import {
+  createActiveTargetItem,
+  drawTargetOffers,
+  getCurrentLadderRank,
+  getTargetTemplateById,
+  getUnlockedLadderCosmetics,
+  syncTargetsCompletion,
+} from '../engine/TargetEngine';
+import { FEATURE_UNLOCK_BY_ID } from '../data/featureUnlocks';
 import { SHOP_THEMES_BY_ID } from '../data/themes';
 import {
   formatRadioCaption,
@@ -564,6 +573,12 @@ export interface GameActions {
   }) => { isNewBest: boolean; beatGhost: boolean };
   updateGhostSettings: (partial: Partial<import('../types/game').GhostSettings>) => void;
   clearAllGhostData: () => void;
+  // Fase 10: Papan Target, Tangga Teknisi & Pengungkapan Fitur
+  refreshTargetBoardOffers: () => void;
+  acceptTargetOffer: (targetId: string) => boolean;
+  dismissTarget: (targetId: string) => void;
+  claimTargetReward: (targetId: string) => boolean;
+  markFeaturesSeen: (featureIds: string[]) => void;
   setClosingRitualEnabled: (enabled: boolean) => void;
   finishClosingRitual: (watchedFull: boolean) => void;
   setTelemetryOptIn: (enabled: boolean) => void;
@@ -4603,6 +4618,10 @@ export const useGameStore = create<GameStore>()(
           }),
           activeNightCardId: shiftSetup ? offers[0] ?? null : null,
           lastMorningCardOfferIds: offers,
+          offeredTargetIds: drawTargetOffers(
+            { ...extractGameState(s), day: nextDay },
+            6
+          ).map((t) => t.id),
           dailyShiftState: s.dailyShiftState?.active
             ? {
                 ...s.dailyShiftState,
@@ -6333,13 +6352,27 @@ export const useGameStore = create<GameStore>()(
       },
 
       refreshAchievements: () => {
-        const snapshot = extractGameState(get());
+        const curr = get();
+        const snapshot = extractGameState(curr);
+        const syncedTargets = syncTargetsCompletion(curr.activeTargets, snapshot);
+        const newlyCompleted = syncedTargets.filter(
+          (t, idx) => t.completed && !curr.activeTargets[idx]?.completed
+        );
         const res = evaluateAchievements(snapshot);
-        if (res.newlyUnlocked.length === 0) return;
-        set({
-          achievements: res.nextUnlockedIds,
-          activeAchievementToast: res.newlyUnlocked[0],
-        });
+        if (newlyCompleted.length > 0 || res.newlyUnlocked.length > 0) {
+          set({
+            activeTargets: syncedTargets,
+            achievements: res.nextUnlockedIds,
+            activeAchievementToast:
+              res.newlyUnlocked[0] ?? curr.activeAchievementToast,
+          });
+          if (newlyCompleted.length > 0 && res.newlyUnlocked.length === 0) {
+            get().pushFeedback(
+              `Target "${newlyCompleted[0].label}" tercapai! Klaim hadiah di Buku Teknisi (B).`,
+              'success'
+            );
+          }
+        }
       },
 
       addPlayTimeSeconds: (deltaSec) => {
@@ -6671,6 +6704,118 @@ export const useGameStore = create<GameStore>()(
         clearGhostVault();
         set({ ghostIndex: {} });
         get().pushFeedback('Rekaman hantu rekor dibersihkan.', 'info');
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      refreshTargetBoardOffers: () => {
+        const s = get();
+        const snap = extractGameState(s);
+        const synced = syncTargetsCompletion(s.activeTargets, snap);
+        const validOffers = (s.offeredTargetIds ?? []).filter((id) => Boolean(getTargetTemplateById(id)));
+        const nextOffers =
+          validOffers.length >= 3
+            ? validOffers
+            : drawTargetOffers(snap, 6).map((t) => t.id);
+        set({ activeTargets: synced, offeredTargetIds: nextOffers });
+      },
+
+      acceptTargetOffer: (targetId) => {
+        const tpl = getTargetTemplateById(targetId);
+        if (!tpl) return false;
+        const s = get();
+        const openCount = s.activeTargets.filter((t) => !t.claimed).length;
+        if (openCount >= 3) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Maksimal 3 target aktif sekaligus. Klaim atau lepas satu dulu.', 'warn');
+          return false;
+        }
+        if (s.activeTargets.some((t) => t.id === targetId && !t.claimed)) {
+          return false;
+        }
+        const item = createActiveTargetItem(tpl, extractGameState(s));
+        SoundEngine.playSwitchClick();
+        set((curr) => ({
+          activeTargets: [...curr.activeTargets.filter((t) => !t.claimed), item],
+        }));
+        get().pushFeedback(`Target dipilih: ${tpl.label}`, 'info');
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      dismissTarget: (targetId) => {
+        SoundEngine.playSwitchClick();
+        set((curr) => ({
+          activeTargets: curr.activeTargets.filter((t) => t.id !== targetId),
+        }));
+        get().pushFeedback('Target dilepas dengan tenang (tanpa penalti).', 'info');
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      claimTargetReward: (targetId) => {
+        const s = get();
+        const snap = extractGameState(s);
+        const synced = syncTargetsCompletion(s.activeTargets, snap);
+        const target = synced.find((t) => t.id === targetId);
+        if (!target || !target.completed || target.claimed) return false;
+
+        const nextLadderPoints = s.ladderPoints + target.rewardLadderPoints;
+        const rankInfo = getCurrentLadderRank(nextLadderPoints);
+        const prevRankInfo = getCurrentLadderRank(s.ladderPoints);
+        const xpAward = applyXpAward(s.xp, s.level, s.skillPoints, target.rewardXp);
+        const unlockedCosm = new Set([
+          ...s.cosmeticsUnlocked,
+          ...getUnlockedLadderCosmetics(nextLadderPoints),
+        ]);
+        const nextInv = { ...s.inventory };
+        if (target.rewardComponent) {
+          nextInv[target.rewardComponent] = (nextInv[target.rewardComponent] ?? 0) + 1;
+        }
+
+        const remainingActive = synced.filter((t) => t.id !== targetId && !t.claimed);
+        const nextOffers = drawTargetOffers(
+          { ...snap, activeTargets: remainingActive, offeredTargetIds: [] },
+          6
+        ).map((t) => t.id);
+
+        SoundEngine.playSuccessTing();
+        set({
+          activeTargets: remainingActive,
+          offeredTargetIds: nextOffers,
+          completedTargetsTotal: s.completedTargetsTotal + 1,
+          ladderPoints: nextLadderPoints,
+          xp: xpAward.nextXp,
+          level: xpAward.nextLevel,
+          skillPoints: xpAward.nextSkillPoints,
+          inventory: nextInv,
+          cosmeticsUnlocked: Array.from(unlockedCosm),
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            targetsCompleted: (s.featureTelemetry.targetsCompleted ?? 0) + 1,
+          },
+        });
+
+        const msg =
+          rankInfo.current.id !== prevRankInfo.current.id
+            ? `Target selesai! Gelar naik menjadi ${rankInfo.current.title} (+${target.rewardLadderPoints} Poin Tangga)!`
+            : `Hadiah Target "${target.label}" diambil (+${target.rewardXp} XP, +${target.rewardLadderPoints} Poin Tangga).`;
+        get().pushFeedback(msg, 'success');
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      markFeaturesSeen: (featureIds) => {
+        if (featureIds.length === 0) return;
+        const s = get();
+        const validNew = featureIds.filter(
+          (id) =>
+            !s.featureUnlocksSeen.includes(id) &&
+            Boolean(FEATURE_UNLOCK_BY_ID[id as keyof typeof FEATURE_UNLOCK_BY_ID])
+        );
+        if (validNew.length === 0) return;
+        set({
+          featureUnlocksSeen: [...s.featureUnlocksSeen, ...validNew],
+        });
         saveStateToLocalStorage(extractGameState(get()));
       },
 

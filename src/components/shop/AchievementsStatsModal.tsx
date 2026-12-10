@@ -9,6 +9,8 @@ import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 interface AchievementsStatsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  embedded?: boolean;
+  searchQuery?: string;
 }
 
 function formatPlayTime(totalSec: number): string {
@@ -19,7 +21,12 @@ function formatPlayTime(totalSec: number): string {
   return `${remMins}m ${Math.floor(totalSec % 60)}d`;
 }
 
-export function AchievementsStatsModal({ isOpen, onClose }: AchievementsStatsModalProps) {
+export function AchievementsStatsModal({
+  isOpen,
+  onClose,
+  embedded = false,
+  searchQuery = '',
+}: AchievementsStatsModalProps) {
   const achievements = useGameStore((s) => s.achievements);
   const stats = useGameStore((s) => s.stats);
   const level = useGameStore((s) => s.level);
@@ -34,7 +41,7 @@ export function AchievementsStatsModal({ isOpen, onClose }: AchievementsStatsMod
   const [catFilter, setCatFilter] = useState<string>('ALL');
 
   const modalRef = useRef<HTMLDivElement | null>(null);
-  useModalFocusTrap(isOpen, modalRef, onClose);
+  useModalFocusTrap(isOpen && !embedded, modalRef, onClose);
 
   if (!isOpen) return null;
 
@@ -47,19 +54,28 @@ export function AchievementsStatsModal({ isOpen, onClose }: AchievementsStatsMod
       ? Math.round((stats.masterworkCount / stats.totalRepairs) * 100)
       : 0;
 
-  const filteredAch = ACHIEVEMENTS.filter(
-    (a) => catFilter === 'ALL' || a.category === catFilter
-  );
+  const qLower = searchQuery.trim().toLowerCase();
+  const filteredAch = ACHIEVEMENTS.filter((a) => {
+    if (catFilter !== 'ALL' && a.category !== catFilter) return false;
+    if (qLower) {
+      return `${a.name} ${a.description} ${a.category}`.toLowerCase().includes(qLower);
+    }
+    return true;
+  });
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ach-stats-title"
-        className="w-full max-w-5xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl overflow-hidden"
-      >
+  const body = (
+    <div
+      ref={embedded ? undefined : modalRef}
+      role={embedded ? undefined : 'dialog'}
+      aria-modal={embedded ? undefined : 'true'}
+      aria-labelledby={embedded ? undefined : 'ach-stats-title'}
+      className={
+        embedded
+          ? 'flex-1 flex flex-col min-h-0 overflow-hidden'
+          : 'w-full max-w-5xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl overflow-hidden'
+      }
+    >
+      {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-[#EAE4D3]/15">
           <div>
             <h2
@@ -82,6 +98,7 @@ export function AchievementsStatsModal({ isOpen, onClose }: AchievementsStatsMod
             <X className="w-4 h-4" />
           </button>
         </div>
+      )}
 
         <div className="px-6 py-2.5 bg-[#161B2C] border-b border-[#EAE4D3]/10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-2" role="tablist">
@@ -201,6 +218,13 @@ export function AchievementsStatsModal({ isOpen, onClose }: AchievementsStatsMod
           )}
         </div>
       </div>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      {body}
     </div>
   );
 }

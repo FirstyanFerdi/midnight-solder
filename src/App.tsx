@@ -34,17 +34,14 @@ const EndingScene = lazy(() =>
 const AudioControls = lazy(() =>
   import('./components/hud/AudioControls').then((m) => ({ default: m.AudioControls }))
 );
-const JournalModal = lazy(() =>
-  import('./components/shop/JournalModal').then((m) => ({ default: m.JournalModal }))
+const TechnicianBookModal = lazy(() =>
+  import('./components/shop/TechnicianBookModal').then((m) => ({
+    default: m.TechnicianBookModal,
+  }))
 );
 const SpecializationModal = lazy(() =>
   import('./components/shop/SpecializationModal').then((m) => ({
     default: m.SpecializationModal,
-  }))
-);
-const AlbumModal = lazy(() =>
-  import('./components/shop/AlbumModal').then((m) => ({
-    default: m.AlbumModal,
   }))
 );
 const DecorModal = lazy(() =>
@@ -52,29 +49,14 @@ const DecorModal = lazy(() =>
     default: m.DecorModal,
   }))
 );
-const AchievementsStatsModal = lazy(() =>
-  import('./components/shop/AchievementsStatsModal').then((m) => ({
-    default: m.AchievementsStatsModal,
-  }))
-);
 const DailyShiftModal = lazy(() =>
   import('./components/shop/DailyShiftModal').then((m) => ({
     default: m.DailyShiftModal,
   }))
 );
-const OtherNightsModal = lazy(() =>
-  import('./components/shop/OtherNightsModal').then((m) => ({
-    default: m.OtherNightsModal,
-  }))
-);
 const NightEventModal = lazy(() =>
   import('./components/counter/NightEventModal').then((m) => ({
     default: m.NightEventModal,
-  }))
-);
-const NeighborhoodMapModal = lazy(() =>
-  import('./components/shop/NeighborhoodMapModal').then((m) => ({
-    default: m.NeighborhoodMapModal,
   }))
 );
 const TapeDeckModal = lazy(() =>
@@ -243,13 +225,13 @@ export function App() {
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [journalOpen, setJournalOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
+  const [bookTab, setBookTab] = useState<
+    import('./components/shop/TechnicianBookModal').TechnicianBookTab
+  >('TARGETS');
   const [specOpen, setSpecOpen] = useState(false);
-  const [albumOpen, setAlbumOpen] = useState(false);
   const [decorOpen, setDecorOpen] = useState(false);
-  const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [dailyShiftOpen, setDailyShiftOpen] = useState(false);
-  const [otherNightsOpen, setOtherNightsOpen] = useState(false);
   const lastScenarioOutcome = useGameStore((s) => s.lastScenarioOutcome);
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [practiceGhostTarget, setPracticeGhostTarget] = useState<{
@@ -257,9 +239,15 @@ export function App() {
     variant: string;
     seedIndex?: 0 | 1 | 2;
   } | null>(null);
-  const [neighborhoodOpen, setNeighborhoodOpen] = useState(false);
   const [tapeDeckOpen, setTapeDeckOpen] = useState(false);
   const [ambienceOpen, setAmbienceOpen] = useState(false);
+
+  const openBookTab = (
+    targetTab: import('./components/shop/TechnicianBookModal').TechnicianBookTab
+  ) => {
+    setBookTab(targetTab);
+    setBookOpen(true);
+  };
   const [safeModePrompt, setSafeModePrompt] = useState<{
     errorText: string;
     rawCorruptText?: string;
@@ -417,6 +405,11 @@ export function App() {
         setSettingsOpen((prev) => !prev);
         return;
       }
+      if (pressed === 'b' && phase !== 'TITLE' && phase !== 'ENDING') {
+        e.preventDefault();
+        setBookOpen((prev) => !prev);
+        return;
+      }
       if (phase !== 'NIGHT_SHIFT') return;
       if (pressed === normalizeKey(keyBindings.toggleView)) {
         e.preventDefault();
@@ -492,13 +485,13 @@ export function App() {
       {phase !== 'TITLE' && phase !== 'ENDING' && (
         <TopBarHUD
           onOpenSettings={() => setSettingsOpen(true)}
-          onOpenJournal={() => setJournalOpen(true)}
+          onOpenJournal={() => openBookTab('TARGETS')}
           onOpenSpecialization={() => setSpecOpen(true)}
-          onOpenAlbum={() => setAlbumOpen(true)}
+          onOpenAlbum={() => openBookTab('MEMORIES')}
           onOpenDecor={() => setDecorOpen(true)}
-          onOpenAchievements={() => setAchievementsOpen(true)}
+          onOpenAchievements={() => openBookTab('ACHIEVEMENTS')}
           onOpenPractice={() => setPracticeOpen(true)}
-          onOpenNeighborhood={() => setNeighborhoodOpen(true)}
+          onOpenNeighborhood={() => openBookTab('GANG_MAP')}
           onOpenTapeDeck={() => setTapeDeckOpen(true)}
           onOpenAmbience={() => setAmbienceOpen(true)}
         />
@@ -560,7 +553,7 @@ export function App() {
 
               <button
                 type="button"
-                onClick={() => setOtherNightsOpen(true)}
+                onClick={() => openBookTab('OTHER_NIGHTS')}
                 className="retro-btn w-full min-h-[40px] py-2 px-4 rounded-lg bg-[#162238] border border-[#F5A623]/60 text-[#F5A623] font-bold text-xs font-mono inline-flex items-center justify-center gap-2 hover:bg-[#1E2E4A]"
               >
                 <span>🌙 Malam Lain (24 Skenario Tematik)</span>
@@ -616,15 +609,15 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setJournalOpen(true)}
+                  onClick={() => openBookTab('MAIN')}
                   className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0" />
-                  <span>Jurnal</span>
+                  <span>Buku Teknisi</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAlbumOpen(true)}
+                  onClick={() => openBookTab('MEMORIES')}
                   className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
                 >
                   <Camera className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
@@ -640,7 +633,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAchievementsOpen(true)}
+                  onClick={() => openBookTab('ACHIEVEMENTS')}
                   className="retro-btn min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#1A3B3A] text-[#EAE4D3] text-xs font-mono inline-flex items-center justify-center gap-1.5"
                 >
                   <Trophy className="w-3.5 h-3.5 text-[#F5A623] shrink-0" />
@@ -676,7 +669,7 @@ export function App() {
             </div>
 
             <p className="text-[11px] font-mono text-[#EAE4D3]/65">
-              Shortcut: TAB (konter/meja) · 1–6 (alat) · Space (jeda) · Esc (menu)
+              Shortcut: TAB (konter/meja) · 1–6 (alat) · B (Buku Teknisi) · Space (jeda) · Esc (menu)
             </p>
           </div>
         </main>
@@ -795,7 +788,7 @@ export function App() {
           day={day}
           reduceMotion={settings.reduceMotion}
           onDismiss={dismissMemoryToast}
-          onOpenAlbum={() => setAlbumOpen(true)}
+          onOpenAlbum={() => openBookTab('MEMORIES')}
         />
 
         <AchievementToast
@@ -813,11 +806,17 @@ export function App() {
           <AudioControls isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
         </Suspense>
       )}
-      {journalOpen && (
+      {(bookOpen || Boolean(lastScenarioOutcome)) && (
         <Suspense fallback={null}>
-          <JournalModal
-            isOpen={journalOpen}
-            onClose={() => setJournalOpen(false)}
+          <TechnicianBookModal
+            isOpen={bookOpen || Boolean(lastScenarioOutcome)}
+            initialTab={lastScenarioOutcome ? 'OTHER_NIGHTS' : bookTab}
+            onClose={() => {
+              setBookOpen(false);
+              if (lastScenarioOutcome) {
+                useGameStore.getState().dismissScenarioOutcome();
+              }
+            }}
             onLaunchGhostChallenge={(moduleType, variant) => {
               setPracticeGhostTarget({ moduleType, variant, seedIndex: 0 });
               setPracticeOpen(true);
@@ -830,22 +829,9 @@ export function App() {
           <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
         </Suspense>
       )}
-      {albumOpen && (
-        <Suspense fallback={null}>
-          <AlbumModal isOpen={albumOpen} onClose={() => setAlbumOpen(false)} />
-        </Suspense>
-      )}
       {decorOpen && (
         <Suspense fallback={null}>
           <DecorModal isOpen={decorOpen} onClose={() => setDecorOpen(false)} />
-        </Suspense>
-      )}
-      {achievementsOpen && (
-        <Suspense fallback={null}>
-          <AchievementsStatsModal
-            isOpen={achievementsOpen}
-            onClose={() => setAchievementsOpen(false)}
-          />
         </Suspense>
       )}
       {dailyShiftOpen && (
@@ -853,17 +839,6 @@ export function App() {
           <DailyShiftModal
             isOpen={dailyShiftOpen}
             onClose={() => setDailyShiftOpen(false)}
-          />
-        </Suspense>
-      )}
-      {(otherNightsOpen || Boolean(lastScenarioOutcome)) && (
-        <Suspense fallback={null}>
-          <OtherNightsModal
-            isOpen={otherNightsOpen || Boolean(lastScenarioOutcome)}
-            onClose={() => {
-              setOtherNightsOpen(false);
-              useGameStore.getState().dismissScenarioOutcome();
-            }}
           />
         </Suspense>
       )}
@@ -876,14 +851,6 @@ export function App() {
               setPracticeOpen(false);
               setPracticeGhostTarget(null);
             }}
-          />
-        </Suspense>
-      )}
-      {neighborhoodOpen && (
-        <Suspense fallback={null}>
-          <NeighborhoodMapModal
-            isOpen={neighborhoodOpen}
-            onClose={() => setNeighborhoodOpen(false)}
           />
         </Suspense>
       )}

@@ -2,6 +2,7 @@ import { Suspense, lazy, useState } from 'react';
 import { Award, ClipboardList, CloudLightning, Layers, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
 import { NIGHT_CARDS_BY_ID } from '../../data/nightCards';
 import { drawNightCardOffers } from '../../engine/CardEngine';
+import { getUnseenUnlockedFeatures, isFeatureUnlocked } from '../../engine/FeatureUnlockEngine';
 import { getWeatherForecastText } from '../../engine/WeatherEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -53,6 +54,10 @@ export function MorningPrepModal() {
   const activeOrders = useGameStore((s) => s.activeOrders);
   const level = useGameStore((s) => s.level);
   const skillPoints = useGameStore((s) => s.skillPoints);
+  const ngPlusCount = useGameStore((s) => s.ngPlusCount);
+  const settings = useGameStore((s) => s.settings);
+  const featureUnlocksSeen = useGameStore((s) => s.featureUnlocksSeen);
+  const markFeaturesSeen = useGameStore((s) => s.markFeaturesSeen);
   const internState = useGameStore((s) => s.internState);
   const seasonsProgress = useGameStore((s) => s.seasonsProgress);
   const endlessMode = useGameStore((s) => s.endlessMode);
@@ -84,6 +89,24 @@ export function MorningPrepModal() {
   const weatherForecast = getWeatherForecastText(weather, isWeekendRush, day);
 
   const showNightCards = endlessMode || Boolean(dailyShiftState?.active);
+  const unlockCheckState = {
+    day,
+    level,
+    endlessMode,
+    ngPlusCount,
+    settings,
+    featureUnlocksSeen,
+  };
+  const showFlea = isFeatureUnlocked('FLEA_MARKET', unlockCheckState);
+  const showSpec = isFeatureUnlocked('SPECIALIZATION', unlockCheckState);
+  const showCraft = isFeatureUnlocked('CRAFT_BENCH', unlockCheckState);
+  const showHeirloom = isFeatureUnlocked('HEIRLOOMS', unlockCheckState);
+  const showIntern = isFeatureUnlocked('INTERN', unlockCheckState);
+  const showSeasons = isFeatureUnlocked('SEASONS', unlockCheckState);
+  const showStyle = isFeatureUnlocked('TECHNICIAN_STYLE', unlockCheckState);
+  const showMail = isFeatureUnlocked('MAILBOX', unlockCheckState);
+  const showOtherNights = isFeatureUnlocked('OTHER_NIGHTS', unlockCheckState);
+  const unseenFeatures = getUnseenUnlockedFeatures(unlockCheckState);
   const offeredCards =
     lastMorningCardOfferIds.length > 0
       ? lastMorningCardOfferIds
@@ -128,35 +151,63 @@ export function MorningPrepModal() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setFleaMarketOpen(true)}
-                className="w-full min-h-[40px] py-2 px-2.5 rounded-lg bg-[#1A3B3A] border border-[#F5A623]/60 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex flex-col items-start justify-center gap-0.5 transition-colors"
-              >
-                <span className="inline-flex items-center gap-1 text-[#4EF0D0]">
-                  <Recycle className="w-3.5 h-3.5 shrink-0" />
-                  <span>Pasar Loak</span>
-                </span>
-                <span className="font-mono text-[10px] text-[#F5A623]">
-                  4 Lapak · {junkBinCount} rongsok · {ownedJunkCount} tas
-                </span>
-              </button>
+            {unseenFeatures.length > 0 && (
+              <div className="rounded-lg border border-[#4EF0D0]/45 bg-[#12262E] p-3 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-[#4EF0D0]">
+                    ✨ Fitur Baru Terbuka ({unseenFeatures.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => markFeaturesSeen(unseenFeatures.map((f) => f.id))}
+                    className="text-[10px] font-mono text-[#EAE4D3]/70 hover:text-[#4EF0D0]"
+                  >
+                    Mengerti
+                  </button>
+                </div>
+                <ul className="space-y-1 text-[11px] text-[#EAE4D3]/85">
+                  {unseenFeatures.slice(0, 3).map((uf) => (
+                    <li key={uf.id}>
+                      <strong className="text-[#F5A623]">{uf.title}:</strong> {uf.introHint}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-              <button
-                type="button"
-                onClick={() => setSpecOpen(true)}
-                className="w-full min-h-[40px] py-2 px-2.5 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/55 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex flex-col items-start justify-center gap-0.5 transition-colors"
-              >
-                <span className="inline-flex items-center gap-1 text-[#F5A623]">
-                  <Award className="w-3.5 h-3.5 shrink-0" />
-                  <span>Spesialisasi</span>
-                </span>
-                <span className="font-mono text-[10px] text-[#4EF0D0]">
-                  Lv.{level}
-                  {skillPoints > 0 ? ` · +${skillPoints} Poin` : ''}
-                </span>
-              </button>
+            <div className="grid grid-cols-2 gap-2">
+              {showFlea && (
+                <button
+                  type="button"
+                  onClick={() => setFleaMarketOpen(true)}
+                  className="w-full min-h-[40px] py-2 px-2.5 rounded-lg bg-[#1A3B3A] border border-[#F5A623]/60 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex flex-col items-start justify-center gap-0.5 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-1 text-[#4EF0D0]">
+                    <Recycle className="w-3.5 h-3.5 shrink-0" />
+                    <span>Pasar Loak</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-[#F5A623]">
+                    4 Lapak · {junkBinCount} rongsok · {ownedJunkCount} tas
+                  </span>
+                </button>
+              )}
+
+              {showSpec && (
+                <button
+                  type="button"
+                  onClick={() => setSpecOpen(true)}
+                  className="w-full min-h-[40px] py-2 px-2.5 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/55 text-[#EAE4D3] font-semibold text-xs hover:bg-[#1E5631] flex flex-col items-start justify-center gap-0.5 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-1 text-[#F5A623]">
+                    <Award className="w-3.5 h-3.5 shrink-0" />
+                    <span>Spesialisasi</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-[#4EF0D0]">
+                    Lv.{level}
+                    {skillPoints > 0 ? ` · +${skillPoints} Poin` : ''}
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -167,88 +218,102 @@ export function MorningPrepModal() {
                 <span className="text-[10px] text-[#EAE4D3]/70">Gratis</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setCraftOpen(true)}
-                className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#F5A623]/45 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-1.5 transition-colors"
-              >
-                <span className="text-[#F5A623] font-bold">🛠️ Bangku Proyek</span>
-                <span className="text-[10px] text-[#EAE4D3]/70">Rakitan</span>
-              </button>
+              {showCraft && (
+                <button
+                  type="button"
+                  onClick={() => setCraftOpen(true)}
+                  className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#F5A623]/45 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-1.5 transition-colors"
+                >
+                  <span className="text-[#F5A623] font-bold">🛠️ Bangku Proyek</span>
+                  <span className="text-[10px] text-[#EAE4D3]/70">Rakitan</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setHeirloomOpen(true)}
-                className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/45 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-1.5 transition-colors"
-              >
-                <span className="text-[#4EF0D0] font-bold">🏺 Pusaka</span>
-                <span className="text-[10px] text-[#F5A623]">
-                  {activeHeirloomCount > 0
-                    ? `${activeHeirloomCount} Aktif`
-                    : vaultHeirloomCount > 0
-                      ? `${vaultHeirloomCount} Gudang`
-                      : 'Etalase'}
-                </span>
-              </button>
+              {showHeirloom && (
+                <button
+                  type="button"
+                  onClick={() => setHeirloomOpen(true)}
+                  className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/45 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex items-center justify-between gap-1.5 transition-colors"
+                >
+                  <span className="text-[#4EF0D0] font-bold">🏺 Pusaka</span>
+                  <span className="text-[10px] text-[#F5A623]">
+                    {activeHeirloomCount > 0
+                      ? `${activeHeirloomCount} Aktif`
+                      : vaultHeirloomCount > 0
+                        ? `${vaultHeirloomCount} Gudang`
+                        : 'Etalase'}
+                  </span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setInternOpen(true)}
-                className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex flex-col items-start justify-center gap-0.5 transition-colors"
-              >
-                <span className="text-[#4EF0D0] font-bold">🧰 Magang Sore</span>
-                <span className="text-[10px] text-[#F5A623]">
-                  {internState.recruited
-                    ? internState.dismissed
-                      ? 'Istirahat'
-                      : `Aktif · Rank ${internState.rank}`
-                    : 'Syarat Lv.4'}
-                </span>
-              </button>
+              {showIntern && (
+                <button
+                  type="button"
+                  onClick={() => setInternOpen(true)}
+                  className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex flex-col items-start justify-center gap-0.5 transition-colors"
+                >
+                  <span className="text-[#4EF0D0] font-bold">🧰 Magang Sore</span>
+                  <span className="text-[10px] text-[#F5A623]">
+                    {internState.recruited
+                      ? internState.dismissed
+                        ? 'Istirahat'
+                        : `Aktif · Rank ${internState.rank}`
+                      : 'Syarat Lv.4'}
+                  </span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setSeasonOpen(true)}
-                className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#F5A623]/35 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex flex-col items-start justify-center gap-0.5 transition-colors"
-              >
-                <span className="text-[#F5A623] font-bold">🏮 Musim Gang</span>
-                <span className="text-[10px] text-[#4EF0D0]">
-                  {seasonsProgress.activeSeasonId
-                    ? `Malam ${seasonsProgress.seasonDay}/7`
-                    : `${seasonsProgress.completedSeasons.length}/3 Selesai`}
-                </span>
-              </button>
+              {showSeasons && (
+                <button
+                  type="button"
+                  onClick={() => setSeasonOpen(true)}
+                  className="w-full min-h-[36px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#F5A623]/35 text-[#EAE4D3] font-mono text-xs hover:bg-[#1E5631]/60 flex flex-col items-start justify-center gap-0.5 transition-colors"
+                >
+                  <span className="text-[#F5A623] font-bold">🏮 Musim Gang</span>
+                  <span className="text-[10px] text-[#4EF0D0]">
+                    {seasonsProgress.activeSeasonId
+                      ? `Malam ${seasonsProgress.seasonDay}/7`
+                      : `${seasonsProgress.completedSeasons.length}/3 Selesai`}
+                  </span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setStyleOpen(true)}
-                className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#EAE4D3]/25 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors"
-              >
-                <span className="text-[#EAE4D3] font-bold truncate">🧥 Gaya &amp; Alat</span>
-              </button>
+              {showStyle && (
+                <button
+                  type="button"
+                  onClick={() => setStyleOpen(true)}
+                  className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#EAE4D3]/25 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="text-[#EAE4D3] font-bold truncate">🧥 Gaya &amp; Alat</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setMailboxOpen(true)}
-                className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] flex items-center justify-between gap-2 transition-colors"
-              >
-                <span className="text-[#4EF0D0] font-bold inline-flex items-center gap-1.5">
-                  {unreadMailCount > 0 && (
-                    <span className="w-2 h-2 rounded-full bg-[#F5A623]" />
-                  )}
-                  <span>✉️ Kotak Surat</span>
-                </span>
-                <span className="text-[10px] text-[#EAE4D3]/70">{totalMailCount}</span>
-              </button>
+              {showMail && (
+                <button
+                  type="button"
+                  onClick={() => setMailboxOpen(true)}
+                  className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="text-[#4EF0D0] font-bold inline-flex items-center gap-1.5">
+                    {unreadMailCount > 0 && (
+                      <span className="w-2 h-2 rounded-full bg-[#F5A623]" />
+                    )}
+                    <span>✉️ Kotak Surat</span>
+                  </span>
+                  <span className="text-[10px] text-[#EAE4D3]/70">{totalMailCount}</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setOtherNightsOpen(true)}
-                className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#F5A623]/35 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors col-span-2"
-              >
-                <span className="text-[#F5A623] font-bold">🌙 Malam Lain (Mode Skenario)</span>
-                <span className="text-[10px] text-[#4EF0D0]">Terpisah</span>
-              </button>
+              {showOtherNights && (
+                <button
+                  type="button"
+                  onClick={() => setOtherNightsOpen(true)}
+                  className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#192238] border border-[#F5A623]/35 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors col-span-2"
+                >
+                  <span className="text-[#F5A623] font-bold">🌙 Malam Lain (Mode Skenario)</span>
+                  <span className="text-[10px] text-[#4EF0D0]">Terpisah</span>
+                </button>
+              )}
             </div>
 
             {showNightCards && offeredCards.length > 0 && (

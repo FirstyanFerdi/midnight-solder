@@ -14,6 +14,8 @@ import { SpriteIcon } from '../common/SpriteIcon';
 interface AlbumModalProps {
   isOpen: boolean;
   onClose: () => void;
+  embedded?: boolean;
+  searchQuery?: string;
 }
 
 function PolaroidDeviceThumb({
@@ -63,7 +65,12 @@ function PolaroidDeviceThumb({
   );
 }
 
-export function AlbumModal({ isOpen, onClose }: AlbumModalProps) {
+export function AlbumModal({
+  isOpen,
+  onClose,
+  embedded = false,
+  searchQuery = '',
+}: AlbumModalProps) {
   const memoriesUnlocked = useGameStore((s) => s.memoriesUnlocked);
   const craftedAlbumIds = useGameStore((s) => s.craftedAlbumIds);
   const craftedItems = useGameStore((s) => s.craftedItems);
@@ -73,23 +80,31 @@ export function AlbumModal({ isOpen, onClose }: AlbumModalProps) {
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('ALL');
 
   const modalRef = useRef<HTMLDivElement | null>(null);
-  useModalFocusTrap(isOpen, modalRef, onClose);
+  useModalFocusTrap(isOpen && !embedded, modalRef, onClose);
 
   const unlockedSet = useMemo(() => new Set(memoriesUnlocked), [memoriesUnlocked]);
 
   const deviceEntries = useMemo(() => Object.values(DEVICES), []);
 
   const filteredFragments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return MEMORY_FRAGMENTS.filter((frag) => {
       if (selectedDeviceId !== 'ALL' && frag.deviceId !== selectedDeviceId) {
         return false;
       }
       const isOpenFrag = unlockedSet.has(frag.id);
-      if (filter === 'UNLOCKED') return isOpenFrag;
-      if (filter === 'LOCKED') return !isOpenFrag;
+      if (filter === 'UNLOCKED' && !isOpenFrag) return false;
+      if (filter === 'LOCKED' && isOpenFrag) return false;
+      if (q) {
+        const devName = DEVICES[frag.deviceId]?.name?.toLowerCase() ?? '';
+        const text = isOpenFrag
+          ? `${frag.title} ${frag.text} ${frag.authorLabel} ${devName}`.toLowerCase()
+          : `${frag.unlockHint} ${devName}`.toLowerCase();
+        if (!text.includes(q)) return false;
+      }
       return true;
     });
-  }, [filter, selectedDeviceId, unlockedSet]);
+  }, [filter, selectedDeviceId, unlockedSet, searchQuery]);
 
   if (!isOpen) return null;
 
@@ -97,15 +112,19 @@ export function AlbumModal({ isOpen, onClose }: AlbumModalProps) {
   const unlockedCount = memoriesUnlocked.length;
   const pct = Math.round((unlockedCount / Math.max(1, totalCount)) * 100);
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="album-modal-title"
-        className="w-full max-w-6xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#F5A623] bg-[#0F1423] shadow-2xl overflow-hidden"
-      >
+  const content = (
+    <div
+      ref={embedded ? undefined : modalRef}
+      role={embedded ? undefined : 'dialog'}
+      aria-modal={embedded ? undefined : 'true'}
+      aria-labelledby={embedded ? undefined : 'album-modal-title'}
+      className={
+        embedded
+          ? 'flex-1 flex flex-col min-h-0 overflow-hidden'
+          : 'w-full max-w-6xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#F5A623] bg-[#0F1423] shadow-2xl overflow-hidden'
+      }
+    >
+      {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-[#EAE4D3]/15 shrink-0">
           <div>
             <h2
@@ -129,6 +148,7 @@ export function AlbumModal({ isOpen, onClose }: AlbumModalProps) {
             <X className="w-4 h-4" />
           </button>
         </div>
+      )}
 
         {/* Progres + Milestone */}
         <div className="px-6 py-3 bg-[#161B2C] border-b border-[#EAE4D3]/10 space-y-2.5 shrink-0">
@@ -373,8 +393,15 @@ export function AlbumModal({ isOpen, onClose }: AlbumModalProps) {
               })}
             </div>
           )}
-        </div>
       </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      {content}
     </div>
   );
 }

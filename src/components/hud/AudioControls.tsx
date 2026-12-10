@@ -1,5 +1,5 @@
 import { ChangeEvent, useRef, useState } from 'react';
-import { Accessibility, Disc3, Download, Info, Lock, Play, RotateCcw, Sliders, Upload, Volume2, X } from 'lucide-react';
+import { Accessibility, Disc3, Download, HardDrive, Info, Lock, Play, RotateCcw, Search, Sliders, Sparkles, Upload, Volume2, X } from 'lucide-react';
 import { MidnightSolderIcon } from '../common/MidnightSolderLogo';
 import { DIFFICULTY_PRESETS } from '../../data/balance';
 import { MUSIC_CASSETTES } from '../../data/musicTracks';
@@ -79,7 +79,8 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   useModalFocusTrap(isOpen, modalRef, onClose);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [tab, setTab] = useState<'GENERAL' | 'ACCESSIBILITY' | 'ABOUT'>('GENERAL');
+  const [tab, setTab] = useState<'GAMEPLAY' | 'AUDIO' | 'ACCESSIBILITY' | 'SAVE' | 'ABOUT'>('GAMEPLAY');
+  const [searchQuery, setSearchQuery] = useState('');
   const [capturingTarget, setCapturingTarget] = useState<string | null>(null);
   const [importMessage, setImportMessage] = useState<{
     text: string;
@@ -87,6 +88,13 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   } | null>(null);
 
   if (!isOpen) return null;
+
+  const qLower = searchQuery.trim().toLowerCase();
+  const isSearching = qLower.length > 0;
+  const sectionVisible = (sectionTab: typeof tab, keywords: string) => {
+    if (isSearching) return keywords.toLowerCase().includes(qLower);
+    return tab === sectionTab;
+  };
 
   const handleExport = () => {
     const json = exportSaveJson();
@@ -157,54 +165,56 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
           </button>
         </div>
 
-        {/* Tab Navigasi Pengaturan */}
-        <div className="flex flex-wrap gap-2 mt-3 shrink-0" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'GENERAL'}
-            onClick={() => setTab('GENERAL')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono border min-h-[32px] inline-flex items-center gap-1.5 ${
-              tab === 'GENERAL'
-                ? 'border-[#F5A623] bg-[#F5A623]/20 text-[#F5A623] font-bold'
-                : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75'
-            }`}
-          >
-            <Volume2 className="w-3.5 h-3.5" />
-            <span>Umum, Audio & Save</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'ACCESSIBILITY'}
-            onClick={() => setTab('ACCESSIBILITY')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono border min-h-[32px] inline-flex items-center gap-1.5 ${
-              tab === 'ACCESSIBILITY'
-                ? 'border-[#4EF0D0] bg-[#4EF0D0]/20 text-[#4EF0D0] font-bold'
-                : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75'
-            }`}
-          >
-            <Accessibility className="w-3.5 h-3.5" />
-            <span>Aksesibilitas & Tombol</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'ABOUT'}
-            onClick={() => setTab('ABOUT')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono border min-h-[32px] inline-flex items-center gap-1.5 ${
-              tab === 'ABOUT'
-                ? 'border-[#F5A623] bg-[#F5A623]/20 text-[#F5A623] font-bold'
-                : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75'
-            }`}
-          >
-            <Info className="w-3.5 h-3.5" />
-            <span>Tentang</span>
-          </button>
+        {/* Kolom Pencarian + Tab Kategori */}
+        <div className="mt-3 space-y-2 shrink-0">
+          <div className="relative">
+            <Search
+              className="w-3.5 h-3.5 text-[#4EF0D0]/75 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari pengaturan (mis. zen, audio, hantu, backup, kontras, fitur)..."
+              aria-label="Cari pengaturan"
+              className="w-full pl-8 pr-3 py-1.5 min-h-[34px] rounded-lg bg-[#161B2C] border border-[#EAE4D3]/20 focus:border-[#4EF0D0] focus:outline-none text-xs text-[#EAE4D3]"
+            />
+          </div>
+
+          {!isSearching && (
+            <div className="flex flex-wrap gap-1.5" role="tablist">
+              {(
+                [
+                  ['GAMEPLAY', 'Gameplay & Fitur', Sliders],
+                  ['AUDIO', 'Audio & Kaset', Volume2],
+                  ['ACCESSIBILITY', 'Aksesibilitas', Accessibility],
+                  ['SAVE', 'Save & Log', HardDrive],
+                  ['ABOUT', 'Tentang', Info],
+                ] as const
+              ).map(([tKey, tLbl, IconC]) => (
+                <button
+                  key={tKey}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === tKey}
+                  onClick={() => setTab(tKey)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-mono border min-h-[32px] inline-flex items-center gap-1.5 ${
+                    tab === tKey
+                      ? 'border-[#4EF0D0] bg-[#4EF0D0]/20 text-[#4EF0D0] font-bold'
+                      : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75 hover:border-[#F5A623]/60'
+                  }`}
+                >
+                  <IconC className="w-3.5 h-3.5" />
+                  <span>{tLbl}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="mt-4 space-y-4 overflow-y-auto pr-1 flex-1">
-          {tab === 'GENERAL' ? (
+          {sectionVisible('GAMEPLAY', 'zen mode kualitas grafis film grain fitur bertahap tampilkan semua rekomendasi buku teknisi') && (
             <>
               <label className="flex items-start justify-between gap-4 cursor-pointer">
                 <div>
@@ -220,6 +230,40 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                   checked={settings.zenMode}
                   onChange={(e) => updateSettings({ zenMode: e.target.checked })}
                   className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                />
+              </label>
+
+              <label className="flex items-start justify-between gap-4 cursor-pointer border-t border-[#EAE4D3]/15 pt-3">
+                <div>
+                  <div className="font-semibold text-xs text-[#EAE4D3]">
+                    Tampilkan Semua Fitur &amp; Menu Sejak Hari 1
+                  </div>
+                  <div className="text-[11px] text-[#EAE4D3]/70">
+                    Lewati pengungkapan bertahap dan langsung buka semua menu di Buku Teknisi &amp; Konter.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.showAllFeatures)}
+                  onChange={(e) => updateSettings({ showAllFeatures: e.target.checked })}
+                  className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                />
+              </label>
+
+              <label className="flex items-start justify-between gap-4 cursor-pointer">
+                <div>
+                  <div className="font-semibold text-xs text-[#EAE4D3]">
+                    Tampilkan "Rekomendasi Berikutnya" di Buku Teknisi
+                  </div>
+                  <div className="text-[11px] text-[#EAE4D3]/70">
+                    Satu baris petunjuk netral saat membuka Buku Teknisi (tanpa tekanan).
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.showNeutralRecommendation !== false}
+                  onChange={(e) => updateSettings({ showNeutralRecommendation: e.target.checked })}
+                  className="mt-1 h-4 w-4 accent-[#F5A623]"
                 />
               </label>
 
@@ -263,7 +307,11 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                   </label>
                 )}
               </div>
+            </>
+          )}
 
+          {sectionVisible('GAMEPLAY', 'kesulitan adaptif preset santai normal teknisi mutator hantu rekor ritual penutup malam') && (
+            <>
               {/* Mode Kesulitan & Adaptif */}
               <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[#F5A623] inline-flex items-center gap-1.5">
@@ -416,7 +464,11 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                   </div>
                 </div>
               </div>
+            </>
+          )}
 
+          {sectionVisible('AUDIO', 'audio suara volume musik ambience sfx mono jingle logo kaset lo-fi') && (
+            <>
               <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
                   {ID_STRINGS.settings.audioTitle}
@@ -551,7 +603,10 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                   })}
                 </div>
               </div>
+            </>
+          )}
 
+          {sectionVisible('SAVE', 'save ekspor impor backup 3 slot pulihkan log playtest telemetry') && (
               <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2">
                 <div className="text-xs font-mono uppercase tracking-wider text-[#F5A623]">
                   {ID_STRINGS.settings.saveTitle}
@@ -681,9 +736,72 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                   </div>
                 )}
               </div>
-            </>
-          ) : tab === 'ACCESSIBILITY' ? (
+          )}
+
+          {sectionVisible('ACCESSIBILITY', 'aksesibilitas preset rendah gerak kontras tinggi keyboard saja fokus santai reduce motion toggle assist snap caption font dialog skala warna protan tritan tutorial tombol') && (
             <>
+              {/* 4 Preset Aksesibilitas 1-Klik */}
+              <div className="rounded-xl border border-[#4EF0D0]/35 bg-[#161B2C] p-3 space-y-2">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0] inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Preset Aksesibilitas 1-Klik</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateSettings({ reduceMotion: true, filmGrain: false });
+                      updateGhostSettings({ showTrail: false });
+                    }}
+                    className="px-2.5 py-2 rounded-lg border border-[#EAE4D3]/20 bg-[#0F1423] hover:border-[#4EF0D0] text-left"
+                  >
+                    <div className="font-bold text-[#EAE4D3]">Rendah Gerak</div>
+                    <div className="text-[10px] text-[#EAE4D3]/65">Kurangi animasi &amp; getar</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSettings({
+                        colorMode: 'HIGH_CONTRAST',
+                        highContrast: true,
+                        fontMode: 'SIMPLE',
+                        dialogScale: 1.2,
+                      })
+                    }
+                    className="px-2.5 py-2 rounded-lg border border-[#EAE4D3]/20 bg-[#0F1423] hover:border-[#4EF0D0] text-left"
+                  >
+                    <div className="font-bold text-[#EAE4D3]">Kontras Tinggi</div>
+                    <div className="text-[10px] text-[#EAE4D3]/65">Huruf jelas &amp; teks besar</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSettings({
+                        toggleHoldMode: true,
+                        snapRouting: true,
+                        assistMode: true,
+                      })
+                    }
+                    className="px-2.5 py-2 rounded-lg border border-[#EAE4D3]/20 bg-[#0F1423] hover:border-[#4EF0D0] text-left"
+                  >
+                    <div className="font-bold text-[#EAE4D3]">Keyboard Saja</div>
+                    <div className="text-[10px] text-[#EAE4D3]/65">Toggle, snap &amp; assist aktif</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateSettings({ zenMode: true });
+                      setAdaptiveDifficulty(false);
+                      setMutatorsEnabled(false);
+                    }}
+                    className="px-2.5 py-2 rounded-lg border border-[#EAE4D3]/20 bg-[#0F1423] hover:border-[#F5A623] text-left"
+                  >
+                    <div className="font-bold text-[#F5A623]">Fokus Santai</div>
+                    <div className="text-[10px] text-[#EAE4D3]/65">Zen Mode &amp; tanpa mutator</div>
+                  </button>
+                </div>
+              </div>
+
               <div className="space-y-3">
                 <label className="flex items-start justify-between gap-4 cursor-pointer">
                   <div>
@@ -934,7 +1052,9 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                 </div>
               </div>
             </>
-          ) : (
+          )}
+
+          {sectionVisible('ABOUT', 'tentang midnight solder versi privasi offline') && (
             <div className="space-y-4">
               <div className="flex items-center gap-3 rounded-xl border border-[#4EF0D0]/30 bg-[#161B2C] p-4">
                 <MidnightSolderIcon className="w-12 h-12 shrink-0" />

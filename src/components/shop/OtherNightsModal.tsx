@@ -28,9 +28,16 @@ import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 interface OtherNightsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  embedded?: boolean;
+  searchQuery?: string;
 }
 
-export function OtherNightsModal({ isOpen, onClose }: OtherNightsModalProps) {
+export function OtherNightsModal({
+  isOpen,
+  onClose,
+  embedded = false,
+  searchQuery = '',
+}: OtherNightsModalProps) {
   const scenarioRecords = useGameStore((s) => s.scenarioRecords);
   const unlockedScenarioChapters = useGameStore((s) => s.unlockedScenarioChapters);
   const lastScenarioOutcome = useGameStore((s) => s.lastScenarioOutcome);
@@ -41,7 +48,7 @@ export function OtherNightsModal({ isOpen, onClose }: OtherNightsModalProps) {
   const [selectedChapter, setSelectedChapter] = useState<ScenarioChapterId>(1);
   const [hintOpenIds, setHintOpenIds] = useState<Record<string, boolean>>({});
   const modalRef = useRef<HTMLDivElement | null>(null);
-  useModalFocusTrap(isOpen, modalRef, onClose);
+  useModalFocusTrap(isOpen && !embedded, modalRef, onClose);
 
   if (!isOpen) return null;
 
@@ -49,7 +56,13 @@ export function OtherNightsModal({ isOpen, onClose }: OtherNightsModalProps) {
     setHintOpenIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const chapterSpecs = SCENARIOS_CATALOG.filter((s) => s.chapter === selectedChapter);
+  const qLower = searchQuery.trim().toLowerCase();
+  const chapterSpecs = SCENARIOS_CATALOG.filter((s) => {
+    if (qLower) {
+      return `${s.title} ${s.intro}`.toLowerCase().includes(qLower);
+    }
+    return s.chapter === selectedChapter;
+  });
   const chapterUnlocked = isScenarioChapterUnlocked(
     selectedChapter,
     unlockedScenarioChapters,
@@ -66,18 +79,17 @@ export function OtherNightsModal({ isOpen, onClose }: OtherNightsModalProps) {
     ? getScenarioById(lastScenarioOutcome.scenarioId)
     : undefined;
 
-  return (
+  const panel = (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Mode Malam Lain"
+      ref={embedded ? undefined : modalRef}
+      className={
+        embedded
+          ? 'flex-1 flex flex-col min-h-0 overflow-hidden text-[#EAE4D3]'
+          : 'w-full max-w-4xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] text-[#EAE4D3] shadow-2xl overflow-hidden'
+      }
     >
-      <div
-        ref={modalRef}
-        className="w-full max-w-4xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] text-[#EAE4D3] shadow-2xl overflow-hidden"
-      >
-        {/* Header */}
+      {/* Header */}
+      {!embedded && (
         <div className="px-5 py-3.5 border-b border-[#EAE4D3]/15 bg-[#141A2C] flex items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-[#4EF0D0] font-pixel-heading flex items-center gap-2">
@@ -98,6 +110,7 @@ export function OtherNightsModal({ isOpen, onClose }: OtherNightsModalProps) {
             <X className="w-4 h-4" />
           </button>
         </div>
+      )}
 
         {/* Kartu Ringkasan Skenario Baru Selesai */}
         {lastScenarioOutcome && outcomeSpec && (
@@ -318,6 +331,18 @@ export function OtherNightsModal({ isOpen, onClose }: OtherNightsModalProps) {
           )}
         </div>
       </div>
+  );
+
+  if (embedded) return panel;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mode Malam Lain"
+    >
+      {panel}
     </div>
   );
 }
