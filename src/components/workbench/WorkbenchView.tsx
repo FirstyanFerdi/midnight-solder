@@ -23,6 +23,11 @@ import {
   TOOL_SCREWDRIVER_SPRITE,
 } from '../../art/sprites/workbenchSprites';
 import { WORKBENCH_BALANCE } from '../../data/balance';
+import {
+  estimateOrderQualityRange,
+  findNextPendingOrderId,
+  isOrderAutoCompleteEligible,
+} from '../../engine/AutoCompleteEngine';
 import { getFlowDeskWarmthIntensity } from '../../engine/FlowEngine';
 import { MUTATOR_CATALOG } from '../../engine/MutatorEngine';
 import { getEffectiveStats } from '../../engine/UpgradeEngine';
@@ -147,9 +152,20 @@ export function WorkbenchView() {
   const cleanDustOnSelected = useGameStore((s) => s.cleanDustOnSelected);
   const diagnoseModuleOnSelected = useGameStore((s) => s.diagnoseModuleOnSelected);
   const runPowerTestOnSelected = useGameStore((s) => s.runPowerTestOnSelected);
+  const autoCompleteSelectedOrder = useGameStore((s) => s.autoCompleteSelectedOrder);
+  const selectNextActiveOrder = useGameStore((s) => s.selectNextActiveOrder);
+  const masteryXp = useGameStore((s) => s.masteryXp);
   const pushFeedback = useGameStore((s) => s.pushFeedback);
 
   const order = activeOrders.find((o) => o.orderId === selectedOrderId) ?? null;
+  const qEstimate = estimateOrderQualityRange(order);
+  const nextPendingOrderId = findNextPendingOrderId(activeOrders, selectedOrderId);
+  const canAutoComplete = isOrderAutoCompleteEligible({
+    order,
+    masteryXp,
+    autoCompleteEnabled: settings.autoCompleteEnabled,
+    isScenarioRun: Boolean(activeScenarioRunId),
+  });
 
   // Klik-tahan baut state
   const [holdingScrewIdx, setHoldingScrewIdx] = useState<number | null>(null);
@@ -668,24 +684,52 @@ export function WorkbenchView() {
               </div>
             </div>
 
-            {/* Footer Uji Nyala */}
+            {/* Footer Uji Nyala, Pratinjau Q & Kontrol Veteran */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 bg-[#0F1423]/90 border border-[#EAE4D3]/15 rounded-xl px-4 py-2.5">
-              <div className="text-xs font-mono text-[#EAE4D3]/80">
-                {order.powerTested
-                  ? ID_STRINGS.workbench.powerTestDone
-                  : allModulesDone
-                    ? 'Semua modul beres! Lakukan Uji Nyala sekarang.'
-                    : ID_STRINGS.workbench.powerTestLocked}
+              <div className="space-y-0.5">
+                <div className="text-xs font-mono text-[#EAE4D3]/85">
+                  {order.powerTested
+                    ? ID_STRINGS.workbench.powerTestDone
+                    : allModulesDone
+                      ? 'Semua modul beres! Lakukan Uji Nyala sekarang.'
+                      : ID_STRINGS.workbench.powerTestLocked}
+                </div>
+                <div className="text-[11px] font-mono text-[#4EF0D0]/90">
+                  Pratinjau Q: {qEstimate.minQ === qEstimate.maxQ ? qEstimate.minQ : `${qEstimate.minQ}–${qEstimate.maxQ}`}{' '}
+                  ({ID_STRINGS.qualityTiers[qEstimate.tierAtMax]})
+                </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {canAutoComplete && (
+                  <button
+                    type="button"
+                    onClick={autoCompleteSelectedOrder}
+                    title="Selesaikan modul Peringkat 5 ini otomatis (95% akurasi historis, ½ XP, 0 Penguasaan/Momentum)"
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#251D33] border border-[#C084FC]/60 text-[#EAE4D3] font-bold text-xs hover:brightness-110"
+                  >
+                    Selesai Otomatis (★5)
+                  </button>
+                )}
+
+                {nextPendingOrderId && (
+                  <button
+                    type="button"
+                    onClick={selectNextActiveOrder}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#161B2C] border border-[#EAE4D3]/25 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] inline-flex items-center gap-1"
+                  >
+                    <span>Order Berikutnya</span>
+                    <kbd className="text-[10px] px-1 rounded bg-[#080B14] border border-[#EAE4D3]/20">D</kbd>
+                  </button>
+                )}
+
                 {order.powerTested && !order.isCarryOver && (
                   <button
                     type="button"
                     onClick={() => setViewMode('COUNTER')}
                     className="min-h-[36px] px-4 py-1.5 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm hover:brightness-110"
                   >
-                    Ke Konter & Serahkan
+                    Ke Konter &amp; Serahkan
                   </button>
                 )}
 
@@ -703,6 +747,9 @@ export function WorkbenchView() {
                 >
                   <Power className="w-4 h-4" />
                   <span>{ID_STRINGS.workbench.powerTestButton}</span>
+                  {allModulesDone && !order.powerTested && (
+                    <kbd className="text-[10px] font-mono px-1 rounded bg-[#0F1423]/15">R</kbd>
+                  )}
                 </button>
               </div>
             </div>

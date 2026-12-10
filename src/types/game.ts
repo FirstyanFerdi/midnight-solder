@@ -289,6 +289,7 @@ export interface RepairOrder {
   storyEventId?: string;
   powerTested: boolean;
   finalQuality?: number;
+  wasAutoCompleted?: boolean;
   resultTier?: QualityTier;
   challenge?: OrderChallenge;
   mutator?: ModuleMutatorId;
@@ -1287,6 +1288,7 @@ export interface GameState {
       masterworks: number;
       flawlessCount: number;
       bestAccuracy: number;
+      recentAccuracies?: number[];
     }
   >;
   practiceRecords: Record<

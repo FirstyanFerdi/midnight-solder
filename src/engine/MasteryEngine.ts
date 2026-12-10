@@ -29,6 +29,7 @@ export interface MasteryStatEntry {
   masterworks: number;
   flawlessCount: number;
   bestAccuracy: number;
+  recentAccuracies?: number[];
 }
 
 export interface ToolSkinMeta {

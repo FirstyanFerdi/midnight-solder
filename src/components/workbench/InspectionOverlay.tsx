@@ -53,7 +53,10 @@ export function InspectionOverlay() {
   const tapeTasteKnown = useGameStore((s) => s.tapeTasteKnown);
   const giftTapeToCustomer = useGameStore((s) => s.giftTapeToCustomer);
   const zenMode = useGameStore((s) => s.settings.zenMode);
-  const [inspectMode, setInspectMode] = useState<'INTERVIEW' | 'QUICK'>('INTERVIEW');
+  const compactInspection = useGameStore((s) => Boolean(s.settings.compactInspection));
+  const [inspectMode, setInspectMode] = useState<'INTERVIEW' | 'QUICK'>(
+    compactInspection ? 'QUICK' : 'INTERVIEW'
+  );
   const [commissionNegoTried, setCommissionNegoTried] = useState(false);
   const [selectedGuess, setSelectedGuess] = useState<DiagnosticGuessCategory>('SOLDER_JOINT');
   const [giftDrawerOpen, setGiftDrawerOpen] = useState(false);
@@ -61,6 +64,38 @@ export function InspectionOverlay() {
   const [giftReaction, setGiftReaction] = useState<{ text: string; lines?: string[] } | null>(
     null
   );
+
+  useEffect(() => {
+    setInspectMode(compactInspection ? 'QUICK' : 'INTERVIEW');
+  }, [compactInspection, activeQueueCustomerId]);
+
+  useEffect(() => {
+    if (nightSubState !== 'INSPECTION' || !activeQueueCustomerId) return;
+    const onInspectKey = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'a') {
+        e.preventDefault();
+        acceptCustomerOrder('NOW');
+      } else if (k === 's') {
+        const curQc = useGameStore
+          .getState()
+          .queue.find((q) => q.queueId === activeQueueCustomerId);
+        if (curQc && !curQc.requiresSameNight) {
+          e.preventDefault();
+          acceptCustomerOrder('CARRY_OVER');
+        }
+      }
+    };
+    window.addEventListener('keydown', onInspectKey);
+    return () => window.removeEventListener('keydown', onInspectKey);
+  }, [nightSubState, activeQueueCustomerId, acceptCustomerOrder]);
 
   const confettiCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isMasterworkHandover =
@@ -373,13 +408,19 @@ export function InspectionOverlay() {
           </div>
         </div>
 
-        <DialogueBox
-          speaker={profile.name}
-          role={profile.role}
-          portraitCustomerId={profile.id}
-          text={qc.greetingLine}
-          reduceMotion={reduceMotion}
-        />
+        {compactInspection ? (
+          <div className="rounded-lg bg-[#12192B] border border-[#EAE4D3]/15 px-3 py-2 text-xs text-[#EAE4D3]/85">
+            <strong className="text-[#F5A623]">{profile.name}:</strong> "{qc.greetingLine}"
+          </div>
+        ) : (
+          <DialogueBox
+            speaker={profile.name}
+            role={profile.role}
+            portraitCustomerId={profile.id}
+            text={qc.greetingLine}
+            reduceMotion={reduceMotion}
+          />
+        )}
 
         {inspectMode === 'INTERVIEW' && activeInterview?.queueId === qc.queueId && (
           <div className="rounded-xl border border-[#4EF0D0]/35 bg-[#12192B] p-3.5 space-y-3">
@@ -751,7 +792,8 @@ export function InspectionOverlay() {
             className="px-3 py-2.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm hover:brightness-110 flex items-center justify-center gap-1.5"
           >
             <Wrench className="w-4 h-4" />
-            {ID_STRINGS.counter.inspection.acceptNow}
+            <span>{ID_STRINGS.counter.inspection.acceptNow}</span>
+            <kbd className="text-[10px] font-mono px-1 rounded bg-[#0F1423]/15">A</kbd>
           </button>
 
           <button
@@ -771,6 +813,9 @@ export function InspectionOverlay() {
                 ? 'Titip Nonaktif (Same-Night)'
                 : ID_STRINGS.counter.inspection.acceptCarryOver}
             </span>
+            {!qc.requiresSameNight && (
+              <kbd className="text-[10px] font-mono px-1 rounded bg-[#080B14] border border-[#4EF0D0]/30">S</kbd>
+            )}
           </button>
 
           <button

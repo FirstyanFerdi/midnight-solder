@@ -695,5 +695,9 @@ export const AUTO_COMPLETE_BALANCE = {
   allowedTier: 1 as const,
   historySampleSize: 10,
   accuracyFactor: 0.95,
+  minAccuracyFloor: 65,
+  maxAccuracyCap: 94,
   xpMultiplier: 0.5,
+  masteryXpGain: 0,
+  momentumGain: 0,
 } as const;

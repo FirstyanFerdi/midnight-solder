@@ -418,7 +418,22 @@ export function App() {
         setBookOpen((prev) => !prev);
         return;
       }
+      if (pressed === 'm' && phase !== 'TITLE') {
+        e.preventDefault();
+        const curVol = useGameStore.getState().settings.volumeMusic;
+        updateSettings({ volumeMusic: curVol > 0 ? 0 : 0.35 });
+        return;
+      }
       if (phase !== 'NIGHT_SHIFT') return;
+      const st = useGameStore.getState();
+      if (pressed === 'f' && st.nightSubState !== 'STORY_SCENE' && !st.activeNightEventId) {
+        e.preventDefault();
+        const drankFree = st.drinkBeverage('FREE_TUBRUK');
+        if (!drankFree) {
+          st.drinkBeverage('COFFEE');
+        }
+        return;
+      }
       if (pressed === normalizeKey(keyBindings.toggleView)) {
         e.preventDefault();
         toggleViewMode();
@@ -426,6 +441,20 @@ export function App() {
         e.preventDefault();
         togglePause();
       } else if (viewMode === 'WORKBENCH') {
+        if (pressed === 'r') {
+          const curOrder = st.activeOrders.find((o) => o.orderId === st.selectedOrderId);
+          if (curOrder && !curOrder.powerTested && curOrder.modules.every((m) => m.isCompleted)) {
+            e.preventDefault();
+            st.runPowerTestOnSelected();
+            return;
+          }
+        }
+        if (pressed === 'd') {
+          if (st.selectNextActiveOrder()) {
+            e.preventDefault();
+            return;
+          }
+        }
         const toolIdx = keyBindings.tools.findIndex((tk) => normalizeKey(tk) === pressed);
         const mappedTool = toolLayout[toolIdx] ?? TOOL_ORDER[toolIdx];
         if (toolIdx >= 0 && mappedTool) {
@@ -435,7 +464,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, viewMode, keyBindings, toolLayout, toggleViewMode, togglePause, setSelectedTool]);
+  }, [phase, viewMode, keyBindings, toolLayout, toggleViewMode, togglePause, setSelectedTool, updateSettings]);
 
   useEffect(() => {
     if (!feedback) return;

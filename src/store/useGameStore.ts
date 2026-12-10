@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { PersistStorage, StorageValue, persist } from 'zustand/middleware';
 import {
+  AUTO_COMPLETE_BALANCE,
   COMMISSION_BALANCE,
   CRAFTING_BALANCE,
   DAILY_SHIFT_BALANCE,
@@ -245,6 +246,11 @@ import {
 import {
   getSecretVariantForModule,
 } from '../data/techniques';
+import {
+  computeAutoCompleteModuleAccuracy,
+  findNextPendingOrderId,
+  isOrderAutoCompleteEligible,
+} from '../engine/AutoCompleteEngine';
 import { getWorkshopStyleById } from '../data/workshopStyles';
 import { appendPriceHistory } from '../engine/MarketTrendEngine';
 import {
@@ -483,6 +489,8 @@ export interface GameActions {
     }
   ) => void;
   runPowerTestOnSelected: () => void;
+  autoCompleteSelectedOrder: () => boolean;
+  selectNextActiveOrder: () => boolean;
   closeShopToLedger: () => void;
   payRentNormal: () => void;
   takeLandlordLoan: () => void;
@@ -2636,9 +2644,12 @@ export const useGameStore = create<GameStore>()(
           patienceBonus: decorBuffs.patienceBonus,
         });
 
+        const counterSpeedScale =
+          state.viewMode === 'COUNTER' ? state.settings.gameSpeed ?? 1 : 1;
         const minuteRate =
           getGameMinutesPerRealSecond(state.viewMode, state.settings.zenMode) *
-          (scenarioMods?.timeScale ?? 1);
+          (scenarioMods?.timeScale ?? 1) *
+          counterSpeedScale;
         const nextMinutes = Math.min(
           TIME_BALANCE.nightDurationMinutes,
           state.clockMinutes + clampedDelta * minuteRate
@@ -2728,7 +2739,7 @@ export const useGameStore = create<GameStore>()(
 
         const patienceTick = tickPatienceQueue(
           nextQueue,
-          clampedDelta,
+          clampedDelta * counterSpeedScale,
           state.viewMode,
           state.settings.zenMode,
           state.nightSubState === 'INSPECTION' ? state.activeQueueCustomerId : null
@@ -3446,7 +3457,8 @@ export const useGameStore = create<GameStore>()(
             }) +
               mutatorBonus.xpBonus +
               flawlessXpBonus) *
-              getMomentumMultiplier(s.momentumStreak)
+              getMomentumMultiplier(s.momentumStreak) *
+              (order.wasAutoCompleted ? AUTO_COMPLETE_BALANCE.xpMultiplier : 1)
           );
           const xpAward = applyXpAward(s.xp, s.level, s.skillPoints, gainedXp);
           if (xpAward.leveledUpBy > 0) {
@@ -4278,6 +4290,10 @@ export const useGameStore = create<GameStore>()(
             masterworks: prevMastery.masterworks + (cappedAccuracy >= 90 ? 1 : 0),
             flawlessCount: prevMastery.flawlessCount + (result.flawless ? 1 : 0),
             bestAccuracy: Math.max(prevMastery.bestAccuracy, cappedAccuracy),
+            recentAccuracies: [
+              ...(prevMastery.recentAccuracies ?? []),
+              cappedAccuracy,
+            ].slice(-AUTO_COMPLETE_BALANCE.historySampleSize),
           },
         };
         const nextMasteryStars = computeAllMasteryStars(nextMasteryStats);
@@ -4421,6 +4437,76 @@ export const useGameStore = create<GameStore>()(
             'success'
           );
         }
+      },
+
+      autoCompleteSelectedOrder: () => {
+        const state = get();
+        const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
+        if (
+          !isOrderAutoCompleteEligible({
+            order,
+            masteryXp: state.masteryXp,
+            autoCompleteEnabled: state.settings.autoCompleteEnabled,
+            isScenarioRun: Boolean(state.activeScenarioRunId),
+          }) ||
+          !order
+        ) {
+          SoundEngine.playErrorBuzz();
+          return false;
+        }
+        const computedScores: number[] = [];
+        const updatedModules = order.modules.map((m) => {
+          if (m.isCompleted) {
+            computedScores.push(m.accuracyScore);
+            return m;
+          }
+          const acc = computeAutoCompleteModuleAccuracy(m.type, state.masteryStats);
+          computedScores.push(acc);
+          return {
+            ...m,
+            isDiagnosed: true,
+            isCompleted: true,
+            accuracyScore: acc,
+            partQuality: m.partQuality ?? PART_QUALITY_SCORES.original,
+          };
+        });
+        const avgAcc = Math.round(
+          computedScores.reduce((sum, v) => sum + v, 0) / Math.max(1, computedScores.length)
+        );
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          momentumStreak: 0,
+          activeOrders: s.activeOrders.map((o) =>
+            o.orderId === order.orderId
+              ? {
+                  ...o,
+                  screwsRemoved: o.screwsTotal,
+                  dustLevel: 0,
+                  wasAutoCompleted: true,
+                  modules: updatedModules,
+                }
+              : o
+          ),
+        }));
+        get().pushFeedback(
+          `Selesai otomatis (${avgAcc}% akurasi · ½ XP · 0 Momentum). Tekan [R] untuk Uji Nyala.`,
+          'info'
+        );
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      selectNextActiveOrder: () => {
+        const state = get();
+        const nextId = findNextPendingOrderId(state.activeOrders, state.selectedOrderId);
+        if (!nextId) return false;
+        SoundEngine.playSwitchClick();
+        set({
+          selectedOrderId: nextId,
+          viewMode: 'WORKBENCH',
+          nightSubState: 'WORKBENCH',
+        });
+        return true;
       },
 
       closeShopToLedger: () => {

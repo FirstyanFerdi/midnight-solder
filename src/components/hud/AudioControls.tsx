@@ -216,6 +216,88 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
         <div className="mt-4 space-y-4 overflow-y-auto pr-1 flex-1">
           {sectionVisible('GAMEPLAY', 'zen mode kualitas grafis film grain fitur bertahap tampilkan semua rekomendasi buku teknisi') && (
             <>
+              <div className="rounded-lg border border-[#4EF0D0]/30 bg-[#12192B] p-3 space-y-2.5">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
+                  Kualitas Hidup &amp; Kontrol Veteran
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-xs text-[#EAE4D3]">
+                      Kecepatan Jam Konter (di luar mini-game)
+                    </div>
+                    <div className="text-[11px] text-[#EAE4D3]/70">
+                      Mempercepat jam &amp; antrean konter tanpa mengubah kecepatan mini-game.
+                    </div>
+                  </div>
+                  <div className="flex gap-1">
+                    {([1, 1.5, 2] as const).map((spd) => (
+                      <button
+                        key={spd}
+                        type="button"
+                        onClick={() => updateSettings({ gameSpeed: spd })}
+                        className={`px-2.5 py-1 min-h-[30px] rounded text-xs font-mono border ${
+                          (settings.gameSpeed ?? 1) === spd
+                            ? 'border-[#4EF0D0] bg-[#4EF0D0]/20 text-[#4EF0D0] font-bold'
+                            : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75 hover:border-[#EAE4D3]/45'
+                        }`}
+                      >
+                        {spd}x
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer text-xs">
+                  <div>
+                    <div className="font-semibold text-[#EAE4D3]">Inspeksi Padat (Langsung Cek Inti)</div>
+                    <div className="text-[11px] text-[#EAE4D3]/70">
+                      Membuka panel Inspeksi Cepat sebagai bawaan agar penerima order lebih ringkas.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.compactInspection)}
+                    onChange={(e) => updateSettings({ compactInspection: e.target.checked })}
+                    className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer text-xs">
+                  <div>
+                    <div className="font-semibold text-[#EAE4D3]">Selesaikan Otomatis Order Tier 1 (★5)</div>
+                    <div className="text-[11px] text-[#EAE4D3]/70">
+                      Bolehkan penyelesaian cepat untuk order non-cerita Tier 1 bila seluruh modul Peringkat 5 (95% rata-rata akurasi, ½ XP, 0 Penguasaan/Momentum).
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.autoCompleteEnabled)}
+                    onChange={(e) => updateSettings({ autoCompleteEnabled: e.target.checked })}
+                    className="mt-1 h-4 w-4 accent-[#F5A623]"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer text-xs">
+                  <div>
+                    <div className="font-semibold text-[#EAE4D3]">Lewati Animasi Transisi Ringkas</div>
+                    <div className="text-[11px] text-[#EAE4D3]/70">
+                      Mempercepat perpindahan antar kartu tanpa mengorbankan kejelasan.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.skipAnimations)}
+                    onChange={(e) => updateSettings({ skipAnimations: e.target.checked })}
+                    className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                  />
+                </label>
+
+                <div className="text-[10px] font-mono text-[#EAE4D3]/70 border-t border-[#EAE4D3]/10 pt-1.5">
+                  Hotkey Cepat: [B] Buku Teknisi · [M] Mute Musik · [F] Seduh Kopi · [A]/[S] Terima/Titip · [R] Uji Nyala · [D] Order Berikutnya
+                </div>
+              </div>
+
               <label className="flex items-start justify-between gap-4 cursor-pointer">
                 <div>
                   <div className="font-semibold text-sm text-[#EAE4D3]">
