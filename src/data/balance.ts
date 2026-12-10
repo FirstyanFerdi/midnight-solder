@@ -10,6 +10,26 @@ import {
   WeatherType,
 } from '../types/game';
 
+export const REGISTERED_MINI_GAME_TYPES: readonly MiniGameType[] = [
+  'SOLDERING',
+  'COMPONENT_SWAP',
+  'CIRCUIT_ROUTE',
+  'OSCILLOSCOPE',
+  'PROBE_HUNT',
+  'COLOR_CODE',
+  'FLOW_TILES',
+  'BELT_PULLEY',
+  'GEAR_MESH',
+  'TUBE_WARMUP',
+  'DISCHARGE',
+  'TUNER_DIAL',
+  'REFLOW',
+  'LENS_WIPE',
+  'TWEEZER_SALVAGE',
+  'RUST_SCRUB',
+  'COIL_WINDING',
+] as const;
+
 export const SAVE_VERSION = 11;
 export const LEGACY_STORAGE_KEY = 'korslet_kenangan_save_v1';
 export const STORAGE_KEY = 'midnight_solder_save_v1';

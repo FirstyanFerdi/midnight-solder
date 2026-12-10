@@ -171,6 +171,7 @@ export function WorkbenchView() {
   const [holdingScrewIdx, setHoldingScrewIdx] = useState<number | null>(null);
   const [holdProgress, setHoldProgress] = useState(0);
   const holdRafRef = useRef<number>(0);
+  const sparkTimeoutRef = useRef<number | null>(null);
 
   // Partikel debu, percikan baut & kursor alat kustom (update transform DOM langsung tanpa re-render)
   const [particles, setParticles] = useState<DustParticle[]>([]);
@@ -186,10 +187,11 @@ export function WorkbenchView() {
   const [heirloomBenchOpen, setHeirloomBenchOpen] = useState(false);
   const closeMiniGame = useCallback(() => setActiveMiniGameModule(null), []);
 
-  // Bersihkan rAF hold jika unmount atau ganti order
+  // Bersihkan rAF hold dan timer percikan jika unmount atau ganti order
   useEffect(() => {
     return () => {
       if (holdRafRef.current) window.cancelAnimationFrame(holdRafRef.current);
+      if (sparkTimeoutRef.current !== null) window.clearTimeout(sparkTimeoutRef.current);
     };
   }, []);
 
@@ -223,7 +225,11 @@ export function WorkbenchView() {
         setHoldingScrewIdx(null);
         setHoldProgress(0);
         setScrewSpark(true);
-        window.setTimeout(() => setScrewSpark(false), 360);
+        if (sparkTimeoutRef.current !== null) window.clearTimeout(sparkTimeoutRef.current);
+        sparkTimeoutRef.current = window.setTimeout(() => {
+          sparkTimeoutRef.current = null;
+          setScrewSpark(false);
+        }, 360);
         removeScrewOnSelected();
         return;
       }

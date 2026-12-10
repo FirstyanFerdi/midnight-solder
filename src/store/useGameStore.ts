@@ -22,6 +22,7 @@ import {
   MIXTAPE_BALANCE,
   NG_PLUS_BALANCE,
   PART_QUALITY_SCORES,
+  REGISTERED_MINI_GAME_TYPES,
   SAVE_VERSION,
   SCENARIO_BACKUP_KEY,
   SHIFT_BACKUP_KEY,
@@ -146,7 +147,6 @@ import {
 } from '../engine/ChallengeEngine';
 import { evaluateMutatorRewardBonus, rollOrderMutator } from '../engine/MutatorEngine';
 import { computeSalvageLootBonus } from '../engine/games/TweezerSalvageEngine';
-import { getRegisteredMiniGameTypeSet } from '../components/minigames/core/MiniGameRegistry';
 import { CLASSIC_MODULE_TYPES } from '../data/deviceModules';
 import {
   addFlowPartial,
@@ -3188,7 +3188,7 @@ export const useGameStore = create<GameStore>()(
             adaptiveModuleDifficulty: state.adaptiveModuleDifficulty,
             moduleConsecutiveResults: state.moduleConsecutiveResults,
             specialModulesTonight,
-            allowedTypes: getRegisteredMiniGameTypeSet(),
+            allowedTypes: new Set(REGISTERED_MINI_GAME_TYPES),
           },
         });
 

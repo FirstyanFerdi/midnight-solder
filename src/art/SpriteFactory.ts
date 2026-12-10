@@ -254,6 +254,8 @@ function createSurface(width: number, height: number): CachedSpriteSurface {
   return canvas;
 }
 
+const MAX_SPRITE_CACHE_ENTRIES = 256;
+
 class SpriteFactoryImpl {
   private readonly cache = new Map<string, CachedSpriteSurface>();
 
@@ -276,7 +278,12 @@ class SpriteFactoryImpl {
 
     const cacheKey = `${def.id}|${variant}|f${frameIndex}|s${scale}|${flipX ? 'fx' : 'fn'}`;
     const cached = this.cache.get(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      // Segarkan urutan LRU
+      this.cache.delete(cacheKey);
+      this.cache.set(cacheKey, cached);
+      return cached;
+    }
 
     const surface = createSurface(def.width * scale, def.height * scale);
     const ctx = surface.getContext('2d') as
@@ -306,6 +313,12 @@ class SpriteFactoryImpl {
       }
     }
 
+    if (this.cache.size >= MAX_SPRITE_CACHE_ENTRIES) {
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.cache.delete(oldestKey);
+      }
+    }
     this.cache.set(cacheKey, surface);
     return surface;
   }
