@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GAS_TERUS_BALANCE, MINIGAME_SHELL_BALANCE } from '../../../data/balance';
+import { FeelPreset, getModuleFeelPreset } from '../../../data/feelPresets';
 import { TECHNIQUES_BY_ID } from '../../../data/techniques';
 import { formatDateKey } from '../../../engine/DailyShiftEngine';
 import {
@@ -124,6 +125,7 @@ export interface MiniGameShellProps {
   orderSeedOffset?: number;
   isPractice?: boolean;
   ghostEligible?: boolean;
+  feelOverride?: Partial<FeelPreset>;
   onComplete?: (result: MiniGameResult) => void;
   onClose: () => void;
 }
@@ -134,6 +136,7 @@ export function MiniGameShell({
   orderSeedOffset = 0,
   isPractice = false,
   ghostEligible = false,
+  feelOverride,
   onComplete,
   onClose,
 }: MiniGameShellProps) {
@@ -157,6 +160,10 @@ export function MiniGameShell({
   const modMasteryRank = computeModuleMasteryRank(masteryXpMap?.[definition.id] ?? 0);
   const dailySpotlight = useMemo(() => getDailySpotlightModule(formatDateKey()), []);
   const isSpotlightModule = dailySpotlight.moduleType === definition.id;
+  const activeFeel = useMemo(
+    () => ({ ...getModuleFeelPreset(definition.id), ...(feelOverride ?? {}) }),
+    [definition.id, feelOverride]
+  );
 
   const introHintKey = `mod_intro_${definition.id}`;
   const shouldOfferFirstIntro =
@@ -373,6 +380,9 @@ export function MiniGameShell({
       };
       setProgress(1);
       setResultState(finalResult);
+      if (!finalResult.skipped) {
+        SoundEngine.playLedgerTick(clamp(finalResult.accuracy / 100, 0.2, 1));
+      }
       const canOfferGas = shouldOfferGasTerus({
         accuracy: finalResult.accuracy,
         usedAssist: finalResult.usedAssist,
@@ -508,6 +518,11 @@ export function MiniGameShell({
         className={`w-full max-w-xl max-h-[94vh] overflow-y-auto rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-4 sm:p-5 shadow-2xl space-y-3 ${
           settings.reduceMotion ? '' : 'animate-pop-in'
         }`}
+        style={
+          settings.reduceMotion
+            ? undefined
+            : { animationDuration: `${activeFeel.introDurationMs}ms` }
+        }
       >
         {/* Header Seragam */}
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#EAE4D3]/15 pb-2.5">
@@ -908,6 +923,11 @@ export function MiniGameShell({
                   ? `Dilewati · Akurasi ${resultState.accuracy}%`
                   : `Selesai · Akurasi ${resultState.accuracy}%`}
               </div>
+              {!resultState.skipped && resultState.accuracy >= 65 && (
+                <div className="px-2.5 py-0.5 rounded bg-[#142033] border border-[#4EF0D0]/45 text-[10px] font-mono text-[#4EF0D0]">
+                  ✨ {activeFeel.outroSuccessStyle}
+                </div>
+              )}
               {resultState.flawless && !resultState.skipped && (
                 <div className="px-2.5 py-0.5 rounded-full bg-[#1E5631] border border-[#4EF0D0] text-[11px] font-mono font-bold text-[#FFE099]">
                   MOMEN SEMPURNA · Tanpa Kesalahan (+2 XP)
@@ -921,7 +941,11 @@ export function MiniGameShell({
                 </div>
               )}
               <p className="text-[11px] text-[#EAE4D3]/80 italic max-w-xs">
-                "{pickResultMicrocopy(resultState)}"
+                "
+                {!resultState.skipped && resultState.accuracy < 65
+                  ? activeFeel.softFailCue
+                  : pickResultMicrocopy(resultState)}
+                "
               </p>
 
               {gasTerusPhase === 'OFFER' && (

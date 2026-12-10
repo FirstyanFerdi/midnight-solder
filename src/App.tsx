@@ -28,6 +28,9 @@ import { DifficultyPreset, MiniGameType, WorkbenchTool } from './types/game';
 const AssetGallery = lazy(() =>
   import('./components/dev/AssetGallery').then((m) => ({ default: m.AssetGallery }))
 );
+const FeelLabPage = lazy(() =>
+  import('./components/dev/FeelLabPage').then((m) => ({ default: m.FeelLabPage }))
+);
 const EndingScene = lazy(() =>
   import('./components/shop/EndingScene').then((m) => ({ default: m.EndingScene }))
 );
@@ -268,6 +271,11 @@ export function App() {
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('gallery') === '1'
   );
+  const [feelMode, setFeelMode] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('feel') === '1'
+  );
 
   const hasSavedGame = hasAnySavedGameInStorage();
 
@@ -443,6 +451,29 @@ export function App() {
         : feedback?.tone === 'error'
           ? 'bg-[#3E1B18] border-[#E05A47] text-[#E05A47]'
           : 'bg-[#161B2C] border-[#4EF0D0]/60 text-[#EAE4D3]';
+
+  if (feelMode) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#080B14] p-8 font-mono text-sm text-[#4EF0D0]">
+            Memuat Feel Lab...
+          </div>
+        }
+      >
+        <FeelLabPage
+          onExit={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('feel');
+              window.history.replaceState({}, '', url.toString());
+            }
+            setFeelMode(false);
+          }}
+        />
+      </Suspense>
+    );
+  }
 
   if (galleryMode) {
     return (
