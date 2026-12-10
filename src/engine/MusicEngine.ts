@@ -1,5 +1,12 @@
 import { RADIO_BALANCE } from '../data/balance';
-import { CustomMixtape, MixtapeInstrument, MixtapeParams, MusicTrackId, WeatherType } from '../types/game';
+import {
+  AmbienceTierId,
+  CustomMixtape,
+  MixtapeInstrument,
+  MixtapeParams,
+  MusicTrackId,
+  WeatherType,
+} from '../types/game';
 import { GeneratedMixtapeTrack, generateTrack } from './MixtapeEngine';
 import {
   generateBar,
@@ -23,6 +30,7 @@ export interface MusicSyncState {
   volumeMusic: number;
   hasLofiUpgrade: boolean;
   radioActive?: boolean;
+  ambienceTier?: AmbienceTierId;
   customMixtape?: CustomMixtape | null;
   previewParams?: MixtapeParams | null;
 }
@@ -324,6 +332,22 @@ class MusicEngineClass {
       if (hit.step === step) {
         this.playDrumHit(hit.kind, time, hit.velocity * 0.4);
       }
+    }
+
+    // Lapisan harmoni hangat khusus Suasana tingkat Nyaman / Legendaris
+    if (
+      step === 0 &&
+      barIdx % 2 === 0 &&
+      (this.syncParams.ambienceTier === 'NYAMAN' ||
+        this.syncParams.ambienceTier === 'LEGENDARIS')
+    ) {
+      this.playInstrumentVoice(
+        'PAD',
+        this.progression.rootMidi + 19,
+        time,
+        stepSec * 3.8,
+        0.1
+      );
     }
   }
 

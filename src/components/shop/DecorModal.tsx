@@ -3,6 +3,7 @@ import { CheckCircle2, Disc3, Lock, Sparkles, Star, X } from 'lucide-react';
 import { DECOR_SPRITE_BY_ID } from '../../art/sprites/decorSprites';
 import { DECOR_BALANCE } from '../../data/balance';
 import { DECOR_ITEMS, DECOR_SLOT_LABELS, PRESTIGE_SHOP_ITEMS } from '../../data/decorations';
+import { SHOP_THEMES, SHOP_THEMES_BY_ID } from '../../data/themes';
 import { computeDecorBuffs } from '../../engine/DecorEngine';
 import { useGameStore } from '../../store/useGameStore';
 import { DecorSlot } from '../../types/game';
@@ -28,6 +29,8 @@ export function DecorModal({ isOpen, onClose }: DecorModalProps) {
   const money = useGameStore((s) => s.money);
   const ownedDecor = useGameStore((s) => s.ownedDecor);
   const decorSlots = useGameStore((s) => s.decorSlots);
+  const shopTheme = useGameStore((s) => s.shopTheme);
+  const setShopTheme = useGameStore((s) => s.setShopTheme);
   const starsWorkshop = useGameStore((s) => s.starsWorkshop);
   const unlockedPrestigeItems = useGameStore((s) => s.unlockedPrestigeItems);
   const phase = useGameStore((s) => s.phase);
@@ -123,6 +126,29 @@ export function DecorModal({ isOpen, onClose }: DecorModalProps) {
             </span>
           )}
         </div>
+
+        {viewTab === 'SLOTS' && (
+          <div className="px-6 py-2 bg-[#0F1423]/90 border-b border-[#EAE4D3]/10 flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-mono text-[#EAE4D3]/70">Tema Toko:</span>
+            {SHOP_THEMES.map((t) => {
+              const active = shopTheme === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setShopTheme(t.id)}
+                  className={`px-2.5 py-1 rounded border text-[11px] font-mono transition-colors ${
+                    active
+                      ? 'bg-[#1E5631]/75 border-[#4EF0D0] text-[#EAE4D3] font-bold'
+                      : 'bg-[#161B2C] border-[#EAE4D3]/20 text-[#EAE4D3]/75 hover:border-[#F5A623]'
+                  }`}
+                >
+                  {t.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {viewTab === 'PRESTIGE' ? (
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
@@ -261,6 +287,15 @@ export function DecorModal({ isOpen, onClose }: DecorModalProps) {
                         <div className="font-bold text-sm text-[#EAE4D3]">{item.name}</div>
                         <p className="text-xs text-[#EAE4D3]/75 mt-0.5">{item.description}</p>
                         <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-mono">
+                          <span
+                            className={`px-1.5 py-0.5 rounded bg-[#0F1423] border ${
+                              item.themeTag === shopTheme
+                                ? 'border-[#4EF0D0]/50 text-[#4EF0D0]'
+                                : 'border-[#EAE4D3]/15 text-[#EAE4D3]/65'
+                            }`}
+                          >
+                            {SHOP_THEMES_BY_ID[item.themeTag]?.name ?? item.themeTag}
+                          </span>
                           {item.focusBonus && (
                             <span className="px-1.5 py-0.5 rounded bg-[#0F1423] text-[#4EF0D0]">
                               +{item.focusBonus} Fokus Awal

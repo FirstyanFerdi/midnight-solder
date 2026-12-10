@@ -60,6 +60,8 @@ import {
   computeNeighborhoodBonuses,
   getTotalGangWarmth,
 } from '../engine/NeighborhoodEngine';
+import { evaluateShopAmbience } from '../engine/AmbienceEngine';
+import { SHOP_THEMES_BY_ID } from '../data/themes';
 import {
   formatRadioCaption,
   isRadioStationAvailable,
@@ -270,6 +272,7 @@ import {
   PerkId,
   QueueCustomer,
   RepairOrder,
+  ShopThemeId,
   TutorialProgress,
   UpgradeId,
   ViewMode,
@@ -469,6 +472,7 @@ export interface GameActions {
   selectMusicTrack: (trackId: MusicTrackId) => boolean;
   buyAndEquipDecor: (itemId: string) => boolean;
   equipDecorToSlot: (slot: DecorSlot, itemId: string | null) => boolean;
+  setShopTheme: (themeId: ShopThemeId) => void;
   buyPrestigeItem: (prestigeId: string) => boolean;
   selectNightCard: (cardId: string) => void;
   setDifficultyPreset: (preset: DifficultyPreset) => void;
@@ -795,6 +799,32 @@ function findReadyOrderForQueue(
       o.deviceId === cust.deviceId &&
       o.status === 'READY'
   );
+}
+
+function computeLiveAmbience(s: GameState) {
+  const activeCustomTape = s.activeTapeId
+    ? s.tapesOwned.find((t) => t.id === s.activeTapeId) ?? null
+    : null;
+  return evaluateShopAmbience({
+    shopTheme: s.shopTheme,
+    decorSlots: s.decorSlots,
+    equippedCosmetics: s.equippedCosmetics,
+    selectedTrack: s.selectedTrack,
+    activeCustomTape,
+    hasLofiPlayer: s.ownedUpgrades.includes('pemutar_lofi'),
+    weather: s.weather,
+    clockMinutes: s.clockMinutes,
+    hasCatBaut: s.ownedUpgrades.includes('kucing_baut'),
+    catState: s.catState,
+    neighborhoodWarmth: s.neighborhoodWarmth,
+    etalaseHeirloomIds: s.etalaseHeirloomIds,
+    activeHeirloomIds: s.activeHeirloomIds,
+    heirlooms: s.heirlooms,
+    lastOrderCleanliness: s.lastOrderCleanliness,
+    flow: s.flow,
+    displayShelf: s.displayShelf,
+    zenMode: s.settings.zenMode,
+  });
 }
 
 let feedbackSeq = 1;
@@ -2559,8 +2589,10 @@ export const useGameStore = create<GameStore>()(
         let rejectedFull = false;
 
         const gangBonuses = computeNeighborhoodBonuses(state.neighborhoodWarmth);
+        const ambienceEval = computeLiveAmbience(extractGameState(state));
         const patienceMult =
-          stats.customerPatienceMultiplier * (1 + gangBonuses.extraPatienceRate);
+          stats.customerPatienceMultiplier *
+          (1 + gangBonuses.extraPatienceRate + ambienceEval.patienceBonusRate);
 
         if (nextMinutes < TIME_BALANCE.nightDurationMinutes) {
           nextArrivals = state.scheduledArrivals.map((arr, idx) => {
@@ -2575,6 +2607,14 @@ export const useGameStore = create<GameStore>()(
                   patienceMult,
                   state.isWeekendRush
                 );
+                if (
+                  !qc.storyEventId &&
+                  ambienceEval.storyDialogueBonusChance > 0 &&
+                  createSeededRng(state.seed + state.day * 79 + idx * 17)() <
+                    ambienceEval.storyDialogueBonusChance
+                ) {
+                  qc.greetingLine = `${qc.greetingLine} (Suasana bengkelmu ${ambienceEval.tierLabel.toLowerCase()} sekali malam ini—bikin betah!)`;
+                }
                 nextQueue = [...nextQueue, qc];
                 spawnedAny = true;
               } else {
@@ -2657,6 +2697,7 @@ export const useGameStore = create<GameStore>()(
         set({
           clockMinutes: nextMinutes,
           focus: nextFocus,
+          ambienceScore: ambienceEval.score,
           scheduledArrivals: nextArrivals,
           queue: patienceTick.nextQueue,
           reputation: nextRep,
@@ -2693,8 +2734,8 @@ export const useGameStore = create<GameStore>()(
             0
           );
           const posBias = Math.min(
-            GANG_WARMTH_BALANCE.maxPositiveEventBias,
-            totalWarmth * 0.005
+            GANG_WARMTH_BALANCE.maxPositiveEventBias + 0.1,
+            totalWarmth * 0.005 + ambienceEval.positiveEventChanceBonus
           );
           const ev = pickNextNightEvent({
             day: state.day,
@@ -2727,11 +2768,12 @@ export const useGameStore = create<GameStore>()(
           const rng = createSeededRng(state.seed + state.day * 33 + state.dailyStats.repairsCompleted);
           const adaptive = evaluateAdaptiveDifficulty(state);
           const cardMods = getNightCardModifiers(state.activeNightCardId);
+          const amb = computeLiveAmbience(extractGameState(state));
           let payout = calculateRepairPayout(readyOrder, rng(), {
             flowLevel: state.flow,
             zenMode: state.settings.zenMode,
             difficultyPreset: state.difficultyPreset,
-            extraTipMultiplier: adaptive.tipBonus + cardMods.tipMultiplierDelta,
+            extraTipMultiplier: adaptive.tipBonus + cardMods.tipMultiplierDelta + amb.tipBonusRate,
             servicePayMultiplierDelta: cardMods.servicePayMultiplierDelta,
             completedAtRealMs: Date.now(),
             applyCustomerTraits: true,
@@ -3483,6 +3525,14 @@ export const useGameStore = create<GameStore>()(
                   )
                 : s.mailbox,
             flow: nextFlow,
+            lastOrderCleanliness: clamp(100 - order.dustLevel, 0, 100),
+            ambienceScore: computeLiveAmbience({
+              ...extractGameState(s),
+              flow: nextFlow,
+              lastOrderCleanliness: clamp(100 - order.dustLevel, 0, 100),
+              displayShelf: nextDisplayShelf,
+              memoriesUnlocked: memEval.nextUnlockedIds,
+            }).score,
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
             skillPoints: xpAward.nextSkillPoints,
@@ -4718,6 +4768,7 @@ export const useGameStore = create<GameStore>()(
           queueCount: state.queue.length,
           seed: state.seed,
           stepTick: state.clockMinutes + state.day * 37,
+          ambienceScore: state.ambienceScore,
         });
 
         // Komentar nyeleneh jarang (maks 2/malam, tidak saat dialog cerita)
@@ -4841,7 +4892,10 @@ export const useGameStore = create<GameStore>()(
           return false;
         }
         SoundEngine.playSwitchClick();
-        set({ selectedTrack: trackId });
+        set((s) => ({
+          selectedTrack: trackId,
+          ambienceScore: computeLiveAmbience({ ...extractGameState(s), selectedTrack: trackId }).score,
+        }));
         saveStateToLocalStorage(extractGameState(get()));
         return true;
       },
@@ -4868,15 +4922,23 @@ export const useGameStore = create<GameStore>()(
         const nextOwned = [...state.ownedDecor, itemId];
         const eq = equipDecorItem(state.decorSlots, nextOwned, itemId, item.slot);
         SoundEngine.playSuccessTing();
-        set((s) => ({
-          money: s.money - item.cost,
-          ownedDecor: nextOwned,
-          decorSlots: eq.ok ? eq.nextSlots : s.decorSlots,
-          dailyStats: {
-            ...s.dailyStats,
-            expenses: s.dailyStats.expenses + item.cost,
-          },
-        }));
+        set((s) => {
+          const nextSlots = eq.ok ? eq.nextSlots : s.decorSlots;
+          return {
+            money: s.money - item.cost,
+            ownedDecor: nextOwned,
+            decorSlots: nextSlots,
+            ambienceScore: computeLiveAmbience({
+              ...extractGameState(s),
+              decorSlots: nextSlots,
+              ownedDecor: nextOwned,
+            }).score,
+            dailyStats: {
+              ...s.dailyStats,
+              expenses: s.dailyStats.expenses + item.cost,
+            },
+          };
+        });
         get().pushFeedback(`Dekorasi dipasang: ${item.name}!`, 'success');
         get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
@@ -4897,10 +4959,28 @@ export const useGameStore = create<GameStore>()(
           return false;
         }
         SoundEngine.playSwitchClick();
-        set({ decorSlots: eq.nextSlots });
+        set((s) => ({
+          decorSlots: eq.nextSlots,
+          ambienceScore: computeLiveAmbience({ ...extractGameState(s), decorSlots: eq.nextSlots })
+            .score,
+        }));
         get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
         return true;
+      },
+
+      setShopTheme: (themeId) => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          shopTheme: themeId,
+          ambienceScore: computeLiveAmbience({ ...extractGameState(s), shopTheme: themeId }).score,
+        }));
+        const meta = SHOP_THEMES_BY_ID[themeId];
+        if (meta) {
+          get().pushFeedback(`Tema toko diatur ke "${meta.name}".`, 'success');
+        }
+        saveStateToLocalStorage(extractGameState(get()));
       },
 
       buyPrestigeItem: (prestigeId) => {

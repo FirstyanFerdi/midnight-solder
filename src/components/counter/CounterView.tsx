@@ -54,6 +54,8 @@ export function CounterView() {
   const heirlooms = useGameStore((s) => s.heirlooms);
   const activeHeirloomIds = useGameStore((s) => s.activeHeirloomIds);
   const etalaseHeirloomIds = useGameStore((s) => s.etalaseHeirloomIds);
+  const shopTheme = useGameStore((s) => s.shopTheme);
+  const ambienceScore = useGameStore((s) => s.ambienceScore);
   const equippedCosmetics = useGameStore((s) => s.equippedCosmetics);
   const lastHandoverMessage = useGameStore((s) => s.lastHandoverMessage);
 
@@ -108,6 +110,8 @@ export function CounterView() {
           litNeighborWindows={gangBonuses.litWindowsCount}
           displayCraftSpriteIds={displayCraftSpriteIds}
           etalaseHeirlooms={etalaseHeirloomList}
+          ambienceScore={ambienceScore}
+          shopTheme={shopTheme}
           onLightning={() => {
             SoundEngine.playThunder();
             advanceCatBehavior(true);

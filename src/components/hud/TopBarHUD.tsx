@@ -8,6 +8,7 @@ import { ACHIEVEMENTS } from '../../data/achievements';
 import { MEMORY_FRAGMENTS } from '../../data/memories';
 import { MUSIC_CASSETTES_BY_ID } from '../../data/musicTracks';
 import { NIGHT_CARDS_BY_ID } from '../../data/nightCards';
+import { classifyAmbienceTier, AMBIENCE_TIERS } from '../../engine/AmbienceEngine';
 import { getFlowTipMultiplierBonus } from '../../engine/FlowEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -26,6 +27,7 @@ interface TopBarHUDProps {
   onOpenPractice: () => void;
   onOpenNeighborhood?: () => void;
   onOpenTapeDeck?: () => void;
+  onOpenAmbience?: () => void;
 }
 
 export function TopBarHUD({
@@ -38,6 +40,7 @@ export function TopBarHUD({
   onOpenPractice,
   onOpenNeighborhood,
   onOpenTapeDeck,
+  onOpenAmbience,
 }: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
@@ -61,6 +64,9 @@ export function TopBarHUD({
     ? tapesOwned.find((t) => t.id === activeTapeId) ?? null
     : null;
   const flow = useGameStore((s) => s.flow);
+  const ambienceScore = useGameStore((s) => s.ambienceScore);
+  const ambienceTierId = classifyAmbienceTier(ambienceScore);
+  const ambienceTier = AMBIENCE_TIERS[ambienceTierId];
   const starsWorkshop = useGameStore((s) => s.starsWorkshop);
   const ngPlusCount = useGameStore((s) => s.ngPlusCount);
   const dailyShiftState = useGameStore((s) => s.dailyShiftState);
@@ -154,6 +160,24 @@ export function TopBarHUD({
             {flowBonusPercent > 0 ? ` +${flowBonusPercent}%` : ''}
           </span>
         </div>
+
+        {onOpenAmbience && (
+          <button
+            type="button"
+            onClick={onOpenAmbience}
+            title={`Suasana Toko: ${ambienceTier.label} (${ambienceScore}/100) — Klik untuk lihat penyebab & tema`}
+            aria-label={`Suasana Toko ${ambienceTier.label} skor ${ambienceScore}`}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded border border-[#EAE4D3]/20 bg-[#161B2C]/85 hover:border-[#F5A623] text-[11px] font-mono shrink-0 transition-colors"
+          >
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: ambienceTier.accentHex }}
+              aria-hidden="true"
+            />
+            <span className="text-[#EAE4D3]/85">{ambienceTier.label}</span>
+            <span className="font-bold text-[#F5A623]">{ambienceScore}</span>
+          </button>
+        )}
 
         {phase === 'NIGHT_SHIFT' && (
           <div className="text-xs font-mono flex items-center gap-1.5 shrink-0">

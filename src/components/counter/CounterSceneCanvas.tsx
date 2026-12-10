@@ -18,9 +18,15 @@ import {
   HEIRLOOM_SPRITE_BY_ID,
 } from '../../art/sprites/heirloomSprites';
 import { PROP_DESK_LAMP_SPRITE } from '../../art/sprites/foundationSprites';
+import { SHOP_THEMES_BY_ID } from '../../data/themes';
 import { WEATHER_BALANCE } from '../../data/balance';
 import { getQualityConfig } from '../../engine/QualityEngine';
-import { GraphicsQuality, HeirloomProgressState, WeatherType } from '../../types/game';
+import {
+  GraphicsQuality,
+  HeirloomProgressState,
+  ShopThemeId,
+  WeatherType,
+} from '../../types/game';
 import { createSeededRng } from '../../utils/rng';
 
 export interface CounterSceneCanvasProps {
@@ -39,6 +45,8 @@ export interface CounterSceneCanvasProps {
   litNeighborWindows?: number;
   displayCraftSpriteIds?: string[];
   etalaseHeirlooms?: HeirloomProgressState[];
+  ambienceScore?: number;
+  shopTheme?: ShopThemeId;
   onLightning?: () => void;
 }
 
@@ -113,6 +121,8 @@ export function CounterSceneCanvas({
   litNeighborWindows = 3,
   displayCraftSpriteIds = [],
   etalaseHeirlooms = [],
+  ambienceScore = 38,
+  shopTheme = 'AMBER_KLASIK',
   onLightning,
 }: CounterSceneCanvasProps) {
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -138,6 +148,8 @@ export function CounterSceneCanvas({
     litNeighborWindows,
     displayCraftSpriteIds,
     etalaseHeirlooms,
+    ambienceScore,
+    shopTheme,
   });
   propsRef.current = {
     weather,
@@ -154,6 +166,8 @@ export function CounterSceneCanvas({
     litNeighborWindows,
     displayCraftSpriteIds,
     etalaseHeirlooms,
+    ambienceScore,
+    shopTheme,
   };
 
   const onLightningRef = useRef(onLightning);
@@ -885,6 +899,13 @@ export function CounterSceneCanvas({
       }
 
       // === LIGHTING COMPOSITE OFF-SCREEN PASS ===
+      const ambRatio = Math.max(0.25, Math.min(1, (cur.ambienceScore ?? 38) / 100));
+      const themeSpec = cur.shopTheme ? SHOP_THEMES_BY_ID[cur.shopTheme] : null;
+      lightSources[0].radius = Math.round(112 + ambRatio * 46);
+      lightSources[0].intensity = 0.72 + ambRatio * 0.34;
+      lightSources[0].color = themeSpec ? themeSpec.lampTintHex : PALETTE.amber3;
+      lightSources[3].intensity = 0.32 + ambRatio * 0.35;
+
       flashlightSpots[0].x = ptr.logX;
       flashlightSpots[0].y = ptr.logY;
       lightingRef.current?.renderLighting(ctx, {

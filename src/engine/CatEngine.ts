@@ -33,6 +33,7 @@ export interface CatContext {
   queueCount: number;
   seed: number;
   stepTick: number;
+  ambienceScore?: number;
 }
 
 /**
@@ -77,6 +78,15 @@ export function stepCatState(
     return {
       ...current,
       state: 'WATCH_RAIN',
+      location: 'COUNTER',
+    };
+  }
+
+  // Suasana Nyaman/Legendaris (>=75) -> Baut betah rebahan/mendengkur di konter
+  if ((ctx.ambienceScore ?? 0) >= 75 && rng() < 0.6) {
+    return {
+      ...current,
+      state: rng() < 0.5 ? 'PURR' : 'SLEEP',
       location: 'COUNTER',
     };
   }

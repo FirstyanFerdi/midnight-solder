@@ -10,6 +10,7 @@ import { MemoryUnlockToast } from './components/hud/MemoryUnlockToast';
 import { TopBarHUD } from './components/hud/TopBarHUD';
 import { TutorialOverlay } from './components/hud/TutorialOverlay';
 import { DIFFICULTY_PRESETS } from './data/balance';
+import { classifyAmbienceTier } from './engine/AmbienceEngine';
 import {
   hasAnySavedGameInStorage,
   inspectStoredSaveStatus,
@@ -81,6 +82,11 @@ const TapeDeckModal = lazy(() =>
     default: m.TapeDeckModal,
   }))
 );
+const AmbiencePanelModal = lazy(() =>
+  import('./components/hud/AmbiencePanelModal').then((m) => ({
+    default: m.AmbiencePanelModal,
+  }))
+);
 const MorningPrepModal = lazy(() =>
   import('./components/shop/MorningPrepModal').then((m) => ({
     default: m.MorningPrepModal,
@@ -138,6 +144,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
   const closingRitualActive = useGameStore((s) => s.closingRitualActive);
   const tapesOwned = useGameStore((s) => s.tapesOwned);
   const activeTapeId = useGameStore((s) => s.activeTapeId);
+  const ambienceScore = useGameStore((s) => s.ambienceScore);
   const activeCustomTape = activeTapeId
     ? tapesOwned.find((t) => t.id === activeTapeId) ?? null
     : null;
@@ -160,6 +167,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
       volumeMusic,
       hasLofiUpgrade: ownedUpgrades.includes('pemutar_lofi'),
       radioActive,
+      ambienceTier: classifyAmbienceTier(ambienceScore),
       customMixtape: activeCustomTape,
     });
   }, [
@@ -167,6 +175,7 @@ function NightShiftMusicSync({ galleryMode }: { galleryMode: boolean }) {
     nightSubState,
     weather,
     flow,
+    ambienceScore,
     clockMinuteStep,
     selectedTrack,
     volumeMusic,
@@ -250,6 +259,7 @@ export function App() {
   } | null>(null);
   const [neighborhoodOpen, setNeighborhoodOpen] = useState(false);
   const [tapeDeckOpen, setTapeDeckOpen] = useState(false);
+  const [ambienceOpen, setAmbienceOpen] = useState(false);
   const [safeModePrompt, setSafeModePrompt] = useState<{
     errorText: string;
     rawCorruptText?: string;
@@ -490,6 +500,7 @@ export function App() {
           onOpenPractice={() => setPracticeOpen(true)}
           onOpenNeighborhood={() => setNeighborhoodOpen(true)}
           onOpenTapeDeck={() => setTapeDeckOpen(true)}
+          onOpenAmbience={() => setAmbienceOpen(true)}
         />
       )}
 
@@ -881,6 +892,14 @@ export function App() {
           <TapeDeckModal
             isOpen={tapeDeckOpen}
             onClose={() => setTapeDeckOpen(false)}
+          />
+        </Suspense>
+      )}
+      {ambienceOpen && (
+        <Suspense fallback={null}>
+          <AmbiencePanelModal
+            isOpen={ambienceOpen}
+            onClose={() => setAmbienceOpen(false)}
           />
         </Suspense>
       )}

@@ -1,4 +1,4 @@
-import { CosmeticCategory } from '../types/game';
+import { CosmeticCategory, ShopThemeId } from '../types/game';
 
 export interface CosmeticItem {
   id: string;
@@ -6,6 +6,7 @@ export interface CosmeticItem {
   category: CosmeticCategory;
   price: number;
   styleTag: string;
+  themeTag?: ShopThemeId;
   description: string;
 }
 
@@ -78,6 +79,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'JACKET',
     price: 0,
     styleTag: 'DENIM',
+    themeTag: 'AMBER_KLASIK',
     description: 'Denim tebal penuh kantong tempat menyimpan pinset dan obeng mini.',
   },
   {
@@ -86,6 +88,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'JACKET',
     price: 18_000,
     styleTag: 'APRON',
+    themeTag: 'KAYU_HANGAT',
     description: 'Anti cipratan fluks dengan saku dada khusus rol timah.',
   },
   {
@@ -94,6 +97,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'JACKET',
     price: 22_000,
     styleTag: 'HOODIE',
+    themeTag: 'NEON_BASAH',
     description: 'Kain katun hangat buat berjaga saat badai melewati tengah malam.',
   },
   {
@@ -102,6 +106,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'JACKET',
     price: 24_000,
     styleTag: 'FLANNEL',
+    themeTag: 'KEBUN_KECIL',
     description: 'Santai tapi tetap rapi menyambut pelanggan kenalan lama.',
   },
   {
@@ -110,6 +115,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'JACKET',
     price: 32_000,
     styleTag: 'LAB',
+    themeTag: 'LAB_RETRO',
     description: 'Potongan bersih dengan banyak tempat menjepit pulpen uji.',
   },
   {
@@ -118,6 +124,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'JACKET',
     price: 35_000,
     styleTag: 'PARKA',
+    themeTag: 'PANGGUNG_LOFI',
     description: 'Terinspirasi mantel anti-gerimis milik Raka di menara.',
   },
 
@@ -136,6 +143,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'HAT',
     price: 14_000,
     styleTag: 'CAP',
+    themeTag: 'AMBER_KLASIK',
     description: 'Klasik anak bengkel sore supaya tidak silau lampu gantung.',
   },
   {
@@ -144,6 +152,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'HAT',
     price: 16_000,
     styleTag: 'BEANIE',
+    themeTag: 'KAYU_HANGAT',
     description: 'Rajutan hangat warna bebas untuk malam dingin berangin.',
   },
   {
@@ -152,6 +161,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'HAT',
     price: 20_000,
     styleTag: 'VISOR',
+    themeTag: 'LAB_RETRO',
     description: 'Mika hijau teduh pelindung mata saat menatap papan hijau PCB.',
   },
   {
@@ -160,6 +170,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'HAT',
     price: 25_000,
     styleTag: 'BERET',
+    themeTag: 'PANGGUNG_LOFI',
     description: 'Gaya pengamat audio yang hobi mengkalibrasi jarum VU.',
   },
   {
@@ -168,6 +179,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'HAT',
     price: 28_000,
     styleTag: 'CAT',
+    themeTag: 'NEON_BASAH',
     description: 'Dibuat iseng agar pelanggan tersenyum begitu masuk pintu.',
   },
 
@@ -186,6 +198,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'ACCESSORY',
     price: 15_000,
     styleTag: 'GLASSES',
+    themeTag: 'LAB_RETRO',
     description: 'Frame tipis untuk membaca kode angka IC berukuran mikro.',
   },
   {
@@ -194,6 +207,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'ACCESSORY',
     price: 24_000,
     styleTag: 'LOUPE',
+    themeTag: 'AMBER_KLASIK',
     description: 'Lensa monokular terpasang keren di pinggir kening.',
   },
   {
@@ -202,6 +216,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'ACCESSORY',
     price: 18_000,
     styleTag: 'HEADBAND',
+    themeTag: 'PANGGUNG_LOFI',
     description: 'Hadiah khas Mas Rio — menahan keringat saat lembur jam dua.',
   },
   {
@@ -210,6 +225,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'ACCESSORY',
     price: 22_000,
     styleTag: 'SCARF',
+    themeTag: 'KEBUN_KECIL',
     description: 'Lingkar leher hangat untuk malam hujan berangin.',
   },
   {
@@ -218,6 +234,7 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     category: 'ACCESSORY',
     price: 20_000,
     styleTag: 'PIN',
+    themeTag: 'NEON_BASAH',
     description: 'Pin kecil bergambar kepala kucing di kerah baju.',
   },
 ];
