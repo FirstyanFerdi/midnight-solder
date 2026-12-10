@@ -8,6 +8,7 @@ import { INTERVIEW_DETAIL_DIALOGUES } from './interviewDetails';
 import { K_DIALOGUES } from './k';
 import { MICRO_STORY_DIALOGUES } from './microStories';
 import { MIRA_DIALOGUES } from './mira';
+import { MOMENTS_AND_CROSSOVERS_DIALOGUES } from './momentsAndCrossovers';
 import { RAKA_DIALOGUES } from './raka';
 import { SARI_DIALOGUES } from './sari';
 import { SEASON_DIALOGUES } from './seasons';
@@ -27,4 +28,5 @@ export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...INTERN_DIMAS_DIALOGUES,
   ...SEASON_DIALOGUES,
   ...TAPE_GIFT_DIALOGUES,
+  ...MOMENTS_AND_CROSSOVERS_DIALOGUES,
 };

@@ -686,6 +686,181 @@ const SPECS: readonly MicroStorySpec[] = [
       'Saran medis terselip hangat di antara aroma timah panas dan rintik hujan.',
     ],
   },
+  // +6 Mikro-Cerita ke-3 untuk 6 Warga Tetap (masing-masing kini 3 mikro-cerita)
+  {
+    id: 'ms_darma_kartu_giliran',
+    customerId: 'cust_darma',
+    title: 'Jadwal Ronda Baru RW 04',
+    n1: [
+      'Pak Darma menunjukkan papan jadwal ronda berkilau plastik laminating baru dari Mas Jono.',
+      '"Sekarang semua regu bawa senter yang dulu sempat sekarat terus kau hidupkan kembali!"',
+    ],
+    n2: [
+      '"Kalau jam dua lewat masih dengar langkah sepatu di depan ruko, itu regu dua menyapa lampu bengkelmu."',
+    ],
+    choices: [
+      {
+        id: 'salut_ronda',
+        label: '"Terima kasih sudah menjaga blok ini tetap aman, Pak Darma."',
+        reply: ['"Kita tim malam, Mas! Nih Bapak bawakan gulungan kabel cadangan buat laci."'],
+        effects: [{ type: 'giveItem', item: 'copperWire', amount: 2 }],
+      },
+      {
+        id: 'titip_kopi',
+        label: '"Kalau butuh air mendidih buat kopi ronda, ketuk saja pintunya."',
+        reply: ['"Siap! Warga satu RW makin bangga sama bengkel 17A!"'],
+        effects: [{ type: 'addReputation', delta: 3 }],
+      },
+    ],
+    n4: [
+      'Peluit bambu Pak Darma berbunyi ringan di kejauhan saat beliau melanjutkan patroli.',
+    ],
+  },
+  {
+    id: 'ms_rina_speaker_warung',
+    customerId: 'cust_rina',
+    title: 'Daftar Lagu Warung Mbak Rina',
+    n1: [
+      'Mbak Rina mampir sebentar membawa kantong plastik kecil berisi kaset dan resistor sisa.',
+      '"Sejak speaker kedai nggak kresek lagi, langganan subuh malah ikut nyanyi pelan bareng radio!"',
+    ],
+    n2: [
+      '"Ada anak SMA sampai nanya bagaimana sih tombol volume tua itu bisa terasa enteng lagi diputar."',
+    ],
+    choices: [
+      {
+        id: 'rahasia_semprot',
+        label: '"Bersihkan debunya dan jangan dipaksa memutar mentok, Mbak."',
+        reply: ['"Noted, Kak Teknisi! Nih kopi sachetan manis buat malam hujan ini."'],
+        effects: [{ type: 'giveItem', item: 'coffeeBuff', amount: 2 }],
+      },
+      {
+        id: 'minta_gorengan',
+        label: '"Suatu malam saya mampir tukar lagu dengan gorengan hangat ya."',
+        reply: ['"Boleh banget! Pisang goreng wijen gratis satu piring menunggu!"'],
+        effects: [{ type: 'addMoney', amount: 15_000 }],
+      },
+    ],
+    n4: [
+      'Mbak Rina kembali menyeberang jalan sambil bersenandung mengikuti lagu radio gang.',
+    ],
+  },
+  {
+    id: 'ms_bagas_skripsi_tuntas',
+    customerId: 'cust_bagas',
+    title: 'Presentasi Beres, Handheld Nyala',
+    n1: [
+      'Mas Bagas muncul dengan wajah jauh lebih cerah daripada dua minggu lalu.',
+      '"Bang! Sidang seminar beres mulus—dan konsol handheld jadulku ikutan jadi pahlawan penghilang stres!"',
+    ],
+    n2: [
+      '"Anak kos sebelah sampai ikut antre main tebak skor tiap malam minggu."',
+    ],
+    choices: [
+      {
+        id: 'selamat_bagas',
+        label: '"Mantap, Bagas! Jangan lupa istirahat cukup juga."',
+        reply: ['"Siap Bang! Ini kutitipkan baterai sabuk ekstra dari teman kosan."'],
+        effects: [{ type: 'giveItem', item: 'batteryBelt', amount: 2 }],
+      },
+      {
+        id: 'tantang_skor',
+        label: '"Kapan-kapan coba rekor modul di bengkel juga nggak kalah seru lho."',
+        reply: ['"Hahaha siap! Nih kutambahi bonus uang jajan syukuran!"'],
+        effects: [{ type: 'addMoney', amount: 20_000 }],
+      },
+    ],
+    n4: [
+      'Langkah cepat Mas Bagas di trotoar terdengar penuh semangat menuju kosannya.',
+    ],
+  },
+  {
+    id: 'ms_ningsih_sarung_debu',
+    customerId: 'cust_ningsih',
+    title: 'Sarung Kain Penutup Solder',
+    n1: [
+      'Bu Ningsih membentangkan sehelai kain katun bermotif kotak cokelat hangat di depan meja.',
+      '"Ibu jahitkan penutup debu ukuran meja solder biar malam hari pas tutup nggak gampang berkarat."',
+    ],
+    n2: [
+      '"Mesin jahit yang kemarin kau benarkan jahitannya rapat dan halus sekali sekarang."',
+    ],
+    choices: [
+      {
+        id: 'terima_kain',
+        label: '"Ya ampun, rapi sekali jahitannya! Terima kasih banyak, Bu Ningsih."',
+        reply: ['"Sama-sama, Nak. Ibu juga sisipkan dua kapasitor simpanan adik di belakang."'],
+        effects: [{ type: 'giveItem', item: 'capacitor', amount: 2 }],
+      },
+      {
+        id: 'rawat_terus',
+        label: '"Kalau dinamo mesin jahit terasa agak berat lagi, langsung kabari saya."',
+        reply: ['"Pasti! Doa Ibu selalu buat kelancaran bengkel tengah malam ini."'],
+        effects: [{ type: 'addReputation', delta: 4 }],
+      },
+    ],
+    n4: [
+      'Kain penutup buatan Bu Ningsih membuat meja kerja terlihat jauh lebih terawat.',
+    ],
+  },
+  {
+    id: 'ms_hendrik_kaset_langka',
+    customerId: 'cust_hendrik',
+    title: 'Pita Chrome 1986 di Rak Belakang',
+    n1: [
+      'Om Hendrik memegang dua kotak kaset bening berpita cokelat tua.',
+      '"Saya baru beres menyortir rak loteng. Tape deck yang kau servis kemarin memutar kaset ini tanpa satu kerutan!"',
+    ],
+    n2: [
+      '"Di dalamnya ternyata rekaman pengamen kroncong gang ini dua puluh lima tahun lalu."',
+    ],
+    choices: [
+      {
+        id: 'puji_arsip_hendrik',
+        label: '"Benda seperti ini pantas didengarkan bersama Pak Hendra juga, Om."',
+        reply: ['"Ide bagus! Lain sore kutunjukkan ke beliau. Ini bonus uang kopi buatmu."'],
+        effects: [{ type: 'addMoney', amount: 22_000 }],
+      },
+      {
+        id: 'rawat_head',
+        label: '"Pastikan head kaset sering dibersihkan kapas tipis supaya pita tua tetap awet."',
+        reply: ['"Siap! Nih sekalian ada IC suara bagus dari koleksi bekas studio paman."'],
+        effects: [{ type: 'giveItem', item: 'icChip', amount: 1 }],
+      },
+    ],
+    n4: [
+      'Om Hendrik memasukkan kaset antik ke saku jaket wolnya dengan senyum puas.',
+    ],
+  },
+  {
+    id: 'ms_tania_poster_baru',
+    customerId: 'cust_tania',
+    title: 'Palet Warna Neon & Amber',
+    n1: [
+      'Kak Tania menyandarkan tabung poster bergambar logo bengkel dengan tipografi piksel rapi.',
+      '"Iseng bikin konsep poster kecil waktu istirahat dari deadline klien. Cocok nggak sama tema bengkelmu?"',
+    ],
+    n2: [
+      '"Aku memperhatikan pantulan lampu meja dan papan namamu—ternyata komposisi warnanya sangat menenangkan."',
+    ],
+    choices: [
+      {
+        id: 'pasang_poster',
+        label: '"Wah, keren banget garis desainnya! Pasti langsung kupajang!"',
+        reply: ['"Hehe senang dengernya! Ambil juga gulungan timah tipis sisa maket ini."'],
+        effects: [{ type: 'giveItem', item: 'solderTin', amount: 3 }],
+      },
+      {
+        id: 'puji_detail_tania',
+        label: '"Mata desainer memang paling peka lihat kerapian tata lampu konter."',
+        reply: ['"Dan teknisi di sini nggak kalah perfeksionis! Nih tip apresiasi spesial."'],
+        effects: [{ type: 'addReputation', delta: 4 }],
+      },
+    ],
+    n4: [
+      'Kak Tania melambaikan tangan ringan sambil kembali menenteng tas sketsanya menembus gerimis.',
+    ],
+  },
 ];
 
 export const MICRO_STORIES: readonly MicroStoryMeta[] = SPECS.map((s) => ({

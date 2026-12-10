@@ -152,6 +152,9 @@ export function TechnicianBookModal({
   const offeredTargetIds = useGameStore((s) => s.offeredTargetIds);
   const ladderPoints = useGameStore((s) => s.ladderPoints);
   const completedTargetsTotal = useGameStore((s) => s.completedTargetsTotal);
+  const epilogCache = useGameStore((s) => s.epilogCache);
+  const momenBersama = useGameStore((s) => s.momenBersama);
+  const crossScenesSeen = useGameStore((s) => s.crossScenesSeen);
 
   const refreshTargetBoardOffers = useGameStore((s) => s.refreshTargetBoardOffers);
   const acceptTargetOffer = useGameStore((s) => s.acceptTargetOffer);
@@ -1122,63 +1125,93 @@ export function TechnicianBookModal({
               </div>
             )}
 
-            {tab === 'MAIN' &&
-              MAIN_CHARACTER_PROFILES.filter(
-                (p) => !qLower || `${p.name} ${p.role}`.toLowerCase().includes(qLower)
-              ).map((profile) => {
-                const cState = customers[profile.id];
-                const arcStage = cState?.arcStage ?? 0;
-                const affinity = cState?.affinity ?? 0;
-                const entries = journalEntries.filter((e) => e.customerId === profile.id);
+            {tab === 'MAIN' && (
+              <div className="space-y-3">
+                {MAIN_CHARACTER_PROFILES.filter(
+                  (p) => !qLower || `${p.name} ${p.role}`.toLowerCase().includes(qLower)
+                ).map((profile) => {
+                  const cState = customers[profile.id];
+                  const arcStage = cState?.arcStage ?? 0;
+                  const affinity = cState?.affinity ?? 0;
+                  const entries = journalEntries.filter((e) => e.customerId === profile.id);
 
-                return (
-                  <div
-                    key={profile.id}
-                    className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-4 space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <span className="font-bold text-sm text-[#F5A623]">{profile.name}</span>
-                        <span className="text-xs text-[#EAE4D3]/65 ml-2">· {profile.role}</span>
+                  return (
+                    <div
+                      key={profile.id}
+                      className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-4 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="font-bold text-sm text-[#F5A623]">{profile.name}</span>
+                          <span className="text-xs text-[#EAE4D3]/65 ml-2">· {profile.role}</span>
+                        </div>
+                        <div className="flex items-center gap-3 text-xs font-mono">
+                          <span className="inline-flex items-center gap-1 text-[#4EF0D0]">
+                            <Award className="w-3.5 h-3.5" />
+                            {ID_STRINGS.journal.arcLabel} {arcStage}/3
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[#F5A623]">
+                            <Heart className="w-3.5 h-3.5" />
+                            {ID_STRINGS.journal.affinityLabel}: {affinity}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3 text-xs font-mono">
-                        <span className="inline-flex items-center gap-1 text-[#4EF0D0]">
-                          <Award className="w-3.5 h-3.5" />
-                          {ID_STRINGS.journal.arcLabel} {arcStage}/3
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[#F5A623]">
-                          <Heart className="w-3.5 h-3.5" />
-                          {ID_STRINGS.journal.affinityLabel}: {affinity}
-                        </span>
-                      </div>
+
+                      {entries.length === 0 ? (
+                        <p className="text-xs font-mono text-[#EAE4D3]/50">
+                          {ID_STRINGS.journal.emptyEntry}
+                        </p>
+                      ) : (
+                        <ul className="space-y-1 text-xs text-[#EAE4D3]/90">
+                          {entries.map((entry, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0 mt-0.5" />
+                              <span>
+                                <strong className="font-mono text-[#4EF0D0]">H{entry.day}:</strong>{' '}
+                                {entry.summary}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {arcStage < 3 && (
+                        <p className="text-[11px] font-mono text-[#EAE4D3]/45 italic">
+                          {ID_STRINGS.journal.lockedHint}
+                        </p>
+                      )}
                     </div>
+                  );
+                })}
 
-                    {entries.length === 0 ? (
-                      <p className="text-xs font-mono text-[#EAE4D3]/50">
-                        {ID_STRINGS.journal.emptyEntry}
-                      </p>
-                    ) : (
-                      <ul className="space-y-1 text-xs text-[#EAE4D3]/90">
-                        {entries.map((entry, idx) => (
-                          <li key={idx} className="flex items-start gap-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0 mt-0.5" />
-                            <span>
-                              <strong className="font-mono text-[#4EF0D0]">H{entry.day}:</strong>{' '}
-                              {entry.summary}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    {arcStage < 3 && (
-                      <p className="text-[11px] font-mono text-[#EAE4D3]/45 italic">
-                        {ID_STRINGS.journal.lockedHint}
-                      </p>
-                    )}
+                <div className="rounded-lg border border-[#4EF0D0]/30 bg-[#141D31] p-3.5 space-y-1.5 text-xs font-mono">
+                  <div className="text-[#4EF0D0] font-bold">
+                    ✨ Momen Bersama &amp; Adegan Silang
                   </div>
-                );
-              })}
+                  <div className="text-[#EAE4D3]/80">
+                    Momen After-Hours Terbuka: {(momenBersama?.triggeredIds ?? []).length}/15 · Adegan Silang: {(crossScenesSeen ?? []).length}/6
+                  </div>
+                </div>
+
+                {Object.keys(epilogCache ?? {}).length > 0 && (
+                  <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-4 space-y-2">
+                    <div className="text-xs font-mono font-bold text-[#F5A623]">
+                      📖 Epilog Tersimpan (Satu Musim Kemudian)
+                    </div>
+                    {Object.entries(epilogCache).map(([endKey, lines]) => (
+                      <div key={endKey} className="space-y-1 text-xs text-[#EAE4D3]/85 border-t border-[#EAE4D3]/10 pt-2">
+                        <div className="font-mono text-[11px] text-[#4EF0D0]">{endKey}</div>
+                        {lines.map((ln, idx) => (
+                          <p key={idx} className="leading-relaxed">
+                            {ln}
+                          </p>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {tab === 'LOYAL' &&
               GENERIC_CUSTOMERS.filter(
@@ -1196,17 +1229,32 @@ export function TechnicianBookModal({
                 return (
                   <div
                     key={profile.id}
-                    className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-1.5"
+                    className={`rounded-lg border bg-[#161B2C] p-3.5 space-y-1.5 ${
+                      profile.isWargaTetap ? 'border-[#4EF0D0]/35' : 'border-[#EAE4D3]/15'
+                    }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="font-bold text-sm text-[#F5A623]">{profile.name}</span>
                         <span className="text-xs text-[#EAE4D3]/65 ml-2">· {profile.role}</span>
+                        {profile.isWargaTetap && (
+                          <span className="ml-2 px-1.5 py-0.5 rounded bg-[#1E5631]/70 text-[#4EF0D0] text-[10px] font-mono">
+                            Warga Tetap
+                          </span>
+                        )}
                       </div>
                       <span className="text-xs font-mono text-[#4EF0D0]">
                         Affinity {affinity}/10
                       </span>
                     </div>
+                    {profile.wargaSummary && (
+                      <div className="text-xs text-[#EAE4D3]/80">{profile.wargaSummary}</div>
+                    )}
+                    {profile.hobby && (
+                      <div className="text-[11px] font-mono text-[#4EF0D0]/90">
+                        Hobi: {profile.hobby}
+                      </div>
+                    )}
                     {profile.traitLabel && (
                       <div className="text-xs text-[#EAE4D3]/85">
                         <span className="font-mono text-[#F5A623]">Sifat {profile.traitLabel}:</span>{' '}

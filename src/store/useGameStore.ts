@@ -61,6 +61,8 @@ import {
   getTotalGangWarmth,
 } from '../engine/NeighborhoodEngine';
 import { evaluateShopAmbience } from '../engine/AmbienceEngine';
+import { composeEpilogue, composeOneSeasonLaterEpilogue } from '../engine/EndingEngine';
+import { pickEligibleMomenOrCrossScene } from '../engine/MomenEngine';
 import { pickContextualReaction } from '../engine/ReactionsEngine';
 import { composeTemplateText } from '../engine/TemplateText';
 import {
@@ -587,6 +589,8 @@ export interface GameActions {
   // Fase 10: Penguasaan 1-5, Teknik & Gas Terus
   equipTechnique: (moduleType: MiniGameType, techniqueId: string | null) => boolean;
   completeGasTerusChallenge: (moduleId: string, succeeded: boolean) => number;
+  // Fase 10: Momen Bersama & Adegan Silang
+  triggerEligibleMomenOrCrossScene: () => boolean;
   // Fase 10: Papan Target, Tangga Teknisi & Pengungkapan Fitur
   refreshTargetBoardOffers: () => void;
   acceptTargetOffer: (targetId: string) => boolean;
@@ -4602,6 +4606,13 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         const state = get();
         const endingId = evaluateEnding(state);
+        const fullStateForEpilogue = { ...extractGameState(state), ending: endingId };
+        const epilogueSummaryLines = [
+          ...composeEpilogue(fullStateForEpilogue),
+          ...composeOneSeasonLaterEpilogue(fullStateForEpilogue).cards.map(
+            (c) => `${c.name}: ${c.text}`
+          ),
+        ];
         set((s) => ({
           phase: 'ENDING',
           ending: endingId,
@@ -4611,6 +4622,10 @@ export const useGameStore = create<GameStore>()(
           unlockedTracks: s.unlockedTracks.includes('jam_3_pagi')
             ? s.unlockedTracks
             : [...s.unlockedTracks, 'jam_3_pagi'],
+          epilogCache: {
+            ...(s.epilogCache ?? {}),
+            [endingId]: epilogueSummaryLines,
+          },
         }));
         get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
@@ -6896,6 +6911,31 @@ export const useGameStore = create<GameStore>()(
         get().pushFeedback(msg, 'success');
         get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      triggerEligibleMomenOrCrossScene: () => {
+        const s = get();
+        const offer = pickEligibleMomenOrCrossScene(extractGameState(s));
+        if (!offer) return false;
+        SoundEngine.playDoorBell();
+        if (offer.kind === 'MOMEN_BERSAMA') {
+          set((curr) => ({
+            momenBersama: {
+              ...(curr.momenBersama ?? { triggeredIds: [], choices: {} }),
+              triggeredIds: Array.from(
+                new Set([...(curr.momenBersama?.triggeredIds ?? []), offer.sceneId])
+              ),
+            },
+          }));
+        } else {
+          set((curr) => ({
+            crossScenesSeen: Array.from(
+              new Set([...(curr.crossScenesSeen ?? []), offer.sceneId])
+            ),
+          }));
+        }
+        get().triggerStoryScene(offer.entryNodeId);
         return true;
       },
 

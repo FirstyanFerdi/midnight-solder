@@ -1,6 +1,7 @@
 import { STORY_FLAGS } from '../data/storyFlags';
 import { EndingId, GameState } from '../types/game';
-import { composeNeighborhoodEpilogueLine } from './NeighborhoodEngine';
+import { classifyAmbienceTier } from './AmbienceEngine';
+import { composeNeighborhoodEpilogueLine, getTotalGangWarmth } from './NeighborhoodEngine';
 
 export interface EndingSummaryStats {
   ending: EndingId;
@@ -125,4 +126,75 @@ export function composeEpilogue(state: GameState): string[] {
 
   lines.push(composeNeighborhoodEpilogueLine(state.neighborhoodWarmth));
   return lines;
+}
+
+export interface OneSeasonLaterCard {
+  characterId: string;
+  name: string;
+  role: string;
+  text: string;
+}
+
+/**
+ * Epilog "Satu Musim Kemudian" (Fase 10): satu adegan pendek per karakter
+ * yang mencerminkan pilihan cerita, Momen Bersama, Adegan Silang, Suasana & Kehangatan Gang.
+ */
+export function composeOneSeasonLaterEpilogue(
+  state: GameState
+): { title: string; cards: OneSeasonLaterCard[] } {
+  const flags = state.storyFlags;
+  const totalWarmth = getTotalGangWarmth(state.neighborhoodWarmth);
+  const ambienceTier = classifyAmbienceTier(state.ambienceScore ?? 0);
+  const etalaseCount = state.etalaseHeirloomIds?.length ?? 0;
+
+  const sariText = flags[STORY_FLAGS.CROSS_SARI_MIRA]
+    ? 'Setiap Jumat malam hujan reda, teras kedai Bu Sari dan kontermu berubah jadi ruang akustik kecil tempat warga mampir menyeruput wedang jahe.'
+    : flags[STORY_FLAGS.SARI_ALLIANCE]
+      ? 'Satu musim berlalu, lampu warung Bu Sari dan papan neon Midnight Solder tetap menyala berseberangan seperti sepasang penjaga tikungan.'
+      : flags[STORY_FLAGS.MOMEN_SARI_2]
+        ? 'Bu Sari masih menaruh sepiring gorengan hangat sebelum menutup wajan malamnya, sambil menghitung pelanggan bersama di buku kas lama.'
+        : 'Kedai Bu Sari tetap ramai di jam sarapan subuh, dan sapaan hangat lintas jalan terus berjalan seperti biasa.';
+
+  const hendraText = flags[STORY_FLAGS.CROSS_HENDRA_K]
+    ? 'Pak Hendra menaruh dua pemutar piringan yang kini bersisian dengan arsip gelombang pendek; sesekali sinyal 87.9 ikut menyapa siaran malamnya.'
+    : flags[STORY_FLAGS.HENDRA_LEGAL]
+      ? 'Satu musim kemudian, Gelombang Hendra mengudara jernih dengan izin komunitas penuh, memutarkan permintaan lagu dari seluruh gang.'
+      : flags[STORY_FLAGS.HENDRA_OLD_FREQ]
+        ? 'Meski tidak setiap malam mengudara, tiap kali hujan deras turun, suara Pak Hendra terdengar tenang menyapa pekerja malam dari radio antik.'
+        : 'Pak Hendra masih rutin menyortir piringan hitam lama sambil menjaga agar tabung pemancarnya selalu kering.';
+
+  const miraText = flags[STORY_FLAGS.CROSS_MIRA_RAKA]
+    ? 'Mira lulus tepat waktu dan kaset demo pertamanya diputar di helm radio Raka maupun tape deck konter bengkel setiap pukul sebelas.'
+    : flags[STORY_FLAGS.MOMEN_MIRA_3]
+      ? 'Selepas sidang akhir, kamar kos Mira kini lebih mirip studio mini yang rutin meminjam kabel bersih buatan tanganmu.'
+      : 'Mira masih mengetik lagu baru di tengah malam hujan, sesekali menempelkan stiker kecil di sudut kotak perkakas.';
+
+  const rakaText = flags[STORY_FLAGS.CROSS_SARI_HENDRA]
+    ? 'Raka sekarang sering jadi kurir sukarela kopi Bu Sari ke rumah Pak Hendra sebelum menanjak ke menara timur.'
+    : flags[STORY_FLAGS.RAKA_TRUSTED]
+      ? 'Raka tetap menjadi mata pertama yang tahu kapan gardu menara berkedip—dan selalu menyisakan komponen loakan terbaik untuk lacimu.'
+      : 'Deru motor Raka masih terdengar sebentar lewat depan gang sebelum lampu belakangnya menghilang menuju menara selatan.';
+
+  const kText = flags[STORY_FLAGS.MOMEN_K_3] || flags[STORY_FLAGS.K_TRUSTED_HIGH]
+    ? 'Sosok berjas hujan gelap itu tak pernah mampir membawa masalah lagi—hanya kadang meninggalkan catatan cuaca rapi atau komponen langka tanpa tanda pengirim.'
+    : flags[STORY_FLAGS.K_COPIED_DATA]
+      ? 'Dari menara seberang kali, lampu indikator 87.9 berkedip tenang sekali seminggu, tanda gelombang K tetap terjaga.'
+      : 'Jas hujan gelap K sesekali melintas ujung rel di malam badai, mengingatkan bahwa ketelitian kecil selalu berarti besar.';
+
+  const shopAtmosphere =
+    totalWarmth >= 20 || ambienceTier === 'NYAMAN' || ambienceTier === 'LEGENDARIS'
+      ? `Dengan Suasana bengkel berada di tingkat ${ambienceTier} (${etalaseCount} Pusaka berkilau di etalase) dan Kehangatan Gang ${totalWarmth}, Midnight Solder resmi jadi sudut malam paling hidup di kota.`
+      : `Lampu bengkel tetap menyala stabil (${ambienceTier}) ditemani dengkuran Si Baut, menunggu siapa saja yang butuh memugar kenangan di musim berikutnya.`;
+
+  return {
+    title: 'Satu Musim Kemudian — Kabar Gang & Sahabat Bengkel',
+    cards: [
+      { characterId: 'char_sari', name: 'Bu Sari', role: 'Kedai Kopi 24 Jam', text: sariText },
+      { characterId: 'char_hendra', name: 'Pak Hendra', role: 'Penyiar AM 1080', text: hendraText },
+      { characterId: 'char_mira', name: 'Mira', role: 'Musisi Kamar', text: miraText },
+      { characterId: 'char_raka', name: 'Raka', role: 'Kurir & Menara', text: rakaText },
+      { characterId: 'char_k', name: 'K', role: 'Frekuensi 87.9 MHz', text: kText },
+      { characterId: 'gang_toko', name: 'Midnight Solder & Gang', role: 'Suasana Musim Baru', text: shopAtmosphere },
+    ],
+  };
 }

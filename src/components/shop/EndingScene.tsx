@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Award, Download, FastForward, RotateCcw, Sparkles } from 'lucide-react';
 import { ENDINGS_DATA, EndingSceneVisual } from '../../data/endings';
-import { buildEndingSummary, composeEpilogue } from '../../engine/EndingEngine';
+import {
+  buildEndingSummary,
+  composeEpilogue,
+  composeOneSeasonLaterEpilogue,
+} from '../../engine/EndingEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { useGameStore } from '../../store/useGameStore';
 import { formatRupiah } from '../../utils/format';
@@ -275,6 +279,10 @@ export function EndingScene() {
 
   const summary = useMemo(() => buildEndingSummary(fullState), [fullState]);
   const epilogueLines = useMemo(() => composeEpilogue(fullState), [fullState]);
+  const oneSeasonLater = useMemo(
+    () => composeOneSeasonLaterEpilogue(fullState),
+    [fullState]
+  );
 
   const advanceFrame = useCallback(() => {
     if (showSummary) return;
@@ -467,6 +475,27 @@ export function EndingScene() {
           {epilogueLines.map((line, i) => (
             <p key={i}>{line}</p>
           ))}
+        </div>
+
+        {/* Epilog "Satu Musim Kemudian" */}
+        <div className="space-y-2.5">
+          <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0] font-bold">
+            ✨ {oneSeasonLater.title}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {oneSeasonLater.cards.map((card) => (
+              <div
+                key={card.characterId}
+                className="rounded-xl bg-[#0F1423] border border-[#EAE4D3]/15 p-3 space-y-1 text-left"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#F5A623]">{card.name}</span>
+                  <span className="text-[10px] font-mono text-[#4EF0D0]">{card.role}</span>
+                </div>
+                <p className="text-xs text-[#EAE4D3]/85 leading-relaxed">{card.text}</p>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center font-mono text-xs">

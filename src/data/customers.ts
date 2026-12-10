@@ -1,4 +1,4 @@
-import { CustomerTrait, QualityTier } from '../types/game';
+import { CustomerTrait, GangSpotId, QualityTier } from '../types/game';
 
 export interface GenericCustomerProfile {
   id: string;
@@ -6,6 +6,10 @@ export interface GenericCustomerProfile {
   role: string;
   coatColor: string;
   accentColor: string;
+  isWargaTetap?: boolean;
+  hobby?: string;
+  gangSpotId?: GangSpotId;
+  wargaSummary?: string;
   trait?: CustomerTrait;
   traitLabel?: string;
   traitNote?: string;
@@ -139,6 +143,10 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Ketua Ronda Malam',
     coatColor: '#2B3A4A',
     accentColor: '#F5A623',
+    isWargaTetap: true,
+    hobby: 'Merawat senter kuningan & catat jadwal giliran ronda gang.',
+    gangSpotId: 'pos_ronda',
+    wargaSummary: 'Tokoh ramah di Pos Ronda RW 04 yang selalu mengantar termos air panas tengah malam.',
     trait: 'TELITI',
     traitLabel: 'Teliti',
     traitNote: 'Memperhatikan kebersihan papan (+10% tip jika debu <= 5%).',
@@ -162,6 +170,10 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Penjaga Warung Kopi',
     coatColor: '#3D2B3D',
     accentColor: '#4EF0D0',
+    isWargaTetap: true,
+    hobby: 'Mengumpulkan radio kecil berwarna cerah & resep gorengan.',
+    gangSpotId: 'warung_rokok',
+    wargaSummary: 'Penjaga warung sudut yang selalu hafal siapa saja yang pulang kerja paling larut.',
     trait: 'DERMAWAN',
     traitLabel: 'Dermawan',
     traitNote: 'Sering menyisipkan tip ekstra (+10% tip) saat hasil Functional ke atas.',
@@ -185,6 +197,10 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Mahasiswa Begadang',
     coatColor: '#243B36',
     accentColor: '#E05A47',
+    isWargaTetap: true,
+    hobby: 'Memainkan konsol handheld retro sambil menunggu cetak skripsi di fotokopi.',
+    gangSpotId: 'kios_fotokopi',
+    wargaSummary: 'Penghuni kosan utara yang barang elektroniknya hampir selalu berumur lebih tua darinya.',
     trait: 'TERBURU',
     traitLabel: 'Terburu-buru',
     traitNote: 'Kesabaran antrean -15%, namun mudah akrab.',
@@ -208,6 +224,10 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Penjahit Lembur',
     coatColor: '#3B322C',
     accentColor: '#EAE4D3',
+    isWargaTetap: true,
+    hobby: 'Menjahit sarung penutup debu untuk radio & mesin tua tetangga.',
+    gangSpotId: 'kedai_sari',
+    wargaSummary: 'Penjahit sabar di gang tengah yang menjahit seragam sekolah hingga serbet kedai Bu Sari.',
     trait: 'SANTAI',
     traitLabel: 'Sabar & Santai',
     traitNote: 'Menunggu dengan tenang (+18% kesabaran di antrean).',
@@ -231,6 +251,10 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Kolektor Kaset Lawas',
     coatColor: '#2E294E',
     accentColor: '#F5A623',
+    isWargaTetap: true,
+    hobby: 'Memburu kaset demo band lokal dan menulis sampul pita dengan spidol putih.',
+    gangSpotId: 'rumah_hendra',
+    wargaSummary: 'Kenalan lama Pak Hendra yang senang bertukar cerita soal era kaset Chrome.',
     trait: 'NOSTALGIA',
     traitLabel: 'Pecinta Nostalgia',
     traitNote: 'Memberi apresiasi +12% tip untuk hasil Masterwork.',
@@ -252,6 +276,10 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     role: 'Desainer Lepas',
     coatColor: '#1E3A5F',
     accentColor: '#4EF0D0',
+    isWargaTetap: true,
+    hobby: 'Merancang poster malam untuk kedai, kios, dan acara akustik kecil.',
+    gangSpotId: 'kos_mira',
+    wargaSummary: 'Tetangga satu lantai kos Mira yang sangat menghargai kerapian tata lampu konter.',
     trait: 'REWEL',
     traitLabel: 'Rewel Perfeksionis',
     traitNote: 'Kesabaran -20%, tapi tip +22% bila hasil Masterwork!',
@@ -388,6 +416,10 @@ export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
     },
   },
 ];
+
+export const WARGA_TETAP_PROFILES: GenericCustomerProfile[] = GENERIC_CUSTOMERS.filter(
+  (c) => c.isWargaTetap
+);
 
 export function getCustomerProfile(customerId: string): GenericCustomerProfile {
   return (

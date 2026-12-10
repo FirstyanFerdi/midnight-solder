@@ -33,6 +33,29 @@ export const STORY_FLAGS = {
   COMM_K_2: 'Comm_K_2',
   HENDRA_CUSTOM_TAPE_RADIO: 'Hendra_CustomTapeRadio',
   HENDRA_SULTAN_GIFTED: 'Hendra_SultanGifted',
+  // Momen Bersama (15 adegan after-hours)
+  MOMEN_SARI_1: 'Momen_Sari_1',
+  MOMEN_SARI_2: 'Momen_Sari_2',
+  MOMEN_SARI_3: 'Momen_Sari_3',
+  MOMEN_HENDRA_1: 'Momen_Hendra_1',
+  MOMEN_HENDRA_2: 'Momen_Hendra_2',
+  MOMEN_HENDRA_3: 'Momen_Hendra_3',
+  MOMEN_MIRA_1: 'Momen_Mira_1',
+  MOMEN_MIRA_2: 'Momen_Mira_2',
+  MOMEN_MIRA_3: 'Momen_Mira_3',
+  MOMEN_RAKA_1: 'Momen_Raka_1',
+  MOMEN_RAKA_2: 'Momen_Raka_2',
+  MOMEN_RAKA_3: 'Momen_Raka_3',
+  MOMEN_K_1: 'Momen_K_1',
+  MOMEN_K_2: 'Momen_K_2',
+  MOMEN_K_3: 'Momen_K_3',
+  // 6 Adegan Silang (Crossover)
+  CROSS_SARI_HENDRA: 'Cross_Sari_Hendra',
+  CROSS_MIRA_RAKA: 'Cross_Mira_Raka',
+  CROSS_HENDRA_K: 'Cross_Hendra_K',
+  CROSS_SARI_MIRA: 'Cross_Sari_Mira',
+  CROSS_RAKA_K: 'Cross_Raka_K',
+  CROSS_GANG_ENSEMBLE: 'Cross_Gang_Ensemble',
 } as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[keyof typeof STORY_FLAGS];

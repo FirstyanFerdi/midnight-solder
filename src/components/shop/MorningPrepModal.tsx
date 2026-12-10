@@ -3,6 +3,7 @@ import { Award, ClipboardList, CloudLightning, Layers, Newspaper, Power, Recycle
 import { NIGHT_CARDS_BY_ID } from '../../data/nightCards';
 import { drawNightCardOffers } from '../../engine/CardEngine';
 import { getUnseenUnlockedFeatures, isFeatureUnlocked } from '../../engine/FeatureUnlockEngine';
+import { pickEligibleMomenOrCrossScene } from '../../engine/MomenEngine';
 import { getWeatherForecastText } from '../../engine/WeatherEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -58,6 +59,13 @@ export function MorningPrepModal() {
   const settings = useGameStore((s) => s.settings);
   const featureUnlocksSeen = useGameStore((s) => s.featureUnlocksSeen);
   const markFeaturesSeen = useGameStore((s) => s.markFeaturesSeen);
+  const customers = useGameStore((s) => s.customers);
+  const storyFlags = useGameStore((s) => s.storyFlags);
+  const momenBersama = useGameStore((s) => s.momenBersama);
+  const crossScenesSeen = useGameStore((s) => s.crossScenesSeen);
+  const triggerEligibleMomenOrCrossScene = useGameStore(
+    (s) => s.triggerEligibleMomenOrCrossScene
+  );
   const internState = useGameStore((s) => s.internState);
   const seasonsProgress = useGameStore((s) => s.seasonsProgress);
   const endlessMode = useGameStore((s) => s.endlessMode);
@@ -107,6 +115,13 @@ export function MorningPrepModal() {
   const showMail = isFeatureUnlocked('MAILBOX', unlockCheckState);
   const showOtherNights = isFeatureUnlocked('OTHER_NIGHTS', unlockCheckState);
   const unseenFeatures = getUnseenUnlockedFeatures(unlockCheckState);
+  const eligibleMomenOffer = pickEligibleMomenOrCrossScene({
+    day,
+    customers,
+    storyFlags,
+    momenBersama,
+    crossScenesSeen,
+  });
   const offeredCards =
     lastMorningCardOfferIds.length > 0
       ? lastMorningCardOfferIds
@@ -150,6 +165,24 @@ export function MorningPrepModal() {
                 {marketRumor}
               </div>
             </div>
+
+            {eligibleMomenOffer && (
+              <div className="rounded-lg border border-[#F5A623]/60 bg-[#251E14] p-3 flex items-center justify-between gap-2 text-xs">
+                <div>
+                  <div className="font-mono font-bold text-[#F5A623]">
+                    ☕ {eligibleMomenOffer.kind === 'CROSS_SCENE' ? 'Adegan Silang' : 'Momen Bersama'}
+                  </div>
+                  <div className="text-[#EAE4D3]/85 text-[11px]">{eligibleMomenOffer.title}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={triggerEligibleMomenOrCrossScene}
+                  className="px-3 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs shrink-0 hover:brightness-110"
+                >
+                  Temui
+                </button>
+              </div>
+            )}
 
             {unseenFeatures.length > 0 && (
               <div className="rounded-lg border border-[#4EF0D0]/45 bg-[#12262E] p-3 space-y-1.5 text-xs">
