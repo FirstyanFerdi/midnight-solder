@@ -4,8 +4,9 @@ import { GHOST_BALANCE } from '../../data/balance';
 import {
   getSecretVariantForModule,
   getTechniquesForModule,
-  TECHNIQUES_BY_ID,
 } from '../../data/techniques';
+import { getLegacyTechniquesForModule } from '../../data/workshopStyles';
+import { isLegacyTechniqueUnlocked, resolveTechniqueById } from '../../engine/WorkshopStyleEngine';
 import { formatDateKey } from '../../engine/DailyShiftEngine';
 import {
   computeModuleMasteryStars,
@@ -45,6 +46,7 @@ export function PracticeRoomModal({
   const masteryXp = useGameStore((s) => s.masteryXp);
   const equippedTechniques = useGameStore((s) => s.equippedTechniques);
   const secretVariantsFound = useGameStore((s) => s.secretVariantsFound);
+  const heirlooms = useGameStore((s) => s.heirlooms);
   const equipTechnique = useGameStore((s) => s.equipTechnique);
   const recordPracticeResult = useGameStore((s) => s.recordPracticeResult);
   const dailySpotlight = useMemo(() => getDailySpotlightModule(formatDateKey()), []);
@@ -224,8 +226,9 @@ export function PracticeRoomModal({
               const curVariant = variantChoiceByType[def.id] ?? def.variants[0]?.id ?? 'CLASSIC';
               const curDiff = diffChoiceByType[def.id] ?? 1;
               const modTechs = getTechniquesForModule(def.id);
+              const legacyTechs = getLegacyTechniquesForModule(def.id);
               const activeTechId = equippedTechniques?.[def.id] ?? '';
-              const activeTech = activeTechId ? TECHNIQUES_BY_ID[activeTechId] : undefined;
+              const activeTech = resolveTechniqueById(activeTechId);
               const secVar = getSecretVariantForModule(def.id);
               const hasSecretVariant =
                 secVar !== undefined && (secretVariantsFound ?? []).includes(secVar.variantId);
@@ -310,6 +313,14 @@ export function PracticeRoomModal({
                               return (
                                 <option key={t.id} value={t.id} disabled={!unlockedT}>
                                   {unlockedT ? t.name : `🔒 ${t.name} (Peringkat ${t.requiredRank})`}
+                                </option>
+                              );
+                            })}
+                            {legacyTechs.map((lt) => {
+                              const unlockedL = isLegacyTechniqueUnlocked(lt.id, heirlooms);
+                              return (
+                                <option key={lt.id} value={lt.id} disabled={!unlockedL}>
+                                  {unlockedL ? `✨ ${lt.name}` : `🔒 ${lt.name} (Pusaka Istimewa)`}
                                 </option>
                               );
                             })}

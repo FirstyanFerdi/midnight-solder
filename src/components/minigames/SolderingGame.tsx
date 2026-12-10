@@ -52,6 +52,9 @@ function SolderingCanvas({
   const perks = useGameStore((s) => s.perks);
   const difficultyPreset = useGameStore((s) => s.difficultyPreset);
   const equippedTechniques = useGameStore((s) => s.equippedTechniques);
+  const workshopStyle = useGameStore((s) => s.workshopStyle);
+  const level = useGameStore((s) => s.level);
+  const toolLoadouts = useGameStore((s) => s.toolLoadouts);
   const isBlackout = useGameStore((s) => s.blackoutState.active);
   const consumeSolderTin = useGameStore((s) => s.consumeSolderTin);
   const recordSolderOverheat = useGameStore((s) => s.recordSolderOverheat);
@@ -61,6 +64,9 @@ function SolderingCanvas({
     perks,
     difficultyPreset,
     equippedTechniques,
+    workshopStyle,
+    level,
+    toolLoadouts,
   });
   const jitterAmplitude = getSolderJitterAmplitude(focus, zenMode);
   const focusGoldBonus = getSolderFocusGoldZoneBonus(focus, zenMode);
@@ -150,6 +156,7 @@ function SolderingCanvas({
 
     const getHeatSpeed = () =>
       instance.heatRatePerSec *
+      effectiveStats.solderSpeedMultiplier *
       (stateRef.current.assistMode ? 0.65 : 1) *
       (spec.mutator === 'TANGAN_LICIN' ? 1.15 : 1);
     const coolSpeed = instance.coolRatePerSec;

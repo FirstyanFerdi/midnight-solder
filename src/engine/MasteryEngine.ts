@@ -9,7 +9,18 @@ import {
   PRIMARY_TWELVE_MODULES,
   TECHNIQUES_BY_ID,
 } from '../data/techniques';
-import { MiniGameResult, MiniGameType, WorkbenchTool } from '../types/game';
+import {
+  getLegacyTechniqueById,
+} from '../data/workshopStyles';
+import {
+  isLegacyTechniqueUnlocked,
+} from './WorkshopStyleEngine';
+import {
+  HeirloomProgressState,
+  MiniGameResult,
+  MiniGameType,
+  WorkbenchTool,
+} from '../types/game';
 import { clamp } from '../utils/math';
 import { createSeededRng } from '../utils/rng';
 
@@ -286,8 +297,15 @@ export function getUnlockedTechniqueSlotsForModule(
 export function isTechniqueUnlockedForModule(
   techniqueId: string,
   moduleType: MiniGameType,
-  masteryXp: number
+  masteryXp: number,
+  heirlooms?: Record<string, HeirloomProgressState>
 ): boolean {
+  const legacy = getLegacyTechniqueById(techniqueId);
+  if (legacy) {
+    return (
+      legacy.moduleType === moduleType && isLegacyTechniqueUnlocked(techniqueId, heirlooms)
+    );
+  }
   const tech = TECHNIQUES_BY_ID[techniqueId];
   if (!tech || tech.moduleType !== moduleType) return false;
   return computeModuleMasteryRank(masteryXp) >= tech.requiredRank;

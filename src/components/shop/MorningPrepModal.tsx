@@ -1,8 +1,15 @@
 import { Suspense, lazy, useState } from 'react';
 import { Award, ClipboardList, CloudLightning, Layers, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
+import { COMPONENT_CATALOG } from '../../data/components';
 import { NIGHT_CARDS_BY_ID } from '../../data/nightCards';
+import { getWorkshopStyleById } from '../../data/workshopStyles';
 import { drawNightCardOffers } from '../../engine/CardEngine';
 import { getUnseenUnlockedFeatures, isFeatureUnlocked } from '../../engine/FeatureUnlockEngine';
+import {
+  buildMarketSparklinePoints,
+  evaluateMarketPriceTrend,
+  MARKET_TREND_KEYS,
+} from '../../engine/MarketTrendEngine';
 import { pickEligibleMomenOrCrossScene } from '../../engine/MomenEngine';
 import { getWeatherForecastText } from '../../engine/WeatherEngine';
 import { ID_STRINGS } from '../../i18n/id';
@@ -50,6 +57,8 @@ export function MorningPrepModal() {
   const weather = useGameStore((s) => s.weather);
   const isWeekendRush = useGameStore((s) => s.isWeekendRush);
   const marketRumor = useGameStore((s) => s.marketRumor);
+  const priceHistory = useGameStore((s) => s.priceHistory);
+  const workshopStyle = useGameStore((s) => s.workshopStyle);
   const junkBinCount = useGameStore((s) => s.junkBinItems.length);
   const ownedJunkCount = useGameStore((s) => s.ownedJunkItems.length);
   const activeOrders = useGameStore((s) => s.activeOrders);
@@ -163,6 +172,62 @@ export function MorningPrepModal() {
               </div>
               <div className="border-t border-[#1D1B16]/20 pt-1.5 text-xs font-semibold">
                 {marketRumor}
+              </div>
+              <div className="border-t border-[#1D1B16]/20 pt-2 space-y-1.5">
+                <div className="text-[10px] font-mono uppercase tracking-wider font-bold text-[#1D1B16]/80">
+                  Tren Pasar 7 Hari &amp; Tips Pedagang
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {MARKET_TREND_KEYS.map((key) => {
+                    const comp = COMPONENT_CATALOG[key];
+                    const analysis = evaluateMarketPriceTrend(
+                      priceHistory?.[key],
+                      comp?.name ?? key
+                    );
+                    const pts = buildMarketSparklinePoints(analysis.series, 58, 16);
+                    const strokeColor =
+                      analysis.direction === 'DOWN'
+                        ? '#15803D'
+                        : analysis.direction === 'UP'
+                          ? '#B91C1C'
+                          : '#475569';
+                    return (
+                      <div
+                        key={key}
+                        title={analysis.tipText}
+                        className="rounded bg-[#1D1B16]/10 px-2 py-1 flex items-center justify-between gap-1.5"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold truncate">
+                            {comp?.name ?? key}
+                          </div>
+                          <div className="text-[9px] font-mono" style={{ color: strokeColor }}>
+                            {analysis.direction === 'DOWN'
+                              ? '↓'
+                              : analysis.direction === 'UP'
+                                ? '↑'
+                                : '•'}{' '}
+                            {analysis.latestPct}%
+                          </div>
+                        </div>
+                        <svg
+                          width="58"
+                          height="16"
+                          viewBox="0 0 58 16"
+                          aria-hidden="true"
+                          className="shrink-0"
+                        >
+                          <polyline
+                            fill="none"
+                            stroke={strokeColor}
+                            strokeWidth="1.6"
+                            points={pts}
+                          />
+                        </svg>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -318,6 +383,9 @@ export function MorningPrepModal() {
                   className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#19223B] border border-[#EAE4D3]/25 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors"
                 >
                   <span className="text-[#EAE4D3] font-bold truncate">🧥 Gaya &amp; Alat</span>
+                  <span className="text-[10px] text-[#4EF0D0] shrink-0">
+                    {getWorkshopStyleById(workshopStyle)?.name ?? 'Standar'}
+                  </span>
                 </button>
               )}
 

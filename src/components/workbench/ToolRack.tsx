@@ -11,6 +11,7 @@ import {
 } from '../../art/sprites/workbenchSprites';
 import { getEffectiveStats } from '../../engine/UpgradeEngine';
 import { TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
+import { getToolPatinaMeta } from '../../data/workshopStyles';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { WorkbenchTool } from '../../types/game';
@@ -40,6 +41,9 @@ export function ToolRack() {
   const keyBindings = useGameStore((s) => s.keyBindings);
   const toolSkins = useGameStore((s) => s.toolSkins);
   const toolLayout = useGameStore((s) => s.toolLayout);
+  const toolLoadouts = useGameStore((s) => s.toolLoadouts);
+  const workshopStyle = useGameStore((s) => s.workshopStyle);
+  const level = useGameStore((s) => s.level);
   const moveToolLayoutItem = useGameStore((s) => s.moveToolLayoutItem);
   const [arrangeMode, setArrangeMode] = useState(false);
 
@@ -48,7 +52,11 @@ export function ToolRack() {
     .filter((t): t is ToolDefinition => Boolean(t));
   const renderedTools = orderedTools.length === TOOL_LIST.length ? orderedTools : TOOL_LIST;
 
-  const effectiveStats = getEffectiveStats(ownedUpgrades);
+  const effectiveStats = getEffectiveStats(ownedUpgrades, 0, {
+    workshopStyle,
+    level,
+    toolLoadouts,
+  });
   const hasBlower = effectiveStats.brushCleanMultiplier > 1;
   const order = activeOrders.find((o) => o.orderId === selectedOrderId) ?? null;
 
@@ -103,8 +111,12 @@ export function ToolRack() {
           const meta = ID_STRINGS.workbench.tools[tool.id];
           const active = selectedTool === tool.id;
           const hotkey = keyBindings.tools[idx] ?? tool.defaultHotkey;
-          const displayName =
+          const baseDisplayName =
             tool.id === 'BRUSH' && hasBlower ? 'Blower Kompresor' : meta.name;
+          const loadout = toolLoadouts?.[tool.id];
+          const displayName = loadout?.customName ? loadout.customName : baseDisplayName;
+          const patina = getToolPatinaMeta(loadout?.usesCount ?? 0);
+          const modCount = loadout?.mods?.length ?? 0;
           const skinId = toolSkins[tool.id];
           const skinMeta = skinId
             ? TOOL_SKIN_CATALOG.find((sk) => sk.id === skinId)
@@ -116,7 +128,11 @@ export function ToolRack() {
               type="button"
               onClick={() => setSelectedTool(tool.id)}
               aria-pressed={active}
-              title={skinMeta ? `${displayName} · Skin: ${skinMeta.name}` : displayName}
+              title={
+                `${displayName} · ${patina.label}` +
+                (modCount > 0 ? ` · ${modCount} Mod` : '') +
+                (skinMeta ? ` · Skin: ${skinMeta.name}` : '')
+              }
               style={
                 skinMeta && !active
                   ? { borderColor: skinMeta.accentHex }
@@ -159,6 +175,18 @@ export function ToolRack() {
                 <p className="text-[10px] leading-snug text-[#EAE4D3]/70 mt-0.5 line-clamp-2">
                   {meta.hint}
                 </p>
+                {(modCount > 0 || (loadout?.usesCount ?? 0) >= 15) && (
+                  <div className="flex items-center gap-1.5 mt-1 text-[9px] font-mono">
+                    {modCount > 0 && (
+                      <span className="px-1 rounded bg-[#080B14] border border-[#4EF0D0]/35 text-[#4EF0D0]">
+                        {modCount}/2 Mod
+                      </span>
+                    )}
+                    {(loadout?.usesCount ?? 0) >= 15 && (
+                      <span style={{ color: patina.badgeHex }}>{patina.label}</span>
+                    )}
+                  </div>
+                )}
               </div>
               {arrangeMode && (
                 <div

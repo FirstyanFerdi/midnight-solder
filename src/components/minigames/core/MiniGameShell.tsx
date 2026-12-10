@@ -26,8 +26,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GAS_TERUS_BALANCE, MINIGAME_SHELL_BALANCE } from '../../../data/balance';
 import { FeelPreset, getModuleFeelPreset } from '../../../data/feelPresets';
-import { TECHNIQUES_BY_ID } from '../../../data/techniques';
 import { formatDateKey } from '../../../engine/DailyShiftEngine';
+import { resolveTechniqueById } from '../../../engine/WorkshopStyleEngine';
 import {
   computeModuleMasteryRank,
   getDailySpotlightModule,
@@ -156,7 +156,7 @@ export function MiniGameShell({
   const masteryXpMap = useGameStore((s) => s.masteryXp);
 
   const activeTechId = equippedTechniques?.[definition.id];
-  const activeTech = activeTechId ? TECHNIQUES_BY_ID[activeTechId] : undefined;
+  const activeTech = resolveTechniqueById(activeTechId);
   const modMasteryRank = computeModuleMasteryRank(masteryXpMap?.[definition.id] ?? 0);
   const dailySpotlight = useMemo(() => getDailySpotlightModule(formatDateKey()), []);
   const isSpotlightModule = dailySpotlight.moduleType === definition.id;

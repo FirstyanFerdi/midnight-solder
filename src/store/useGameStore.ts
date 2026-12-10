@@ -242,7 +242,18 @@ import {
   isTechniqueUnlockedForModule,
   TOOL_SKIN_CATALOG,
 } from '../engine/MasteryEngine';
-import { getSecretVariantForModule, TECHNIQUES_BY_ID } from '../data/techniques';
+import {
+  getSecretVariantForModule,
+} from '../data/techniques';
+import { getWorkshopStyleById } from '../data/workshopStyles';
+import { appendPriceHistory } from '../engine/MarketTrendEngine';
+import {
+  computeUnlockedToolMods,
+  incrementToolUsageCount,
+  renameToolInLoadout,
+  resolveTechniqueById,
+  toggleToolModInLoadout,
+} from '../engine/WorkshopStyleEngine';
 import { evaluateGenericCustomerLoyalty } from '../engine/LoyaltyEngine';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
 import { isTutorialPracticeMode } from '../engine/TutorialEngine';
@@ -299,6 +310,7 @@ import {
   UpgradeId,
   ViewMode,
   WorkbenchTool,
+  WorkshopStyleId,
 } from '../types/game';
 import { clamp } from '../utils/math';
 import { createSeededRng } from '../utils/rng';
@@ -589,6 +601,10 @@ export interface GameActions {
   // Fase 10: Penguasaan 1-5, Teknik & Gas Terus
   equipTechnique: (moduleType: MiniGameType, techniqueId: string | null) => boolean;
   completeGasTerusChallenge: (moduleId: string, succeeded: boolean) => number;
+  // Fase 10: Gaya Bengkel, Loadout Alat & Patina
+  setWorkshopStyle: (styleId: WorkshopStyleId | null) => void;
+  toggleToolMod: (tool: WorkbenchTool, modId: string) => { changed: boolean; reason?: string };
+  renameToolLoadout: (tool: WorkbenchTool, name: string) => void;
   // Fase 10: Momen Bersama & Adegan Silang
   triggerEligibleMomenOrCrossScene: () => boolean;
   // Fase 10: Papan Target, Tangga Teknisi & Pengungkapan Fitur
@@ -785,6 +801,32 @@ function extractGameState(store: GameStore): GameState {
   };
 }
 
+function buildEffectiveStatsForState(
+  state: Pick<
+    GameState,
+    | 'ownedUpgrades'
+    | 'coffeeBuffDaysRemaining'
+    | 'perks'
+    | 'difficultyPreset'
+    | 'equippedTechniques'
+    | 'workshopStyle'
+    | 'level'
+    | 'toolLoadouts'
+  >,
+  decorBuffs?: { startingFocusBonus?: number; patienceBonus?: number }
+) {
+  return getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
+    perks: state.perks,
+    difficultyPreset: state.difficultyPreset,
+    equippedTechniques: state.equippedTechniques,
+    workshopStyle: state.workshopStyle,
+    level: state.level,
+    toolLoadouts: state.toolLoadouts,
+    decorStartingFocusBonus: decorBuffs?.startingFocusBonus,
+    decorPatienceBonus: decorBuffs?.patienceBonus,
+  });
+}
+
 const saveFilePersistStorage: PersistStorage<GameState> = {
   getItem: (name): StorageValue<GameState> | null => {
     if (typeof localStorage === 'undefined') return null;
@@ -914,6 +956,8 @@ export const useGameStore = create<GameStore>()(
         fresh.weatherByDay = { 1: day1Weather };
         fresh.isWeekendRush = isWeekendNight(1, false);
         fresh.marketPriceMultiplier = forecast.multipliers;
+        fresh.priceHistory = appendPriceHistory(fresh.priceHistory, forecast.multipliers);
+        fresh.unlockedToolMods = computeUnlockedToolMods(fresh.unlockedToolMods, fresh.level);
         fresh.marketRumor = forecast.rumor;
         fresh.junkBinItems = generateDailyJunkBin(1, fresh.seed);
         fresh.marketState = generateFleaMarketState({
@@ -977,6 +1021,8 @@ export const useGameStore = create<GameStore>()(
         fresh.weatherByDay = { 1: day1Weather };
         fresh.isWeekendRush = isWeekendNight(1, false);
         fresh.marketPriceMultiplier = forecast.multipliers;
+        fresh.priceHistory = appendPriceHistory(fresh.priceHistory, forecast.multipliers);
+        fresh.unlockedToolMods = computeUnlockedToolMods(fresh.unlockedToolMods, fresh.level);
         fresh.marketRumor = forecast.rumor;
         fresh.junkBinItems = generateDailyJunkBin(1, fresh.seed);
         fresh.marketState = generateFleaMarketState({
@@ -1038,6 +1084,14 @@ export const useGameStore = create<GameStore>()(
             weatherByDay: { ...(state.weatherByDay ?? {}), [state.day]: dayWeather },
             isWeekendRush: expectedWeekend,
             marketPriceMultiplier: forecast.multipliers,
+            priceHistory:
+              Object.keys(state.priceHistory ?? {}).length === 0
+                ? appendPriceHistory(state.priceHistory, forecast.multipliers)
+                : state.priceHistory,
+            unlockedToolMods: computeUnlockedToolMods(
+              state.unlockedToolMods ?? [],
+              state.level
+            ),
             marketRumor: forecast.rumor,
             junkBinItems: needJunkInit
               ? generateDailyJunkBin(state.day, state.seed)
@@ -2247,10 +2301,7 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         const state = get();
         if (state.settings.zenMode) return false;
-        const stats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
-          perks: state.perks,
-          difficultyPreset: state.difficultyPreset,
-        });
+        const stats = buildEffectiveStatsForState(state);
 
         if (kind === 'FREE_TUBRUK') {
           if (stats.freeCoffeesPerNight <= 0 || state.freeCoffeeUsedTonight) return false;
@@ -2300,16 +2351,10 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         const decorBuffs = computeDecorBuffs(state.decorSlots);
         const cardMods = getNightCardModifiers(state.activeNightCardId);
-        const stats = getEffectiveStats(
-          state.ownedUpgrades,
-          state.coffeeBuffDaysRemaining,
-          {
-            perks: state.perks,
-            difficultyPreset: state.difficultyPreset,
-            decorStartingFocusBonus: decorBuffs.startingFocusBonus,
-            decorPatienceBonus: decorBuffs.patienceBonus,
-          }
-        );
+        const stats = buildEffectiveStatsForState(state, {
+          startingFocusBonus: decorBuffs.startingFocusBonus,
+          patienceBonus: decorBuffs.patienceBonus,
+        });
         const craftBuffs = computeEquippedCraftBuffs(
           state.activeCraftBuffIds,
           state.craftedItems
@@ -2586,16 +2631,10 @@ export const useGameStore = create<GameStore>()(
 
         const decorBuffs = computeDecorBuffs(state.decorSlots);
         const cardMods = getNightCardModifiers(state.activeNightCardId);
-        const stats = getEffectiveStats(
-          state.ownedUpgrades,
-          state.coffeeBuffDaysRemaining,
-          {
-            perks: state.perks,
-            difficultyPreset: state.difficultyPreset,
-            decorStartingFocusBonus: decorBuffs.startingFocusBonus,
-            decorPatienceBonus: decorBuffs.patienceBonus,
-          }
-        );
+        const stats = buildEffectiveStatsForState(state, {
+          startingFocusBonus: decorBuffs.startingFocusBonus,
+          patienceBonus: decorBuffs.patienceBonus,
+        });
 
         const minuteRate =
           getGameMinutesPerRealSecond(state.viewMode, state.settings.zenMode) *
@@ -2831,11 +2870,16 @@ export const useGameStore = create<GameStore>()(
           const adaptive = evaluateAdaptiveDifficulty(state);
           const cardMods = getNightCardModifiers(state.activeNightCardId);
           const amb = computeLiveAmbience(extractGameState(state));
+          const effStats = buildEffectiveStatsForState(state);
           let payout = calculateRepairPayout(readyOrder, rng(), {
             flowLevel: state.flow,
             zenMode: state.settings.zenMode,
             difficultyPreset: state.difficultyPreset,
-            extraTipMultiplier: adaptive.tipBonus + cardMods.tipMultiplierDelta + amb.tipBonusRate,
+            extraTipMultiplier:
+              adaptive.tipBonus +
+              cardMods.tipMultiplierDelta +
+              amb.tipBonusRate +
+              effStats.styleTipBonusRate,
             servicePayMultiplierDelta: cardMods.servicePayMultiplierDelta,
             completedAtRealMs: Date.now(),
             applyCustomerTraits: true,
@@ -3387,6 +3431,7 @@ export const useGameStore = create<GameStore>()(
             payout.resultTier !== 'BOTCHED'
               ? evaluateMutatorRewardBonus(order, payout.serviceAndPartsBill, Date.now())
               : { tipBonus: 0, xpBonus: 0 };
+          const effXpStats = buildEffectiveStatsForState(s);
           const flawlessModulesCount = order.modules.filter(
             (m) => m.resultSummary?.flawless && !m.resultSummary?.skipped
           ).length;
@@ -3397,7 +3442,7 @@ export const useGameStore = create<GameStore>()(
               resultTier: payout.resultTier,
               challengeCompleted: challengeSuccess,
               challengeXpBonus: challengeResult.xpBonus,
-              xpMultiplier: 1 + cardMods.xpMultiplierDelta,
+              xpMultiplier: (1 + cardMods.xpMultiplierDelta) * effXpStats.styleXpBonusMultiplier,
             }) +
               mutatorBonus.xpBonus +
               flawlessXpBonus) *
@@ -3423,10 +3468,7 @@ export const useGameStore = create<GameStore>()(
             });
           }
 
-          const effStats = getEffectiveStats(s.ownedUpgrades, s.coffeeBuffDaysRemaining, {
-            perks: s.perks,
-            difficultyPreset: s.difficultyPreset,
-          });
+          const effStats = buildEffectiveStatsForState(s);
           const memEval = evaluateMemoryUnlocks({
             order,
             resultTier: payout.resultTier,
@@ -3516,7 +3558,10 @@ export const useGameStore = create<GameStore>()(
               alreadySoldTonight: s.displaySoldTonight,
             });
             if (shelfMatch) {
-              shelfSaleBonus = shelfMatch.sellPrice;
+              const effCraftStats = buildEffectiveStatsForState(s);
+              shelfSaleBonus = Math.round(
+                shelfMatch.sellPrice * effCraftStats.craftSellBonusMultiplier
+              );
               shelfSoldItemName = shelfMatch.name;
               nextDisplayShelf = removeItemFromDisplayShelf(s.displayShelf, shelfMatch.uid);
               nextCraftedItems = s.craftedItems.filter((it) => it.uid !== shelfMatch.uid);
@@ -3598,6 +3643,7 @@ export const useGameStore = create<GameStore>()(
               displayShelf: nextDisplayShelf,
               memoriesUnlocked: memEval.nextUnlockedIds,
             }).score,
+            unlockedToolMods: computeUnlockedToolMods(s.unlockedToolMods, xpAward.nextLevel),
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
             skillPoints: xpAward.nextSkillPoints,
@@ -3825,10 +3871,11 @@ export const useGameStore = create<GameStore>()(
 
         const nextRemoved = Math.min(order.screwsTotal, order.screwsRemoved + 1);
         const justOpened = nextRemoved >= order.screwsTotal;
-        const stats = getEffectiveStats(state.ownedUpgrades);
+        const stats = buildEffectiveStatsForState(state);
         let autoMarked = false;
 
         set((s) => ({
+          toolLoadouts: incrementToolUsageCount(s.toolLoadouts, 'SCREWDRIVER', 1),
           activeOrders: s.activeOrders.map((o) => {
             if (o.orderId !== order.orderId) return o;
             let nextModules = o.modules;
@@ -3856,13 +3903,11 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
         if (!order || order.dustLevel <= 0) return;
-        const stats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
-          perks: state.perks,
-          difficultyPreset: state.difficultyPreset,
-        });
+        const stats = buildEffectiveStatsForState(state);
         const effectiveAmount = Math.round(amount * stats.brushCleanMultiplier);
         SoundEngine.playBrushSwish();
         set((s) => ({
+          toolLoadouts: incrementToolUsageCount(s.toolLoadouts, 'BRUSH', 1),
           activeOrders: s.activeOrders.map((o) =>
             o.orderId === order.orderId
               ? { ...o, dustLevel: Math.max(0, o.dustLevel - effectiveAmount) }
@@ -3875,10 +3920,7 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         const order = state.activeOrders.find((o) => o.orderId === state.selectedOrderId);
         if (!order) return { falseReading: false };
-        const effStats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
-          perks: state.perks,
-          difficultyPreset: state.difficultyPreset,
-        });
+        const effStats = buildEffectiveStatsForState(state);
 
         const falseReading =
           order.dustLevel > WORKBENCH_BALANCE.dustThresholdFalseReading &&
@@ -3897,6 +3939,7 @@ export const useGameStore = create<GameStore>()(
 
         SoundEngine.playMultimeterBeep(false);
         set((s) => ({
+          toolLoadouts: incrementToolUsageCount(s.toolLoadouts, 'MULTIMETER', 1),
           activeOrders: s.activeOrders.map((o) =>
             o.orderId === order.orderId
               ? {
@@ -3933,10 +3976,7 @@ export const useGameStore = create<GameStore>()(
           return false;
         }
         const orderId = state.selectedOrderId;
-        const effStats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
-          perks: state.perks,
-          difficultyPreset: state.difficultyPreset,
-        });
+        const effStats = buildEffectiveStatsForState(state);
         const tinRng = createSeededRng(
           state.seed + state.day * 71 + (orderId?.length ?? 3) + state.inventory.solderTin * 19
         );
@@ -4001,6 +4041,7 @@ export const useGameStore = create<GameStore>()(
         const consumeTin = usedTin && !isTutorialPracticeMode(state);
         SoundEngine.playSuccessTing();
         set((s) => ({
+          toolLoadouts: incrementToolUsageCount(s.toolLoadouts, 'SOLDER', 1),
           inventory: consumeTin
             ? { ...s.inventory, solderTin: Math.max(0, s.inventory.solderTin - 1) }
             : s.inventory,
@@ -4070,6 +4111,7 @@ export const useGameStore = create<GameStore>()(
 
         SoundEngine.playSuccessTing();
         set((s) => ({
+          toolLoadouts: incrementToolUsageCount(s.toolLoadouts, 'DESOLDER_PUMP', 1),
           inventory: {
             ...s.inventory,
             [actualKey]: Math.max(0, s.inventory[actualKey] - 1),
@@ -4113,6 +4155,7 @@ export const useGameStore = create<GameStore>()(
 
         SoundEngine.playSuccessTing();
         set((s) => ({
+          toolLoadouts: incrementToolUsageCount(s.toolLoadouts, 'CABLE', 1),
           inventory: {
             ...s.inventory,
             copperWire: Math.max(0, s.inventory.copperWire - wireUsed),
@@ -4244,7 +4287,7 @@ export const useGameStore = create<GameStore>()(
         const spotlight = getDailySpotlightModule(formatDateKey());
         const isSpotlight = spotlight.moduleType === targetMod.type;
         const activeTechId = state.equippedTechniques?.[targetMod.type];
-        const activeTech = activeTechId ? TECHNIQUES_BY_ID[activeTechId] : undefined;
+        const activeTech = resolveTechniqueById(activeTechId);
         const gainedModXp = computeModuleMasteryXpGain(
           result,
           isSpotlight,
@@ -4747,6 +4790,8 @@ export const useGameStore = create<GameStore>()(
           isWeekendRush: nextWeekend,
           weekendSnackReceived: false,
           marketPriceMultiplier: forecast.multipliers,
+          priceHistory: appendPriceHistory(s.priceHistory, forecast.multipliers),
+          unlockedToolMods: computeUnlockedToolMods(s.unlockedToolMods, s.level),
           marketRumor: forecast.rumor,
           junkBinItems: nextJunk,
           marketState: generateFleaMarketState({
@@ -5346,6 +5391,8 @@ export const useGameStore = create<GameStore>()(
           3: setup.weatherSequence[2],
         };
         fresh.marketPriceMultiplier = forecast.multipliers;
+        fresh.priceHistory = appendPriceHistory(fresh.priceHistory, forecast.multipliers);
+        fresh.unlockedToolMods = computeUnlockedToolMods(fresh.unlockedToolMods, fresh.level);
         fresh.marketRumor = forecast.rumor;
         fresh.junkBinItems = generateDailyJunkBin(1, setup.seed);
         fresh.lastMorningCardOfferIds = setup.offeredCardIdsByNight[0];
@@ -5655,7 +5702,16 @@ export const useGameStore = create<GameStore>()(
         }
         const brief = COMMISSIONS_BY_ID[order.briefId];
         const stars = clamp(order.stars || 3, 1, 5) as 1 | 2 | 3 | 4 | 5;
-        const payout = calculateCommissionPayout(order, stars, state.day);
+        const effCommStats = buildEffectiveStatsForState(state);
+        const rawPayout = calculateCommissionPayout(order, stars, state.day);
+        const bonusAdjustedGross = Math.round(
+          rawPayout.grossTotal * effCommStats.commissionPayBonusMultiplier
+        );
+        const payout = {
+          ...rawPayout,
+          grossTotal: bonusAdjustedGross,
+          baseGross: Math.round(rawPayout.baseGross * effCommStats.commissionPayBonusMultiplier),
+        };
         const repDelta = COMMISSION_BALANCE.reputationGainByStars[stars] ?? 0;
 
         SoundEngine.playSuccessTing();
@@ -6304,10 +6360,16 @@ export const useGameStore = create<GameStore>()(
         if (!prog || !spec) {
           return { justCompleted: false, unlockedFragmentTitles: [] };
         }
+        const effHeirloomStats = buildEffectiveStatsForState(s);
+        const adjustedAccuracy = clamp(
+          Math.round(accuracy + effHeirloomStats.heirloomStageBonus),
+          0,
+          100
+        );
         const outcome = recordHeirloomStageOutcome(
           prog,
           stageIndex,
-          accuracy,
+          adjustedAccuracy,
           s.day,
           isFreeRetry
         );
@@ -6966,12 +7028,12 @@ export const useGameStore = create<GameStore>()(
           return true;
         }
         const modXp = s.masteryXp?.[moduleType] ?? 0;
-        if (!isTechniqueUnlockedForModule(techniqueId, moduleType, modXp)) {
+        if (!isTechniqueUnlockedForModule(techniqueId, moduleType, modXp, s.heirlooms)) {
           SoundEngine.playErrorBuzz();
-          get().pushFeedback('Peringkat penguasaan modul belum mencukupi untuk teknik ini.', 'warn');
+          get().pushFeedback('Peringkat penguasaan modul atau syarat Pusaka belum mencukupi untuk teknik ini.', 'warn');
           return false;
         }
-        const tech = TECHNIQUES_BY_ID[techniqueId];
+        const tech = resolveTechniqueById(techniqueId);
         SoundEngine.playSwitchClick();
         set((curr) => ({
           equippedTechniques: {
@@ -6982,6 +7044,51 @@ export const useGameStore = create<GameStore>()(
         get().pushFeedback(`Teknik "${tech?.name ?? techniqueId}" dipasang!`, 'success');
         saveStateToLocalStorage(extractGameState(get()));
         return true;
+      },
+
+      setWorkshopStyle: (styleId) => {
+        SoundEngine.playSwitchClick();
+        const styleDef = getWorkshopStyleById(styleId);
+        set((s) => ({
+          workshopStyle: styleId,
+          workshopStyleRanks:
+            styleId && !(styleId in (s.workshopStyleRanks ?? {}))
+              ? { ...(s.workshopStyleRanks ?? {}), [styleId]: 1 }
+              : s.workshopStyleRanks,
+        }));
+        get().pushFeedback(
+          styleDef
+            ? `Gaya Bengkel aktif: ${styleDef.name}`
+            : 'Gaya Bengkel dikembalikan ke Standar.',
+          'info'
+        );
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      toggleToolMod: (tool, modId) => {
+        const s = get();
+        const unlocked = computeUnlockedToolMods(s.unlockedToolMods ?? [], s.level);
+        const res = toggleToolModInLoadout(s.toolLoadouts ?? {}, tool, modId, unlocked);
+        if (!res.changed) {
+          SoundEngine.playErrorBuzz();
+          if (res.reason) get().pushFeedback(res.reason, 'warn');
+          return { changed: false, reason: res.reason };
+        }
+        SoundEngine.playSwitchClick();
+        set({
+          toolLoadouts: res.nextLoadouts,
+          unlockedToolMods: unlocked,
+        });
+        saveStateToLocalStorage(extractGameState(get()));
+        return { changed: true };
+      },
+
+      renameToolLoadout: (tool, name) => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          toolLoadouts: renameToolInLoadout(s.toolLoadouts ?? {}, tool, name),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
       },
 
       completeGasTerusChallenge: (moduleId, succeeded) => {

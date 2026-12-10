@@ -7,8 +7,18 @@ import {
   STORY_BALANCE,
   UPGRADE_EFFECTS,
 } from '../data/balance';
-import { DifficultyPreset, MiniGameType, PerkRanks, UpgradeId } from '../types/game';
+import {
+  DifficultyPreset,
+  MiniGameType,
+  PerkRanks,
+  ToolLoadoutConfig,
+  UpgradeId,
+  WorkbenchTool,
+  WorkshopStyleId,
+} from '../types/game';
 import { TECHNIQUES_BY_ID } from '../data/techniques';
+import { getLegacyTechniqueById } from '../data/workshopStyles';
+import { computeWorkshopStyleAndLoadoutModifiers } from './WorkshopStyleEngine';
 import { clamp } from '../utils/math';
 
 export interface EffectiveStatsExtras {
@@ -17,6 +27,9 @@ export interface EffectiveStatsExtras {
   decorStartingFocusBonus?: number;
   decorPatienceBonus?: number;
   equippedTechniques?: Partial<Record<MiniGameType, string>>;
+  workshopStyle?: WorkshopStyleId | null;
+  level?: number;
+  toolLoadouts?: Partial<Record<WorkbenchTool, ToolLoadoutConfig>>;
 }
 
 export interface EffectiveStats {
@@ -45,6 +58,13 @@ export interface EffectiveStats {
   commissionJelasBonus: number;
   rustScrubRadiusMultiplier: number;
   coilWindingToleranceBonus: number;
+  styleTipBonusRate: number;
+  craftSellBonusMultiplier: number;
+  commissionPayBonusMultiplier: number;
+  heirloomStageBonus: number;
+  styleXpBonusMultiplier: number;
+  solderSpeedMultiplier: number;
+  styleStartingFocusBonus: number;
 }
 
 /**
@@ -78,43 +98,70 @@ export function getEffectiveStats(
     DECOR_BALANCE.maxStartingFocusBonus
   );
 
+  const styleMods = computeWorkshopStyleAndLoadoutModifiers({
+    workshopStyle: extras?.workshopStyle,
+    level: extras?.level,
+    toolLoadouts: extras?.toolLoadouts,
+  });
+
   const solderTech = extras?.equippedTechniques?.SOLDERING
-    ? TECHNIQUES_BY_ID[extras.equippedTechniques.SOLDERING]
+    ? TECHNIQUES_BY_ID[extras.equippedTechniques.SOLDERING] ??
+      getLegacyTechniqueById(extras.equippedTechniques.SOLDERING)
     : undefined;
   const oscTech = extras?.equippedTechniques?.OSCILLOSCOPE
-    ? TECHNIQUES_BY_ID[extras.equippedTechniques.OSCILLOSCOPE]
+    ? TECHNIQUES_BY_ID[extras.equippedTechniques.OSCILLOSCOPE] ??
+      getLegacyTechniqueById(extras.equippedTechniques.OSCILLOSCOPE)
     : undefined;
 
   const baseSolderGold =
     (1 +
       (has('solder_digital') ? UPGRADE_EFFECTS.solderDigitalGoldBonus : 0) +
-      rank('tangan_dingin') * PERK_EFFECTS.solderGoldZonePerRank) *
+      rank('tangan_dingin') * PERK_EFFECTS.solderGoldZonePerRank +
+      styleMods.solderGoldZoneDelta) *
     preset.goldZoneMultiplier *
     (solderTech?.modifiers.goldZoneWidthScale ?? 1);
 
   const basePatience =
     (has('kucing_baut') ? UPGRADE_EFFECTS.catPatienceMultiplier : 1) +
     rank('obrolan_hangat') * PERK_EFFECTS.patiencePerRank +
-    decorPatienceBonus;
+    decorPatienceBonus +
+    styleMods.patienceDelta;
 
   const oscMult =
-    (1 + rank('gelombang_jinak') * PERK_EFFECTS.oscTolerancePerRank) *
+    (1 +
+      rank('gelombang_jinak') * PERK_EFFECTS.oscTolerancePerRank +
+      styleMods.oscToleranceDelta) *
     (oscTech?.modifiers.goldZoneWidthScale ?? 1) *
     (1 + (oscTech?.modifiers.assistToleranceBonus ?? 0));
 
   return {
     solderGoldZoneMultiplier: Math.round(baseSolderGold * 1000) / 1000,
-    screwSpeedMultiplier:
-      (has('obeng_elektrik') ? UPGRADE_EFFECTS.electricScrewdriverSpeed : 1) +
-      rank('obeng_sakti') * PERK_EFFECTS.screwSpeedPerRank,
+    screwSpeedMultiplier: Math.max(
+      0.5,
+      Math.round(
+        ((has('obeng_elektrik') ? UPGRADE_EFFECTS.electricScrewdriverSpeed : 1) +
+          rank('obeng_sakti') * PERK_EFFECTS.screwSpeedPerRank +
+          styleMods.screwSpeedDelta) *
+          1000
+      ) / 1000
+    ),
     autoDiagnoseCount: has('kaca_pembesar')
       ? UPGRADE_EFFECTS.ledMagnifierAutoDiagnose
       : 0,
-    brushCleanMultiplier:
-      (has('blower_kompresor') ? UPGRADE_EFFECTS.blowerRadiusMultiplier : 1) +
-      rank('kuas_lembut') * PERK_EFFECTS.brushRadiusPerRank,
-    customerPatienceMultiplier: Math.round(basePatience * 1000) / 1000,
-    focusDecayMultiplier: Math.round(lofiFactor * coffeeBuffFactor * 1000) / 1000,
+    brushCleanMultiplier: Math.max(
+      0.5,
+      Math.round(
+        ((has('blower_kompresor') ? UPGRADE_EFFECTS.blowerRadiusMultiplier : 1) +
+          rank('kuas_lembut') * PERK_EFFECTS.brushRadiusPerRank +
+          styleMods.brushCleanDelta) *
+          1000
+      ) / 1000
+    ),
+    customerPatienceMultiplier: Math.max(0.5, Math.round(basePatience * 1000) / 1000),
+    focusDecayMultiplier: Math.max(
+      0.25,
+      Math.round(lofiFactor * coffeeBuffFactor * (1 + styleMods.focusDecayDelta) * 1000) / 1000
+    ),
     electricityDiscount: has('lampu_amber')
       ? UPGRADE_EFFECTS.amberLampElectricitySavings
       : 0,
@@ -127,16 +174,24 @@ export function getEffectiveStats(
     usesHighPowerUpgrade: HIGH_POWER_CONFIG.highPowerUpgrades.some((id) =>
       owned.has(id)
     ),
-    tinSaveChance: Math.round(rank('hemat_timah') * PERK_EFFECTS.tinSaveChancePerRank * 1000) / 1000,
+    tinSaveChance: Math.max(
+      0,
+      Math.round(
+        (rank('hemat_timah') * PERK_EFFECTS.tinSaveChancePerRank + styleMods.tinSaveDelta) * 1000
+      ) / 1000
+    ),
     falseReadingMultiplier: Math.max(
       0.15,
       Math.round(
-        (1 - rank('telinga_multimeter') * PERK_EFFECTS.falseReadingReductionPerRank) * 1000
+        (1 -
+          rank('telinga_multimeter') * PERK_EFFECTS.falseReadingReductionPerRank +
+          styleMods.falseReadingMultiplierDelta) *
+          1000
       ) / 1000
     ),
     showRoutingObstacleHints: rank('mata_elang') >= 2,
     oscToleranceMultiplier: Math.round(oscMult * 1000) / 1000,
-    symptomDetailRank: rank('pembaca_gejala'),
+    symptomDetailRank: rank('pembaca_gejala') + styleMods.symptomDetailBonus,
     coffeeRestoreMultiplier:
       Math.round((1 + rank('seduhan_cermat') * PERK_EFFECTS.coffeeRestorePerRank) * 1000) /
       1000,
@@ -144,14 +199,26 @@ export function getEffectiveStats(
     secretMemoryChance:
       Math.round(
         (PERK_EFFECTS.baseSecretMemoryChance +
-          rank('kenangan_tajam') * PERK_EFFECTS.secretMemoryChancePerRank) *
+          rank('kenangan_tajam') * PERK_EFFECTS.secretMemoryChancePerRank +
+          styleMods.secretMemoryChanceDelta) *
           1000
       ) / 1000,
-    decorStartingFocusBonus,
+    decorStartingFocusBonus: decorStartingFocusBonus + styleMods.startingFocusDelta,
     commissionExtraClarifications: rank('obrolan_hangat') > 0 ? 1 : 0,
-    commissionJelasBonus: rank('gelombang_jinak') * 3,
-    rustScrubRadiusMultiplier: Math.round((1 + rank('kuas_lembut') * 0.1) * 100) / 100,
+    commissionJelasBonus: rank('gelombang_jinak') * 3 + styleMods.commissionJelasBonus,
+    rustScrubRadiusMultiplier:
+      Math.round((1 + rank('kuas_lembut') * 0.1 + styleMods.rustScrubRadiusDelta) * 100) / 100,
     coilWindingToleranceBonus: Math.round(rank('tangan_dingin') * 0.035 * 1000) / 1000,
+    styleTipBonusRate: styleMods.tipBonusRate,
+    craftSellBonusMultiplier: Math.round((1 + styleMods.craftSellBonusRate) * 1000) / 1000,
+    commissionPayBonusMultiplier: Math.round((1 + styleMods.commissionBonusRate) * 1000) / 1000,
+    heirloomStageBonus: styleMods.heirloomStageBonus,
+    styleXpBonusMultiplier: Math.round((1 + styleMods.xpBonusRate) * 1000) / 1000,
+    solderSpeedMultiplier: Math.max(
+      0.7,
+      Math.round((1 + styleMods.solderSpeedScaleDelta) * 1000) / 1000
+    ),
+    styleStartingFocusBonus: styleMods.startingFocusDelta,
   };
 }
 

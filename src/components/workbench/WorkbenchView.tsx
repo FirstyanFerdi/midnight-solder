@@ -127,6 +127,9 @@ export function WorkbenchView() {
   const perks = useGameStore((s) => s.perks);
   const difficultyPreset = useGameStore((s) => s.difficultyPreset);
   const equippedTechniques = useGameStore((s) => s.equippedTechniques);
+  const workshopStyle = useGameStore((s) => s.workshopStyle);
+  const level = useGameStore((s) => s.level);
+  const toolLoadouts = useGameStore((s) => s.toolLoadouts);
   const flow = useGameStore((s) => s.flow);
   const deskWarmth = getFlowDeskWarmthIntensity(flow);
   const settings = useGameStore((s) => s.settings);
@@ -134,6 +137,9 @@ export function WorkbenchView() {
     perks,
     difficultyPreset,
     equippedTechniques,
+    workshopStyle,
+    level,
+    toolLoadouts,
   });
 
   const setViewMode = useGameStore((s) => s.setViewMode);
