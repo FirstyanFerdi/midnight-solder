@@ -10,13 +10,16 @@ import {
   WeatherType,
 } from '../types/game';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const LEGACY_STORAGE_KEY = 'korslet_kenangan_save_v1';
 export const STORAGE_KEY = 'midnight_solder_save_v1';
 export const LEGACY_SHIFT_BACKUP_KEY = 'korslet_kenangan_shift_backup_v1';
 export const SHIFT_BACKUP_KEY = 'midnight_solder_shift_backup_v1';
 export const LEGACY_SCENARIO_BACKUP_KEY = 'korslet_kenangan_scenario_backup_v1';
 export const SCENARIO_BACKUP_KEY = 'midnight_solder_scenario_backup_v1';
+export const BACKUP_SLOTS_STORAGE_KEY = 'midnight_solder_backup_slots_v1';
+export const SAFE_MODE_LOG_KEY = 'midnight_solder_crash_log_v1';
+export const MAX_BACKUP_SLOTS = 3;
 
 export const ECONOMY_BALANCE = {
   startingMoney: 300_000,
@@ -319,6 +322,13 @@ export const DEFAULT_SETTINGS = {
   monoAudio: false,
   hintsEnabled: true,
   logoJingleEnabled: true,
+  gameSpeed: 1 as const,
+  skipAnimations: false,
+  autoCompleteEnabled: false,
+  showAllFeatures: false,
+  compactInspection: false,
+  gasTerusEnabled: true,
+  showNeutralRecommendation: true,
 } as const;
 
 export const FLOW_BALANCE = {
@@ -645,4 +655,45 @@ export const GHOST_BALANCE = {
 export const CLOSING_RITUAL_BALANCE = {
   maxAutoDurationMs: 7500,
   noRepeatWindow: 5,
+} as const;
+
+export const AMBIENCE_BALANCE = {
+  maxTotalScore: 100,
+  caps: {
+    decor: 22,
+    themeMatch: 14,
+    cassetteWeatherMood: 14,
+    catMood: 10,
+    gangWarmth: 12,
+    etalaseHeirlooms: 12,
+    cleanliness: 8,
+    flow: 8,
+    craftShelf: 10,
+  },
+  bonuses: {
+    maxTipBonus: 0.12,
+    maxPatienceBonus: 0.1,
+    positiveEventChanceMax: 0.15,
+  },
+} as const;
+
+export const MOMENTUM_BALANCE = {
+  minAccuracyToBuild: 80,
+  stepGain: 0.1,
+  maxMultiplier: 1.3,
+} as const;
+
+export const GAS_TERUS_BALANCE = {
+  minAccuracyToOffer: 90,
+  bonusDurationSec: 10,
+  accuracyBonusOnSuccess: 5,
+  xpBonusOnSuccess: 8,
+} as const;
+
+export const AUTO_COMPLETE_BALANCE = {
+  requiredMasteryRank: 5,
+  allowedTier: 1 as const,
+  historySampleSize: 10,
+  accuracyFactor: 0.95,
+  xpMultiplier: 0.5,
 } as const;

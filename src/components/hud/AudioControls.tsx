@@ -5,6 +5,7 @@ import { DIFFICULTY_PRESETS } from '../../data/balance';
 import { MUSIC_CASSETTES } from '../../data/musicTracks';
 import { evaluateAdaptiveDifficulty } from '../../engine/AdaptiveEngine';
 import { getGhostStorageStats } from '../../engine/GhostStorage';
+import { listBackupSlots } from '../../engine/SaveManager';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -70,7 +71,9 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   const resetKeyBindings = useGameStore((s) => s.resetKeyBindings);
   const exportSaveJson = useGameStore((s) => s.exportSaveJson);
   const importSaveJson = useGameStore((s) => s.importSaveJson);
+  const restoreFromBackupSlot = useGameStore((s) => s.restoreFromBackupSlot);
   const replayTutorial = useGameStore((s) => s.replayTutorial);
+  const backupSlots = listBackupSlots();
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(isOpen, modalRef, onClose);
@@ -579,6 +582,42 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                     className="hidden"
                   />
                 </div>
+
+                {/* Backup Bergulir 3 Slot Otomatis & Pemulihan 1-Klik */}
+                {backupSlots.length > 0 && (
+                  <div className="mt-2.5 pt-2.5 border-t border-[#EAE4D3]/10 space-y-1.5">
+                    <div className="text-[11px] font-mono text-[#4EF0D0]">
+                      Backup Bergulir Otomatis ({backupSlots.length}/3 Slot):
+                    </div>
+                    <div className="space-y-1">
+                      {backupSlots.map((slot) => (
+                        <div
+                          key={`${slot.slotIndex}_${slot.checksum}`}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded bg-[#161B2C] border border-[#EAE4D3]/15 px-2.5 py-1.5 text-[11px] font-mono"
+                        >
+                          <span className="text-[#EAE4D3]/85 truncate">
+                            #{slot.slotIndex} · H{slot.day} ({slot.phase}) · {slot.reason}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const ok = restoreFromBackupSlot(slot.slotIndex);
+                              if (ok) {
+                                setImportMessage({
+                                  text: `Dipulihkan ke Slot #${slot.slotIndex} (Hari ${slot.day}).`,
+                                  ok: true,
+                                });
+                              }
+                            }}
+                            className="px-2 py-0.5 rounded bg-[#1E5631]/75 border border-[#4EF0D0]/50 text-[#4EF0D0] hover:brightness-110"
+                          >
+                            Pulihkan
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Log Playtest Lokal (Opt-In Anonim, 100% Offline) */}
                 <div className="mt-3 pt-3 border-t border-[#EAE4D3]/10 space-y-2">

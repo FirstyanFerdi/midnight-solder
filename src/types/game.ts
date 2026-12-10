@@ -521,6 +521,12 @@ export interface FeatureTelemetryCounters {
   scenariosPlayed: number;
   ghostRacesWon: number;
   closingRitualsWatched: number;
+  // Fase 10 (Suasana Toko, Target, Teknik, Gas Terus & Selesaikan Otomatis)
+  ambienceTierHits?: number;
+  targetsCompleted?: number;
+  gasTerusAttempts?: number;
+  gasTerusSuccess?: number;
+  autoCompleteUsed?: number;
 }
 
 // ============================================================
@@ -1153,6 +1159,13 @@ export interface GameSettings {
   monoAudio: boolean;
   hintsEnabled: boolean;
   logoJingleEnabled?: boolean;
+  gameSpeed?: GameSpeedMultiplier;
+  skipAnimations?: boolean;
+  autoCompleteEnabled?: boolean;
+  showAllFeatures?: boolean;
+  compactInspection?: boolean;
+  gasTerusEnabled?: boolean;
+  showNeutralRecommendation?: boolean;
 }
 
 export interface DailyStats {
@@ -1361,10 +1374,89 @@ export interface GameState {
   ghostSettings: GhostSettings;
   closingRitualEnabled: boolean;
   lastClosingLines: string[];
+  // Save v11 (Fase 10 - Rebrand Midnight Solder & Deepening Pass)
+  shopTheme: ShopThemeId;
+  ambienceScore: number;
+  lastOrderCleanliness: number;
+  activeTargets: TargetBoardItem[];
+  offeredTargetIds: string[];
+  completedTargetsTotal: number;
+  ladderPoints: number;
+  featureUnlocksSeen: string[];
+  masteryXp: Record<string, number>;
+  equippedTechniques: Partial<Record<MiniGameType, string>>;
+  secretVariantsFound: string[];
+  momentumStreak: number;
+  workshopStyle: WorkshopStyleId | null;
+  workshopStyleRanks: Partial<Record<WorkshopStyleId, number>>;
+  toolLoadouts: Partial<Record<WorkbenchTool, ToolLoadoutConfig>>;
+  unlockedToolMods: string[];
+  momenBersama: MomenBersamaProgress;
+  crossScenesSeen: string[];
+  reactionHistory: string[];
+  wargaTetapVisited: string[];
+  epilogCache: Record<string, string[]>;
+  priceHistory: Partial<Record<ComponentKey, number[]>>;
+  backupSlotsMeta: BackupSlotMeta[];
+}
+
+export type ShopThemeId =
+  | 'AMBER_KLASIK'
+  | 'NEON_BASAH'
+  | 'KAYU_HANGAT'
+  | 'LAB_RETRO'
+  | 'KEBUN_KECIL'
+  | 'PANGGUNG_LOFI';
+
+export type AmbienceTierId = 'DINGIN' | 'SEJUK' | 'HANGAT' | 'NYAMAN' | 'LEGENDARIS';
+
+export type WorkshopStyleId = 'MONTIR_CEPAT' | 'PENYELARAS' | 'RESTORATOR' | 'PENGRAJIN';
+
+export type GameSpeedMultiplier = 1 | 1.5 | 2;
+
+export interface TargetBoardItem {
+  id: string;
+  label: string;
+  description: string;
+  metricKey: string;
+  targetCount: number;
+  startBaseline: number;
+  expiresAfterNights: number;
+  startedDay: number;
+  completed: boolean;
+  claimed: boolean;
+  rewardXp: number;
+  rewardLadderPoints: number;
+  rewardComponent?: ComponentKey;
+}
+
+export interface MomenBersamaProgress {
+  triggeredIds: string[];
+  choices: Record<string, string>;
+}
+
+export interface ToolLoadoutConfig {
+  mods: string[];
+  customName?: string;
+  usesCount: number;
+}
+
+export interface BackupSlotMeta {
+  slotIndex: number;
+  savedAt: string;
+  reason: string;
+  day: number;
+  phase: GamePhase;
+  checksum: string;
+}
+
+export interface SaveBackupSlot extends BackupSlotMeta {
+  payloadJson: string;
 }
 
 export interface SaveFile {
   version: number;
   savedAt: string;
+  checksum?: string;
   state: GameState;
 }

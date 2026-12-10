@@ -1,12 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import { ECONOMY_BALANCE, SAVE_VERSION } from '../src/data/balance';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ECONOMY_BALANCE, SAVE_VERSION, STORAGE_KEY } from '../src/data/balance';
 import {
+  computeSaveChecksum,
   createInitialGameState,
+  inspectStoredSaveStatus,
+  listBackupSlots,
   parseAndValidateSave,
+  recordRollingBackup,
+  restoreBackupSlot,
+  saveStateToLocalStorage,
   serializeSave,
 } from '../src/engine/SaveManager';
 
 describe('SaveManager', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   it('serializes and parses a valid v3 save file cleanly', () => {
     const initial = createInitialGameState(12345);
     initial.day = 8;
@@ -637,5 +646,106 @@ describe('SaveManager', () => {
     expect(res.save?.state.money).toBe(150000);
     expect(res.save?.state.unlockedScenarioChapters).toEqual([1]);
     expect(res.save?.state.ghostIndex).toEqual({});
+    expect(res.save?.state.shopTheme).toBe('AMBER_KLASIK');
+    expect(res.save?.state.activeTargets).toEqual([]);
+    expect(res.save?.state.ladderPoints).toBe(0);
+    expect(res.save?.state.momenBersama.triggeredIds).toEqual([]);
+  });
+
+  it('migrates save v10 -> v11 with safe Fase 10 defaults', () => {
+    const base = createInitialGameState(9011);
+    const {
+      shopTheme: _st,
+      ambienceScore: _as,
+      lastOrderCleanliness: _lc,
+      activeTargets: _at,
+      offeredTargetIds: _ot,
+      completedTargetsTotal: _ct,
+      ladderPoints: _lp,
+      featureUnlocksSeen: _fu,
+      masteryXp: _mx,
+      equippedTechniques: _et,
+      secretVariantsFound: _sv,
+      momentumStreak: _ms,
+      workshopStyle: _ws,
+      workshopStyleRanks: _wr,
+      toolLoadouts: _tl,
+      unlockedToolMods: _um,
+      momenBersama: _mb,
+      crossScenesSeen: _cs,
+      reactionHistory: _rh,
+      wargaTetapVisited: _wt,
+      epilogCache: _ec,
+      priceHistory: _ph,
+      backupSlotsMeta: _bm,
+      ...v10State
+    } = base;
+    const raw = JSON.stringify({
+      version: 10,
+      savedAt: '2026-12-10T00:00:00.000Z',
+      state: v10State,
+    });
+    const res = parseAndValidateSave(raw);
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.shopTheme).toBe('AMBER_KLASIK');
+    expect(res.save?.state.ambienceScore).toBe(38);
+    expect(res.save?.state.ladderPoints).toBe(0);
+    expect(res.save?.state.workshopStyle).toBeNull();
+    expect(res.save?.state.settings.gameSpeed).toBe(1);
+    expect(res.save?.state.settings.autoCompleteEnabled).toBe(false);
+  });
+
+  it('validates integrity checksums, maintains 3 rolling backup slots, detects corrupt save in Safe Mode, and restores 1-click', () => {
+    const mem: Record<string, string> = {};
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => mem[k] ?? null,
+      setItem: (k: string, v: string) => {
+        mem[k] = v;
+      },
+      removeItem: (k: string) => {
+        delete mem[k];
+      },
+    });
+
+    // Save 4 phase changes -> max 3 rolling slots preserved (newest first)
+    for (const [day, phase] of [
+      [1, 'MORNING_PREP'],
+      [1, 'NIGHT_SHIFT'],
+      [1, 'DAILY_LEDGER'],
+      [2, 'MORNING_PREP'],
+    ] as const) {
+      const s = createInitialGameState(333);
+      s.day = day;
+      s.phase = phase;
+      s.money = 300_000 + day * 50_000;
+      saveStateToLocalStorage(s);
+    }
+
+    const slots = listBackupSlots();
+    expect(slots).toHaveLength(3);
+    expect(slots[0].day).toBe(2);
+    expect(slots[0].phase).toBe('MORNING_PREP');
+
+    // Tampered checksum rejected cleanly
+    const goodJson = serializeSave(createInitialGameState(444));
+    const parsedGood = JSON.parse(goodJson) as { state: { money: number }; checksum: string };
+    expect(parsedGood.checksum).toBe(computeSaveChecksum(JSON.stringify(parsedGood.state)));
+    parsedGood.state.money = 999_999_999;
+    const tampered = parseAndValidateSave(JSON.stringify(parsedGood));
+    expect(tampered.ok).toBe(false);
+    expect(tampered.checksumMismatch).toBe(true);
+
+    // Corrupt primary save -> inspectStoredSaveStatus triggers Safe Mode without wiping backups
+    mem[STORAGE_KEY] = '{BROKEN_JSON_SAVE';
+    const safeCheck = inspectStoredSaveStatus();
+    expect(safeCheck.status).toBe('CORRUPT');
+    expect(safeCheck.backupSlots).toHaveLength(3);
+
+    // Pre-migration explicit backup + 1-click restore from rolling slot #2
+    recordRollingBackup(createInitialGameState(444), 'Manual Pre-Test');
+    const restored = restoreBackupSlot(1);
+    expect(restored.ok).toBe(true);
+    expect(inspectStoredSaveStatus().status).toBe('OK');
   });
 });

@@ -803,7 +803,7 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
 
   it('verifies Fase 9 (v1.4) Heirlooms, 24 Scenarios Sandbox, Ghost Codec & Closing Ritual across 21 nights + v1..v9->v10', () => {
     const state = createInitialGameState(2026);
-    expect(SAVE_VERSION).toBe(10);
+    expect(SAVE_VERSION).toBe(11);
 
     // 1. Alur Pusaka multi-malam dari Vault -> Active -> Selesai + Etalase Focus Cap
     state.day = 6;
@@ -916,6 +916,6 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
       JSON.stringify({ version: 9, savedAt: '2026-12-09T00:00:00Z', state: v9State })
     );
     expect(migrated.ok).toBe(true);
-    expect(migrated.save?.version).toBe(10);
+    expect(migrated.save?.version).toBe(SAVE_VERSION);
   });
 });

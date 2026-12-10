@@ -1,15 +1,25 @@
 import {
+  BACKUP_SLOTS_STORAGE_KEY,
   DEFAULT_KEYBINDINGS,
   DEFAULT_SETTINGS,
   ECONOMY_BALANCE,
   INITIAL_STOCK,
   LEGACY_STORAGE_KEY,
+  MAX_BACKUP_SLOTS,
   RADIO_BALANCE,
   SAVE_VERSION,
   STORAGE_KEY,
 } from '../data/balance';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../data/customers';
-import { CustomerState, GameState, GangSpotId, SaveFile, WorkbenchTool } from '../types/game';
+import {
+  BackupSlotMeta,
+  CustomerState,
+  GameState,
+  GangSpotId,
+  SaveBackupSlot,
+  SaveFile,
+  WorkbenchTool,
+} from '../types/game';
 
 const DEFAULT_NEIGHBORHOOD_WARMTH: Record<GangSpotId, number> = {
   kedai_sari: 1,
@@ -310,6 +320,11 @@ export function createInitialGameState(seed = 20261201): GameState {
       scenariosPlayed: 0,
       ghostRacesWon: 0,
       closingRitualsWatched: 0,
+      ambienceTierHits: 0,
+      targetsCompleted: 0,
+      gasTerusAttempts: 0,
+      gasTerusSuccess: 0,
+      autoCompleteUsed: 0,
     },
     activeCommissions: [],
     commissionHistory: [],
@@ -342,6 +357,33 @@ export function createInitialGameState(seed = 20261201): GameState {
     },
     closingRitualEnabled: true,
     lastClosingLines: [],
+    // Save v11 (Fase 10 - Deepening Pass)
+    shopTheme: 'AMBER_KLASIK',
+    ambienceScore: 38,
+    lastOrderCleanliness: 80,
+    activeTargets: [],
+    offeredTargetIds: [],
+    completedTargetsTotal: 0,
+    ladderPoints: 0,
+    featureUnlocksSeen: [],
+    masteryXp: {},
+    equippedTechniques: {},
+    secretVariantsFound: [],
+    momentumStreak: 0,
+    workshopStyle: null,
+    workshopStyleRanks: {},
+    toolLoadouts: {},
+    unlockedToolMods: [],
+    momenBersama: {
+      triggeredIds: [],
+      choices: {},
+    },
+    crossScenesSeen: [],
+    reactionHistory: [],
+    wargaTetapVisited: [],
+    epilogCache: {},
+    priceHistory: {},
+    backupSlotsMeta: [],
   };
 }
 
@@ -1119,6 +1161,67 @@ export function migrateSave(raw: SaveFile): SaveFile {
         ? state.closingRitualEnabled
         : base.closingRitualEnabled,
     lastClosingLines: Array.isArray(state.lastClosingLines) ? [...state.lastClosingLines] : [],
+    // Langkah migrasi v10 -> v11 (Fase 10 - Deepening Pass)
+    shopTheme: typeof state.shopTheme === 'string' ? state.shopTheme : base.shopTheme,
+    ambienceScore:
+      typeof state.ambienceScore === 'number' && Number.isFinite(state.ambienceScore)
+        ? state.ambienceScore
+        : base.ambienceScore,
+    lastOrderCleanliness:
+      typeof state.lastOrderCleanliness === 'number' && Number.isFinite(state.lastOrderCleanliness)
+        ? state.lastOrderCleanliness
+        : base.lastOrderCleanliness,
+    activeTargets: Array.isArray(state.activeTargets) ? [...state.activeTargets] : [],
+    offeredTargetIds: Array.isArray(state.offeredTargetIds) ? [...state.offeredTargetIds] : [],
+    completedTargetsTotal:
+      typeof state.completedTargetsTotal === 'number' ? state.completedTargetsTotal : 0,
+    ladderPoints: typeof state.ladderPoints === 'number' ? state.ladderPoints : 0,
+    featureUnlocksSeen: Array.isArray(state.featureUnlocksSeen)
+      ? [...state.featureUnlocksSeen]
+      : [],
+    masteryXp: isPlainObject(state.masteryXp)
+      ? { ...(state.masteryXp as GameState['masteryXp']) }
+      : {},
+    equippedTechniques: isPlainObject(state.equippedTechniques)
+      ? { ...(state.equippedTechniques as GameState['equippedTechniques']) }
+      : {},
+    secretVariantsFound: Array.isArray(state.secretVariantsFound)
+      ? [...state.secretVariantsFound]
+      : [],
+    momentumStreak: typeof state.momentumStreak === 'number' ? state.momentumStreak : 0,
+    workshopStyle:
+      typeof state.workshopStyle === 'string'
+        ? (state.workshopStyle as GameState['workshopStyle'])
+        : null,
+    workshopStyleRanks: isPlainObject(state.workshopStyleRanks)
+      ? { ...(state.workshopStyleRanks as GameState['workshopStyleRanks']) }
+      : {},
+    toolLoadouts: isPlainObject(state.toolLoadouts)
+      ? { ...(state.toolLoadouts as GameState['toolLoadouts']) }
+      : {},
+    unlockedToolMods: Array.isArray(state.unlockedToolMods) ? [...state.unlockedToolMods] : [],
+    momenBersama: isPlainObject(state.momenBersama)
+      ? {
+          triggeredIds: Array.isArray(state.momenBersama.triggeredIds)
+            ? [...state.momenBersama.triggeredIds]
+            : [],
+          choices: isPlainObject(state.momenBersama.choices)
+            ? { ...(state.momenBersama.choices as Record<string, string>) }
+            : {},
+        }
+      : { triggeredIds: [], choices: {} },
+    crossScenesSeen: Array.isArray(state.crossScenesSeen) ? [...state.crossScenesSeen] : [],
+    reactionHistory: Array.isArray(state.reactionHistory) ? [...state.reactionHistory] : [],
+    wargaTetapVisited: Array.isArray(state.wargaTetapVisited)
+      ? [...state.wargaTetapVisited]
+      : [],
+    epilogCache: isPlainObject(state.epilogCache)
+      ? { ...(state.epilogCache as GameState['epilogCache']) }
+      : {},
+    priceHistory: isPlainObject(state.priceHistory)
+      ? { ...(state.priceHistory as GameState['priceHistory']) }
+      : {},
+    backupSlotsMeta: Array.isArray(state.backupSlotsMeta) ? [...state.backupSlotsMeta] : [],
   };
 
   return {
@@ -1128,16 +1231,32 @@ export function migrateSave(raw: SaveFile): SaveFile {
   };
 }
 
+/**
+ * Menghitung checksum integritas FNV-1a 32-bit hex dari string state canonical.
+ */
+export function computeSaveChecksum(stateJson: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < stateJson.length; i += 1) {
+    hash ^= stateJson.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
 export function serializeSave(state: GameState): string {
+  const checksum = computeSaveChecksum(JSON.stringify(state));
   const payload: SaveFile = {
     version: SAVE_VERSION,
     savedAt: new Date().toISOString(),
+    checksum,
     state,
   };
   return JSON.stringify(payload, null, 2);
 }
 
-export function parseAndValidateSave(jsonText: string): SaveValidationResult {
+export function parseAndValidateSave(jsonText: string): SaveValidationResult & {
+  checksumMismatch?: boolean;
+} {
   if (!jsonText || typeof jsonText !== 'string') {
     return { ok: false, error: 'Berkas save kosong.' };
   }
@@ -1169,6 +1288,17 @@ export function parseAndValidateSave(jsonText: string): SaveValidationResult {
     return { ok: false, error: 'Data state permainan tidak ditemukan.' };
   }
 
+  if (typeof parsed.checksum === 'string' && parsed.checksum.length > 0) {
+    const actualChecksum = computeSaveChecksum(JSON.stringify(parsed.state));
+    if (actualChecksum !== parsed.checksum) {
+      return {
+        ok: false,
+        checksumMismatch: true,
+        error: 'Checksum integritas save tidak cocok (berkas rusak atau terpotong).',
+      };
+    }
+  }
+
   const stateObj = parsed.state;
   const requiredNumbers: (keyof GameState)[] = ['day', 'money', 'reputation', 'clockMinutes'];
   for (const field of requiredNumbers) {
@@ -1190,10 +1320,130 @@ export function parseAndValidateSave(jsonText: string): SaveValidationResult {
   return { ok: true, save: migrated };
 }
 
-export function saveStateToLocalStorage(state: GameState): boolean {
+export function listBackupSlots(): SaveBackupSlot[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(BACKUP_SLOTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is SaveBackupSlot =>
+        isPlainObject(item) &&
+        typeof item.payloadJson === 'string' &&
+        typeof item.checksum === 'string' &&
+        typeof item.day === 'number' &&
+        typeof item.phase === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function recordRollingBackup(
+  state: GameState,
+  reason: string,
+  rawPreMigrationJson?: string
+): BackupSlotMeta[] {
+  const payloadJson = rawPreMigrationJson ?? serializeSave(state);
+  let parsedStateForCheck: unknown = state;
+  if (rawPreMigrationJson) {
+    try {
+      const p = JSON.parse(rawPreMigrationJson) as { state?: unknown };
+      if (p && p.state) parsedStateForCheck = p.state;
+    } catch {
+      parsedStateForCheck = state;
+    }
+  }
+  const checksum = computeSaveChecksum(JSON.stringify(parsedStateForCheck));
+  const entry: SaveBackupSlot = {
+    slotIndex: 1,
+    savedAt: new Date().toISOString(),
+    reason,
+    day: state.day,
+    phase: state.phase,
+    checksum,
+    payloadJson,
+  };
+
+  if (typeof localStorage === 'undefined') {
+    return [
+      {
+        slotIndex: 1,
+        savedAt: entry.savedAt,
+        reason: entry.reason,
+        day: entry.day,
+        phase: entry.phase,
+        checksum: entry.checksum,
+      },
+    ];
+  }
+
+  const prev = listBackupSlots();
+  const top = prev[0];
+  if (top && top.checksum === checksum && top.reason === reason) {
+    return prev.map(({ payloadJson: _p, ...meta }, idx) => ({ ...meta, slotIndex: idx + 1 }));
+  }
+
+  const nextSlots = [entry, ...prev].slice(0, MAX_BACKUP_SLOTS).map((slot, idx) => ({
+    ...slot,
+    slotIndex: idx + 1,
+  }));
+
+  try {
+    localStorage.setItem(BACKUP_SLOTS_STORAGE_KEY, JSON.stringify(nextSlots));
+  } catch {
+    // Jika kuota penuh, pangkas slot paling lama dan coba simpan 1 terbaru saja
+    try {
+      localStorage.setItem(BACKUP_SLOTS_STORAGE_KEY, JSON.stringify([nextSlots[0]]));
+    } catch {
+      // Abaikan bila private storage memblokir
+    }
+  }
+
+  return nextSlots.map(({ payloadJson: _p, ...meta }) => meta);
+}
+
+export function restoreBackupSlot(slotIndex: number): {
+  ok: boolean;
+  state?: GameState;
+  error?: string;
+} {
+  const slots = listBackupSlots();
+  const found = slots.find((s) => s.slotIndex === slotIndex) ?? slots[slotIndex - 1];
+  if (!found) {
+    return { ok: false, error: 'Slot backup tidak ditemukan.' };
+  }
+  const validated = parseAndValidateSave(found.payloadJson);
+  if (!validated.ok || !validated.save) {
+    return { ok: false, error: validated.error ?? 'Backup tidak valid atau rusak.' };
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(STORAGE_KEY, serializeSave(validated.save.state));
+    } catch {
+      // Tetap kembalikan state hasil pemulihan ke memori
+    }
+  }
+  return { ok: true, state: validated.save.state };
+}
+
+export function saveStateToLocalStorage(
+  state: GameState,
+  opts?: { backupReason?: string }
+): boolean {
   if (typeof localStorage === 'undefined') return false;
   if (state.activeScenarioRunId) return false;
   try {
+    if (state.phase !== 'TITLE' && !state.dailyShiftState?.active) {
+      const top = listBackupSlots()[0];
+      if (!top || top.day !== state.day || top.phase !== state.phase || opts?.backupReason) {
+        recordRollingBackup(
+          state,
+          opts?.backupReason ?? `H${state.day} · ${state.phase}`
+        );
+      }
+    }
     localStorage.setItem(STORAGE_KEY, serializeSave(state));
     return true;
   } catch {
@@ -1212,8 +1462,12 @@ export function migrateLegacySaveStorageIfNeeded(): boolean {
     if (existingNew) return false;
     const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!legacyRaw) return false;
+    const rawParsed = JSON.parse(legacyRaw) as { version?: number };
     const validated = parseAndValidateSave(legacyRaw);
     if (!validated.ok || !validated.save) return false;
+    if (typeof rawParsed?.version === 'number' && rawParsed.version < SAVE_VERSION) {
+      recordRollingBackup(validated.save.state, `Pre-Migrasi v${rawParsed.version}`, legacyRaw);
+    }
     localStorage.setItem(STORAGE_KEY, serializeSave(validated.save.state));
     return true;
   } catch {
@@ -1228,6 +1482,39 @@ export function hasAnySavedGameInStorage(): boolean {
   );
 }
 
+export function inspectStoredSaveStatus(): {
+  status: 'EMPTY' | 'OK' | 'CORRUPT';
+  error?: string;
+  rawCorruptText?: string;
+  state?: GameState;
+  version?: number;
+  backupSlots: SaveBackupSlot[];
+} {
+  const backupSlots = listBackupSlots();
+  if (typeof localStorage === 'undefined') {
+    return { status: 'EMPTY', backupSlots };
+  }
+  const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
+  if (!raw) {
+    return { status: 'EMPTY', backupSlots };
+  }
+  const validated = parseAndValidateSave(raw);
+  if (!validated.ok || !validated.save) {
+    return {
+      status: 'CORRUPT',
+      error: validated.error ?? 'Save lokal rusak atau tidak lengkap.',
+      rawCorruptText: raw,
+      backupSlots,
+    };
+  }
+  return {
+    status: 'OK',
+    state: validated.save.state,
+    version: validated.save.version,
+    backupSlots,
+  };
+}
+
 export function loadStateFromLocalStorage(): GameState | null {
   if (typeof localStorage === 'undefined') return null;
   try {
@@ -1235,8 +1522,13 @@ export function loadStateFromLocalStorage(): GameState | null {
     const raw =
       localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return null;
+    const rawObj = JSON.parse(raw) as { version?: number };
     const validated = parseAndValidateSave(raw);
-    return validated.ok && validated.save ? validated.save.state : null;
+    if (!validated.ok || !validated.save) return null;
+    if (typeof rawObj?.version === 'number' && rawObj.version < SAVE_VERSION) {
+      recordRollingBackup(validated.save.state, `Pre-Migrasi v${rawObj.version}`, raw);
+    }
+    return validated.save.state;
   } catch {
     return null;
   }

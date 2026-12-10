@@ -10,8 +10,13 @@ import { MemoryUnlockToast } from './components/hud/MemoryUnlockToast';
 import { TopBarHUD } from './components/hud/TopBarHUD';
 import { TutorialOverlay } from './components/hud/TutorialOverlay';
 import { DIFFICULTY_PRESETS } from './data/balance';
-import { hasAnySavedGameInStorage } from './engine/SaveManager';
+import {
+  hasAnySavedGameInStorage,
+  inspectStoredSaveStatus,
+} from './engine/SaveManager';
 import { MidnightSolderLogo } from './components/common/MidnightSolderLogo';
+import { ViewErrorBoundary } from './components/common/ViewErrorBoundary';
+import { SafeModeModal } from './components/hud/SafeModeModal';
 import { createFpsMonitorState, recordFrameAndCheckDowngrade } from './engine/QualityEngine';
 import { MusicEngine } from './engine/MusicEngine';
 import { SoundEngine } from './engine/SoundEngine';
@@ -245,6 +250,21 @@ export function App() {
   } | null>(null);
   const [neighborhoodOpen, setNeighborhoodOpen] = useState(false);
   const [tapeDeckOpen, setTapeDeckOpen] = useState(false);
+  const [safeModePrompt, setSafeModePrompt] = useState<{
+    errorText: string;
+    rawCorruptText?: string;
+    backupSlots: ReturnType<typeof inspectStoredSaveStatus>['backupSlots'];
+  } | null>(() => {
+    const inspected = inspectStoredSaveStatus();
+    if (inspected.status === 'CORRUPT') {
+      return {
+        errorText: inspected.error ?? 'Save lokal rusak.',
+        rawCorruptText: inspected.rawCorruptText,
+        backupSlots: inspected.backupSlots,
+      };
+    }
+    return null;
+  });
   const [galleryMode, setGalleryMode] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -474,6 +494,7 @@ export function App() {
       )}
 
       {phase === 'TITLE' && (
+        <ViewErrorBoundary viewName="TITLE">
         <main className="relative flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center p-4 sm:p-6">
           <RainCanvas
             weather="DRIZZLE"
@@ -648,64 +669,85 @@ export function App() {
             </p>
           </div>
         </main>
+        </ViewErrorBoundary>
       )}
 
       {phase === 'MORNING_PREP' && (
-        <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <Suspense fallback={null}>
-            <MorningPrepModal />
-          </Suspense>
-        </main>
+        <ViewErrorBoundary
+          viewName="MORNING_PREP"
+          onRecoverToMenu={() => useGameStore.getState().saveAndExitToTitle()}
+        >
+          <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <Suspense fallback={null}>
+              <MorningPrepModal />
+            </Suspense>
+          </main>
+        </ViewErrorBoundary>
       )}
 
       {phase === 'NIGHT_SHIFT' && (
-        <main className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div key={viewMode} className="flex-1 min-h-0 flex flex-col overflow-hidden view-transition-enter">
-            {viewMode === 'COUNTER' ? (
-              <CounterView />
-            ) : (
-              <Suspense fallback={null}>
-                <WorkbenchView />
-              </Suspense>
-            )}
-          </div>
-          <Suspense fallback={null}>
-            <InspectionOverlay />
-          </Suspense>
-          <StorySceneOverlay />
-          <BlackoutOverlay />
-          {blackoutActive && (
-            <ContextualHintBanner
-              hintId="blackout"
-              className="fixed top-[72px] left-1/2 -translate-x-1/2 z-[65] max-w-md"
-            />
-          )}
-          {isPaused && (
-            <div className="fixed top-[72px] left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full border border-[#F5A623] bg-[#0F1423]/95 text-xs font-mono text-[#F5A623] shadow-lg animate-pop-in pointer-events-none">
-              {ID_STRINGS.hud.paused} · {ID_STRINGS.hud.pauseHint}
+        <ViewErrorBoundary
+          viewName="NIGHT_SHIFT"
+          onRecoverToMenu={() => useGameStore.getState().saveAndExitToTitle()}
+        >
+          <main className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div key={viewMode} className="flex-1 min-h-0 flex flex-col overflow-hidden view-transition-enter">
+              {viewMode === 'COUNTER' ? (
+                <CounterView />
+              ) : (
+                <Suspense fallback={null}>
+                  <WorkbenchView />
+                </Suspense>
+              )}
             </div>
-          )}
-        </main>
+            <Suspense fallback={null}>
+              <InspectionOverlay />
+            </Suspense>
+            <StorySceneOverlay />
+            <BlackoutOverlay />
+            {blackoutActive && (
+              <ContextualHintBanner
+                hintId="blackout"
+                className="fixed top-[72px] left-1/2 -translate-x-1/2 z-[65] max-w-md"
+              />
+            )}
+            {isPaused && (
+              <div className="fixed top-[72px] left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full border border-[#F5A623] bg-[#0F1423]/95 text-xs font-mono text-[#F5A623] shadow-lg animate-pop-in pointer-events-none">
+                {ID_STRINGS.hud.paused} · {ID_STRINGS.hud.pauseHint}
+              </div>
+            )}
+          </main>
+        </ViewErrorBoundary>
       )}
 
       {phase === 'DAILY_LEDGER' && (
-        <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <Suspense fallback={null}>
-            {closingRitualActive ? <ClosingRitualOverlay /> : <LedgerModal />}
-          </Suspense>
-        </main>
+        <ViewErrorBoundary
+          viewName="DAILY_LEDGER"
+          onRecoverToMenu={() => useGameStore.getState().saveAndExitToTitle()}
+        >
+          <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <Suspense fallback={null}>
+              {closingRitualActive ? <ClosingRitualOverlay /> : <LedgerModal />}
+            </Suspense>
+          </main>
+        </ViewErrorBoundary>
       )}
 
       {phase === 'ENDING' && (
-        <Suspense
-          fallback={
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#080B14] font-mono text-sm text-[#4EF0D0]">
-              Memuat Layar Ending...
-            </div>
-          }
+        <ViewErrorBoundary
+          viewName="ENDING"
+          onRecoverToMenu={() => useGameStore.getState().saveAndExitToTitle()}
         >
-          <EndingScene />
-        </Suspense>
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#080B14] font-mono text-sm text-[#4EF0D0]">
+                Memuat Layar Ending...
+              </div>
+            }
+          >
+            <EndingScene />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
 
       <TutorialOverlay />
@@ -846,6 +888,18 @@ export function App() {
         <Suspense fallback={null}>
           <NightEventModal />
         </Suspense>
+      )}
+      {safeModePrompt && (
+        <SafeModeModal
+          isOpen={true}
+          errorText={safeModePrompt.errorText}
+          rawCorruptText={safeModePrompt.rawCorruptText}
+          backupSlots={safeModePrompt.backupSlots}
+          onRestoreBackup={(idx) => useGameStore.getState().restoreFromBackupSlot(idx)}
+          onImportJson={(txt) => useGameStore.getState().importSaveJson(txt)}
+          onStartFreshDefault={() => useGameStore.getState().startNewGame('NORMAL')}
+          onClose={() => setSafeModePrompt(null)}
+        />
       )}
     </div>
   );

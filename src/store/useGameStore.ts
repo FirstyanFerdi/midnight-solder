@@ -193,6 +193,8 @@ import {
   createInitialGameState,
   migrateLegacySaveStorageIfNeeded,
   parseAndValidateSave,
+  recordRollingBackup,
+  restoreBackupSlot,
   saveStateToLocalStorage,
   serializeSave,
 } from '../engine/SaveManager';
@@ -455,6 +457,7 @@ export interface GameActions {
   saveAndExitToTitle: () => void;
   exportSaveJson: () => string;
   importSaveJson: (jsonText: string) => { ok: boolean; error?: string };
+  restoreFromBackupSlot: (slotIndex: number) => boolean;
   petCat: () => { rewarded: boolean; line: string | null };
   advanceCatBehavior: (lightningOrThunder?: boolean) => string | null;
   syncTutorialProgress: (progress: TutorialProgress) => void;
@@ -719,6 +722,29 @@ function extractGameState(store: GameStore): GameState {
     ghostSettings: store.ghostSettings,
     closingRitualEnabled: store.closingRitualEnabled,
     lastClosingLines: store.lastClosingLines,
+    shopTheme: store.shopTheme,
+    ambienceScore: store.ambienceScore,
+    lastOrderCleanliness: store.lastOrderCleanliness,
+    activeTargets: store.activeTargets,
+    offeredTargetIds: store.offeredTargetIds,
+    completedTargetsTotal: store.completedTargetsTotal,
+    ladderPoints: store.ladderPoints,
+    featureUnlocksSeen: store.featureUnlocksSeen,
+    masteryXp: store.masteryXp,
+    equippedTechniques: store.equippedTechniques,
+    secretVariantsFound: store.secretVariantsFound,
+    momentumStreak: store.momentumStreak,
+    workshopStyle: store.workshopStyle,
+    workshopStyleRanks: store.workshopStyleRanks,
+    toolLoadouts: store.toolLoadouts,
+    unlockedToolMods: store.unlockedToolMods,
+    momenBersama: store.momenBersama,
+    crossScenesSeen: store.crossScenesSeen,
+    reactionHistory: store.reactionHistory,
+    wargaTetapVisited: store.wargaTetapVisited,
+    epilogCache: store.epilogCache,
+    priceHistory: store.priceHistory,
+    backupSlotsMeta: store.backupSlotsMeta,
   };
 }
 
@@ -4611,6 +4637,10 @@ export const useGameStore = create<GameStore>()(
         if (!result.ok || !result.save) {
           return { ok: false, error: result.error };
         }
+        const curr = get();
+        if (curr.phase !== 'TITLE' || curr.day > 1 || curr.stats.totalRepairs > 0) {
+          recordRollingBackup(extractGameState(curr), 'Sebelum Impor Save');
+        }
         const loaded = result.save.state;
         SoundEngine.updateVolumes(loaded.settings);
         set({
@@ -4620,8 +4650,30 @@ export const useGameStore = create<GameStore>()(
           lastPayoutPreview: null,
           feedback: null,
         });
-        saveStateToLocalStorage(loaded);
+        saveStateToLocalStorage(loaded, { backupReason: `Impor H${loaded.day}` });
         return { ok: true };
+      },
+
+      restoreFromBackupSlot: (slotIndex) => {
+        const res = restoreBackupSlot(slotIndex);
+        if (!res.ok || !res.state) {
+          get().pushFeedback(res.error ?? 'Gagal memulihkan slot backup.', 'error');
+          return false;
+        }
+        const restored = res.state;
+        SoundEngine.updateVolumes(restored.settings);
+        set({
+          ...restored,
+          activeQueueCustomerId: null,
+          activeInterview: null,
+          lastPayoutPreview: null,
+          feedback: null,
+        });
+        get().pushFeedback(
+          `Save dipulihkan ke Backup #${slotIndex} (Hari ${restored.day}).`,
+          'success'
+        );
+        return true;
       },
 
       petCat: () => {
