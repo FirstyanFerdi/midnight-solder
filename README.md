@@ -1,6 +1,6 @@
-# Midnight Solder — Bengkel Jam Malam (v1.4)
+# Midnight Solder — Bengkel Jam Malam (v1.5)
 
-Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal — kini lengkap dengan **17 mini-game pluggable** (termasuk *Gosok Karat* & *Gulung Kumparan*), **6 Pusaka Bersejarah & Etalase**, **24 skenario Malam Lain (4 Bab)**, **Hantu Rekor lokal (`<=4 KB`, Vault terpisah)**, **Penutup Malam interaktif**, **30 perangkat**, **90 fragmen Kenangan**, **Wawancara Gejala**, **Pasar Loak 4 lapak**, **Bangku Proyek (16 cetak biru)**, **Pesanan Khusus (42 brief + Meja Rancang)**, **Mixtape Maker (`KKTAPE-`)**, **Kotak Surat (116 surat + 14 kartu pos prosedural)**, **36 Kejadian Malam**, **Peta Gang 8 titik**, **Radio Gang 125+ segmen**, **Magang Sore Dimas**, **3 Musim Gang**, **100 Lencana**, dan **Kustomisasi Teknisi & Meja**.
+Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal — kini hadir dalam edisi **v1.5 (*Deepening Pass*)** dengan **Papan Neon "MIDNIGHT SOLDER" & Jingle 2 Detik**, **Suasana Toko & 6 Tema**, **Buku Teknisi (`B`)**, **Papan Target (42 target) & 7 Gelar Tangga Teknisi**, **Pengungkapan Bertahap**, **Penguasaan 1–5 + 36 Teknik + 6 Teknik Warisan + Momentum (`1.0×–1.3×`) + Gas Terus + 12 Varian Rahasia**, **Feel Lab (`?feel=1`)**, **4 Gaya Bengkel & Loadout Alat (2 Slot + Julukan + Patina)**, **Tren Pasar Koran 7 Hari**, **15 Momen Bersama + 6 Adegan Silang + 6 Warga Tetap + Epilog "Satu Musim Kemudian"**, **130 Lencana**, **Kontrol Kecepatan Konter (`1×/1.5×/2×`) + Selesaikan Otomatis Tier 1 ★5 + Inspeksi Padat**, serta **Save v11** dengan checksum SHA-256/fallback, 3-slot backup otomatis, dan Mode Aman.
 
 ## Cara Menjalankan
 
@@ -51,10 +51,12 @@ corepack pnpm run sim:economy
   - `5`: Sedot Timah (buka **Component Swapping**, **Pemanasan Tabung**, & sortir **Pinset Rongsokan** opsional di Junk Bin)
   - `6`: Kabel Jumper (buka **PCB Trace Routing** & **Alur Arus**)
 - **`Space`** *(dapat diubah)*: Jeda / lanjutkan waktu saat Shift Malam.
-- **`Esc`**: Buka / tutup menu Pengaturan, Audio, Aksesibilitas, Kustomisasi Tombol, Tutorial, dan Ekspor/Impor Save JSON.
-- **`?gallery=1`**: tambahkan `?gallery=1` ke URL dev/preview untuk membuka **Galeri Aset Piksel**.
+- **`Esc`**: Buka / tutup menu Pengaturan, Audio, Aksesibilitas (4 Preset 1-Klik + Pencarian), Kustomisasi Tombol, Tutorial, Ekspor Telemetri v1.5, dan Ekspor/Impor/Backup Save JSON.
+- **`B`** *(di seluruh fase setelah Judul)*: Buka / tutup **Buku Teknisi** terpusat (Target Malam, Tangga Teknisi, Pusaka, Kaset, Surat, Karakter, Kenangan, Peta Gang, Rekor, Lencana, Malam Lain).
+- **Hotkey Veteran Tambahan**: `M` mute/unmute musik, `F` seduh kopi gratis/berbayar saat shift malam, `A`/`S` terima/titip cepat saat Inspeksi, `R` Uji Nyala di Meja Kerja, dan `D` lompat ke order berikutnya.
+- **`?gallery=1`** / **`?feel=1`**: buka **Galeri Aset Piksel** atau **Feel Lab** (pengujian hitstop, shake, partikel, dan mix audio 17 modul mini-game).
 
-## Struktur Proyek (v1.4)
+## Struktur Proyek (v1.5)
 
 ```text
 ├── dev.bat
@@ -71,7 +73,9 @@ corepack pnpm run sim:economy
 │   ├── ACCESSIBILITY.md
 │   ├── ART_GUIDE.md
 │   ├── BALANCE_REPORT.md
-│   └── DESIGN_PRINCIPLES.md
+│   ├── DEPTH_AUDIT.md
+│   ├── DESIGN_PRINCIPLES.md
+│   └── PERFORMANCE.md
 ├── proses.md
 ├── scripts/
 │   ├── check-secrets.mjs
@@ -175,4 +179,4 @@ corepack pnpm run sim:economy
 │       ├── minigames/ (SolderingGame, ComponentSwapGame, CircuitGridGame, OscilloscopeGame, ProbeHuntGame, ColorCodeGame, FlowTilesGame, BeltPulleyGame, GearMeshGame, TubeWarmupGame, DischargeGame, TunerDialGame, ReflowGame, LensWipeGame, TweezerSalvageGame + core/)
 │       ├── shop/ (AchievementsStatsModal, AlbumModal, DailyShiftModal, DecorModal, EndingScene, FleaMarketModal, InternModal, JournalModal, JunkBinModal, LedgerModal, MailboxModal, MorningPrepModal, NeighborhoodMapModal, PracticeRoomModal, SeasonModal, SpecializationModal, SupplierCatalog, TapeDeckModal, TechnicianStyleModal)
 │       └── hud/ (AchievementToast, AudioControls, BlackoutOverlay, ClockWidget, ContextualHintBanner, FocusCoffeeWidget, MemoryUnlockToast, TopBarHUD, TutorialOverlay)
-└── tests/ (59 test suites — 245+ test terintegrasi penuh Fase 1–9)
+└── tests/ (70 test suites — 285 unit & integration tests Fase 1–10)

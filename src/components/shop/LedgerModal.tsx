@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { ICON_POWER_SPRITE } from '../../art/sprites/foundationSprites';
 import { ECONOMY_BALANCE, TIME_BALANCE } from '../../data/balance';
+import { getWorkshopStyleById } from '../../data/workshopStyles';
+import { AMBIENCE_TIERS, classifyAmbienceTier } from '../../engine/AmbienceEngine';
 import {
   calculateDailyNetProfit,
   calculateLandlordLoanDebt,
@@ -25,6 +27,7 @@ import {
   computeClosestTargets,
   computeNightStarRating,
 } from '../../engine/LedgerSummaryEngine';
+import { getCurrentLadderRank } from '../../engine/TargetEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -68,6 +71,11 @@ export function LedgerModal() {
   const scenarioRecords = useGameStore((s) => s.scenarioRecords);
   const unlockedScenarioChapters = useGameStore((s) => s.unlockedScenarioChapters);
   const personalRecords = useGameStore((s) => s.personalRecords);
+  const ambienceScore = useGameStore((s) => s.ambienceScore);
+  const completedTargetsTotal = useGameStore((s) => s.completedTargetsTotal);
+  const ladderPoints = useGameStore((s) => s.ladderPoints);
+  const workshopStyle = useGameStore((s) => s.workshopStyle);
+  const momentumStreak = useGameStore((s) => s.momentumStreak);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
 
   const payRentNormal = useGameStore((s) => s.payRentNormal);
@@ -179,6 +187,10 @@ export function LedgerModal() {
     (sum, r) => sum + r.stars,
     0
   );
+  const ambienceTierId = classifyAmbienceTier(ambienceScore);
+  const ambienceLabel = AMBIENCE_TIERS[ambienceTierId]?.label ?? ambienceTierId;
+  const ladderInfo = getCurrentLadderRank(ladderPoints);
+  const activeStyleName = getWorkshopStyleById(workshopStyle)?.name ?? 'Standar';
   const heirloomTeaserSuffix =
     activeHeirloomIds.length > 0
       ? ' Selain itu, satu tahap Pusaka menunggu di meja restorasi besok sore.'
@@ -366,6 +378,15 @@ export function LedgerModal() {
                 </span>
                 <span>
                   Malam Lain: {totalScenarioStars}★ (Bab {unlockedScenarioChapters.length}/4) · Rekor: {Object.keys(personalRecords).length}
+                </span>
+                <span>
+                  Suasana: {ambienceLabel} ({ambienceScore}/100) · Gaya: {activeStyleName}
+                </span>
+                <span>
+                  Target Selesai: {completedTargetsTotal} · Tangga: {ladderInfo.current.title} ({ladderPoints} pt)
+                </span>
+                <span>
+                  Gas Terus Sukses: {featureTelemetry.gasTerusSuccess ?? 0} · Momentum Akhir: {momentumStreak}
                 </span>
               </div>
             </div>

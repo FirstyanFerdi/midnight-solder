@@ -76,7 +76,7 @@ describe('Fase 9 (v1.4) Integration: Achievements, Perks & Telemetry', () => {
     const state = createInitialGameState(1401);
     const parsedTel = JSON.parse(serializeTelemetryLogs([], state.featureTelemetry));
     expect(parsedTel.app).toBe('Midnight Solder');
-    expect(parsedTel.version).toBe('1.4.0');
+    expect(parsedTel.version).toBe('1.5.0');
     expect(parsedTel.featureTelemetry.heirloomStagesDone).toBe(0);
     expect(SAVE_VERSION).toBe(11);
   });

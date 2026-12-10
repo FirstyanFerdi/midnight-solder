@@ -58,7 +58,10 @@ import { getHeirloomById } from '../src/data/heirlooms';
 import { SCENARIOS_CATALOG } from '../src/data/scenarios';
 import { simulateScenarioBotRates } from '../src/engine/ScenarioEngine';
 import { getWeatherForDay, isWeekendNight } from '../src/engine/WeatherEngine';
-import { MiniGameType, UpgradeId } from '../src/types/game';
+import { computeLiveAmbience } from '../src/engine/AmbienceEngine';
+import { getMomentumMultiplier } from '../src/engine/MasteryEngine';
+import { WORKSHOP_STYLES } from '../src/data/workshopStyles';
+import { MiniGameType, UpgradeId, WorkshopStyleId } from '../src/types/game';
 import { clamp } from '../src/utils/math';
 import { createSeededRng } from '../src/utils/rng';
 
@@ -165,9 +168,14 @@ const COMMISSION_CACHED_SOLUTIONS = new Map(
   ])
 );
 
+export interface SimulateProfileOptions {
+  workshopStyle?: WorkshopStyleId | null;
+}
+
 export function simulateProfileRuns(
   profileId: BotProfileId,
-  runs = 500
+  runs = 500,
+  options?: SimulateProfileOptions
 ): ProfileSimulationSummary {
   const cfg = BOT_PROFILES[profileId];
   let day7Passes = 0;
@@ -193,6 +201,9 @@ export function simulateProfileRuns(
     const seed = 10_000 + runIdx * 97 + profileId.charCodeAt(0) * 13;
     const rng = createSeededRng(seed);
     const state = createInitialGameState(seed);
+    if (options?.workshopStyle) {
+      state.workshopStyle = options.workshopStyle;
+    }
 
     let totalRevenue14d = 0;
     let mutatorsDone14d = 0;
@@ -327,7 +338,12 @@ export function simulateProfileRuns(
       const stats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
         perks: state.perks,
         difficultyPreset: state.difficultyPreset,
+        workshopStyle: state.workshopStyle,
+        level: state.level,
+        toolLoadouts: state.toolLoadouts,
       });
+      const ambEval = computeLiveAmbience(state);
+      state.ambienceScore = ambEval.score;
 
       let highPowerUsed = state.ownedUpgrades.some((u) => u === 'solder_digital');
       for (let i = 0; i < arrivals.length; i++) {
@@ -363,10 +379,11 @@ export function simulateProfileRuns(
                 stars: commStars,
                 revisionUsed: false,
               };
-              const commPay = calculateCommissionPayout(mockOrder, commStars, day + 1);
-              state.money += commPay.grossTotal;
+              const rawCommPay = calculateCommissionPayout(mockOrder, commStars, day + 1);
+              const commGross = Math.round(rawCommPay.grossTotal * stats.commissionPayBonusMultiplier);
+              state.money += commGross;
               if (day <= 14) {
-                totalRevenue14d += commPay.grossTotal;
+                totalRevenue14d += commGross;
                 commissionsDone14d += 1;
               }
               state.commissionHistory.push({
@@ -377,7 +394,7 @@ export function simulateProfileRuns(
                 customerName: brief.customerName,
                 dayCompleted: day + 1,
                 stars: commStars,
-                totalEarned: commPay.grossTotal,
+                totalEarned: commGross,
                 revisionUsed: false,
               });
               continue;
@@ -495,6 +512,7 @@ export function simulateProfileRuns(
         const payout = calculateRepairPayout(order, 0, {
           flowLevel: state.flow,
           difficultyPreset: state.difficultyPreset,
+          extraTipMultiplier: ambEval.tipBonusRate + stats.styleTipBonusRate,
           completedAtRealMs,
           applyCustomerTraits: true,
         });
@@ -551,9 +569,10 @@ export function simulateProfileRuns(
             alreadySoldTonight: state.displaySoldTonight,
           });
           if (soldCraft) {
-            state.money += soldCraft.sellPrice;
+            const sellEarned = Math.round(soldCraft.sellPrice * stats.craftSellBonusMultiplier);
+            state.money += sellEarned;
             if (day <= 14) {
-              totalRevenue14d += soldCraft.sellPrice;
+              totalRevenue14d += sellEarned;
               craftSold14d += 1;
             }
             state.displaySoldTonight += 1;
@@ -562,12 +581,15 @@ export function simulateProfileRuns(
           }
         }
 
-        const xp = calculateRepairXp({
-          tier: order.tier,
-          resultTier: payout.resultTier,
-          challengeCompleted: challengeResult.completed,
-          challengeXpBonus: challengeResult.xpBonus + mutBonus.xpBonus,
-        });
+        const xp = Math.round(
+          calculateRepairXp({
+            tier: order.tier,
+            resultTier: payout.resultTier,
+            challengeCompleted: challengeResult.completed,
+            challengeXpBonus: challengeResult.xpBonus + mutBonus.xpBonus,
+            xpMultiplier: stats.styleXpBonusMultiplier,
+          }) * getMomentumMultiplier(payout.resultTier === 'MASTERWORK' ? 2 : 0)
+        );
         const xpRes = applyXpAward(state.xp, state.level, state.skillPoints, xp);
         state.xp = xpRes.nextXp;
         state.level = xpRes.nextLevel;
@@ -685,10 +707,36 @@ export function simulateProfileRuns(
   };
 }
 
+export function simulateWorkshopStylesComparison(runsPerStyle = 200) {
+  const results = WORKSHOP_STYLES.map((st) => {
+    const summary = simulateProfileRuns('biasa', runsPerStyle, { workshopStyle: st.id });
+    return {
+      styleId: st.id,
+      label: st.name,
+      avgTotalRevenue14d: summary.avgTotalRevenue14d,
+      day14RentPassRate: summary.day14RentPassRate,
+      endlessDay21PassRate: summary.endlessDay21PassRate,
+    };
+  });
+  const revs = results.map((r) => r.avgTotalRevenue14d);
+  const minRev = Math.min(...revs);
+  const maxRev = Math.max(...revs);
+  const maxVsMinRatio = minRev > 0 ? Math.round((maxRev / minRev) * 1000) / 1000 : 1;
+  return {
+    runsPerStyle,
+    styles: results,
+    minRev,
+    maxRev,
+    maxVsMinRatio,
+    styleSpreadWithin15Pct: maxVsMinRatio <= 1.15,
+  };
+}
+
 export function runAllEconomySimulations(runsPerProfile = 500) {
   const pemula = simulateProfileRuns('pemula', runsPerProfile);
   const biasa = simulateProfileRuns('biasa', runsPerProfile);
   const ahli = simulateProfileRuns('ahli', runsPerProfile);
+  const stylesComparison = simulateWorkshopStylesComparison(Math.min(200, runsPerProfile));
 
   const ahliVsBiasaRatio =
     biasa.avgTotalRevenue14d > 0
@@ -710,12 +758,14 @@ export function runAllEconomySimulations(runsPerProfile = 500) {
   return {
     runsPerProfile,
     profiles: { pemula, biasa, ahli },
+    stylesComparison,
     checks: {
       biasaDay14Gte70: biasa.day14RentPassRate >= 70,
       pemulaDay14Gte35: pemula.day14RentPassRate >= 35,
       ahliDay14Gte95: ahli.day14RentPassRate >= 95,
       ahliVsBiasaRatio,
       ahliWithin160PctOfBiasa: ahliVsBiasaRatio <= 1.6,
+      styleSpreadWithin15Pct: stylesComparison.styleSpreadWithin15Pct,
       scenariosBalanced24,
     },
   };

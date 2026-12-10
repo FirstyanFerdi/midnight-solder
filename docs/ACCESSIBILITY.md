@@ -1,6 +1,6 @@
-# Audit Aksesibilitas — Midnight Solder (v1.4)
+# Audit Aksesibilitas — Midnight Solder (v1.5)
 
-Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 8 (v1.3)** yang mencakup seluruh UI bengkel, **15 mini-game pluggable**, dunia hidup Fase 7, serta **Pesanan Khusus (`CommissionDesignModal`)**, **Tape Deck Studio (`TapeDeckModal`)**, dan **Kotak Surat (`MailboxModal`)**.
+Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 10 (`v1.5`)** yang mencakup seluruh UI bengkel, **17 mini-game pluggable**, dunia hidup, **Buku Teknisi terpusat (`B`)**, **4 Preset Aksesibilitas 1-Klik**, serta **Kontrol Kecepatan & Hotkey Veteran**.
 
 ## Ringkasan Daftar Periksa Inti
 
@@ -27,3 +27,9 @@ Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 8 (v1.3)** y
   - `RUST_SCRUB` dan `COIL_WINDING` mendukung penuh kontrol pointer maupun keyboard (`WASD`/`Panah` + `Spasi`/`Enter` + `Q`/`E`), indikator tekanan & Zona Rapi memakai persentase numerik serta bentuk penanda (tidak hanya warna), dan tombol **Lewati** tetap tersedia tanpa penalti.
   - **Hantu Rekor**: kursor hantu memakai bentuk belah ketupat geometris (`SVG`) beserta teks **Pembanding Waktu** langsung (`-X,Xd` / `+X,Xd`) dan keterangan `[Hantu: ...]` bila `captionsEnabled` aktif; di mode `reduceMotion`, animasi jejak lintasan otomatis dimatikan.
   - **Penutup Malam (`ClosingRitualOverlay`)**: tiap sakelar lampu memiliki `aria-label` jelas dan dapat dioperasikan penuh via `Tab`/`Enter`/`Space`, mendukung lewati seketika lewat `Spasi`/`Esc` atau dinonaktifkan permanen di Pengaturan.
+- **Fase 10 (`v1.5`) — Preset 1-Klik, Buku Teknisi & QoL Veteran**:
+  - **4 Preset Aksesibilitas 1-Klik** di Pengaturan (*Rendah Gerak*, *Kontras Tinggi*, *Keyboard Saja*, *Fokus Santai*) + bilah pencarian & 5 tab terstruktur.
+  - **Buku Teknisi (`B`)**: satu titik akses keyboard dengan pencarian, penanda titik tenang tanpa angka mendesak, dan opsi mematikan rekomendasi netral.
+  - **Suasana Toko & Loadout Alat**: seluruh indikator Suasana (*Dingin–Legendaris*), skor numerik, dan slot Modifikasi Alat tampil dengan teks & angka lengkap (bukan warna saja).
+  - **Kecepatan Konter (`1× / 1.5× / 2×`)**: hanya mempercepat waktu & antrean konter di luar Workbench; seluruh 17 mini-game tetap berjalan pada kecepatan baku `1×` sehingga pemain tidak pernah diburu waktu saat berinteraksi.
+  - **Hotkey Veteran Opsional**: `B` (Buku Teknisi), `M` (Mute/Unmute Musik), `F` (Seduh Kopi), `A`/`S` (Terima/Titip di Inspeksi dengan badge `[A]`/`[S]`), `R` (Uji Nyala), dan `D` (Order Berikutnya) dengan guard otomatis saat fokus berada di `<input>` / `<textarea>` / `<select>`.

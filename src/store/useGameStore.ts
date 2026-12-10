@@ -62,7 +62,7 @@ import {
   computeNeighborhoodBonuses,
   getTotalGangWarmth,
 } from '../engine/NeighborhoodEngine';
-import { evaluateShopAmbience } from '../engine/AmbienceEngine';
+import { computeLiveAmbience } from '../engine/AmbienceEngine';
 import { composeEpilogue, composeOneSeasonLaterEpilogue } from '../engine/EndingEngine';
 import { pickEligibleMomenOrCrossScene } from '../engine/MomenEngine';
 import { pickContextualReaction } from '../engine/ReactionsEngine';
@@ -884,31 +884,7 @@ function findReadyOrderForQueue(
   );
 }
 
-function computeLiveAmbience(s: GameState) {
-  const activeCustomTape = s.activeTapeId
-    ? s.tapesOwned.find((t) => t.id === s.activeTapeId) ?? null
-    : null;
-  return evaluateShopAmbience({
-    shopTheme: s.shopTheme,
-    decorSlots: s.decorSlots,
-    equippedCosmetics: s.equippedCosmetics,
-    selectedTrack: s.selectedTrack,
-    activeCustomTape,
-    hasLofiPlayer: s.ownedUpgrades.includes('pemutar_lofi'),
-    weather: s.weather,
-    clockMinutes: s.clockMinutes,
-    hasCatBaut: s.ownedUpgrades.includes('kucing_baut'),
-    catState: s.catState,
-    neighborhoodWarmth: s.neighborhoodWarmth,
-    etalaseHeirloomIds: s.etalaseHeirloomIds,
-    activeHeirloomIds: s.activeHeirloomIds,
-    heirlooms: s.heirlooms,
-    lastOrderCleanliness: s.lastOrderCleanliness,
-    flow: s.flow,
-    displayShelf: s.displayShelf,
-    zenMode: s.settings.zenMode,
-  });
-}
+// Ambience live calculation ditangani oleh computeLiveAmbience di AmbienceEngine.ts
 
 let feedbackSeq = 1;
 let nightTelemetryAcc = createEmptyTelemetryAccumulator();
@@ -4476,6 +4452,10 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.playSuccessTing();
         set((s) => ({
           momentumStreak: 0,
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            autoCompleteUsed: (s.featureTelemetry.autoCompleteUsed ?? 0) + 1,
+          },
           activeOrders: s.activeOrders.map((o) =>
             o.orderId === order.orderId
               ? {
@@ -6606,7 +6586,15 @@ export const useGameStore = create<GameStore>()(
 
       exportTelemetryLogsJson: () => {
         const s = get();
-        return serializeTelemetryLogs(s.telemetryLogs, s.featureTelemetry);
+        return serializeTelemetryLogs(s.telemetryLogs, s.featureTelemetry, {
+          workshopStyle: s.workshopStyle,
+          ambienceScore: s.ambienceScore,
+          ladderPoints: s.ladderPoints,
+          targetsCompleted: s.completedTargetsTotal,
+          maxRankFiveModules: Object.values(s.masteryXp ?? {}).filter((v) => (v ?? 0) >= 560)
+            .length,
+          gameSpeed: s.settings.gameSpeed ?? 1,
+        });
       },
 
       refreshAchievements: () => {

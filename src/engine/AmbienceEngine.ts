@@ -10,6 +10,7 @@ import {
   DecorSlotsState,
   DisplayShelfEntry,
   EquippedCosmetics,
+  GameState,
   GangSpotId,
   HeirloomProgressState,
   MusicTrackId,
@@ -399,4 +400,30 @@ export function evaluateShopAmbience(input: AmbienceEvalInput): AmbienceEvaluati
     contributors,
     oneLineSuggestion: lowest ? lowest.suggestion : 'Bengkel terasa nyaman sekali malam ini!',
   };
+}
+
+export function computeLiveAmbience(s: GameState): AmbienceEvaluation {
+  const activeCustomTape = s.activeTapeId
+    ? s.tapesOwned.find((t) => t.id === s.activeTapeId) ?? null
+    : null;
+  return evaluateShopAmbience({
+    shopTheme: s.shopTheme,
+    decorSlots: s.decorSlots,
+    equippedCosmetics: s.equippedCosmetics,
+    selectedTrack: s.selectedTrack,
+    activeCustomTape,
+    hasLofiPlayer: s.ownedUpgrades.includes('pemutar_lofi'),
+    weather: s.weather,
+    clockMinutes: s.clockMinutes,
+    hasCatBaut: s.ownedUpgrades.includes('kucing_baut'),
+    catState: s.catState,
+    neighborhoodWarmth: s.neighborhoodWarmth,
+    etalaseHeirloomIds: s.etalaseHeirloomIds,
+    activeHeirloomIds: s.activeHeirloomIds,
+    heirlooms: s.heirlooms,
+    lastOrderCleanliness: s.lastOrderCleanliness,
+    flow: s.flow,
+    displayShelf: s.displayShelf,
+    zenMode: s.settings.zenMode,
+  });
 }

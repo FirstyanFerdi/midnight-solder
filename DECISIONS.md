@@ -265,3 +265,30 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 63. **Rebrand Identitas ke *Midnight Solder* dengan Kompatibilitas Save Penuh**
     - Nama aplikasi di UI (`i18n/id.ts`, `App.tsx`, `index.html`), dialog konter, peta gang, adegan ending (`EndingScene.tsx`, `EndingEngine.ts`, `endings.ts`), nama unduhan (`midnight-solder-*.json`), telemetri (`app: 'Midnight Solder'`), `package.json`, `dev.bat`, dan seluruh dokumentasi aktif diganti menjadi **Midnight Solder** (*Bengkel Jam Malam*).
     - Kunci `localStorage` internal (`STORAGE_KEY = 'korslet_kenangan_save_v1'`, `korslet_kenangan_ghosts_v1`, serta kunci cadangan Shift/Scenario) beserta prefiks kode berbagi offline (`KKTAPE-`, `KKG1:`, `KK-`) sengaja dipertahankan agar save lama pemain tidak hilang, dan `GhostStorage.importGhostArtifactJson` menerima header baru `'MIDNIGHT_SOLDER_GHOST_FILE'` maupun format lama `'KORSLET_GHOST_FILE'`.
+
+---
+
+## Keputusan Tambahan Fase 10 (v1.5)
+
+64. **Migrasi Kunci Penyimpanan `midnight_solder_*`, Prefiks Baru (`MSTAPE-` / `MS-` / `MSG1:`) & Save `v11` Ber-Checksum**
+    - Kunci `localStorage` bermigrasi sekali dari `korslet_kenangan_*` ke `midnight_solder_save_v1`, `midnight_solder_ghosts_v1`, `midnight_solder_shift_backup_v1`, `midnight_solder_scenario_backup_v1`, serta `midnight_solder_backups_v1` sambil tetap mempertahankan salinan kunci lama agar aman dari rollback dan tetap mengimpor format lama (`KKTAPE-`, `KK-`, `KKG1:`, `KORSLET_GHOST_FILE`).
+    - `SAVE_VERSION` dinaikkan ke `11` (`SaveManager.ts`) dengan checksum integritas (`checksum`), rotasi cadangan otomatis `<= 3` slot (`BACKUP_SLOTS_STORAGE_KEY`), serta **Mode Aman (`SafeModeModal`)** bila save korup.
+
+65. **Penghubung Antar-Sistem via `AmbienceEngine`, `TargetEngine` & `FeatureUnlockEngine`**
+    - `AmbienceEngine` membatasi kontribusi tiap sumber (*dekorasi, keselarasan 6 tema, kaset×cuaca/jam, Baut, Kehangatan Gang, Etalase Pusaka, kebersihan, Aliran, Rak Pajangan*) agar tidak satu pun faktor dapat mencapai *Legendaris* (`90+`) sendirian, dengan batas bonus tip `<= +12%` dan kesabaran `<= +10%`.
+    - `TargetEngine` menyediakan 42 Target Malam lunak (3 dari 6 ditawarkan, tanpa kedaluwarsa/penalti) yang menyumbang ke **7 Gelar Tangga Teknisi**, sedangkan `FeatureUnlockEngine` mengungkapkan menu secara bertahap agar Hari 1 tetap bersih sambil memberi opsi *Tampilkan Semua Fitur* di Pengaturan.
+
+66. **Kedalaman Mini-Game: Penguasaan 1–5, 36+6 Teknik, Momentum, Gas Terus & Feel Lab**
+    - Setiap modul memiliki Peringkat Penguasaan `1–5`, 3 Teknik ber-trade-off (tervalidasi otomatis tanpa teknik dominan mutlak), serta **6 Teknik Warisan** (`workshopStyles.ts`) yang hanya terbuka bila Pusaka terkait selesai bermutu `ISTIMEWA`.
+    - **Momentum** (`1.0× -> 1.3×`) hanya mereset antar-perangkat, dan **Gas Terus** memberi ronde bonus sukarela `<= 10 detik` pada akurasi `>= 90` tanpa penalti bila gagal; seluruh parameter visual/audio 17 modul diaudit melalui `?feel=1` (`FeelLabPage.tsx`) dan `data/feelPresets.ts`.
+
+67. **4 Gaya Bengkel Seimbang, Loadout Alat (2 Slot + Patina) & Tren Pasar 7 Hari**
+    - Seluruh 4 **Gaya Bengkel** (*Montir Cepat, Penyelaras, Restorator, Pengrajin*) & 13 Modifikasi Alat mengalir melalui `UpgradeEngine.getEffectiveStats` agar tidak terjadi duplikasi logika. Simulasi 200×4 run membuktikan sebaran pendapatan antargaya hanya **`1.02×` (~2,0%)**, jauh di bawah batas `<= 15%`.
+    - Koran Morning Prep menampilkan sparkline tren 7 hari (`MarketTrendEngine`) dan Patina alat (*Kilap Baru* -> *Pusaka Meja Kerja* pada `120+` pemakaian) bersama custom tool names di `ToolRack.tsx`.
+
+68. **QoL Veteran Berintegritas: Kecepatan `1×/1.5×/2×`, Hotkey & Auto-Complete Tier 1 ★5**
+    - `settings.gameSpeed` (`1 | 1.5 | 2`) hanya mempercepat jam dan antrean di Konter (`COUNTER`), menjaga seluruh mini-game di `WORKBENCH` tetap `1×`.
+    - `AutoCompleteEngine` hanya aktif bila dinyalakan pemain pada order **Tier 1** non-cerita dan non-garansi yang semua modulnya sudah **Peringkat Penguasaan 5**, membatasi hasil pada `0.95×` rata-rata 10 percobaan (`65–94%`), `0.5×` XP, `0` Penguasaan, dan `0` Momentum.
+
+69. **Code Splitting DAG & Batas Cache Memori (`docs/PERFORMANCE.md`)**
+    - Penghapusan impor `MiniGameRegistry` dari `useGameStore.ts` dan pemecahan `vite.config.ts` (`vendor-react`, `vendor-icons`, `data-dialogue`, `data-letters`, `data-world`, `store-state`, `minigames-ui`) menghasilkan `dist/` `1.83 MB` tanpa warning chunk `> 500 kB` atau circular chunk, disertai batas LRU `256` entri di `SpriteFactory.ts`.

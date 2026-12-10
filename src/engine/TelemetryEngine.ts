@@ -108,18 +108,29 @@ export function appendTelemetryEntry(
   return [...logs, entry].slice(-maxEntries);
 }
 
+export interface TelemetryFase10Summary {
+  workshopStyle: string | null;
+  ambienceScore: number;
+  ladderPoints: number;
+  targetsCompleted: number;
+  maxRankFiveModules: number;
+  gameSpeed: number;
+}
+
 export function serializeTelemetryLogs(
   logs: readonly NightTelemetryEntry[],
-  featureTelemetry?: FeatureTelemetryCounters
+  featureTelemetry?: FeatureTelemetryCounters,
+  fase10Summary?: TelemetryFase10Summary
 ): string {
   return JSON.stringify(
     {
       app: 'Midnight Solder',
-      version: '1.4.0',
+      version: '1.5.0',
       anonymousLocalOnly: true,
       exportedAt: new Date().toISOString(),
       count: logs.length,
       featureTelemetry: featureTelemetry ?? null,
+      fase10Summary: fase10Summary ?? null,
       entries: logs,
     },
     null,

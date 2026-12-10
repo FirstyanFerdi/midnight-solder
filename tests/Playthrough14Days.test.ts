@@ -673,7 +673,7 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     const achEval = evaluateAchievements(state);
     expect(achEval.nextUnlockedIds).toContain('ach_penjelajah_musim');
     const jsonLog = serializeTelemetryLogs([], state.featureTelemetry);
-    expect(jsonLog).toContain('"version": "1.4.0"');
+    expect(jsonLog).toContain('"version": "1.5.0"');
     expect(jsonLog).toContain('"featureTelemetry"');
 
     // 6. Simulasi anggaran performa partikel (< 20ms untuk 60 tick / frame budget)

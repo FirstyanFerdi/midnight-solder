@@ -19,7 +19,8 @@ async function main() {
       result.checks.biasaDay14Gte70 &&
       result.checks.pemulaDay14Gte35 &&
       result.checks.ahliDay14Gte95 &&
-      result.checks.ahliWithin160PctOfBiasa;
+      result.checks.ahliWithin160PctOfBiasa &&
+      result.checks.styleSpreadWithin15Pct;
 
     if (!checksOk) {
       process.exitCode = 2;

@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.5.0] — Fase 10: Rebrand "Midnight Solder" & Deepening Pass
+
+### Diubah & Identitas Baru
+- **Rebrand Penuh ke *Midnight Solder* & Migrasi Kunci Aman**: papan neon "MIDNIGHT SOLDER" interaktif di layar judul (`MidnightSolderLogo.tsx`) dengan jingle 2 detik FM (`E5 -> C5` + desis solder), favicon SVG prosedural, kode berbagi baru **`MSTAPE-`**, **`MS-`**, dan **`MSG1:`** beserta dukungan kompatibilitas penuh format lama (`KKTAPE-`, `KK-`, `KKG1:`, `KORSLET_GHOST_FILE`), serta migrasi kunci `localStorage` ke `midnight_solder_*` (menyimpan salinan kompatibilitas lama).
+- **Save `v11` Ber-Checksum, Backup 3-Slot & Mode Aman (`SaveManager.ts`, `SafeModeModal.tsx`, `ViewErrorBoundary.tsx`)**: verifikasi checksum JSON anti-korup, rotasi cadangan otomatis hingga 3 slot, dan jendela Mode Aman saat impor atau baca data bermasalah.
+
+### Ditambahkan
+- **Suasana Toko & 6 Tema Bengkel (`themes.ts`, `AmbienceEngine.ts`, `AmbiencePanelModal.tsx`, `CounterSceneCanvas.tsx`)**: skor Suasana `0–100` dari 9 penyumbang berbatas keras, 5 tingkatan (*Dingin* hingga *Legendaris*), keselarasan 6 tema dekorasi/kosmetik/kaset, pencahayaan hangat dinamis di Konter, dialog transparan *"Kenapa Suasana segini?"*, dan reaksi Baut berbaring nyaman.
+- **Buku Teknisi, Papan Target & 7 Gelar Tangga Teknisi (`TechnicianBookModal.tsx`, `targets.ts`, `TargetEngine.ts`, `featureUnlocks.ts`, `FeatureUnlockEngine.ts`)**: hub terpadu (`B`) dengan pencarian/filter/rekomendasi netral opsional, **42 Target Malam** lunak, **7 Gelar Tangga Teknisi**, pengungkapan fitur bertahap (`data/featureUnlocks.ts`), serta Pengaturan berkategori + pencarian + **4 Preset Aksesibilitas 1-Klik** (`AudioControls.tsx`).
+- **Penguasaan 1–5, 36 Teknik + 6 Teknik Warisan, Momentum, Gas Terus & Feel Lab (`techniques.ts`, `MasteryEngine.ts`, `MiniGameShell.tsx`, `feelPresets.ts`, `FeelLabPage.tsx`)**: 36 Teknik ber-trade-off + 6 Teknik Warisan dari Pusaka *Istimewa*, Momentum `1.0× -> 1.3×`, ronde bonus sukarela *Gas Terus* (`<= 10d`, `+5%` cap 100), 12 Varian Rahasia, Sorotan Harian, dan halaman dev **`?feel=1` Feel Lab**.
+- **Dunia Dinamis, Warga Tetap & Teks Anti-Repetisi (`reactions.ts`, `ReactionsEngine.ts`, `TemplateText.ts`, `momentsAndCrossovers.ts`, `MomenEngine.ts`, `EndingEngine.ts`)**: **156 komentar kontekstual** ber-tag dengan anti-ulang 10 langkah, pembangkit kalimat `TemplateText` (`>= 1000` kombinasi), **6 Warga Tetap**, **15 Momen Bersama**, **6 Adegan Silang**, perluasan **Epilog "Satu Musim Kemudian"**, serta **+24 kejadian malam**, **+60 surat**, **+40 segmen Radio**, **+30 fragmen Kenangan**, dan **+20 dialog Baut**.
+- **4 Gaya Bengkel, Loadout Alat, Tren Pasar 7 Hari & QoL Veteran (`workshopStyles.ts`, `WorkshopStyleEngine.ts`, `MarketTrendEngine.ts`, `AutoCompleteEngine.ts`, `TechnicianStyleModal.tsx`, `ToolRack.tsx`)**: 4 jalur Gaya Bengkel × 6 perk (selisih simulasi pendapatan **2,0%** <= 15%), Loadout Alat (2 slot modifikasi + penamaan kustom + 4 tingkat Patina), sparkline harga 7 hari di Koran Morning Prep, kecepatan konter **`1×/1.5×/2×`**, hotkey veteran (`B`/`M`/`F`/`A`/`S`/`R`/`D`), **Inspeksi Padat**, **Pratinjau Rentang Q**, serta opsi **Selesaikan Otomatis Tier 1 ★5**.
+- **Integrasi Rekap, +30 Lencana (Total 130), Telemetri v1.5 & Optimasi Performa (`LedgerModal.tsx`, `achievements.ts`, `TelemetryEngine.ts`, `vite.config.ts`, `SpriteFactory.ts`, `docs/PERFORMANCE.md`, `docs/DEPTH_AUDIT.md`)**: ringkasan Suasana/Target/Tangga/Gaya di Rekap Malam, total **130 Lencana**, ekspor telemetri lokal v1.5.0, cache LRU 256 entri di `SpriteFactory`, serta pemisahan bundle DAG (`dist/` **~1,83 MB** tanpa chunk `> 500 kB`).
+
+---
+
 ## [1.4.0] — Fase 9: Restorasi Pusaka, Malam Lain, Hantu Rekor & Penutup Malam
 
 ### Diubah (Rebrand)
