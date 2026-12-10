@@ -13,12 +13,17 @@ import {
   HEIRLOOM_BALANCE,
   INTERVIEW_BALANCE,
   JUNK_BIN_BALANCE,
+  LEGACY_SCENARIO_BACKUP_KEY,
+  LEGACY_SHIFT_BACKUP_KEY,
+  LEGACY_STORAGE_KEY,
   MAILBOX_BALANCE,
   MARKET_BALANCE,
   MIXTAPE_BALANCE,
   NG_PLUS_BALANCE,
   PART_QUALITY_SCORES,
   SAVE_VERSION,
+  SCENARIO_BACKUP_KEY,
+  SHIFT_BACKUP_KEY,
   STORAGE_KEY,
   STORY_BALANCE,
   TIME_BALANCE,
@@ -186,6 +191,7 @@ import { evaluateMemoryUnlocks } from '../engine/MemoryEngine';
 import {
   clearLocalStorageSave,
   createInitialGameState,
+  migrateLegacySaveStorageIfNeeded,
   parseAndValidateSave,
   saveStateToLocalStorage,
   serializeSave,
@@ -719,7 +725,12 @@ function extractGameState(store: GameStore): GameState {
 const saveFilePersistStorage: PersistStorage<GameState> = {
   getItem: (name): StorageValue<GameState> | null => {
     if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(name);
+    if (name === STORAGE_KEY) {
+      migrateLegacySaveStorageIfNeeded();
+    }
+    const raw =
+      localStorage.getItem(name) ??
+      (name === STORAGE_KEY ? localStorage.getItem(LEGACY_STORAGE_KEY) : null);
     if (!raw) return null;
     const parsed = parseAndValidateSave(raw);
     if (!parsed.ok || !parsed.save) return null;
@@ -5032,7 +5043,7 @@ export const useGameStore = create<GameStore>()(
         ) {
           try {
             localStorage.setItem(
-              'korslet_kenangan_shift_backup_v1',
+              SHIFT_BACKUP_KEY,
               serializeSave(extractGameState(prev))
             );
           } catch {
@@ -5108,13 +5119,15 @@ export const useGameStore = create<GameStore>()(
         let restored: GameState | null = null;
         if (typeof localStorage !== 'undefined') {
           try {
-            const raw = localStorage.getItem('korslet_kenangan_shift_backup_v1');
+            const raw =
+              localStorage.getItem(SHIFT_BACKUP_KEY) ??
+              localStorage.getItem(LEGACY_SHIFT_BACKUP_KEY);
             if (raw) {
               const parsed = parseAndValidateSave(raw);
               if (parsed.ok && parsed.save) {
                 restored = parsed.save.state;
               }
-              localStorage.removeItem('korslet_kenangan_shift_backup_v1');
+              localStorage.removeItem(SHIFT_BACKUP_KEY);
             }
           } catch {
             // Abaikan bila backup rusak
@@ -6232,7 +6245,7 @@ export const useGameStore = create<GameStore>()(
         ) {
           try {
             localStorage.setItem(
-              'korslet_kenangan_scenario_backup_v1',
+              SCENARIO_BACKUP_KEY,
               serializeSave(extractGameState(prev))
             );
           } catch {
@@ -6335,13 +6348,15 @@ export const useGameStore = create<GameStore>()(
         let restored: GameState | null = null;
         if (typeof localStorage !== 'undefined') {
           try {
-            const raw = localStorage.getItem('korslet_kenangan_scenario_backup_v1');
+            const raw =
+              localStorage.getItem(SCENARIO_BACKUP_KEY) ??
+              localStorage.getItem(LEGACY_SCENARIO_BACKUP_KEY);
             if (raw) {
               const parsed = parseAndValidateSave(raw);
               if (parsed.ok && parsed.save) {
                 restored = parsed.save.state;
               }
-              localStorage.removeItem('korslet_kenangan_scenario_backup_v1');
+              localStorage.removeItem(SCENARIO_BACKUP_KEY);
             }
           } catch {
             // Abaikan bila backup tidak terbaca
@@ -6406,13 +6421,15 @@ export const useGameStore = create<GameStore>()(
         let restored: GameState | null = null;
         if (typeof localStorage !== 'undefined') {
           try {
-            const raw = localStorage.getItem('korslet_kenangan_scenario_backup_v1');
+            const raw =
+              localStorage.getItem(SCENARIO_BACKUP_KEY) ??
+              localStorage.getItem(LEGACY_SCENARIO_BACKUP_KEY);
             if (raw) {
               const parsed = parseAndValidateSave(raw);
               if (parsed.ok && parsed.save) {
                 restored = parsed.save.state;
               }
-              localStorage.removeItem('korslet_kenangan_scenario_backup_v1');
+              localStorage.removeItem(SCENARIO_BACKUP_KEY);
             }
           } catch {
             // Abaikan

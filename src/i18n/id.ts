@@ -277,6 +277,11 @@ export const ID_STRINGS = {
     importSuccess: 'Save berhasil dimuat!',
     importErrorPrefix: 'Gagal impor save:',
     close: 'Tutup',
+    aboutTitle: 'Tentang Midnight Solder',
+    aboutSummary:
+      'Midnight Solder adalah game simulasi bengkel elektronika tengah malam saat hujan. 100% gratis, offline di browser, tanpa iklan, tanpa akun, dan tanpa dark pattern.',
+    aboutPrivacy:
+      'Semua data save, kaset (MSTAPE- / KKTAPE-), rekor Shift Harian (MS- / KK-), dan hantu rekor (MSG1: / KKG1:) tersimpan murni di browser lokal.',
   },
   qualityTiers: {
     MASTERWORK: 'Masterwork',

@@ -11,7 +11,12 @@ import {
 } from '../types/game';
 
 export const SAVE_VERSION = 10;
-export const STORAGE_KEY = 'korslet_kenangan_save_v1';
+export const LEGACY_STORAGE_KEY = 'korslet_kenangan_save_v1';
+export const STORAGE_KEY = 'midnight_solder_save_v1';
+export const LEGACY_SHIFT_BACKUP_KEY = 'korslet_kenangan_shift_backup_v1';
+export const SHIFT_BACKUP_KEY = 'midnight_solder_shift_backup_v1';
+export const LEGACY_SCENARIO_BACKUP_KEY = 'korslet_kenangan_scenario_backup_v1';
+export const SCENARIO_BACKUP_KEY = 'midnight_solder_scenario_backup_v1';
 
 export const ECONOMY_BALANCE = {
   startingMoney: 300_000,
@@ -313,6 +318,7 @@ export const DEFAULT_SETTINGS = {
   captionsEnabled: false,
   monoAudio: false,
   hintsEnabled: true,
+  logoJingleEnabled: true,
 } as const;
 
 export const FLOW_BALANCE = {
@@ -627,7 +633,8 @@ export const SCENARIO_BALANCE = {
 } as const;
 
 export const GHOST_BALANCE = {
-  storageKey: 'korslet_kenangan_ghosts_v1',
+  legacyStorageKey: 'korslet_kenangan_ghosts_v1',
+  storageKey: 'midnight_solder_ghosts_v1',
   maxGhostBytesPerRun: 4096,
   maxStoredGhosts: 200,
   maxTotalStorageBytes: 600 * 1024,

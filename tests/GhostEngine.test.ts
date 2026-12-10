@@ -48,12 +48,20 @@ describe('GhostEngine, Compact Codec (<=4KB) & Storage Resilience', () => {
     expect(data.samples.length).toBe(4);
 
     const encoded = encodeGhost(data);
+    expect(encoded.startsWith('MSG1:')).toBe(true);
     expect(encoded.length).toBeLessThanOrEqual(GHOST_BALANCE.maxGhostBytesPerRun);
 
     const decoded = decodeGhost(encoded);
     expect(decoded.ok).toBe(true);
     if (decoded.ok) {
       expect(decoded.data).toEqual(data);
+    }
+
+    // Kompatibilitas penuh kode hantu KKG1: versi lama
+    const legacyDecoded = decodeGhost(`KKG1:${encoded.slice('MSG1:'.length)}`);
+    expect(legacyDecoded.ok).toBe(true);
+    if (legacyDecoded.ok) {
+      expect(legacyDecoded.data).toEqual(data);
     }
 
     // Rekaman panjang ekstrem (~1000 titik gerak) dipangkas deterministik <= 4096 bytes

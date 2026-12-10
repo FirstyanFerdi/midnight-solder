@@ -6,6 +6,7 @@ import {
   dateKeyToSeed,
   formatDailyShiftShareCode,
   formatDateKey,
+  parseDailyShiftShareCode,
   recordDailyShiftEntry,
 } from '../src/engine/DailyShiftEngine';
 
@@ -35,7 +36,19 @@ describe('DailyShiftEngine', () => {
       challengesCompleted: 2,
     });
     expect(score).toBe(420_000 + 88 * 2500 + 90_000);
-    expect(formatDailyShiftShareCode(key, score)).toBe(`KK-20261202-${score}`);
+    expect(formatDailyShiftShareCode(key, score)).toBe(`MS-20261202-${score}`);
+    expect(parseDailyShiftShareCode(`MS-20261202-${score}`)).toEqual({
+      ok: true,
+      prefix: 'MS',
+      dateKey: '20261202',
+      score,
+    });
+    expect(parseDailyShiftShareCode(`KK-20261202-${score}`)).toEqual({
+      ok: true,
+      prefix: 'KK',
+      dateKey: '20261202',
+      score,
+    });
   });
 
   it('caps personal daily history cleanly at 30 sorted top scores without absentee loss', () => {

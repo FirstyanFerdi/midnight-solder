@@ -208,7 +208,7 @@ export function TapeDeckModal({ isOpen, onClose }: TapeDeckModalProps) {
                 Tape Deck · Studio Kaset Pita
               </h2>
               <p className="text-[11px] font-mono text-[#EAE4D3]/70">
-                Rakit soundtrack lo-fi sendiri, bagikan lewat kode KKTAPE-, atau hadiahkan ke pelanggan
+                Rakit soundtrack lo-fi sendiri, bagikan lewat kode MSTAPE-, atau hadiahkan ke pelanggan
               </p>
             </div>
           </div>
@@ -319,17 +319,17 @@ export function TapeDeckModal({ isOpen, onClose }: TapeDeckModalProps) {
               </div>
             </div>
 
-            {/* Impor Kode KKTAPE */}
+            {/* Impor Kode MSTAPE / KKTAPE */}
             <div className="rounded-xl border border-[#EAE4D3]/15 bg-[#161B2C] p-3 space-y-2">
               <div className="text-xs font-mono font-bold text-[#4EF0D0] flex items-center gap-1.5">
                 <Download className="w-3.5 h-3.5" />
-                <span>Impor Kode KKTAPE-</span>
+                <span>Impor Kode MSTAPE- / KKTAPE-</span>
               </div>
               <input
                 type="text"
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
-                placeholder="KKTAPE-XXXXX-XXXXX-XXX"
+                placeholder="MSTAPE-XXXXX-XXXXX-XXX"
                 className="w-full px-2.5 py-1.5 rounded bg-[#0F1423] border border-[#EAE4D3]/20 text-[11px] font-mono text-[#EAE4D3]"
               />
               <button
@@ -741,7 +741,7 @@ export function TapeDeckModal({ isOpen, onClose }: TapeDeckModalProps) {
                 </button>
               </div>
 
-              {/* Kode Berbagi KKTAPE */}
+              {/* Kode Berbagi MSTAPE */}
               <div className="pt-2 border-t border-[#EAE4D3]/15 space-y-1">
                 <div className="text-[10px] font-mono text-[#EAE4D3]/70">
                   Kode Berbagi Offline

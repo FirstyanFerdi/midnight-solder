@@ -1,9 +1,11 @@
 import { ChangeEvent, useRef, useState } from 'react';
-import { Accessibility, Disc3, Download, Lock, RotateCcw, Sliders, Upload, Volume2, X } from 'lucide-react';
+import { Accessibility, Disc3, Download, Info, Lock, Play, RotateCcw, Sliders, Upload, Volume2, X } from 'lucide-react';
+import { MidnightSolderIcon } from '../common/MidnightSolderLogo';
 import { DIFFICULTY_PRESETS } from '../../data/balance';
 import { MUSIC_CASSETTES } from '../../data/musicTracks';
 import { evaluateAdaptiveDifficulty } from '../../engine/AdaptiveEngine';
 import { getGhostStorageStats } from '../../engine/GhostStorage';
+import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
 import { ColorBlindMode, DifficultyPreset, GraphicsQuality } from '../../types/game';
@@ -74,7 +76,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
   useModalFocusTrap(isOpen, modalRef, onClose);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [tab, setTab] = useState<'GENERAL' | 'ACCESSIBILITY'>('GENERAL');
+  const [tab, setTab] = useState<'GENERAL' | 'ACCESSIBILITY' | 'ABOUT'>('GENERAL');
   const [capturingTarget, setCapturingTarget] = useState<string | null>(null);
   const [importMessage, setImportMessage] = useState<{
     text: string;
@@ -181,6 +183,20 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
           >
             <Accessibility className="w-3.5 h-3.5" />
             <span>Aksesibilitas & Tombol</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'ABOUT'}
+            onClick={() => setTab('ABOUT')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-mono border min-h-[32px] inline-flex items-center gap-1.5 ${
+              tab === 'ABOUT'
+                ? 'border-[#F5A623] bg-[#F5A623]/20 text-[#F5A623] font-bold'
+                : 'border-[#EAE4D3]/20 text-[#EAE4D3]/75'
+            }`}
+          >
+            <Info className="w-3.5 h-3.5" />
+            <span>Tentang</span>
           </button>
         </div>
 
@@ -463,6 +479,29 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                     className="h-4 w-4 accent-[#4EF0D0]"
                   />
                 </label>
+
+                <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settings.logoJingleEnabled !== false}
+                      onChange={(e) => updateSettings({ logoJingleEnabled: e.target.checked })}
+                      className="h-4 w-4 accent-[#F5A623]"
+                    />
+                    <span>Jingle Logo saat Mulai (2 dtk)</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SoundEngine.unlock();
+                      SoundEngine.playLogoJingle();
+                    }}
+                    className="px-2 py-1 rounded border border-[#4EF0D0]/45 bg-[#161B2C] text-[11px] font-mono text-[#4EF0D0] inline-flex items-center gap-1 hover:border-[#4EF0D0]"
+                  >
+                    <Play className="w-3 h-3" aria-hidden="true" />
+                    <span>Tes Jingle</span>
+                  </button>
+                </div>
               </div>
 
               {/* Pemutar Kaset Lo-Fi */}
@@ -604,7 +643,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                 )}
               </div>
             </>
-          ) : (
+          ) : tab === 'ACCESSIBILITY' ? (
             <>
               <div className="space-y-3">
                 <label className="flex items-start justify-between gap-4 cursor-pointer">
@@ -856,6 +895,30 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                 </div>
               </div>
             </>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 rounded-xl border border-[#4EF0D0]/30 bg-[#161B2C] p-4">
+                <MidnightSolderIcon className="w-12 h-12 shrink-0" />
+                <div>
+                  <h3 className="font-pixel-heading text-lg font-bold text-[#F5A623]">
+                    {ID_STRINGS.app.title}
+                  </h3>
+                  <p className="text-xs font-mono text-[#4EF0D0]">
+                    {ID_STRINGS.app.subtitle} · "{ID_STRINGS.app.tagline}"
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-[#EAE4D3]/85 leading-relaxed">
+                {ID_STRINGS.settings.aboutSummary}
+              </p>
+              <p className="text-[11px] font-mono text-[#EAE4D3]/70 leading-relaxed rounded-lg bg-[#080B14]/70 border border-[#EAE4D3]/15 p-3">
+                {ID_STRINGS.settings.aboutPrivacy}
+              </p>
+              <div className="text-[11px] font-mono text-[#EAE4D3]/60 flex items-center justify-between">
+                <span>100% Web Audio · Canvas Prosedural · React + Vite</span>
+                <span>Offline Ready</span>
+              </div>
+            </div>
           )}
         </div>
 

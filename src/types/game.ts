@@ -614,7 +614,7 @@ export interface CommissionRecordEntry {
 }
 
 // ============================================================
-// Fase 8: Mixtape Maker (KKTAPE-)
+// Fase 8: Mixtape Maker (MSTAPE- / KKTAPE- lama)
 // ============================================================
 export type MixtapeMood = 'HANGAT' | 'SENDU' | 'CERIA' | 'MISTERIUS';
 
@@ -1152,6 +1152,7 @@ export interface GameSettings {
   captionsEnabled: boolean;
   monoAudio: boolean;
   hintsEnabled: boolean;
+  logoJingleEnabled?: boolean;
 }
 
 export interface DailyStats {

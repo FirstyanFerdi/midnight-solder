@@ -186,7 +186,7 @@ function serializeCompactPayload(data: GhostReplayData): string {
   ];
   const body = JSON.stringify({ h: header, s: deltas });
   const sig = fnv1aHex(body);
-  return `KKG1:${sig}:${body}`;
+  return `MSG1:${sig}:${body}`;
 }
 
 export function encodeGhost(data: GhostReplayData): string {
@@ -237,7 +237,7 @@ export function encodeGhost(data: GhostReplayData): string {
 export function decodeGhost(
   raw: string
 ): { ok: true; data: GhostReplayData } | { ok: false; error: string } {
-  if (typeof raw !== 'string' || !raw.startsWith('KKG1:')) {
+  if (typeof raw !== 'string' || (!raw.startsWith('MSG1:') && !raw.startsWith('KKG1:'))) {
     return { ok: false, error: 'Prefiks rekaman hantu tidak valid.' };
   }
   if (raw.length > GHOST_BALANCE.maxGhostBytesPerRun * 2) {

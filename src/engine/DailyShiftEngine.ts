@@ -88,7 +88,24 @@ export function computeDailyShiftScore(params: {
 }
 
 export function formatDailyShiftShareCode(dateKey: string, score: number): string {
-  return `KK-${dateKey}-${Math.max(0, Math.round(score))}`;
+  return `MS-${dateKey}-${Math.max(0, Math.round(score))}`;
+}
+
+export function parseDailyShiftShareCode(raw: string): {
+  ok: boolean;
+  prefix?: 'MS' | 'KK';
+  dateKey?: string;
+  score?: number;
+} {
+  if (typeof raw !== 'string') return { ok: false };
+  const match = raw.trim().toUpperCase().match(/^(MS|KK)-([A-Z0-9]+)-(\d+)$/);
+  if (!match) return { ok: false };
+  return {
+    ok: true,
+    prefix: match[1] as 'MS' | 'KK',
+    dateKey: match[2],
+    score: Number(match[3]),
+  };
 }
 
 /**

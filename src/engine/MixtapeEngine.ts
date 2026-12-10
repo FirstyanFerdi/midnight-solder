@@ -255,7 +255,7 @@ function buildBassNotes(
 }
 
 // ============================================================
-// Kode Berbagi KKTAPE- (Crockford Base32 + CRC-8, anti salah ketik)
+// Kode Berbagi MSTAPE- (+ kompatibilitas KKTAPE-) — Crockford Base32 + CRC-8
 // ============================================================
 function crc8(bytes: readonly number[]): number {
   let crc = 0;
@@ -321,7 +321,7 @@ export function encodeMixtapeCode(rawParams: MixtapeParams): string {
     encoded += CROCKFORD_ALPHABET[(bitBuf << (5 - bitCount)) & 0x1f];
   }
 
-  return `KKTAPE-${encoded.slice(0, 5)}-${encoded.slice(5, 10)}-${encoded.slice(10, 13)}`;
+  return `MSTAPE-${encoded.slice(0, 5)}-${encoded.slice(5, 10)}-${encoded.slice(10, 13)}`;
 }
 
 export type DecodeMixtapeResult =
@@ -333,12 +333,15 @@ export function decodeMixtapeCode(rawInput: unknown): DecodeMixtapeResult {
     return { ok: false, error: 'Kode harus berupa teks.' };
   }
   const cleaned = rawInput.trim().toUpperCase();
-  if (!cleaned.startsWith('KKTAPE-')) {
-    return { ok: false, error: 'Awali kode kaset dengan KKTAPE-.' };
+  let matchedPrefix: 'MSTAPE-' | 'KKTAPE-' | null = null;
+  if (cleaned.startsWith('MSTAPE-')) matchedPrefix = 'MSTAPE-';
+  else if (cleaned.startsWith('KKTAPE-')) matchedPrefix = 'KKTAPE-';
+  if (!matchedPrefix) {
+    return { ok: false, error: 'Awali kode kaset dengan MSTAPE- atau KKTAPE-.' };
   }
-  const body = cleaned.slice('KKTAPE-'.length).replace(/-/g, '').replace(/\s+/g, '');
+  const body = cleaned.slice(matchedPrefix.length).replace(/-/g, '').replace(/\s+/g, '');
   if (body.length !== 13) {
-    return { ok: false, error: 'Panjang kode KKTAPE tidak sesuai.' };
+    return { ok: false, error: 'Panjang kode kaset tidak sesuai.' };
   }
 
   let bitBuf = 0;
@@ -361,7 +364,7 @@ export function decodeMixtapeCode(rawInput: unknown): DecodeMixtapeResult {
     return { ok: false, error: 'Format bit kode rusak.' };
   }
   if (bytes[0] !== CODE_VERSION) {
-    return { ok: false, error: 'Versi kode KKTAPE tidak dikenali.' };
+    return { ok: false, error: 'Versi kode kaset tidak dikenali.' };
   }
   if (crc8(bytes.slice(0, 7)) !== bytes[7]) {
     return { ok: false, error: 'Checksum kode tidak cocok (ada salah ketik).' };

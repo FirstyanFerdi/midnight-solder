@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   ECONOMY_BALANCE,
   INITIAL_STOCK,
+  LEGACY_STORAGE_KEY,
   RADIO_BALANCE,
   SAVE_VERSION,
   STORAGE_KEY,
@@ -1200,10 +1201,39 @@ export function saveStateToLocalStorage(state: GameState): boolean {
   }
 }
 
+/**
+ * Memigrasikan save kunci lama (korslet_kenangan_save_v1) sekali ke kunci baru
+ * tanpa menghapus salinan lama agar kompatibilitas mundur tetap aman.
+ */
+export function migrateLegacySaveStorageIfNeeded(): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    const existingNew = localStorage.getItem(STORAGE_KEY);
+    if (existingNew) return false;
+    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!legacyRaw) return false;
+    const validated = parseAndValidateSave(legacyRaw);
+    if (!validated.ok || !validated.save) return false;
+    localStorage.setItem(STORAGE_KEY, serializeSave(validated.save.state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function hasAnySavedGameInStorage(): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  return Boolean(
+    localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY)
+  );
+}
+
 export function loadStateFromLocalStorage(): GameState | null {
   if (typeof localStorage === 'undefined') return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    migrateLegacySaveStorageIfNeeded();
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return null;
     const validated = parseAndValidateSave(raw);
     return validated.ok && validated.save ? validated.save.state : null;

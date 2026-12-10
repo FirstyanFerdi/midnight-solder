@@ -26,7 +26,15 @@ export function loadGhostVault(): {
     return { vault: { version: 1, entries: {} }, corrupted: false };
   }
   try {
-    const raw = localStorage.getItem(GHOST_BALANCE.storageKey);
+    let raw = localStorage.getItem(GHOST_BALANCE.storageKey);
+    let migratedFromLegacy = false;
+    if (!raw) {
+      const legacyRaw = localStorage.getItem(GHOST_BALANCE.legacyStorageKey);
+      if (legacyRaw) {
+        raw = legacyRaw;
+        migratedFromLegacy = true;
+      }
+    }
     if (!raw) {
       return { vault: { version: 1, entries: {} }, corrupted: false };
     }
@@ -50,8 +58,17 @@ export function loadGhostVault(): {
         };
       }
     }
+    const cleanVault: GhostVaultState = { version: 1, entries: cleanEntries };
+    if (migratedFromLegacy) {
+      // Simpan salinan migrasi di kunci baru, pertahankan kunci lama 1 versi
+      try {
+        localStorage.setItem(GHOST_BALANCE.storageKey, JSON.stringify(cleanVault));
+      } catch {
+        // Abaikan bila kuota penuh saat menyalin
+      }
+    }
     return {
-      vault: { version: 1, entries: cleanEntries },
+      vault: cleanVault,
       corrupted: false,
     };
   } catch {

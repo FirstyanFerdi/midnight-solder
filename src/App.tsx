@@ -9,7 +9,9 @@ import { ContextualHintBanner } from './components/hud/ContextualHintBanner';
 import { MemoryUnlockToast } from './components/hud/MemoryUnlockToast';
 import { TopBarHUD } from './components/hud/TopBarHUD';
 import { TutorialOverlay } from './components/hud/TutorialOverlay';
-import { STORAGE_KEY, DIFFICULTY_PRESETS } from './data/balance';
+import { DIFFICULTY_PRESETS } from './data/balance';
+import { hasAnySavedGameInStorage } from './engine/SaveManager';
+import { MidnightSolderLogo } from './components/common/MidnightSolderLogo';
 import { createFpsMonitorState, recordFrameAndCheckDowngrade } from './engine/QualityEngine';
 import { MusicEngine } from './engine/MusicEngine';
 import { SoundEngine } from './engine/SoundEngine';
@@ -249,15 +251,18 @@ export function App() {
       new URLSearchParams(window.location.search).get('gallery') === '1'
   );
 
-  const hasSavedGame =
-    typeof localStorage !== 'undefined' && Boolean(localStorage.getItem(STORAGE_KEY));
+  const hasSavedGame = hasAnySavedGameInStorage();
 
   // Unlock audio on first pointer or key interaction
   useEffect(() => {
     const unlockOnce = () => {
       SoundEngine.unlock();
-      SoundEngine.updateVolumes(useGameStore.getState().settings);
-      SoundEngine.setMonoAudio(useGameStore.getState().settings.monoAudio);
+      const st = useGameStore.getState();
+      SoundEngine.updateVolumes(st.settings);
+      SoundEngine.setMonoAudio(st.settings.monoAudio);
+      if (st.phase === 'TITLE' && st.settings.logoJingleEnabled !== false) {
+        SoundEngine.playLogoJingle();
+      }
     };
     window.addEventListener('pointerdown', unlockOnce, { once: true });
     window.addEventListener('keydown', unlockOnce, { once: true });
@@ -481,11 +486,9 @@ export function App() {
               <span>{ID_STRINGS.app.subtitle} · v1.4</span>
             </div>
 
-            <div>
-              <h1 className="font-pixel-heading text-3xl sm:text-4xl font-black tracking-wide text-[#F5A623]">
-                <span className="neon-flicker-k">M</span>IDNIGHT SOLDER
-              </h1>
-              <p className="mt-1.5 text-sm sm:text-base font-mono text-[#4EF0D0]">
+            <div className="flex flex-col items-center">
+              <MidnightSolderLogo reduceMotion={settings.reduceMotion} seed={day * 17 + 3} />
+              <p className="mt-2 text-sm sm:text-base font-mono text-[#4EF0D0]">
                 "{ID_STRINGS.app.tagline}"
               </p>
             </div>

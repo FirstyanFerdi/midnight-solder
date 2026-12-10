@@ -74,7 +74,7 @@ export function validateLettersRegistry(): string[] {
       const att = letter.attachment;
       if (att.kind === 'NPC_TAPE') {
         if (!att.shareCode || !decodeMixtapeCode(att.shareCode).ok) {
-          errors.push(`Kode KKTAPE tidak valid di lampiran surat ${letter.id}`);
+          errors.push(`Kode MSTAPE/KKTAPE tidak valid di lampiran surat ${letter.id}`);
         }
       } else if (att.kind === 'MEMORY' && (!att.id || !MEMORY_ID_SET.has(att.id))) {
         errors.push(`MemoryFragment tidak valid di surat ${letter.id}: ${att.id}`);

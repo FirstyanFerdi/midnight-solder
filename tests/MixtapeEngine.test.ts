@@ -19,7 +19,7 @@ import {
 } from '../src/engine/MixtapeEngine';
 import { MixtapeParams } from '../src/types/game';
 
-describe('MixtapeEngine, Taste Matching & KKTAPE Codec', () => {
+describe('MixtapeEngine, Taste Matching & MSTAPE/KKTAPE Codec', () => {
   it('generates identical deterministic tracks strictly snapped to the selected mood scale with zero silent bars', () => {
     const custom: MixtapeParams = {
       ...DEFAULT_MIXTAPE_PARAMS,
@@ -49,7 +49,7 @@ describe('MixtapeEngine, Taste Matching & KKTAPE Codec', () => {
     }
   });
 
-  it('round-trips KKTAPE share codes losslessly across diverse parameter combinations', () => {
+  it('round-trips MSTAPE and legacy KKTAPE share codes losslessly across diverse parameter combinations', () => {
     const cases: MixtapeParams[] = [
       DEFAULT_MIXTAPE_PARAMS,
       {
@@ -92,15 +92,23 @@ describe('MixtapeEngine, Taste Matching & KKTAPE Codec', () => {
 
     for (const original of cases) {
       const code = encodeMixtapeCode(original);
-      expect(code.startsWith('KKTAPE-')).toBe(true);
+      expect(code.startsWith('MSTAPE-')).toBe(true);
       // Tanpa karakter membingungkan I, L, O, U di payload
-      const payloadPart = code.slice('KKTAPE-'.length).replace(/-/g, '');
+      const payloadPart = code.slice('MSTAPE-'.length).replace(/-/g, '');
       expect(payloadPart).not.toMatch(/[ILOU]/);
 
       const decoded = decodeMixtapeCode(code.toLowerCase());
       expect(decoded.ok).toBe(true);
       if (decoded.ok) {
         expect(decoded.params).toEqual(original);
+      }
+
+      // Kompatibilitas penuh kode prefiks KKTAPE- versi lama
+      const legacyCode = `KKTAPE-${code.slice('MSTAPE-'.length)}`;
+      const legacyDecoded = decodeMixtapeCode(legacyCode);
+      expect(legacyDecoded.ok).toBe(true);
+      if (legacyDecoded.ok) {
+        expect(legacyDecoded.params).toEqual(original);
       }
     }
   });

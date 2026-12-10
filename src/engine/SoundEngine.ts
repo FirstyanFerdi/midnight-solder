@@ -813,6 +813,87 @@ class SoundEngineClass {
     });
   }
 
+  /**
+   * Jingle logo Midnight Solder (~2 detik): lonceng FM E5 -> C5 + desis solder halus.
+   */
+  public playLogoJingle(): void {
+    this.emitCaption('[jingle Midnight Solder]');
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+
+    const playBell = (carrierHz: number, startTime: number, dur: number, peak: number) => {
+      if (!this.ctx || !this.sfxMasterGain) return;
+      const carrier = this.ctx.createOscillator();
+      const mod = this.ctx.createOscillator();
+      const modGain = this.ctx.createGain();
+      const env = this.ctx.createGain();
+
+      carrier.type = 'sine';
+      carrier.frequency.setValueAtTime(carrierHz, startTime);
+
+      mod.type = 'sine';
+      mod.frequency.setValueAtTime(carrierHz * 2.0, startTime);
+      modGain.gain.setValueAtTime(carrierHz * 0.65, startTime);
+      modGain.gain.exponentialRampToValueAtTime(1, startTime + dur * 0.75);
+
+      env.gain.setValueAtTime(0.001, startTime);
+      env.gain.linearRampToValueAtTime(peak, startTime + 0.025);
+      env.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+
+      mod.connect(modGain);
+      modGain.connect(carrier.frequency);
+      carrier.connect(env);
+      env.connect(this.sfxMasterGain);
+
+      carrier.onended = () => {
+        mod.disconnect();
+        modGain.disconnect();
+        carrier.disconnect();
+        env.disconnect();
+      };
+      mod.start(startTime);
+      carrier.start(startTime);
+      mod.stop(startTime + dur + 0.04);
+      carrier.stop(startTime + dur + 0.04);
+    };
+
+    // Lonceng FM E5 (659.25 Hz) -> C5 (523.25 Hz)
+    playBell(659.25, now + 0.02, 0.85, 0.16);
+    playBell(523.25, now + 0.44, 1.35, 0.18);
+
+    // Desis solder tipis hangat di bagian akhir (t ~ 0.9s..1.95s)
+    const hissLen = Math.floor(this.ctx.sampleRate * 1.05);
+    const hissBuf = this.ctx.createBuffer(1, hissLen, this.ctx.sampleRate);
+    const data = hissBuf.getChannelData(0);
+    for (let i = 0; i < hissLen; i += 1) {
+      const t = i / hissLen;
+      const shape = Math.sin(Math.PI * t);
+      data[i] = (Math.random() * 2 - 1) * shape * 0.18;
+    }
+    const hissSrc = this.ctx.createBufferSource();
+    hissSrc.buffer = hissBuf;
+
+    const hissFilter = this.ctx.createBiquadFilter();
+    hissFilter.type = 'bandpass';
+    hissFilter.frequency.setValueAtTime(3400, now + 0.85);
+    hissFilter.Q.value = 1.9;
+
+    const hissGain = this.ctx.createGain();
+    hissGain.gain.setValueAtTime(0.001, now + 0.85);
+    hissGain.gain.linearRampToValueAtTime(0.14, now + 1.1);
+    hissGain.gain.exponentialRampToValueAtTime(0.001, now + 1.95);
+
+    hissSrc.connect(hissFilter);
+    hissFilter.connect(hissGain);
+    hissGain.connect(this.sfxMasterGain);
+    hissSrc.onended = () => {
+      hissSrc.disconnect();
+      hissFilter.disconnect();
+      hissGain.disconnect();
+    };
+    hissSrc.start(now + 0.85);
+  }
+
   public dispose(): void {
     this.sfxDuckCallback = null;
     for (const id of this.pendingTimeouts) {
