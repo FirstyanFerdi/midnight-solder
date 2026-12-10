@@ -550,8 +550,41 @@ const RAW_DEVICE_MEMORIES: Record<string, DeviceMemoryTuple> = {
   },
 };
 
-export const MEMORY_FRAGMENTS: readonly MemoryFragment[] = Object.keys(DEVICES).flatMap(
-  (deviceId) => {
+export const EXTRA_SPECIAL_MEMORIES: readonly MemoryFragment[] = [
+  { id: 'mem_f10_01', deviceId: 'senter_jadul', orderIndex: 3, title: 'Senter Patroli Gang Selatan', authorLabel: 'Arsip Pos Ronda', text: 'Pernah dipakai menyinari jalan mencari anak kucing tersesat di got dekat taman, dan malam itu berakhir hangat di teras rumah Pak RT.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_02', deviceId: 'radio_saku', orderIndex: 3, title: 'Siaran Bola di Kursi Tukang Cukur', authorLabel: 'Pendengar Setia Gang', text: 'Setiap minggu sore empat orang mengelilingi kursi cukur hanya untuk mendengarkan komentar pertandingan lewat speaker dua inci ini.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_03', deviceId: 'jam_digital', orderIndex: 3, title: 'Layar Redup Pukul Tiga', authorLabel: 'Meja Tukang Roti', text: 'Angka merahnya menandai saat ragi di baskom aluminium mulai naik dan hujan di jendela pelan-pelan reda.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_04', deviceId: 'kipas_mini', orderIndex: 3, title: 'Angin Kencang untuk Cat Akrilik', authorLabel: 'Seniman Poster Kios', text: 'Baling-baling biru ini dulu diletakkan di depan spanduk toko kelontong supaya cat emasnya kering sebelum subuh.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_05', deviceId: 'walkman', orderIndex: 3, title: 'Sisi B Penuh Rekaman Hujan', authorLabel: 'Penumpang Kereta Malam', text: 'Ternyata pemilik sebelumnya sengaja menyisakan lima menit kosong di akhir kaset hanya untuk merekam bunyi stasiun saat hujan.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_06', deviceId: 'blender', orderIndex: 3, title: 'Smoothie Mangga Hari Minggu', authorLabel: 'Dapur Kedai Bu Sari', text: 'Suara motornya yang menderu kencang sempat jadi alarm resmi tanda Bu Sari siap menyapa pelanggan pertama.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_07', deviceId: 'tape_recorder_k', orderIndex: 3, title: 'Tombol Rekam yang Dilakban', authorLabel: 'Studio Loteng 1994', text: 'Selembar selotip kertas di atas tombol REC menyimpan kenangan rekaman kaset ulang tahun kakak yang nyaris tertimpa lagu dangdut.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_08', deviceId: 'radio_tabung', orderIndex: 3, title: 'Kaca Hangat di Ruang Jahit', authorLabel: 'Nenek Pembuat Kebaya', text: 'Lampu jingga di dalam kotak kayunya bukan cuma menyiarkan lagu keroncong—kadang cukup membuat tangan tua tetap merasa ditemani.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_09', deviceId: 'crt_portable', orderIndex: 3, title: 'Semut Putih Jam Satu Pagi', authorLabel: 'Antena Kertas Aluminium', text: 'Dulu ujung antenanya pernah dililit bungkus rokok supaya tayangan film tengah malam tidak berkedip waktu angin berhembus.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_10', deviceId: 'game_handheld', orderIndex: 3, title: 'Skor Tertinggi di Ruang Tunggu', authorLabel: 'Kakak Adik Kosan', text: 'Permainan puzzle balok di layar hijaunya menyelamatkan dua bersaudara dari bosan tiga jam menunggu kereta telat saat hujan.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_11', deviceId: 'kamera_film', orderIndex: 3, title: 'Bingkai ke-36 yang Dihemat', authorLabel: 'Pemburu Senja Gang', text: 'Selalu tersisa satu foto terakhir di rol film yang disimpan berbulan-bulan menunggu momen keluarga kumpul lengkap.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_12', deviceId: 'lampu_lava_retro', orderIndex: 3, title: 'Lingkar Kuning Buku Catatan', authorLabel: 'Mahasiswa Tahun Akhir', text: 'Di bawah tudung logam hijau ini tersimpan ratusan coretan rumus yang entah bagaimana selesai sebelum wisuda.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_13', deviceId: 'mini_synth', orderIndex: 3, title: 'Bass Pelan di Teras Sore', authorLabel: 'Musisi Jalanan Gang', text: 'Mira sering menyambungkan pedal gitar kecil ke speaker ini setiap latihan akustik di luar kedai.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_14', deviceId: 'radio_mobil_tua', orderIndex: 3, title: 'Siaran Mudik Jalur Selatan', authorLabel: 'Sopir Truk Malam', text: 'Di antara bunyi mesin diesel, radio mobil ini jadi kompas waktu terbaik sepanjang rute berliku.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_15', deviceId: 'pemutar_piringan', orderIndex: 3, title: 'Sampul Vinil Tepi Aus', authorLabel: 'Arsip Pribadi Pak Hendra', text: 'Sudut sampul kartonnya agak terkelupas karena terlalu sering dipinjam antar sesama penggemar jazz tua.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_16', deviceId: 'proyektor_slide', orderIndex: 3, title: 'Bayangan Jari di Tembok', authorLabel: 'Malam Lampu Padam', text: 'Sebelum slide foto dipasang, anak-anak sering bermain bayangan kelinci dan burung di depan cahaya proyektor.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_17', deviceId: 'senter_jadul', orderIndex: 3, title: 'Karet Pengaman Baut', authorLabel: 'Catatan Bengkel', text: 'Si Baut pernah mengejar pantulan senter ini melintasi dua rak komponen sebelum jatuh tertidur sendiri.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_18', deviceId: 'radio_saku', orderIndex: 3, title: 'Antena Teleskopik Bengkok', authorLabel: 'Penjaga Toko Buku', text: 'Ujung antenanya sedikit miring karena pernah dipakai menunjuk rak buku tertinggi tanpa bangku.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_19', deviceId: 'jam_digital', orderIndex: 3, title: 'Detik Tanpa Suara', authorLabel: 'Perpustakaan Mini', text: 'Angka tujuh segmen dipilih karena pemiliknya ingin melihat waktu tanpa bunyi detak jarum sama sekali.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_20', deviceId: 'walkman', orderIndex: 3, title: 'Busa Earphone Warna Jingga', authorLabel: 'Anak Kuliah 1996', text: 'Busanya sudah diganti empat kali dengan warna oranye terang supaya tidak gampang terselip di tas ransel.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_21', deviceId: 'blender', orderIndex: 3, title: 'Santan Pagi Pasar Subuh', authorLabel: 'Tukang Kue Basah', text: 'Pisau bajanya sudah mengolah ribuan butir kelapa sebelum akhirnya butuh kapasitor starter baru malam ini.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_22', deviceId: 'tape_recorder_k', orderIndex: 3, title: 'Jarum VU Menari Pelan', authorLabel: 'Penghuni Loteng Utara', text: 'Cahaya kuning pada jarum pengukur desibel tetap mempesona setiap kali rekaman kaset lama diputar ulang.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_23', deviceId: 'radio_tabung', orderIndex: 3, title: 'Bau Hangat Bakelit Tua', authorLabel: 'Ruang Tamu Kakek', text: 'Begitu kotak kayunya mulai panas lima menit, seisi ruang tengah langsung tahu acara lagu nostalgia dimulai.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_24', deviceId: 'crt_portable', orderIndex: 3, title: 'Tombol Putar VHF yang Berat', authorLabel: 'Pemilik Kosan Lama', text: 'Suara *klok-klok* keras setiap ganti saluran televisi memberi kepastian mekanik yang tidak pernah bohong.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_25', deviceId: 'game_handheld', orderIndex: 3, title: 'Baterai Pinjaman Remote TV', authorLabel: 'Pelajar SMP 2001', text: 'Dua baterai AA di dalamnya berpindah pulang-pergi antara remote ruang keluarga dan konsol mini ini setiap malam minggu.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_26', deviceId: 'kamera_film', orderIndex: 3, title: 'Catatan Tangan di Tas Kulit', authorLabel: 'Jurnalis Lokal', text: 'Di dasar tas kameranya terselip tabel kecepatan rana tulisan tangan agar tidak ragu memotret saat mendung.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_27', deviceId: 'lampu_lava_retro', orderIndex: 3, title: 'Engsel Pegas yang Setia', authorLabel: 'Arsitek Pensiunan', text: 'Lengan besinya ditekuk ratusan kali menyorot cetak biru, namun tak pernah melorot sedikit pun setelah bautnya dirawat.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_28', deviceId: 'mini_synth', orderIndex: 3, title: 'Lagu Penutup Kedai Malam', authorLabel: 'Kawan Lama Gang', text: 'Saat kursi sudah dibalik di atas meja kedai, speaker ini memutar satu lagu terakhir sebelum lampu dimatikan.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_29', deviceId: 'pemutar_piringan', orderIndex: 3, title: 'Piringan Retak Hampir Utuh', authorLabel: 'Kolektor Ujung Jalan', text: 'Lagu pembuka di sisi A punya dua klik kecil setiap delapan detik—persis di situ seluruh keluarga selalu ikut bertepuk tangan.', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+  { id: 'mem_f10_30', deviceId: 'proyektor_slide', orderIndex: 3, title: 'Bungkus Kertas Slide Tahun 1992', authorLabel: 'Kelompok Foto Kota', text: 'Tertulis dengan pena biru rapi: "Lampu bengkel gang selatan saat gerimis pertama bulan November."', unlockHint: 'Terbuka lewat Momen Bersama, Warga Tetap, atau Suasana Nyaman.', triggerType: 'SECRET' },
+];
+
+export const MEMORY_FRAGMENTS: readonly MemoryFragment[] = [
+  ...Object.keys(DEVICES).flatMap((deviceId) => {
     const devName = DEVICES[deviceId]?.name ?? deviceId;
     const entry = RAW_DEVICE_MEMORIES[deviceId];
     if (!entry) return [];
@@ -588,8 +621,9 @@ export const MEMORY_FRAGMENTS: readonly MemoryFragment[] = Object.keys(DEVICES).
         triggerType: 'SECRET' as const,
       },
     ];
-  }
-);
+  }),
+  ...EXTRA_SPECIAL_MEMORIES,
+];
 
 export const MEMORIES_BY_ID: Record<string, MemoryFragment> = MEMORY_FRAGMENTS.reduce(
   (acc, item) => {
@@ -624,9 +658,11 @@ export function validateMemoriesRegistry(): { valid: boolean; errors: string[] }
   }
 
   for (const deviceId of Object.keys(DEVICES)) {
-    const count = MEMORY_FRAGMENTS.filter((m) => m.deviceId === deviceId).length;
+    const count = MEMORY_FRAGMENTS.filter(
+      (m) => m.deviceId === deviceId && m.id.startsWith(`mem_${deviceId}_`)
+    ).length;
     if (count < 2 || count > 3) {
-      errors.push(`Perangkat ${deviceId} memiliki ${count} fragmen (harus 2-3).`);
+      errors.push(`Perangkat ${deviceId} memiliki ${count} fragmen inti (harus 2-3).`);
     }
   }
 

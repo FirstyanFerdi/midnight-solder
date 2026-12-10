@@ -61,6 +61,8 @@ import {
   getTotalGangWarmth,
 } from '../engine/NeighborhoodEngine';
 import { evaluateShopAmbience } from '../engine/AmbienceEngine';
+import { pickContextualReaction } from '../engine/ReactionsEngine';
+import { composeTemplateText } from '../engine/TemplateText';
 import {
   createActiveTargetItem,
   drawTargetOffers,
@@ -2620,6 +2622,8 @@ export const useGameStore = create<GameStore>()(
 
         const gangBonuses = computeNeighborhoodBonuses(state.neighborhoodWarmth);
         const ambienceEval = computeLiveAmbience(extractGameState(state));
+        let nextReactionHistory = state.reactionHistory ?? [];
+        const hasDecorEquipped = Object.values(state.decorSlots ?? {}).some(Boolean);
         const patienceMult =
           stats.customerPatienceMultiplier *
           (1 + gangBonuses.extraPatienceRate + ambienceEval.patienceBonusRate);
@@ -2637,13 +2641,36 @@ export const useGameStore = create<GameStore>()(
                   patienceMult,
                   state.isWeekendRush
                 );
-                if (
-                  !qc.storyEventId &&
-                  ambienceEval.storyDialogueBonusChance > 0 &&
-                  createSeededRng(state.seed + state.day * 79 + idx * 17)() <
-                    ambienceEval.storyDialogueBonusChance
-                ) {
-                  qc.greetingLine = `${qc.greetingLine} (Suasana bengkelmu ${ambienceEval.tierLabel.toLowerCase()} sekali malam ini—bikin betah!)`;
+                if (!qc.storyEventId) {
+                  const custTrait = getCustomerProfile(qc.customerId)?.trait;
+                  const rx = pickContextualReaction(
+                    {
+                      shopTheme: state.shopTheme,
+                      ambienceScore: ambienceEval.score,
+                      weather: state.weather,
+                      hasDecorEquipped,
+                      hasCatBaut: state.ownedUpgrades.includes('kucing_baut'),
+                      hasTapePlaying: Boolean(state.activeTapeId || state.ownedUpgrades.includes('pemutar_lofi')),
+                      hasEtalaseHeirloom: (state.etalaseHeirloomIds?.length ?? 0) > 0,
+                      lastResultTier: state.lastResultTier,
+                      customerTrait: custTrait,
+                      seed: state.seed + state.day * 79 + idx * 17,
+                      interactionTick: Math.floor(nextMinutes) + nextQueue.length,
+                    },
+                    nextReactionHistory
+                  );
+                  nextReactionHistory = rx.nextHistoryIds;
+                  const tplGreeting = composeTemplateText({
+                    kind: 'GREETING_COUNTER',
+                    customerName: qc.customerName,
+                    deviceName: DEVICES[qc.deviceId]?.name ?? qc.deviceId,
+                    weather: state.weather,
+                    clockMinutes: nextMinutes,
+                    shopTheme: state.shopTheme,
+                    trait: custTrait,
+                    seed: state.seed + state.day * 193 + idx * 31,
+                  });
+                  qc.greetingLine = `${tplGreeting} "${rx.reaction.text}"`;
                 }
                 nextQueue = [...nextQueue, qc];
                 spawnedAny = true;
@@ -2728,6 +2755,7 @@ export const useGameStore = create<GameStore>()(
           clockMinutes: nextMinutes,
           focus: nextFocus,
           ambienceScore: ambienceEval.score,
+          reactionHistory: nextReactionHistory,
           scheduledArrivals: nextArrivals,
           queue: patienceTick.nextQueue,
           reputation: nextRep,

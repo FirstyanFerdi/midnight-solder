@@ -67,7 +67,9 @@ export interface EvaluateMemoryResult {
 
 export function evaluateMemoryUnlocks(input: EvaluateMemoryInput): EvaluateMemoryResult {
   const existing = new Set(input.unlockedIds);
-  const deviceFragments = getMemoriesForDevice(input.order.deviceId);
+  const deviceFragments = getMemoriesForDevice(input.order.deviceId).filter((m) =>
+    m.id.startsWith(`mem_${input.order.deviceId}_`)
+  );
   const newlyUnlocked: MemoryFragment[] = [];
 
   if (input.resultTier === 'BOTCHED' || deviceFragments.length === 0) {
@@ -126,7 +128,9 @@ export function getDeviceMissingMemoryCount(
   unlockedIds: readonly string[]
 ): number {
   const unlockedSet = new Set(unlockedIds);
-  const frags = getMemoriesForDevice(deviceId);
+  const frags = getMemoriesForDevice(deviceId).filter((m) =>
+    m.id.startsWith(`mem_${deviceId}_`)
+  );
   return frags.filter((f) => !unlockedSet.has(f.id)).length;
 }
 

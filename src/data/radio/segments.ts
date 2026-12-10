@@ -95,6 +95,21 @@ const GANG_FM_LINES: readonly Omit<RadioSegment, 'id' | 'stationId'>[] = [
   { hostLabel: 'Bang Ujang', text: 'Suara kunci pas di bengkel motor sebelah resmi istirahat jam sepuluh, tinggal gerimis menemani.' },
   { hostLabel: 'DJ Ujang', text: 'Musik pelan kembali diputar di 93.4 FM—silakan lanjut berkarya di balik meja kerja.' },
   { hostLabel: 'DJ Ujang', text: 'Buat yang baru saja menebak gejala kerusakan pelanggan tepat sasaran—mantap, telingamu memang peka!' },
+  // +14 Gang FM tambahan (Fase 10)
+  { hostLabel: 'Cik Mei', text: 'Kabar warung: keripik singkong pedas manis aman tidak melempem meski kelembapan gang naik malam ini.' },
+  { hostLabel: 'Bang Arif PLN', text: 'Laporan tiang #12: burung hantu tetangga sempat bertengger di sebelah kotak trafo, aman sentosa.' },
+  { hostLabel: 'DJ Ujang', text: 'Tips ngopi jam satu pagi: taruh gelas setidaknya sepuluh senti dari alas solder supaya kopi tidak rasa resin.' },
+  { hostLabel: 'Mbak Maya', text: 'Anak kos nomor empat minta disalamkan ke tukang solder yang minggu lalu membenarkan mixer ibunya.' },
+  { hostLabel: 'Bu Sari', text: 'Kedai kami masih hangat menyeduh teh melati kalau ada pekerja malam lewat pulang.' },
+  { hostLabel: 'Pak RT', text: 'Kucing oren dan Baut terpantau rukun duduk berjarak satu meter di trotoar basah tadi.' },
+  { hostLabel: 'DJ Ujang', text: 'Seseorang menitip salam: "Semoga malam ini tidak ketemu kapasitor mengembung yang isinya penuh kenangan."' },
+  { hostLabel: 'Mas Jono', text: 'Besok pagi kertas HVS baru turun—kios fotokopi siap membantu skripsi anak kos.' },
+  { hostLabel: 'DJ Ujang', text: 'Hujan deras begini enaknya mendengarkan dengung rendah trafo sambil menatap lampu merah kecil di sudut meja.', weatherFilter: ['HEAVY_RAIN'] },
+  { hostLabel: 'Anak Kos', text: 'Playlist kaset dari bengkel 17A kemarin sempat kedengaran sampai jendela depan—tenang banget!' },
+  { hostLabel: 'Bang Udin', text: 'Loyang martabak terakhir resmi ditutup; sisa minyaknya kami kirim salam hangat untuk tim jaga malam.' },
+  { hostLabel: 'DJ Ujang', text: 'Berita hangat lokal: ternyata memutar potensiometer volume berulang-ulang memang bisa membantu debu berjatuhan, tapi tetap lebih awet dibersihkan.' },
+  { hostLabel: 'Mbak Maya', text: 'Jalanan menuju terminal sudah sepi; hanya tersisa suara rintik hujan dan sepeda tukang ronda.' },
+  { hostLabel: 'DJ Ujang', text: 'Jangan lupa regangkan jari-jari setiap selesai satu perangkat—tangan teknisi itu aset paling berharga.' },
 ];
 
 const HENDRA_LINES: readonly Omit<RadioSegment, 'id' | 'stationId'>[] = [
@@ -143,6 +158,21 @@ const HENDRA_LINES: readonly Omit<RadioSegment, 'id' | 'stationId'>[] = [
   { hostLabel: 'Pak Hendra', text: 'Satu-satunya peraturan di studio malam ini: jangan biarkan secangkir kopi mendingin sia-sia.' },
   { hostLabel: 'Pak Hendra', text: 'Terima kasih telah menjadi pendengar setia di balik kaca etalase yang berkabut.' },
   { hostLabel: 'Pak Hendra', text: 'Suara jangkrik yang entah bagaimana lolos masuk ke mikrofon jendela studio... kita biarkan saja.' },
+  // +14 Pak Hendra tambahan (Fase 10)
+  { hostLabel: 'Pak Hendra', text: 'Banyak radio tua di gudang rumah orang hanya butuh sabuk karet baru untuk bersuara gagah kembali.' },
+  { hostLabel: 'Pak Hendra', text: 'Saya sering membayangkan setiap titik solder kecil sebagai jabat tangan hangat antara masa lalu dan masa kini.' },
+  { hostLabel: 'Pak Hendra', text: 'Jika suatu malam kamu memutar kaset hasil racikanmu sendiri, kirim kabarnya lewat angin hujan—siapa tahu terbaca di sini.' },
+  { hostLabel: 'Pak Hendra', text: 'Lagu instrumen tahun 1982 berikutnya didedikasikan untuk siapa pun yang sedang menimbang antara beli baru atau memperbaiki yang lama.' },
+  { hostLabel: 'Pak Hendra', text: 'Pada jam dua dini hari, sinyal AM menempuh jarak paling jauh melintasi lembah-lembah sunyi kota.' },
+  { hostLabel: 'Pak Hendra', text: 'Jangan khawatir jika papan tulis targetmu hanya berisi dua tugas kecil; ketenangan jauh lebih awet dari tergesa.' },
+  { hostLabel: 'Pak Hendra', text: 'Suara jarum piringan di studio tua ini masih sehalus sepuluh tahun lalu sejak pertama kali dikalibrasi.' },
+  { hostLabel: 'Pak Hendra', text: 'Kepada pendengar di bengkel nomor tujuh belas: lampu meja amber itu terlihat jelas seperti bintang di tengah gang basah.', minWarmth: 8 },
+  { hostLabel: 'Pak Hendra', text: 'Sebuah tape deck yang dirawat lembut akan mengingat lagu kesukaan pemiliknya lebih lama daripada memori flash.' },
+  { hostLabel: 'Pak Hendra', text: 'Ketika guntur datang agak dekat, kita turunkan volume sejenak lalu membiarkan hujan mengambil alih panggung.', weatherFilter: ['THUNDERSTORM'] },
+  { hostLabel: 'Pak Hendra', text: 'Pesan dari seorang pemilik jam lonceng kuno: waktu yang berdetak jujur selalu menenangkan hati.' },
+  { hostLabel: 'Pak Hendra', text: 'Sekering terbaik adalah kesabaran teknisi sebelum menekan sakelar uji nyala.' },
+  { hostLabel: 'Pak Hendra', text: 'Di balik kaca studio, embun mulai membentuk garis-garis kecil menuju fajar.' },
+  { hostLabel: 'Pak Hendra', text: 'Selamat melanjutkan pengerjaan terakhir malam ini. Jangan lupa mengunci jendela sebelum tidur.' },
 ];
 
 const FREKUENSI_K_LINES: readonly Omit<RadioSegment, 'id' | 'stationId'>[] = [
@@ -171,6 +201,19 @@ const FREKUENSI_K_LINES: readonly Omit<RadioSegment, 'id' | 'stationId'>[] = [
   { hostLabel: '87.9 MHz · Statis', text: '...gelombang diam membawa sisa dering trafo dari gedung seberang kali...' },
   { hostLabel: 'Suara K', text: 'Malam hampir habis. Selamat beristirahat nanti.' },
   { hostLabel: '87.9 MHz · Statis', text: '...*klik*... jalur 87.9 MHz siaga kembali saat awan gelap berikutnya turun.' },
+  // +12 Frekuensi K tambahan (Fase 10)
+  { hostLabel: '87.9 MHz · Beacon', text: '*bip-bip...* Tekanan atmosfer turun tipis, potensi gerimis lanjut dua jam lagi.' },
+  { hostLabel: 'Suara K', text: 'Kau menata barang di etalase dengan urutan yang anehnya menenangkan.' },
+  { hostLabel: '87.9 MHz · Statis', text: '...kalibrasi osilator lokal... penyimpangan nol koma nol dua persen...' },
+  { hostLabel: 'Suara K', text: 'Kebanyakan pesan paling jujur ditulis di balik tutup baterai pakai spidol tipis.' },
+  { hostLabel: '87.9 MHz · Log', text: 'Pemancar menara melaporkan langit bersih dari sinyal gangguan komersial setelah pukul satu.' },
+  { hostLabel: 'Suara K', text: 'Jika sebuah proyek restorasi terasa panjang, satu langkah bersih malam ini sudah lebih dari cukup.' },
+  { hostLabel: '87.9 MHz · Statis', text: '...muatan statis di atap seng berkurang... angin bergeser ke selatan...' },
+  { hostLabel: 'Suara K', text: 'Kaset yang kau pasang di konter malam ini cukup cocok menyamarkan suara trafo tua.' },
+  { hostLabel: '87.9 MHz · Kode', text: '...04-12-09... catatan jalur aman di seluruh gang telah diperbarui.' },
+  { hostLabel: 'Suara K', text: 'Jarang ada bengkel yang menganggap benda rusak masih punya harga diri.' },
+  { hostLabel: '87.9 MHz · Beacon', text: '*ting...* Tegangan saluran utama tetap terjaga hingga shift berikutnya.' },
+  { hostLabel: 'Suara K', text: 'Sampai bertemu di hujan berikutnya. Tutup pintu pelan-pelan agar kucingmu tidak kaget.' },
 ];
 
 export const RADIO_SEGMENTS: readonly RadioSegment[] = [
