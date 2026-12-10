@@ -226,10 +226,19 @@ import {
 } from '../engine/LevelEngine';
 import {
   computeAllMasteryStars,
+  computeGasTerusOutcome,
+  computeModuleMasteryRank,
+  computeModuleMasteryXpGain,
   computePracticeXpAward,
+  evaluateMomentumStep,
+  evaluateSecretVariantUnlock,
   evaluateUnlockedToolSkins,
+  getDailySpotlightModule,
+  getMomentumMultiplier,
+  isTechniqueUnlockedForModule,
   TOOL_SKIN_CATALOG,
 } from '../engine/MasteryEngine';
+import { getSecretVariantForModule, TECHNIQUES_BY_ID } from '../data/techniques';
 import { evaluateGenericCustomerLoyalty } from '../engine/LoyaltyEngine';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
 import { isTutorialPracticeMode } from '../engine/TutorialEngine';
@@ -573,6 +582,9 @@ export interface GameActions {
   }) => { isNewBest: boolean; beatGhost: boolean };
   updateGhostSettings: (partial: Partial<import('../types/game').GhostSettings>) => void;
   clearAllGhostData: () => void;
+  // Fase 10: Penguasaan 1-5, Teknik & Gas Terus
+  equipTechnique: (moduleType: MiniGameType, techniqueId: string | null) => boolean;
+  completeGasTerusChallenge: (moduleId: string, succeeded: boolean) => number;
   // Fase 10: Papan Target, Tangga Teknisi & Pengungkapan Fitur
   refreshTargetBoardOffers: () => void;
   acceptTargetOffer: (targetId: string) => boolean;
@@ -1055,7 +1067,10 @@ export const useGameStore = create<GameStore>()(
 
       selectOrder: (orderId) => {
         SoundEngine.playSwitchClick();
-        set({ selectedOrderId: orderId });
+        set((s) => ({
+          selectedOrderId: orderId,
+          momentumStreak: s.selectedOrderId !== orderId ? 0 : s.momentumStreak,
+        }));
       },
 
       updateSettings: (partial) => {
@@ -3344,16 +3359,18 @@ export const useGameStore = create<GameStore>()(
             (m) => m.resultSummary?.flawless && !m.resultSummary?.skipped
           ).length;
           const flawlessXpBonus = Math.min(4, flawlessModulesCount * 2);
-          const gainedXp =
-            calculateRepairXp({
+          const gainedXp = Math.round(
+            (calculateRepairXp({
               tier: order.tier,
               resultTier: payout.resultTier,
               challengeCompleted: challengeSuccess,
               challengeXpBonus: challengeResult.xpBonus,
               xpMultiplier: 1 + cardMods.xpMultiplierDelta,
             }) +
-            mutatorBonus.xpBonus +
-            flawlessXpBonus;
+              mutatorBonus.xpBonus +
+              flawlessXpBonus) *
+              getMomentumMultiplier(s.momentumStreak)
+          );
           const xpAward = applyXpAward(s.xp, s.level, s.skillPoints, gainedXp);
           if (xpAward.leveledUpBy > 0) {
             leveledUpNotice = {
@@ -3540,6 +3557,7 @@ export const useGameStore = create<GameStore>()(
                   )
                 : s.mailbox,
             flow: nextFlow,
+            momentumStreak: 0,
             lastOrderCleanliness: clamp(100 - order.dustLevel, 0, 100),
             ambienceScore: computeLiveAmbience({
               ...extractGameState(s),
@@ -4190,9 +4208,46 @@ export const useGameStore = create<GameStore>()(
         const nextMasteryStars = computeAllMasteryStars(nextMasteryStats);
         const nextToolSkins = evaluateUnlockedToolSkins(nextMasteryStars);
 
+        // Penguasaan XP 1-5, Teknik aktif, Sorotan Harian, Momentum & Varian Rahasia
+        const spotlight = getDailySpotlightModule(formatDateKey());
+        const isSpotlight = spotlight.moduleType === targetMod.type;
+        const activeTechId = state.equippedTechniques?.[targetMod.type];
+        const activeTech = activeTechId ? TECHNIQUES_BY_ID[activeTechId] : undefined;
+        const gainedModXp = computeModuleMasteryXpGain(
+          result,
+          isSpotlight,
+          activeTech?.modifiers.xpMultiplier ?? 1
+        );
+        const prevModXp = state.masteryXp?.[targetMod.type] ?? 0;
+        const nextModXp = prevModXp + gainedModXp;
+        const prevModRank = computeModuleMasteryRank(prevModXp);
+        const nextModRank = computeModuleMasteryRank(nextModXp);
+
+        const nextSecretVariant = evaluateSecretVariantUnlock(
+          targetMod.type,
+          nextModXp,
+          nextMasteryStats[targetMod.type].flawlessCount,
+          state.secretVariantsFound ?? []
+        );
+        const nextSecretList = nextSecretVariant
+          ? [...(state.secretVariantsFound ?? []), nextSecretVariant]
+          : state.secretVariantsFound ?? [];
+
+        const momentumEval = evaluateMomentumStep(
+          state.momentumStreak ?? 0,
+          cappedAccuracy,
+          state.settings.zenMode
+        );
+
         set((s) => ({
           modulesSeen: Array.from(seenSet),
           variantsSeen: Array.from(variantSet),
+          masteryXp: {
+            ...(s.masteryXp ?? {}),
+            [targetMod.type]: nextModXp,
+          },
+          secretVariantsFound: nextSecretList,
+          momentumStreak: momentumEval.nextStreak,
           moduleTelemetry: {
             ...s.moduleTelemetry,
             [targetMod.type]: {
@@ -4245,6 +4300,18 @@ export const useGameStore = create<GameStore>()(
               : o
           ),
         }));
+        if (nextModRank > prevModRank) {
+          get().pushFeedback(
+            `Penguasaan ${targetMod.type} naik ke Peringkat ${nextModRank}/5!`,
+            'success'
+          );
+        } else if (nextSecretVariant) {
+          const secMeta = getSecretVariantForModule(targetMod.type);
+          get().pushFeedback(
+            `Varian Rahasia terbuka di Ruang Latihan: ${secMeta?.label ?? nextSecretVariant}!`,
+            'success'
+          );
+        }
       },
 
       runPowerTestOnSelected: () => {
@@ -6817,6 +6884,89 @@ export const useGameStore = create<GameStore>()(
           featureUnlocksSeen: [...s.featureUnlocksSeen, ...validNew],
         });
         saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      equipTechnique: (moduleType, techniqueId) => {
+        const s = get();
+        if (techniqueId === null) {
+          SoundEngine.playSwitchClick();
+          const nextMap = { ...(s.equippedTechniques ?? {}) };
+          delete nextMap[moduleType];
+          set({ equippedTechniques: nextMap });
+          get().pushFeedback('Teknik dilepas kembali ke mode standar.', 'info');
+          saveStateToLocalStorage(extractGameState(get()));
+          return true;
+        }
+        const modXp = s.masteryXp?.[moduleType] ?? 0;
+        if (!isTechniqueUnlockedForModule(techniqueId, moduleType, modXp)) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Peringkat penguasaan modul belum mencukupi untuk teknik ini.', 'warn');
+          return false;
+        }
+        const tech = TECHNIQUES_BY_ID[techniqueId];
+        SoundEngine.playSwitchClick();
+        set((curr) => ({
+          equippedTechniques: {
+            ...(curr.equippedTechniques ?? {}),
+            [moduleType]: techniqueId,
+          },
+        }));
+        get().pushFeedback(`Teknik "${tech?.name ?? techniqueId}" dipasang!`, 'success');
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      completeGasTerusChallenge: (moduleId, succeeded) => {
+        const s = get();
+        const order = s.activeOrders.find((o) => o.orderId === s.selectedOrderId);
+        const mod = order?.modules.find((m) => m.id === moduleId);
+        if (!order || !mod) return mod?.accuracyScore ?? 0;
+        const outcome = computeGasTerusOutcome(mod.accuracyScore, succeeded);
+        const xpAward =
+          outcome.bonusXp > 0
+            ? applyXpAward(s.xp, s.level, s.skillPoints, outcome.bonusXp)
+            : {
+                nextXp: s.xp,
+                nextLevel: s.level,
+                nextSkillPoints: s.skillPoints,
+                leveledUpBy: 0,
+              };
+        if (succeeded) {
+          SoundEngine.playSuccessTing();
+        } else {
+          SoundEngine.playSwitchClick();
+        }
+        set((curr) => ({
+          xp: xpAward.nextXp,
+          level: xpAward.nextLevel,
+          skillPoints: xpAward.nextSkillPoints,
+          featureTelemetry: {
+            ...curr.featureTelemetry,
+            gasTerusAttempts: (curr.featureTelemetry.gasTerusAttempts ?? 0) + 1,
+            gasTerusSuccess:
+              (curr.featureTelemetry.gasTerusSuccess ?? 0) + (succeeded ? 1 : 0),
+          },
+          activeOrders: curr.activeOrders.map((o) =>
+            o.orderId === order.orderId
+              ? {
+                  ...o,
+                  modules: o.modules.map((m) =>
+                    m.id === moduleId
+                      ? {
+                          ...m,
+                          accuracyScore: outcome.finalAccuracy,
+                          resultSummary: m.resultSummary
+                            ? { ...m.resultSummary, accuracy: outcome.finalAccuracy }
+                            : m.resultSummary,
+                        }
+                      : m
+                  ),
+                }
+              : o
+          ),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return outcome.finalAccuracy;
       },
 
       setClosingRitualEnabled: (enabled) => {

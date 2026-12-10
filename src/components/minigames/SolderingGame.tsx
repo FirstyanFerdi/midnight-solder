@@ -51,6 +51,7 @@ function SolderingCanvas({
   const coffeeBuffDaysRemaining = useGameStore((s) => s.coffeeBuffDaysRemaining);
   const perks = useGameStore((s) => s.perks);
   const difficultyPreset = useGameStore((s) => s.difficultyPreset);
+  const equippedTechniques = useGameStore((s) => s.equippedTechniques);
   const isBlackout = useGameStore((s) => s.blackoutState.active);
   const consumeSolderTin = useGameStore((s) => s.consumeSolderTin);
   const recordSolderOverheat = useGameStore((s) => s.recordSolderOverheat);
@@ -59,6 +60,7 @@ function SolderingCanvas({
   const effectiveStats = getEffectiveStats(ownedUpgrades, coffeeBuffDaysRemaining, {
     perks,
     difficultyPreset,
+    equippedTechniques,
   });
   const jitterAmplitude = getSolderJitterAmplitude(focus, zenMode);
   const focusGoldBonus = getSolderFocusGoldZoneBonus(focus, zenMode);

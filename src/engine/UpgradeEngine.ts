@@ -7,7 +7,8 @@ import {
   STORY_BALANCE,
   UPGRADE_EFFECTS,
 } from '../data/balance';
-import { DifficultyPreset, PerkRanks, UpgradeId } from '../types/game';
+import { DifficultyPreset, MiniGameType, PerkRanks, UpgradeId } from '../types/game';
+import { TECHNIQUES_BY_ID } from '../data/techniques';
 import { clamp } from '../utils/math';
 
 export interface EffectiveStatsExtras {
@@ -15,6 +16,7 @@ export interface EffectiveStatsExtras {
   difficultyPreset?: DifficultyPreset;
   decorStartingFocusBonus?: number;
   decorPatienceBonus?: number;
+  equippedTechniques?: Partial<Record<MiniGameType, string>>;
 }
 
 export interface EffectiveStats {
@@ -76,16 +78,29 @@ export function getEffectiveStats(
     DECOR_BALANCE.maxStartingFocusBonus
   );
 
+  const solderTech = extras?.equippedTechniques?.SOLDERING
+    ? TECHNIQUES_BY_ID[extras.equippedTechniques.SOLDERING]
+    : undefined;
+  const oscTech = extras?.equippedTechniques?.OSCILLOSCOPE
+    ? TECHNIQUES_BY_ID[extras.equippedTechniques.OSCILLOSCOPE]
+    : undefined;
+
   const baseSolderGold =
     (1 +
       (has('solder_digital') ? UPGRADE_EFFECTS.solderDigitalGoldBonus : 0) +
       rank('tangan_dingin') * PERK_EFFECTS.solderGoldZonePerRank) *
-    preset.goldZoneMultiplier;
+    preset.goldZoneMultiplier *
+    (solderTech?.modifiers.goldZoneWidthScale ?? 1);
 
   const basePatience =
     (has('kucing_baut') ? UPGRADE_EFFECTS.catPatienceMultiplier : 1) +
     rank('obrolan_hangat') * PERK_EFFECTS.patiencePerRank +
     decorPatienceBonus;
+
+  const oscMult =
+    (1 + rank('gelombang_jinak') * PERK_EFFECTS.oscTolerancePerRank) *
+    (oscTech?.modifiers.goldZoneWidthScale ?? 1) *
+    (1 + (oscTech?.modifiers.assistToleranceBonus ?? 0));
 
   return {
     solderGoldZoneMultiplier: Math.round(baseSolderGold * 1000) / 1000,
@@ -120,9 +135,7 @@ export function getEffectiveStats(
       ) / 1000
     ),
     showRoutingObstacleHints: rank('mata_elang') >= 2,
-    oscToleranceMultiplier:
-      Math.round((1 + rank('gelombang_jinak') * PERK_EFFECTS.oscTolerancePerRank) * 1000) /
-      1000,
+    oscToleranceMultiplier: Math.round(oscMult * 1000) / 1000,
     symptomDetailRank: rank('pembaca_gejala'),
     coffeeRestoreMultiplier:
       Math.round((1 + rank('seduhan_cermat') * PERK_EFFECTS.coffeeRestorePerRank) * 1000) /

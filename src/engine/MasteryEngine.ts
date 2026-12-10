@@ -1,5 +1,17 @@
-import { MASTERY_BALANCE, PRACTICE_BALANCE } from '../data/balance';
+import {
+  GAS_TERUS_BALANCE,
+  MASTERY_BALANCE,
+  MOMENTUM_BALANCE,
+  PRACTICE_BALANCE,
+} from '../data/balance';
+import {
+  getSecretVariantForModule,
+  PRIMARY_TWELVE_MODULES,
+  TECHNIQUES_BY_ID,
+} from '../data/techniques';
 import { MiniGameResult, MiniGameType, WorkbenchTool } from '../types/game';
+import { clamp } from '../utils/math';
+import { createSeededRng } from '../utils/rng';
 
 export interface MasteryStatEntry {
   completions: number;
@@ -205,5 +217,179 @@ export function computePracticeXpAward(
     xpGain,
     nextEarnedToday: baseEarned + xpGain,
     nextDateKey: todayDateKey,
+  };
+}
+
+// ============================================================
+// Fase 10 (M5): Peringkat Penguasaan 1-5, Teknik, Momentum,
+// Gas Terus, Varian Rahasia & Sorotan Harian
+// ============================================================
+
+export const MASTERY_RANK_XP_THRESHOLDS = [0, 60, 160, 320, 560] as const;
+
+export function computeModuleMasteryRank(xp = 0): 1 | 2 | 3 | 4 | 5 {
+  const safe = Math.max(0, Math.floor(xp));
+  let rank: 1 | 2 | 3 | 4 | 5 = 1;
+  for (let i = 0; i < MASTERY_RANK_XP_THRESHOLDS.length; i++) {
+    if (safe >= MASTERY_RANK_XP_THRESHOLDS[i]) {
+      rank = clamp(i + 1, 1, 5) as 1 | 2 | 3 | 4 | 5;
+    }
+  }
+  return rank;
+}
+
+export function getModuleMasteryXpProgress(xp = 0): {
+  rank: 1 | 2 | 3 | 4 | 5;
+  currentFloor: number;
+  nextThreshold: number | null;
+  progressRatio: number;
+} {
+  const safe = Math.max(0, Math.floor(xp));
+  const rank = computeModuleMasteryRank(safe);
+  const thresholds: readonly number[] = MASTERY_RANK_XP_THRESHOLDS;
+  const floor = thresholds[rank - 1] ?? 0;
+  if (rank >= 5) {
+    return { rank, currentFloor: floor, nextThreshold: null, progressRatio: 1 };
+  }
+  const next = thresholds[rank] ?? floor + 200;
+  const span = Math.max(1, next - floor);
+  return {
+    rank,
+    currentFloor: floor,
+    nextThreshold: next,
+    progressRatio: clamp((safe - floor) / span, 0, 1),
+  };
+}
+
+export function computeModuleMasteryXpGain(
+  result: Pick<MiniGameResult, 'accuracy' | 'flawless' | 'skipped'>,
+  isSpotlight: boolean,
+  techniqueXpMultiplier = 1
+): number {
+  if (result.skipped) return 4;
+  const base = 10 + Math.round(clamp(result.accuracy, 0, 100) * 0.14);
+  const flawlessBonus = result.flawless ? 6 : 0;
+  const spotlightMult = isSpotlight ? 1.25 : 1;
+  return Math.max(2, Math.round((base + flawlessBonus) * spotlightMult * techniqueXpMultiplier));
+}
+
+export function getUnlockedTechniqueSlotsForModule(
+  masteryRank: number,
+  ladderRankBonusSlots = 0
+): number {
+  let baseSlots = 1;
+  if (masteryRank >= 3) baseSlots += 1;
+  if (masteryRank >= 5) baseSlots += 1;
+  return baseSlots + Math.max(0, ladderRankBonusSlots);
+}
+
+export function isTechniqueUnlockedForModule(
+  techniqueId: string,
+  moduleType: MiniGameType,
+  masteryXp: number
+): boolean {
+  const tech = TECHNIQUES_BY_ID[techniqueId];
+  if (!tech || tech.moduleType !== moduleType) return false;
+  return computeModuleMasteryRank(masteryXp) >= tech.requiredRank;
+}
+
+export function evaluateSecretVariantUnlock(
+  moduleType: MiniGameType,
+  masteryXp: number,
+  flawlessCount: number,
+  existingUnlocked: readonly string[]
+): string | null {
+  const sec = getSecretVariantForModule(moduleType);
+  if (!sec) return null;
+  if (existingUnlocked.includes(sec.variantId)) return null;
+  const rank = computeModuleMasteryRank(masteryXp);
+  if (rank >= sec.minMasteryRank && flawlessCount >= sec.minFlawlessCount) {
+    return sec.variantId;
+  }
+  return null;
+}
+
+export interface DailySpotlightInfo {
+  dateKey: string;
+  moduleType: MiniGameType;
+  xpBonusRate: number;
+  label: string;
+}
+
+export function getDailySpotlightModule(dateKey: string): DailySpotlightInfo {
+  let h = 2166136261;
+  for (let i = 0; i < dateKey.length; i++) {
+    h ^= dateKey.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const rng = createSeededRng(Math.abs(h) + 19);
+  const idx = Math.floor(rng() * PRIMARY_TWELVE_MODULES.length);
+  const moduleType = PRIMARY_TWELVE_MODULES[idx] ?? 'SOLDERING';
+  return {
+    dateKey,
+    moduleType,
+    xpBonusRate: 0.25,
+    label: `Sorotan Harian: ${TECHNICIAN_TIPS[moduleType]?.title ?? moduleType} (+25% XP)`,
+  };
+}
+
+export function getMomentumMultiplier(streak: number): number {
+  const safe = Math.max(0, Math.floor(streak));
+  return clamp(
+    Math.round((1 + safe * MOMENTUM_BALANCE.stepGain) * 100) / 100,
+    1,
+    MOMENTUM_BALANCE.maxMultiplier
+  );
+}
+
+export function evaluateMomentumStep(
+  currentStreak: number,
+  accuracy: number,
+  zenMode: boolean
+): { nextStreak: number; xpMultiplier: number; tipMultiplier: number } {
+  const nextStreak =
+    accuracy >= MOMENTUM_BALANCE.minAccuracyToBuild
+      ? Math.min(3, Math.max(0, currentStreak) + 1)
+      : Math.max(0, currentStreak);
+  const rawMult = getMomentumMultiplier(nextStreak);
+  return {
+    nextStreak,
+    xpMultiplier: rawMult,
+    // Di Zen Mode, Momentum hanya visual untuk bayaran tanpa paksaan uang
+    tipMultiplier: zenMode ? 1 : rawMult,
+  };
+}
+
+export function shouldOfferGasTerus(params: {
+  accuracy: number;
+  usedAssist: boolean;
+  skipped: boolean;
+  assistMode: boolean;
+  zenMode: boolean;
+  gasTerusEnabled?: boolean;
+  isPractice?: boolean;
+}): boolean {
+  if (params.isPractice) return false;
+  if (params.gasTerusEnabled === false) return false;
+  if (params.assistMode || params.zenMode) return false;
+  if (params.usedAssist || params.skipped) return false;
+  return params.accuracy >= GAS_TERUS_BALANCE.minAccuracyToOffer;
+}
+
+export function computeGasTerusOutcome(
+  prevAccuracy: number,
+  succeeded: boolean
+): { finalAccuracy: number; bonusXp: number } {
+  if (!succeeded) {
+    // Kegagalan lunak: hasil kembali ke akurasi sebelumnya tanpa penalti apa pun
+    return { finalAccuracy: clamp(Math.round(prevAccuracy), 0, 100), bonusXp: 0 };
+  }
+  return {
+    finalAccuracy: clamp(
+      Math.round(prevAccuracy) + GAS_TERUS_BALANCE.accuracyBonusOnSuccess,
+      0,
+      100
+    ),
+    bonusXp: GAS_TERUS_BALANCE.xpBonusOnSuccess,
   };
 }

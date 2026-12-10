@@ -24,7 +24,15 @@ import {
   ZapOff,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MINIGAME_SHELL_BALANCE } from '../../../data/balance';
+import { GAS_TERUS_BALANCE, MINIGAME_SHELL_BALANCE } from '../../../data/balance';
+import { TECHNIQUES_BY_ID } from '../../../data/techniques';
+import { formatDateKey } from '../../../engine/DailyShiftEngine';
+import {
+  computeModuleMasteryRank,
+  getDailySpotlightModule,
+  getMomentumMultiplier,
+  shouldOfferGasTerus,
+} from '../../../engine/MasteryEngine';
 import { SoundEngine } from '../../../engine/SoundEngine';
 import {
   buildGhostRecordKey,
@@ -138,7 +146,17 @@ export function MiniGameShell({
   const markHintSeen = useGameStore((s) => s.markHintSeen);
   const markModuleSeen = useGameStore((s) => s.markModuleSeen);
   const completeModuleWithResult = useGameStore((s) => s.completeModuleWithResult);
+  const completeGasTerusChallenge = useGameStore((s) => s.completeGasTerusChallenge);
   const recordPersonalAndGhostRun = useGameStore((s) => s.recordPersonalAndGhostRun);
+  const momentumStreak = useGameStore((s) => s.momentumStreak);
+  const equippedTechniques = useGameStore((s) => s.equippedTechniques);
+  const masteryXpMap = useGameStore((s) => s.masteryXp);
+
+  const activeTechId = equippedTechniques?.[definition.id];
+  const activeTech = activeTechId ? TECHNIQUES_BY_ID[activeTechId] : undefined;
+  const modMasteryRank = computeModuleMasteryRank(masteryXpMap?.[definition.id] ?? 0);
+  const dailySpotlight = useMemo(() => getDailySpotlightModule(formatDateKey()), []);
+  const isSpotlightModule = dailySpotlight.moduleType === definition.id;
 
   const introHintKey = `mod_intro_${definition.id}`;
   const shouldOfferFirstIntro =
@@ -159,6 +177,10 @@ export function MiniGameShell({
   const [audioCaption, setAudioCaption] = useState('');
   const [showTutorialTips, setShowTutorialTips] = useState(false);
   const [resultState, setResultState] = useState<MiniGameResult | null>(null);
+  const [gasTerusPhase, setGasTerusPhase] = useState<'IDLE' | 'OFFER' | 'PLAYING' | 'DONE'>('IDLE');
+  const [gasCursorPos, setGasCursorPos] = useState(15);
+  const [gasTimerSec, setGasTimerSec] = useState<number>(GAS_TERUS_BALANCE.bonusDurationSec);
+  const [gasWon, setGasWon] = useState<boolean | null>(null);
   const [untangledWire, setUntangledWire] = useState(false);
   const [spotlightPos, setSpotlightPos] = useState({ x: 50, y: 50 });
   const [ghostOutcomeBadge, setGhostOutcomeBadge] = useState<{
@@ -189,6 +211,8 @@ export function MiniGameShell({
     setStatusText(definition.shortHint);
     setStatusTone('normal');
     setResultState(null);
+    setGasTerusPhase('IDLE');
+    setGasWon(null);
     setUntangledWire(false);
     setGhostOutcomeBadge(null);
     setGhostTickMs(0);
@@ -261,9 +285,20 @@ export function MiniGameShell({
         return;
       }
       if (resultState) {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (gasTerusPhase === 'PLAYING' && (e.key === ' ' || e.key === 'Enter')) {
           e.preventDefault();
-          onCloseRef.current();
+          const hit = gasCursorPos >= 36 && gasCursorPos <= 64;
+          const updatedAcc = completeGasTerusChallenge(module.id, hit);
+          setGasWon(hit);
+          setGasTerusPhase('DONE');
+          setResultState((prev) => (prev ? { ...prev, accuracy: updatedAcc } : prev));
+          return;
+        }
+        if (gasTerusPhase === 'IDLE' || gasTerusPhase === 'DONE') {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onCloseRef.current();
+          }
         }
         return;
       }
@@ -297,7 +332,7 @@ export function MiniGameShell({
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [isPaused, resultState]);
+  }, [isPaused, resultState, gasTerusPhase, gasCursorPos, completeGasTerusChallenge, module.id]);
 
   const instance = useMemo(() => {
     const rng = createSeededRng(spec.seed);
@@ -338,6 +373,16 @@ export function MiniGameShell({
       };
       setProgress(1);
       setResultState(finalResult);
+      const canOfferGas = shouldOfferGasTerus({
+        accuracy: finalResult.accuracy,
+        usedAssist: finalResult.usedAssist,
+        skipped: finalResult.skipped,
+        assistMode: settings.assistMode,
+        zenMode: settings.zenMode,
+        gasTerusEnabled: settings.gasTerusEnabled,
+        isPractice,
+      });
+      setGasTerusPhase(canOfferGas ? 'OFFER' : 'IDLE');
       const ghostData = ghostRecorderRef.current
         ? ghostRecorderRef.current.finish({
             accuracy: finalResult.accuracy,
@@ -397,15 +442,45 @@ export function MiniGameShell({
     onCompleteRef.current?.(skipResult);
   };
 
-  // Tutup otomatis sebentar setelah hasil tampil (tetap bisa klik Lanjutkan segera)
+  // Tutup otomatis sebentar setelah hasil tampil (kecuali Gas Terus sedang ditawarkan/aktif)
   useEffect(() => {
-    if (!resultState) return;
-    const delay = settings.reduceMotion ? 520 : 880;
+    if (!resultState || gasTerusPhase === 'OFFER' || gasTerusPhase === 'PLAYING') return;
+    const delay = settings.reduceMotion ? 600 : 1000;
     const timer = window.setTimeout(() => {
       onCloseRef.current();
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [resultState, settings.reduceMotion]);
+  }, [resultState, gasTerusPhase, settings.reduceMotion]);
+
+  // Loop mikro Gas Terus (<= 10 detik, opsional tanpa penalti)
+  useEffect(() => {
+    if (gasTerusPhase !== 'PLAYING') return;
+    let dir = 1;
+    let pos = 12;
+    let rem: number = GAS_TERUS_BALANCE.bonusDurationSec;
+    setGasCursorPos(pos);
+    setGasTimerSec(rem);
+    const id = window.setInterval(() => {
+      pos += dir * (settings.reduceMotion ? 5.5 : 4.2);
+      if (pos >= 94) {
+        pos = 94;
+        dir = -1;
+      } else if (pos <= 6) {
+        pos = 6;
+        dir = 1;
+      }
+      rem = Math.max(0, rem - 0.04);
+      setGasCursorPos(Math.round(pos));
+      setGasTimerSec(Number(rem.toFixed(1)));
+      if (rem <= 0) {
+        const updatedAcc = completeGasTerusChallenge(module.id, false);
+        setGasWon(false);
+        setGasTerusPhase('DONE');
+        setResultState((prev) => (prev ? { ...prev, accuracy: updatedAcc } : prev));
+      }
+    }, 40);
+    return () => window.clearInterval(id);
+  }, [gasTerusPhase, settings.reduceMotion, completeGasTerusChallenge, module.id]);
 
   const Icon = getModuleIcon(definition.id);
   const Component = definition.Component;
@@ -448,6 +523,24 @@ export function MiniGameShell({
               {spec.mutator && (
                 <span className="px-1.5 py-0.5 rounded bg-[#521C29] border border-[#E05A47]/70 text-[10px] text-[#FFC4A8]">
                   Kondisi: {spec.mutator}
+                </span>
+              )}
+              <span className="px-1.5 py-0.5 rounded bg-[#161B2C] border border-[#EAE4D3]/20 text-[10px] text-[#EAE4D3]/80">
+                Peringkat {modMasteryRank}/5
+              </span>
+              {activeTech && (
+                <span className="px-1.5 py-0.5 rounded bg-[#272042] border border-[#B392F0]/50 text-[10px] text-[#E2CCFF]">
+                  Teknik: {activeTech.name}
+                </span>
+              )}
+              {isSpotlightModule && (
+                <span className="px-1.5 py-0.5 rounded bg-[#3A280A] border border-[#F5A623]/60 text-[10px] text-[#F5A623]">
+                  Sorotan +25% XP
+                </span>
+              )}
+              {!isPractice && momentumStreak > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-[#1E3B2E] border border-[#4EF0D0]/60 text-[10px] text-[#4EF0D0]">
+                  Momentum ×{getMomentumMultiplier(momentumStreak).toFixed(1)}
                 </span>
               )}
               {settings.zenMode && (
@@ -830,13 +923,93 @@ export function MiniGameShell({
               <p className="text-[11px] text-[#EAE4D3]/80 italic max-w-xs">
                 "{pickResultMicrocopy(resultState)}"
               </p>
-              <button
-                type="button"
-                onClick={() => onCloseRef.current()}
-                className="mt-1 px-4 py-1.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-xs hover:brightness-110"
-              >
-                Lanjutkan (Enter)
-              </button>
+
+              {gasTerusPhase === 'OFFER' && (
+                <div className="w-full max-w-xs rounded-xl border border-[#F5A623]/70 bg-[#181B2C] p-3 space-y-2 text-left">
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <span className="font-bold text-[#F5A623]">⚡ Gas Terus! (Opsional)</span>
+                    <span className="text-[#4EF0D0]">+{GAS_TERUS_BALANCE.accuracyBonusOnSuccess}% / +{GAS_TERUS_BALANCE.xpBonusOnSuccess} XP</span>
+                  </div>
+                  <p className="text-[11px] text-[#EAE4D3]/80">
+                    Selesaikan tes kilat ≤10 dtk. Gagal tidak mengurangi akurasi sebelumnya!
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        SoundEngine.playSwitchClick();
+                        setGasTerusPhase('PLAYING');
+                      }}
+                      className="flex-1 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs hover:brightness-110"
+                    >
+                      Coba (+Bonus)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGasTerusPhase('IDLE')}
+                      className="px-3 py-1.5 rounded border border-[#EAE4D3]/25 text-xs font-mono text-[#EAE4D3]/80 hover:border-[#4EF0D0]"
+                    >
+                      Cukup
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {gasTerusPhase === 'PLAYING' && (
+                <div className="w-full max-w-xs rounded-xl border border-[#4EF0D0] bg-[#161B2C] p-3 space-y-2">
+                  <div className="flex justify-between text-[11px] font-mono">
+                    <span className="text-[#4EF0D0] font-bold">Tangkap Zona Hijau!</span>
+                    <span className="text-[#F5A623]">{gasTimerSec.toFixed(1)}d</span>
+                  </div>
+                  <div className="relative h-5 rounded-full bg-[#080B14] border border-[#EAE4D3]/25 overflow-hidden">
+                    <div
+                      className="absolute top-0 bottom-0 bg-[#1E5631] border-x border-[#4EF0D0]"
+                      style={{ left: '36%', width: '28%' }}
+                    />
+                    <div
+                      className="absolute top-0 bottom-0 w-1.5 bg-[#F5A623]"
+                      style={{ left: `${gasCursorPos}%` }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const hit = gasCursorPos >= 36 && gasCursorPos <= 64;
+                      const updatedAcc = completeGasTerusChallenge(module.id, hit);
+                      setGasWon(hit);
+                      setGasTerusPhase('DONE');
+                      setResultState((prev) => (prev ? { ...prev, accuracy: updatedAcc } : prev));
+                    }}
+                    className="w-full py-1.5 rounded bg-[#4EF0D0] text-[#0F1423] font-bold text-xs hover:brightness-110"
+                  >
+                    TANGKAP! (Spasi)
+                  </button>
+                </div>
+              )}
+
+              {gasTerusPhase === 'DONE' && (
+                <div
+                  className={`text-xs font-mono px-2.5 py-1 rounded ${
+                    gasWon
+                      ? 'bg-[#1E5631]/70 text-[#4EF0D0]'
+                      : 'bg-[#251A24] text-[#EAE4D3]/80'
+                  }`}
+                >
+                  {gasWon
+                    ? `Mantap! Akurasi naik jadi ${resultState.accuracy}% (+${GAS_TERUS_BALANCE.xpBonusOnSuccess} XP)!`
+                    : 'Meleset tipis — hasil awalmu tetap aman tersimpan!'}
+                </div>
+              )}
+
+              {gasTerusPhase !== 'OFFER' && gasTerusPhase !== 'PLAYING' && (
+                <button
+                  type="button"
+                  onClick={() => onCloseRef.current()}
+                  className="mt-1 px-4 py-1.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-xs hover:brightness-110"
+                >
+                  Lanjutkan (Enter)
+                </button>
+              )}
             </div>
           )}
             </div>

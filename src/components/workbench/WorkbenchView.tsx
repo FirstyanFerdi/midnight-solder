@@ -126,12 +126,14 @@ export function WorkbenchView() {
   const coffeeBuffDaysRemaining = useGameStore((s) => s.coffeeBuffDaysRemaining);
   const perks = useGameStore((s) => s.perks);
   const difficultyPreset = useGameStore((s) => s.difficultyPreset);
+  const equippedTechniques = useGameStore((s) => s.equippedTechniques);
   const flow = useGameStore((s) => s.flow);
   const deskWarmth = getFlowDeskWarmthIntensity(flow);
   const settings = useGameStore((s) => s.settings);
   const effectiveStats = getEffectiveStats(ownedUpgrades, coffeeBuffDaysRemaining, {
     perks,
     difficultyPreset,
+    equippedTechniques,
   });
 
   const setViewMode = useGameStore((s) => s.setViewMode);

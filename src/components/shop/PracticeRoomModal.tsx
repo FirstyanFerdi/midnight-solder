@@ -1,7 +1,19 @@
-import { Award, Lock, Play, Star, Wrench, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Award, Lock, Play, Sparkles, Star, Wrench, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GHOST_BALANCE } from '../../data/balance';
-import { TOOL_SKIN_CATALOG, computeModuleMasteryStars, isModuleUnlockedInPractice } from '../../engine/MasteryEngine';
+import {
+  getSecretVariantForModule,
+  getTechniquesForModule,
+  TECHNIQUES_BY_ID,
+} from '../../data/techniques';
+import { formatDateKey } from '../../engine/DailyShiftEngine';
+import {
+  computeModuleMasteryStars,
+  getDailySpotlightModule,
+  getModuleMasteryXpProgress,
+  isModuleUnlockedInPractice,
+  TOOL_SKIN_CATALOG,
+} from '../../engine/MasteryEngine';
 import { useGameStore } from '../../store/useGameStore';
 import { MiniGameResult, MiniGameType, RepairModule } from '../../types/game';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
@@ -30,7 +42,12 @@ export function PracticeRoomModal({
   const practiceRecords = useGameStore((s) => s.practiceRecords);
   const dailyPracticeXpEarned = useGameStore((s) => s.dailyPracticeXpEarned);
   const toolSkins = useGameStore((s) => s.toolSkins);
+  const masteryXp = useGameStore((s) => s.masteryXp);
+  const equippedTechniques = useGameStore((s) => s.equippedTechniques);
+  const secretVariantsFound = useGameStore((s) => s.secretVariantsFound);
+  const equipTechnique = useGameStore((s) => s.equipTechnique);
   const recordPracticeResult = useGameStore((s) => s.recordPracticeResult);
+  const dailySpotlight = useMemo(() => getDailySpotlightModule(formatDateKey()), []);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [activeDef, setActiveDef] = useState<MiniGameDefinition<any, any> | null>(null);
@@ -122,6 +139,17 @@ export function PracticeRoomModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {/* Sorotan Harian */}
+          <div className="rounded-lg border border-[#F5A623]/45 bg-[#241B0D] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span className="text-[#F5A623] font-bold inline-flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{dailySpotlight.label}</span>
+            </span>
+            <span className="text-[11px] text-[#EAE4D3]/75">
+              Ganti Teknik gratis kapan saja · Tanpa risiko jika dilewatkan
+            </span>
+          </div>
+
           {/* Pilihan Seed Tetap (Tantangan Hantu A / B / C) */}
           <div className="rounded-lg border border-[#4EF0D0]/30 bg-[#141D31] p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
             <span className="text-[#4EF0D0] font-bold">
@@ -191,9 +219,17 @@ export function PracticeRoomModal({
               const unlocked = isModuleUnlockedInPractice(def.id, modulesSeen);
               const stat = masteryStats[def.id];
               const stars = masteryStars[def.id] ?? computeModuleMasteryStars(stat);
+              const xpInfo = getModuleMasteryXpProgress(masteryXp?.[def.id] ?? 0);
               const rec = practiceRecords[def.id];
               const curVariant = variantChoiceByType[def.id] ?? def.variants[0]?.id ?? 'CLASSIC';
               const curDiff = diffChoiceByType[def.id] ?? 1;
+              const modTechs = getTechniquesForModule(def.id);
+              const activeTechId = equippedTechniques?.[def.id] ?? '';
+              const activeTech = activeTechId ? TECHNIQUES_BY_ID[activeTechId] : undefined;
+              const secVar = getSecretVariantForModule(def.id);
+              const hasSecretVariant =
+                secVar !== undefined && (secretVariantsFound ?? []).includes(secVar.variantId);
+              const isSpotlight = dailySpotlight.moduleType === def.id;
 
               if (!unlocked) {
                 return (
@@ -222,9 +258,16 @@ export function PracticeRoomModal({
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="font-bold text-sm text-[#F5A623]">{def.displayName}</h3>
+                        <h3 className="font-bold text-sm text-[#F5A623] inline-flex items-center gap-1.5">
+                          <span>{def.displayName}</span>
+                          {isSpotlight && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#3A280A] text-[#F5A623] text-[10px] font-mono">
+                              Sorotan
+                            </span>
+                          )}
+                        </h3>
                         <div className="text-[11px] font-mono text-[#EAE4D3]/65">
-                          Selesai di Shift: {stat?.completions ?? 0}× · Rekord Terbaik:{' '}
+                          Peringkat {xpInfo.rank}/5 · Selesai: {stat?.completions ?? 0}× · Rekord:{' '}
                           {rec ? `${rec.bestAccuracy}% (${(rec.bestDurationMs / 1000).toFixed(1)}d)` : '-'}
                         </div>
                       </div>
@@ -241,7 +284,49 @@ export function PracticeRoomModal({
                         ))}
                       </div>
                     </div>
+                    <div className="h-1.5 rounded-full bg-[#0A0E17] border border-[#EAE4D3]/15 overflow-hidden">
+                      <div
+                        className="h-full bg-[#4EF0D0]"
+                        style={{ width: `${Math.round(xpInfo.progressRatio * 100)}%` }}
+                      />
+                    </div>
                     <p className="text-xs text-[#EAE4D3]/80">{def.shortHint}</p>
+
+                    {modTechs.length > 0 && (
+                      <div className="rounded-lg bg-[#0F1423] border border-[#EAE4D3]/15 p-2 space-y-1 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 font-mono">
+                          <span className="text-[#4EF0D0] font-bold">Teknik Aktif (Gratis):</span>
+                          <select
+                            aria-label={`Teknik untuk ${def.displayName}`}
+                            value={activeTechId}
+                            onChange={(e) =>
+                              equipTechnique(def.id, e.target.value ? e.target.value : null)
+                            }
+                            className="rounded bg-[#161B2C] border border-[#4EF0D0]/40 px-2 py-0.5 text-[11px] text-[#EAE4D3]"
+                          >
+                            <option value="">Standar (Tanpa Teknik)</option>
+                            {modTechs.map((t) => {
+                              const unlockedT = xpInfo.rank >= t.requiredRank;
+                              return (
+                                <option key={t.id} value={t.id} disabled={!unlockedT}>
+                                  {unlockedT ? t.name : `🔒 ${t.name} (Peringkat ${t.requiredRank})`}
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </div>
+                        {activeTech ? (
+                          <div className="text-[10px] text-[#EAE4D3]/75 leading-snug">
+                            <span className="text-[#4EF0D0]">+ {activeTech.upsideText}</span> ·{' '}
+                            <span className="text-[#F5A623]">- {activeTech.tradeOffText}</span>
+                          </div>
+                        ) : secVar && !hasSecretVariant ? (
+                          <div className="text-[10px] font-mono text-[#EAE4D3]/50">
+                            Varian Rahasia: {secVar.hint}
+                          </div>
+                        ) : null}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EAE4D3]/10 text-xs font-mono">
@@ -262,6 +347,9 @@ export function PracticeRoomModal({
                             {v.label}
                           </option>
                         ))}
+                        {hasSecretVariant && secVar && (
+                          <option value={secVar.variantId}>★ {secVar.label} (Rahasia)</option>
+                        )}
                       </select>
 
                       <div className="inline-flex rounded border border-[#EAE4D3]/20 overflow-hidden">
