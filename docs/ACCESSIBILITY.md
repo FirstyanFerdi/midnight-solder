@@ -1,6 +1,6 @@
-# Audit Aksesibilitas — Midnight Solder (v1.5)
+# Audit Aksesibilitas — Midnight Solder (v1.6)
 
-Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 10 (`v1.5`)** yang mencakup seluruh UI bengkel, **17 mini-game pluggable**, dunia hidup, **Buku Teknisi terpusat (`B`)**, **4 Preset Aksesibilitas 1-Klik**, serta **Kontrol Kecepatan & Hotkey Veteran**.
+Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 11 (`v1.6`)** yang mencakup seluruh UI bengkel, **17 mini-game pluggable**, dunia hidup, **Buku Teknisi terpusat (`B`)**, **Shift Harian & Mingguan (`MS-`/`MSW-`)**, **14 Rahasia Gang**, **4 Preset Aksesibilitas 1-Klik**, serta **Kontrol Kecepatan & Hotkey Veteran**.
 
 ## Ringkasan Daftar Periksa Inti
 
@@ -33,3 +33,7 @@ Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 10 (`v1.5`)*
   - **Suasana Toko & Loadout Alat**: seluruh indikator Suasana (*Dingin–Legendaris*), skor numerik, dan slot Modifikasi Alat tampil dengan teks & angka lengkap (bukan warna saja).
   - **Kecepatan Konter (`1× / 1.5× / 2×`)**: hanya mempercepat waktu & antrean konter di luar Workbench; seluruh 17 mini-game tetap berjalan pada kecepatan baku `1×` sehingga pemain tidak pernah diburu waktu saat berinteraksi.
   - **Hotkey Veteran Opsional**: `B` (Buku Teknisi), `M` (Mute/Unmute Musik), `F` (Seduh Kopi), `A`/`S` (Terima/Titip di Inspeksi dengan badge `[A]`/`[S]`), `R` (Uji Nyala), dan `D` (Order Berikutnya) dengan guard otomatis saat fokus berada di `<input>` / `<textarea>` / `<select>`.
+- **Fase 11 (`v1.6`) — Penjaga Dialog, `.skip-animations`, `:focus-visible` & `Pintasan Veteran`**:
+  - Root container menerapkan kelas `.skip-animations` secara menyeluruh saat opsi *Lewati Animasi* aktif (mematikan animasi pop-in, transisi view, count-up `LedgerModal`, dan mempercepat `ClosingRitualOverlay`).
+  - Seluruh elemen interaktif (`button`, `input`, `select`, `textarea`, `[role='button']`) memiliki outline `:focus-visible` Cyan Fosfor (`#4EF0D0`), sementara pintasan global `App.tsx` otomatis nonaktif saat `<select>` atau modal `[role="dialog"]` sedang terbuka agar tidak memicu tabrakan input mini-game/dialog.
+  - `ProbeHuntGame` kini mengaktifkan audio ducking `MusicEngine.setModuleAudioDuck(true)` layaknya `TunerDialGame`, dan `SoundEngine.setMonoAudio()` ikut tersinkron pada impor/pemulihan save JSON.

@@ -6674,15 +6674,22 @@ export const useGameStore = create<GameStore>()(
 
       exportTelemetryLogsJson: () => {
         const s = get();
-        return serializeTelemetryLogs(s.telemetryLogs, s.featureTelemetry, {
-          workshopStyle: s.workshopStyle,
-          ambienceScore: s.ambienceScore,
-          ladderPoints: s.ladderPoints,
-          targetsCompleted: s.completedTargetsTotal,
-          maxRankFiveModules: Object.values(s.masteryXp ?? {}).filter((v) => (v ?? 0) >= 560)
-            .length,
-          gameSpeed: s.settings.gameSpeed ?? 1,
-        });
+        return serializeTelemetryLogs(
+          s.telemetryLogs,
+          s.featureTelemetry,
+          {
+            workshopStyle: s.workshopStyle,
+            ambienceScore: s.ambienceScore,
+            ladderPoints: s.ladderPoints,
+            targetsCompleted: s.completedTargetsTotal,
+            maxRankFiveModules: Object.values(s.masteryXp ?? {}).filter((v) => (v ?? 0) >= 560)
+              .length,
+            gameSpeed: s.settings.gameSpeed ?? 1,
+            weeklyShiftsCount: s.weeklyHistory.length,
+            easterEggsCount: s.easterEggsFound.length,
+          },
+          s.moduleTelemetry
+        );
       },
 
       triggerEasterEggAction: (eggId) => {
@@ -6948,6 +6955,12 @@ export const useGameStore = create<GameStore>()(
           toolSkins: mergedToolSkins,
           personalRecords: curr.personalRecords,
           ghostIndex: curr.ghostIndex,
+          dailyHistory: curr.dailyHistory,
+          weeklyHistory: curr.weeklyHistory,
+          easterEggsFound: Array.from(
+            new Set([...baseTarget.easterEggsFound, ...curr.easterEggsFound])
+          ),
+          ladderPoints: Math.max(baseTarget.ladderPoints, curr.ladderPoints),
           achievements: Array.from(new Set([...baseTarget.achievements, ...curr.achievements])),
           featureTelemetry: {
             ...baseTarget.featureTelemetry,
@@ -6992,11 +7005,18 @@ export const useGameStore = create<GameStore>()(
             // Abaikan
           }
         }
+        const baseRestore = restored ?? createInitialGameState(curr.seed);
         const merged: GameState = {
-          ...(restored ?? createInitialGameState(curr.seed)),
+          ...baseRestore,
           activeScenarioRunId: null,
           scenarioRecords: curr.scenarioRecords,
           unlockedScenarioChapters: curr.unlockedScenarioChapters,
+          dailyHistory: curr.dailyHistory,
+          weeklyHistory: curr.weeklyHistory,
+          easterEggsFound: Array.from(
+            new Set([...baseRestore.easterEggsFound, ...curr.easterEggsFound])
+          ),
+          ladderPoints: Math.max(baseRestore.ladderPoints, curr.ladderPoints),
         };
         set({
           ...merged,

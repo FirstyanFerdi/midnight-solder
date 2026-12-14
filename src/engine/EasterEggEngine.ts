@@ -117,19 +117,19 @@ export function evaluatePassiveEasterEggs(
   // 5. Mixtape Mira kecocokan tinggi (>= 75)
   grantIf(
     'egg_mira_gitar',
-    (state.tapeGiftHistory ?? []).some((g) => g.recipientId === 'mira' && g.matchScore >= 75)
+    (state.tapeGiftHistory ?? []).some((g) => g.recipientId === 'char_mira' && g.matchScore >= 75)
   );
 
   // 6. Sinyal Raka + Aliran >= 4
   grantIf(
     'egg_raka_sinyal',
-    (state.customers.raka?.affinity ?? 0) >= 6 && state.flow >= 4
+    (state.customers.char_raka?.affinity ?? 0) >= 6 && state.flow >= 4
   );
 
   // 7. Bu Sari + kopi di malam hujan deras/badai
   grantIf(
     'egg_sari_kopi',
-    (state.customers.bu_sari?.affinity ?? 0) >= 8 &&
+    (state.customers.char_sari?.affinity ?? 0) >= 8 &&
       (state.freeCoffeeUsedTonight || Boolean(extra?.drankCoffee)) &&
       (state.weather === 'HEAVY_RAIN' || state.weather === 'THUNDERSTORM')
   );

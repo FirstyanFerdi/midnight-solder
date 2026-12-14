@@ -315,3 +315,8 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - `SAVE_VERSION` dinaikkan ke `12` (`SaveManager.ts`) untuk menyimpan `weeklyHistory` (`<= 20` entri) dan `easterEggsFound` (`<= 14`), dengan migrasi berantai aman `v1..v11 -> v12`.
     - *Shift Mingguan* memakai ulang mekanik isolasi `SHIFT_BACKUP_KEY` milik Shift Harian lewat mode `'WEEKLY'`, kunci kalender lokal ISO `YYYYWww`, 4 tema mingguan deterministik, kode berbagi offline `MSW-YYYYWww-SKOR`, serta `+10` Poin Tangga per selesai 3 malam tanpa penalti absen.
     - *Rahasia Gang* (`14` item di `data/easterEggs.ts`) memicu hadiah kecil organik (`+5` Poin Tangga/item, cap `+70`) lewat aksi alami di Layar Judul, Baut, 5 tokoh utama, Radio, Rak Alat, Mixtape, Pasar Loak, dan Kotak Surat, dengan 6 lencana baru (`130 -> 136` total).
+
+75. **Telemetri Lokal `v1.6.0`, Pelestarian Sandbox Lintas Mode & Sentralisasi UI (`skipAnimations` + `i18n/id.ts`)**
+    - `TelemetryEngine.serializeTelemetryLogs` (`v1.6.0`) mengekspor `moduleTelemetrySummary` (jumlah percobaan, gagal, lewati, assist, flawless, serta durasi rata-rata per modul) bersama jumlah Shift Mingguan dan Rahasia Gang secara murni lokal (`anonymousLocalOnly: true`).
+    - Penyelesaian atau pembatalan *Malam Lain* (`finishScenarioRun` / `abortScenarioRun`) menjaga `dailyHistory`, `weeklyHistory`, `easterEggsFound`, dan `ladderPoints` tetap utuh saat memulihkan save cerita utama dari `SCENARIO_BACKUP_KEY`.
+    - `settings.skipAnimations` diterapkan seragam di level CSS (`.skip-animations`), `LedgerModal`, serta `ClosingRitualOverlay`, sementara pengamanan `[role="dialog"]`/`<select>` pada handler keyboard global `App.tsx` mencegah konflik pintasan saat pemain berada di modal atau menu dropdown.

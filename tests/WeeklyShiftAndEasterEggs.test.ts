@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENTS } from '../src/data/achievements';
+import { SHIFT_BACKUP_KEY } from '../src/data/balance';
 import { EASTER_EGGS_CATALOG, validateEasterEggsCatalog } from '../src/data/easterEggs';
+import { STORY_FLAGS } from '../src/data/storyFlags';
 import {
   buildWeeklyShiftSetup,
   formatWeekKey,
@@ -14,6 +16,8 @@ import {
 } from '../src/engine/EasterEggEngine';
 import { createInitialGameState } from '../src/engine/SaveManager';
 import { evaluateAchievements } from '../src/engine/AchievementEngine';
+import { evaluateEnding } from '../src/engine/StoryEngine';
+import { useGameStore } from '../src/store/useGameStore';
 
 describe('Fase 11 M7: Shift Mingguan (MSW-), 14 Easter Egg & Lencana Baru', () => {
   it('formatWeekKey dan buildWeeklyShiftSetup bersifat deterministik & kode MSW- melakukan round-trip bersih', () => {
@@ -92,7 +96,7 @@ describe('Fase 11 M7: Shift Mingguan (MSW-), 14 Easter Egg & Lencana Baru', () =
           id: 'tg1',
           tapeId: 't1',
           tapeTitle: 'Melodi Hujan',
-          recipientId: 'mira',
+          recipientId: 'char_mira',
           recipientName: 'Mira',
           dayGiven: 5,
           matchScore: 85,
@@ -101,8 +105,8 @@ describe('Fase 11 M7: Shift Mingguan (MSW-), 14 Easter Egg & Lencana Baru', () =
       ],
       customers: {
         ...base.customers,
-        raka: { ...base.customers.raka, affinity: 7 },
-        bu_sari: { ...base.customers.bu_sari, affinity: 9 },
+        char_raka: { ...base.customers.char_raka, affinity: 7 },
+        char_sari: { ...base.customers.char_sari, affinity: 9 },
       },
       freeCoffeeUsedTonight: true,
       craftedItems: [
@@ -181,5 +185,116 @@ describe('Fase 11 M7: Shift Mingguan (MSW-), 14 Easter Egg & Lencana Baru', () =
     expect(achRes.nextUnlockedIds).toContain('ach_f11_egg_first');
     expect(achRes.nextUnlockedIds).toContain('ach_f11_egg_half');
     expect(achRes.nextUnlockedIds).toContain('ach_f11_egg_all');
+  });
+
+  it('Shift Mingguan & Rahasia Gang terintegrasi aman dengan store, isolasi save cerita, telemetri v1.6.0, dan tetap boleh diabaikan 100%', () => {
+    const mem: Record<string, string> = {};
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => mem[k] ?? null,
+      setItem: (k: string, v: string) => {
+        mem[k] = v;
+      },
+      removeItem: (k: string) => {
+        delete mem[k];
+      },
+    });
+
+    // 1. Jika pemain mengabaikan Shift Mingguan & Easter Egg 100%, 3 ending utama tetap identik
+    const storyBase = createInitialGameState(1414);
+    expect(storyBase.weeklyHistory).toEqual([]);
+    expect(storyBase.easterEggsFound).toEqual([]);
+    const endingA = evaluateEnding({
+      ...storyBase,
+      day: 14,
+      rentPaidDay14: true,
+      reputation: 85,
+      money: 900_000,
+      storyFlags: {
+        [STORY_FLAGS.K_COPIED_DATA]: true,
+        [STORY_FLAGS.SARI_ALLIANCE]: true,
+      },
+      customers: {
+        ...storyBase.customers,
+        char_hendra: { ...storyBase.customers.char_hendra, arcStage: 3, affinity: 10 },
+        char_mira: { ...storyBase.customers.char_mira, arcStage: 3, affinity: 10 },
+        char_sari: { ...storyBase.customers.char_sari, arcStage: 3, affinity: 10 },
+      },
+    });
+    expect(endingA).toBe('A_LIGHTS_ON');
+    expect(evaluateEnding({ ...storyBase, day: 14, rentPaidDay14: true, reputation: 50 })).toBe(
+      'B_PROFESSIONAL'
+    );
+    expect(evaluateEnding({ ...storyBase, day: 14, rentPaidDay14: false })).toBe('C_MOVE_ALLEY');
+
+    // 2. Uji isolasi save Shift Mingguan & rekor MSW- end-to-end
+    const savedStory = createInitialGameState(2026);
+    savedStory.day = 9;
+    savedStory.money = 789_000;
+    savedStory.phase = 'MORNING_PREP';
+    useGameStore.setState(savedStory);
+
+    useGameStore.getState().startDailyShift('2026W51', 'WEEKLY');
+    expect(mem[SHIFT_BACKUP_KEY]).toBeDefined();
+    expect(useGameStore.getState().dailyShiftState?.mode).toBe('WEEKLY');
+    expect(useGameStore.getState().day).toBe(1);
+
+    // Simulasikan selesai Malam 3 langsung
+    useGameStore.setState((s) => ({
+      dailyShiftState: s.dailyShiftState
+        ? {
+            ...s.dailyShiftState,
+            nightIndex: 3,
+            repairsCount: 4,
+            qualitySum: 360,
+            challengesCount: 2,
+          }
+        : null,
+      money: 520_000,
+    }));
+    useGameStore.getState().closeShopToLedger();
+    const afterEnd = useGameStore.getState();
+    expect(afterEnd.weeklyHistory).toHaveLength(1);
+    expect(afterEnd.weeklyHistory[0].code).toMatch(/^MSW-2026W51-\d+$/);
+    expect(afterEnd.ladderPoints).toBe(10);
+
+    // Keluar ke Title memulihkan Hari 9 & Rp789.000 sambil membawa rekor mingguan
+    useGameStore.getState().exitDailyShiftToTitle();
+    const restored = useGameStore.getState();
+    expect(restored.day).toBe(9);
+    expect(restored.money).toBe(789_000);
+    expect(restored.weeklyHistory).toHaveLength(1);
+    expect(restored.dailyShiftState).toBeNull();
+
+    // 3. Ekspor telemetri v1.6.0 mencakup moduleTelemetrySummary & data Fase 11 lokal anonim
+    useGameStore.setState({
+      moduleTelemetry: {
+        SOLDERING: {
+          attempts: 4,
+          fails: 0,
+          skips: 0,
+          assistUses: 0,
+          totalDurationMs: 48_000,
+          flawlessCount: 3,
+        },
+      },
+    });
+    const tel = JSON.parse(useGameStore.getState().exportTelemetryLogsJson()) as {
+      version: string;
+      anonymousLocalOnly: boolean;
+      fase10Summary: { weeklyShiftsCount: number; easterEggsCount: number };
+      moduleTelemetrySummary: Record<string, { attempts: number; avgDurationSec: number }>;
+    };
+    expect(tel.version).toBe('1.6.0');
+    expect(tel.anonymousLocalOnly).toBe(true);
+    expect(tel.fase10Summary.weeklyShiftsCount).toBe(1);
+    expect(tel.moduleTelemetrySummary.SOLDERING).toEqual({
+      attempts: 4,
+      fails: 0,
+      skips: 0,
+      assistUses: 0,
+      flawlessCount: 3,
+      avgDurationSec: 12,
+    });
+    vi.unstubAllGlobals();
   });
 });

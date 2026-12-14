@@ -22,20 +22,20 @@ Pengukuran langsung dijalankan pada keluaran `corepack.cmd pnpm run build` (`vit
   - Modal & view terpisah (`WorkbenchView` `9,77 kB` gzip, `TechnicianBookModal` `12,84 kB` gzip, `AudioControls` `7,56 kB` gzip, `MorningPrepModal` `5,56 kB` gzip, `LedgerModal` `5,54 kB` gzip, dll.) memakai `React.lazy` + `Suspense`.
 - **Total JS awal ter-gzip (`index` + vendor + store + data + CSS)**: ~`384 kB` gzip (jauh di bawah batas target `<= 800 KB` gzip), tanpa satu pun warning circular chunk maupun chunk `> 500 kB`.
 
-### Pembaruan Terukur Fase 11 (Gelombang 1 / M5)
-- **Total direktori `dist/` aktual**: **1.932.495 byte (~1,84 MB)** across **42** berkas (`vite v6.4.6`, build `5,92s`, 0 error & 0 warning).
-- **Bundle & chunk utama pasca-optimasi M5**:
-  - `index`: `136,32 kB` (`41,03 kB` gzip)
+### Pembaruan Terukur Fase 11 (Gelombang 1 & 2 Final — v1.6)
+- **Total direktori `dist/` final (`v1.6`)**: **1.953.800 byte (~1,86 MB)** across **42** berkas (`vite v6.4.6`, build `8,48s`, `0` TypeScript error & `0` Vite warning).
+- **Bundle & chunk utama final (`v1.6`)**:
+  - `index`: `136,61 kB` (`41,13 kB` gzip)
   - `vendor-react`: `141,49 kB` (`45,67 kB` gzip)
   - `vendor-icons`: `47,43 kB` (`9,47 kB` gzip)
-  - `store-state`: `442,06 kB` (`137,81 kB` gzip)
-  - `data-world`: `220,80 kB` (`64,83 kB` gzip)
+  - `store-state`: `454,32 kB` (`141,47 kB` gzip)
+  - `data-world`: `224,60 kB` (`65,92 kB` gzip)
   - `data-dialogue`: `121,04 kB` (`38,27 kB` gzip)
   - `data-letters`: `113,39 kB` (`33,90 kB` gzip)
-  - Lazy `minigames-ui`: `238,82 kB` (`77,10 kB` gzip)
-- **Optimasi `RainCanvas.tsx` (M5)**:
+  - Lazy `minigames-ui`: `239,57 kB` (`77,39 kB` gzip)
+- **Optimasi `RainCanvas.tsx` (M5)** & **Suite Verifikasi Performa**:
   - Memindahkan seluruh 3 `createRadialGradient` (*lamp bloom, neon cyan, embun tepi kaca*), siluet bangunan, dan 52 titik embun ke 3 buffer kanvas offscreen (`backdrop`, `neonGlow`, `fogOverlay`) via `buildRainStaticLayers()` yang hanya dibangun saat mount/resize; kedipan neon menggunakan `globalAlpha` per frame, dan `strokeStyle` rintik hujan dipra-hitung saat inisialisasi sehingga `drawFrame` berjalan **0 `createRadialGradient` dan 0 alokasi string `rgba(...)`** pada hot loop rintik hujan (`<= 190` tetes).
-  - Diverifikasi oleh `tests/PerformanceAudit.test.ts` (3/3 lulus) bersama uji beban 2.000 siklus `ParticlePool` (`items.length === 128`) dan batas cache LRU `SpriteFactory <= 256`.
+  - Seluruh **73 file / 296 unit & integration test** lulus penuh termasuk `tests/PerformanceAudit.test.ts` (`3/3`), uji beban 2.000 siklus `ParticlePool` (`items.length === 128`), dan batas cache LRU `SpriteFactory <= 256`.
 
 ## 2. Audit Kebocoran Memori, Canvas & Audio
 

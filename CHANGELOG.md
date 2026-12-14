@@ -1,14 +1,17 @@
 # Changelog
 
-## [1.6.0-wip] — Fase 11 Gelombang 1: Audit Menyeluruh, Stabilitas & Performa
+## [1.6.0] — Fase 11: Audit Menyeluruh & Penyempurnaan
 
-### Audit & Perencanaan
-- **Audit Penuh & Rencana Prioritas (`docs/AUDIT.md`, `docs/PLAN.md`)**: menginventaris 25 sistem aktual beserta skor & bukti kode, mengukur baseline awal (`dist/` `1.929.354` byte, `70/70` file / `285/285` test), serta menetapkan rencana 2 gelombang + Kontrak Fitur (*Shift Mingguan `MSW-`* & *14 Easter Egg Rahasia Gang*) untuk Gelombang 2.
+### Audit, Ketahanan & Performa
+- **Audit Menyeluruh & Rencana Prioritas ([AUDIT.md](docs/AUDIT.md), [PLAN.md](docs/PLAN.md))**: inventaris lengkap 25 sistem nyata beserta skor & bukti kode, baseline terukur, daftar temuan teknis, serta 2 Kontrak Fitur (*Shift Mingguan `MSW-`* & *14 Easter Egg Rahasia Gang*).
+- **Stabilitas Kode & Hapus Kode Mati (`MiniGameRegistry.ts`, `MiniGameShell.tsx`, `PracticeRoomModal.tsx`)**: menghapus wrapper mati `JournalModal.tsx`, mengganti seluruh `7× @typescript-eslint/no-explicit-any` dengan `AnyMiniGameDefinition` dan `MiniGameShell<TInstance, TRawInput>` ketat, serta membersihkan 4 timer unmount di `CatBautWidget`, `FeelLabPage`, `TapeDeckModal`, dan `WorkbenchView` (`StabilityAndCodeQuality.test.ts`).
+- **Ketahanan Save `v12` & `ViewErrorBoundary` Modal Global (`SaveManager.ts`, `useGameStore.ts`, `App.tsx`)**: menutup celah Safe Mode overwrite lewat guard & karantina `CORRUPT_SAVE_QUARANTINE_KEY`, mencatat backup `Pre-Migrasi` saat upgrade di `STORAGE_KEY`, serta membungkus `?feel=1`, `?gallery=1`, 9 modal global, dan `SafeModeModal` dalam `ViewErrorBoundary`.
+- **Optimasi Canvas Hujan (`RainCanvas.tsx`, `docs/PERFORMANCE.md`)**: cache offscreen 3 `createRadialGradient`, siluet bangunan, dan 52 embun (`buildRainStaticLayers`) + `Drop.strokeStyle` pra-hitung (`dist/` `1.953.800 byte` across 42 berkas).
 
-### Diperbaiki & Dioptimalkan
-- **Stabilitas Kode & Hapus Kode Mati (`MiniGameRegistry.ts`, `MiniGameShell.tsx`, `PracticeRoomModal.tsx`)**: menghapus wrapper mati `JournalModal.tsx`, membasmi seluruh `7× @typescript-eslint/no-explicit-any` lewat `AnyMiniGameDefinition` & `MiniGameShell<TInstance, TRawInput>`, serta menambah cleanup timer unmount pada `CatBautWidget`, `FeelLabPage`, `TapeDeckModal`, dan `WorkbenchView` (`tests/StabilityAndCodeQuality.test.ts`).
-- **Ketahanan Save & Boundary Modal (`SaveManager.ts`, `useGameStore.ts`, `App.tsx`)**: menutup celah Safe Mode overwrite di Zustand `persist` via guard & karantina `CORRUPT_SAVE_QUARANTINE_KEY`, mencatat backup `Pre-Migrasi` otomatis pada `STORAGE_KEY`, serta membungkus `?feel=1`, `?gallery=1`, dan 9 modal global + `SafeModeModal` dalam `ViewErrorBoundary`.
-- **Optimasi Canvas Hujan (`RainCanvas.tsx`, `docs/PERFORMANCE.md`)**: mem-bake 3 `createRadialGradient` dan kabut ke layer offscreen per ukuran jendela (`buildRainStaticLayers`) + pra-hitung `strokeStyle` rintik (`dist/` terukur `1.932.495` byte across 42 berkas, `71/71` file / `289/289` test lulus).
+### Ditambahkan & Disempurnakan
+- **Sinergi Dunia & Fix Perk Rank-6 (`workshopStyles.ts`, `reactions.ts`, `ReactionsEngine.ts`)**: menurunkan ambang unreachable perk Rank-6 (`mc_6`, `py_6`, `rs_6`, `pg_6`) dari `minLevel: 11` ke `10` dan memvalidasi batas level; menghubungkan Rak Pajangan (`CRAFT_SHELF`), Aliran Tinggi (`HIGH_FLOW`), & Musim (`SEASON_ACTIVE`) ke reaksi pelanggan (`174` total komentar kontekstual).
+- **Shift Mingguan (`MSW-`) & 14 Easter Egg *Rahasia Gang* (`DailyShiftEngine.ts`, `easterEggs.ts`, `EasterEggEngine.ts`, `achievements.ts`)**: tantangan mingguan 3 malam terisolasi per `YYYYWww` lokal (`<= 20` riwayat, kode `MSW-`), 14 rahasia organik terkait Baut/Papan Neon/5 Tokoh/Radio/Rak Alat/Mixtape/Kotak Surat di tab *Rekor & Hantu* Buku Teknisi, serta +6 lencana (**136 lencana total**).
+- **Kenyamanan UI/UX, Audio, i18n & Telemetri `v1.6.0` (`index.css`, `AudioControls.tsx`, `ProbeHuntGame.tsx`, `id.ts`, `TelemetryEngine.ts`)**: menerapkan `settings.skipAnimations` secara global, `:focus-visible` `#4EF0D0`, animasi pop-in modal seragam, pengaman hotkey vs dialog/`<select>`, sinkron `monoAudio` saat impor/restore, ducking `ProbeHuntGame`, sentralisasi `i18n/id.ts`, audit duplikat 7 katalog narasi (`ContentRepetitionAndI18nAudit.test.ts`), serta ekspor `moduleTelemetrySummary` di telemetri `v1.6.0`.
 
 ---
 

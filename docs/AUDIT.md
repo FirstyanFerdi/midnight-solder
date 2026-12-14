@@ -122,3 +122,16 @@ Skala: `1` (sangat dangkal/bermasalah) → `5` (matang, saling terhubung, reakti
 1. **Shift Mingguan / Tantangan Mingguan (`WeeklyShiftEngine`)** — run 3 malam mingguan ber-seed minggu lokal (`YYYY-Www`) dengan aturan mutator tematik + riwayat 20 rekor & kode berbagi offline `MSW-`, terhubung ke *Daily/Shift UI*, *Tangga Teknisi*, dan *Lencana*.
 2. **Buku Rahasia Gang / 14 Easter Egg (`EasterEggEngine` + `data/easterEggs.ts`)** — 14 temuan tersembunyi interaktif (klik beruntun neon, elus Baut larut malam, frekuensi radio ganjil, kombinasi kode mixtape khusus, dll.) dengan catatan petunjuk tanpa spoiler di *Buku Teknisi*, afinitas/dialog lucu, serta lencana koleksi.
 3. **Catatan Serah Terima & Filter Pintar Buku Teknisi (`Checklist / Pin Order` atau Ringkasan Cerdas Telemetri Build)** — hanya bila diperlukan setelah M6/M10 audit teks & UI; evaluasi biaya/dampak di `docs/PLAN.md`.
+
+---
+
+## 5. Status Resolusi Pasca-Fase 11 (Terverifikasi `v1.6`)
+
+| Temuan Audit | Resolusi Akhir & Verifikasi |
+| :--- | :--- |
+| **Tinggi #1–#2 (`SaveManager` Safe Mode overwrite & pra-migrasi)** | Ditutup lewat guard `isCorruptSaveOverwriteBlocked()`, karantina `CORRUPT_SAVE_QUARANTINE_KEY`, & backup `Pre-Migrasi` otomatis pada `saveFilePersistStorage.getItem` (`SAVE_VERSION = 12`, teruji di `SaveManager.test.ts` 18/18). |
+| **Tinggi #3 (`ViewErrorBoundary` modal global & rute dev)** | Rute `?feel=1`, `?gallery=1`, 9 modal global, & `SafeModeModal` dibungkus `ViewErrorBoundary` mandiri di `App.tsx`. |
+| **Sedang #4–#7 (Kode mati, `7× any`, `4× setTimeout`, `RainCanvas`)** | `JournalModal.tsx` dihapus; 0 `no-explicit-any` tersisa; seluruh 4 `setTimeout` dibersihkan saat unmount; `RainCanvas.tsx` memakai 3 offscreen buffer on-resize (`PerformanceAudit.test.ts` & `StabilityAndCodeQuality.test.ts` lulus). |
+| **Sedang #8–#9 (Synergy, Shift Mingguan, 14 Easter Egg, `i18n/id.ts`)** | `Rank-6 minLevel: 11 -> 10` diperbaiki; Rak Pajangan/Aliran/Musim terhubung ke `ReactionsEngine` (`174` reaksi); **Shift Mingguan (`MSW-`)** & **14 Easter Egg *Rahasia Gang*** aktif + 6 lencana (`136` total); `i18n/id.ts` diperluas & 7 katalog teks bebas duplikat (`ContentRepetitionAndI18nAudit.test.ts`). |
+| **Rendah #10–#11 (`skipAnimations`, hotkey, `moduleTelemetry`)** | `.skip-animations` & `:focus-visible` aktif global di `index.css`/`App.tsx`; guard `[role="dialog"]` & `<select>` mengamankan hotkey; `TelemetryEngine` `v1.6.0` menyertakan `moduleTelemetrySummary`. |
+| **Hasil Akhir Terukur (`v1.6`)** | **`sim:economy 200`** (`Ahli/Biasa 1.27×`, `4 Gaya 1.018×`, `scenariosBalanced24 = true`), **`vite build`** `8.48s` (`0` error, **`1.953.800 byte` / 42 berkas**), **`73/73` file test / `296/296` test lulus**, `check-secrets` aman (`342` berkas). |

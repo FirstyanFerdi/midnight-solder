@@ -58,11 +58,11 @@ Seluruh kandidat fitur dipilih dari kesenjangan skor `<= 2` di [AUDIT.md](AUDIT.
 - **M4**: Ketahanan save: kunci `saveFilePersistStorage.setItem` ketika status awal `CORRUPT` agar Safe Mode tidak menimpa payload rusak; tambah karantina backup korup & backup pra-migrasi sebelum `getItem` meng-upgrade; bungkus semua modal global & `?feel`/`?gallery` di `ViewErrorBoundary`; verifikasi test save rusak & pemulihan.
 - **M5**: Optimasi performa: cache 3 gradien radial offscreen di `RainCanvas.tsx`, audit ulang `AudioContext`/RAF/ParticlePool, ukur ulang `dist/` & perbarui `docs/PERFORMANCE.md` & `docs/PROGRESS.md`.
 
-### Gelombang 2 (`Jalan 2`)
-- **M6**: Pendalaman gameplay & verifikasi sinergi, cek dominasi Teknik/Gaya, cek pengungkapan bertahap.
-- **M7**: Implementasi **Shift Mingguan (`MSW-`)** + **14 Easter Egg** (`SAVE_VERSION = 12`, migrasi `v1..v11 -> v12`) + lencana & integrasi Buku Teknisi/Rekap.
-- **M8**: Audit konsistensi visual, palet & skin seluruh modal, penerapan `skipAnimations`, audit juice via Feel Lab.
-- **M9**: Audit audio (ducking, captions, Mono) & kenyamanan veteran (kelengkapan remap/tooltip hotkey).
-- **M10**: Audit repetisi teks & perluasan sentralisasi `i18n/id.ts` + validasi data penuh.
-- **M11**: Uji integrasi lintas sistem untuk 2 fitur baru & pastikan keterabaian aman.
-- **M12**: Perluas telemetri (`moduleTelemetry`), jalankan simulasi `sim:economy`, playthrough 14 hari + Endless + verifikasi 3 ending, perbarui seluruh dokumentasi akhir (`AUDIT.md`, `PLAN.md`, `BALANCE_REPORT.md`, `ACCESSIBILITY.md`, `PERFORMANCE.md`, `README.md`, `DECISIONS.md`, `CHANGELOG.md`).
+### Gelombang 2 (`Jalan 2`) — SELESAI
+- **M6**: Pendalaman gameplay & verifikasi sinergi, perbaikan bug batas level perk Rank-6 Gaya Bengkel (`minLevel: 11 -> 10`), koneksi Rak Pajangan / Aliran / Musim ke `ReactionsEngine` (`156 -> 174` reaksi), & uji trade-off `LEGACY_TECHNIQUES` / `TOOL_LOADOUT_MODS`. ✅
+- **M7**: Implementasi **Shift Mingguan (`MSW-`, `YYYYWww`)** + **14 Easter Egg *Rahasia Gang*** + **+6 Lencana (136 total)** (`SAVE_VERSION = 12`, migrasi `v1..v11 -> v12`). ✅
+- **M8**: Audit konsistensi visual, `:focus-visible`, `animate-pop-in` seragam di modal, penerapan global `skipAnimations`, & audit juice 17 modul via Feel Lab. ✅
+- **M9**: Audit audio ducking (`ProbeHuntGame` + `TunerDialGame`), sinkronisasi `monoAudio` saat impor/pulih save, pengaman konflik hotkey vs modal `[role="dialog"]`/`<select>`, & panel *Pintasan Veteran*. ✅
+- **M10**: Audit repetisi narasi 7 katalog (0 duplikat), perluasan sentralisasi `i18n/id.ts` (`shiftMode`, `technicianBook`, `safeMode`), & validasi penuh `StoryEngine` (`ContentRepetitionAndI18nAudit.test.ts`). ✅
+- **M11**: Pelestarian progres lintas mode sandbox `Malam Lain`/`Shift Mingguan`, uji keterabaian 100% aman terhadap 14 hari & 3 ending (`A_LIGHTS_ON`, `B_PROFESSIONAL`, `C_MOVE_ALLEY`). ✅
+- **M12**: Ekspor telemetri lokal `v1.6.0` dengan `moduleTelemetrySummary`, `sim:economy 200` (`maxVsMinRatio = 1.018`), `build` (`1.953.800` byte across 42 berkas), `73/73` file / `296/296` test lulus, dan pembaruan dokumentasi final. ✅

@@ -1,4 +1,9 @@
-import { FeatureTelemetryCounters, NightTelemetryEntry, QualityTier } from '../types/game';
+import {
+  FeatureTelemetryCounters,
+  GameState,
+  NightTelemetryEntry,
+  QualityTier,
+} from '../types/game';
 
 export interface TelemetryAccumulator {
   repairsByTier: Record<QualityTier, number>;
@@ -115,22 +120,54 @@ export interface TelemetryFase10Summary {
   targetsCompleted: number;
   maxRankFiveModules: number;
   gameSpeed: number;
+  weeklyShiftsCount?: number;
+  easterEggsCount?: number;
+}
+
+export interface ModuleTelemetrySummaryEntry {
+  attempts: number;
+  fails: number;
+  skips: number;
+  assistUses: number;
+  flawlessCount: number;
+  avgDurationSec: number;
+}
+
+export function summarizeModuleTelemetry(
+  raw?: GameState['moduleTelemetry']
+): Record<string, ModuleTelemetrySummaryEntry> {
+  const out: Record<string, ModuleTelemetrySummaryEntry> = {};
+  if (!raw) return out;
+  for (const [modType, stat] of Object.entries(raw)) {
+    if (!stat || stat.attempts <= 0) continue;
+    out[modType] = {
+      attempts: stat.attempts,
+      fails: stat.fails,
+      skips: stat.skips,
+      assistUses: stat.assistUses,
+      flawlessCount: stat.flawlessCount,
+      avgDurationSec: Math.round((stat.totalDurationMs / stat.attempts / 1000) * 10) / 10,
+    };
+  }
+  return out;
 }
 
 export function serializeTelemetryLogs(
   logs: readonly NightTelemetryEntry[],
   featureTelemetry?: FeatureTelemetryCounters,
-  fase10Summary?: TelemetryFase10Summary
+  fase10Summary?: TelemetryFase10Summary,
+  moduleTelemetry?: GameState['moduleTelemetry']
 ): string {
   return JSON.stringify(
     {
       app: 'Midnight Solder',
-      version: '1.5.0',
+      version: '1.6.0',
       anonymousLocalOnly: true,
       exportedAt: new Date().toISOString(),
       count: logs.length,
       featureTelemetry: featureTelemetry ?? null,
       fase10Summary: fase10Summary ?? null,
+      moduleTelemetrySummary: summarizeModuleTelemetry(moduleTelemetry),
       entries: logs,
     },
     null,

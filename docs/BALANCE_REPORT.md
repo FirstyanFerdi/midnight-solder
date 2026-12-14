@@ -1,16 +1,16 @@
-# Laporan Simulasi Ekonomi & Keseimbangan — Midnight Solder (v1.5)
+# Laporan Simulasi Ekonomi & Keseimbangan — Midnight Solder (v1.6)
 
-Dokumen ini merangkum hasil simulasi otomatis `scripts/simulateEconomy.ts` (`corepack.cmd pnpm run sim:economy 200`) untuk tiga profil pemain serta komparasi keempat **Gaya Bengkel** pada **v1.5** (Hari 1–14 Cerita + Hari 15–21 Endless, mencakup 17 modul mini-game + `VarietyDirector`, 30 perangkat, 120+ fragmen Kenangan, Pesanan Khusus, Bangku Proyek, Restorasi Pusaka, **Suasana Toko**, **Momentum**, **Gaya Bengkel**, dan **24 Skenario Malam Lain**).
+Dokumen ini merangkum hasil simulasi otomatis `scripts/simulateEconomy.ts` (`corepack.cmd pnpm run sim:economy 200`) untuk tiga profil pemain serta komparasi keempat **Gaya Bengkel** pada **v1.6** (pasca-perbaikan batas level perk Rank-6 Gaya Bengkel `minLevel: 11 -> 10`, Shift Mingguan `MSW-`, dan 14 Easter Egg *Rahasia Gang* tanpa dampak ekonomi uang langsung).
 
 ## 1. Profil Bot Simulasi
 
-| Profil Bot | Akurasi Dasar (+Offset Modul) | Tingkat Terima Order | Pakai Komponen Segar | Peluang Overheat | Sukses Tantangan Opsional | Aktivitas Tambahan v1.5 |
+| Profil Bot | Akurasi Dasar (+Offset Modul) | Tingkat Terima Order | Pakai Komponen Segar | Peluang Overheat | Sukses Tantangan Opsional | Aktivitas Tambahan v1.6 |
 | :--- | --- | --- | --- | --- | --- | :--- |
 | **Pemula** | 56–74 (±2) | 72% | 78% | 25% | 15% | 10% wawancara; 45% Pesanan Khusus (3★); tanpa mutator; 0 Pusaka |
-| **Pemain Biasa** | 75–89 (±2) | 90% | 95% | 8% | 45% | 35% wawancara; 80% Pesanan Khusus (4★); Rakitan & Pusaka; uji 4 Gaya Bengkel |
+| **Pemain Biasa** | 75–89 (±2) | 90% | 95% | 8% | 45% | 35% wawancara; 80% Pesanan Khusus (4★); Rakitan & Pusaka; uji 4 Gaya Bengkel (Rank 1–6) |
 | **Pemain Ahli** | 88–97 (±2) | 100% | 100% | 2% | 85% | 65% wawancara; 100% Pesanan Khusus (5★ + nego); 2 Pusaka; Magang & Peta Gang |
 
-## 2. Hasil Simulasi Empiris (200 Run / Profil — v1.5)
+## 2. Hasil Simulasi Empiris (200 Run / Profil — v1.6)
 
 | Metrik | Pemula | Pemain Biasa | Pemain Ahli |
 | :--- | --- | --- | --- |
@@ -33,22 +33,22 @@ Dokumen ini merangkum hasil simulasi otomatis `scripts/simulateEconomy.ts` (`cor
 
 | Gaya Bengkel | Rata-rata Pendapatan 14 Hari | Lulus Sewa Hari 14 | Lulus Sewa Endless H21 |
 | :--- | --- | --- | --- |
-| **Montir Cepat (`MONTIR_CEPAT`)** | Rp 8.677.703 | 100.0% | 100.0% |
-| **Penyelaras (`PENYELARAS`)** | Rp 8.552.299 | 100.0% | 100.0% |
-| **Restorator (`RESTORATOR`)** | Rp 8.536.815 | 100.0% | 100.0% |
-| **Pengrajin (`PENGRAJIN`)** | Rp 8.708.184 | 100.0% | 100.0% |
+| **Montir Cepat (`MONTIR_CEPAT`)** | Rp 8.715.057 | 100.0% | 100.0% |
+| **Penyelaras (`PENYELARAS`)** | Rp 8.602.183 | 100.0% | 100.0% |
+| **Restorator (`RESTORATOR`)** | Rp 8.588.670 | 100.0% | 100.0% |
+| **Pengrajin (`PENGRAJIN`)** | Rp 8.741.513 | 100.0% | 100.0% |
 
-- **Selisih Gaya Tertinggi vs Terendah**: **`1.02×` (~2.0%)** — jauh di bawah batas toleransi target **`<= 1.15×` (`<= 15%`)**, sehingga keempat Gaya Bengkel dapat dipilih murni sesuai gaya main tanpa strategi dominan tunggal.
+- **Selisih Gaya Tertinggi vs Terendah**: **`1.018×` (~1,8%)** — semakin merata setelah seluruh perk Rank-6 (`minLevel: 10`) aktif penuh dan jauh di bawah batas toleransi **`<= 1.15×` (`<= 15%`)**.
 
-## 4. Verifikasi Seluruh Ambang Target v1.5
+## 4. Verifikasi Seluruh Ambang Target v1.6
 
 - **Pemula Hari 14 `>= 35%`**: **LULUS** (`95.5%`).
 - **Pemain Biasa Hari 14 `>= 70%`**: **LULUS** (`100.0%`).
 - **Pemain Ahli Hari 14 `>= 95%`**: **LULUS** (`100.0%`).
 - **Rasio Pendapatan Ahli / Biasa `<= 1.60×`**: **LULUS** (`1.27×` = `10.829.212 / 8.552.299`).
-- **Selisih 4 Gaya Bengkel `<= 15%`**: **LULUS** (`1.02×`).
+- **Selisih 4 Gaya Bengkel `<= 15%`**: **LULUS** (`1.018×`).
 - **Keseimbangan 24 Skenario *Malam Lain* (`scenariosBalanced24`)**: **LULUS**.
-- **Anti-Eksploit QoL Veteran**: *Selesaikan Otomatis Tier 1* membatasi akurasi pada `95%` rata-rata 10 percobaan (rentang `65–94`), memberi **½ XP**, **0 Penguasaan**, dan mereset **Momentum** ke `0`, sehingga pemain manual tetap unggul dalam kualitas dan XP.
+- **Anti-Dominasi Teknik & Mod Alat (`tests/WorkshopStyleAndMarketTrend.test.ts`, `tests/MasteryTechniquesAndMomentum.test.ts`)**: Seluruh 36 Teknik, 6 Teknik Warisan, & 13 Mod Alat terbukti memiliki imbal balik (*trade-off*) nyata tanpa opsi dominan mutlak.
 
 ## 5. Perintah Reproduksi Simulasi
 

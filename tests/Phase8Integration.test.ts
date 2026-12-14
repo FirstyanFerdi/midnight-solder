@@ -79,7 +79,7 @@ describe('Fase 8 Integration (Achievements, Perks, Telemetry v1.3)', () => {
     st.featureTelemetry.lettersReplied = 4;
 
     const json = JSON.parse(serializeTelemetryLogs(st.telemetryLogs, st.featureTelemetry));
-    expect(json.version).toBe('1.5.0');
+    expect(json.version).toBe('1.6.0');
     expect(json.anonymousLocalOnly).toBe(true);
     expect(json.featureTelemetry.commissionsCompleted).toBe(2);
     expect(json.featureTelemetry.tapesCreated).toBe(3);
