@@ -542,7 +542,11 @@ export function App() {
         settings.highContrast || settings.colorMode === 'HIGH_CONTRAST' ? 'high-contrast' : ''
       } ${colorModeClass} ${settings.fontMode === 'SIMPLE' ? 'font-simple-ui' : ''} ${
         settings.reduceMotion ? 'reduce-motion' : ''
-      } ${feedback?.shake && !settings.reduceMotion ? 'animate-micro-shake' : ''}`}
+      } ${settings.skipAnimations ? 'skip-animations' : ''} ${
+        feedback?.shake && !settings.reduceMotion && !settings.skipAnimations
+          ? 'animate-micro-shake'
+          : ''
+      }`}
     >
       {phase !== 'TITLE' && phase !== 'ENDING' && (
         <TopBarHUD

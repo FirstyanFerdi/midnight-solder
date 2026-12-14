@@ -92,5 +92,10 @@ describe('Stabilitas Kode & Kontrak MiniGameRegistry Tanpa any', () => {
         `viewName="${boundaryName}"`
       );
     }
+    expect(appText).toContain('skip-animations');
+
+    const cssText = fsMod.readFileSync(pathMod.join(root, 'src', 'index.css'), 'utf8');
+    expect(cssText).toContain('.skip-animations');
+    expect(cssText).toContain(':focus-visible');
   });
 });

@@ -94,6 +94,16 @@ body {
   cursor: not-allowed;
 }
 
+button:focus-visible,
+[role='button']:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--crt-cyan);
+  outline-offset: 2px;
+}
+
 @keyframes microShake {
   0%, 100% { transform: translate(0, 0); }
   25% { transform: translate(-3px, 2px); }
@@ -157,8 +167,17 @@ body {
 .reduce-motion .neon-flicker-k,
 .reduce-motion .animate-pop-in,
 .reduce-motion .animate-micro-shake,
-.reduce-motion .animate-wobble-subtle {
+.reduce-motion .animate-wobble-subtle,
+.skip-animations .neon-flicker-k,
+.skip-animations .animate-pop-in,
+.skip-animations .animate-micro-shake,
+.skip-animations .animate-wobble-subtle,
+.skip-animations .view-transition-enter {
   animation: none !important;
+}
+
+.skip-animations * {
+  transition-duration: 0ms !important;
 }
 
 .high-contrast {

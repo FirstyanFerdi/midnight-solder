@@ -58,7 +58,7 @@ export function DecorModal({ isOpen, onClose }: DecorModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="decor-modal-title"
-        className="w-full max-w-5xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#F5A623] bg-[#0F1423] shadow-2xl overflow-hidden"
+        className="w-full max-w-5xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#F5A623] bg-[#0F1423] shadow-2xl animate-pop-in overflow-hidden"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-[#EAE4D3]/15">
           <div>

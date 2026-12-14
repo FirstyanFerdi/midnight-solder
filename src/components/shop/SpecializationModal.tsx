@@ -40,7 +40,7 @@ export function SpecializationModal({ isOpen, onClose }: SpecializationModalProp
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl"
+        className="w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl animate-pop-in"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-[#EAE4D3]/15 shrink-0">
           <div>

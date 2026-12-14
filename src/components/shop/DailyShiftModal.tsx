@@ -66,7 +66,7 @@ export function DailyShiftModal({ isOpen, onClose }: DailyShiftModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="daily-shift-title"
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl animate-pop-in overflow-hidden"
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#EAE4D3]/15">
           <div>

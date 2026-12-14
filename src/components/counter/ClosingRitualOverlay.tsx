@@ -43,10 +43,19 @@ export function ClosingRitualOverlay() {
     SoundEngine.playCatPurr();
     const timer = window.setTimeout(
       () => finishOnce(true),
-      settings.reduceMotion ? 900 : 1700
+      settings.reduceMotion || settings.skipAnimations ? 260 : 1700
     );
     return () => window.clearTimeout(timer);
-  }, [neonOff, deskOff, etalaseOff, doorLocked, finishOnce, settings.reduceMotion]);
+  }, [neonOff, deskOff, etalaseOff, doorLocked, finishOnce, settings.reduceMotion, settings.skipAnimations]);
+
+  // Bila opsi veteran Lewati Animasi aktif, selesaikan ritual penutupan secara instan dan lembut
+  useEffect(() => {
+    if (!settings.skipAnimations) return;
+    const fastTimer = window.setTimeout(() => {
+      finishOnce(false);
+    }, 180);
+    return () => window.clearTimeout(fastTimer);
+  }, [settings.skipAnimations, finishOnce]);
 
   // Batas maksimum 7,5 detik agar tidak pernah menahan pemain
   useEffect(() => {

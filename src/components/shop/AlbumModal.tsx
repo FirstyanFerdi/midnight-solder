@@ -121,7 +121,7 @@ export function AlbumModal({
       className={
         embedded
           ? 'flex-1 flex flex-col min-h-0 overflow-hidden'
-          : 'w-full max-w-6xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#F5A623] bg-[#0F1423] shadow-2xl overflow-hidden'
+          : 'w-full max-w-6xl max-h-[90vh] flex flex-col retro-panel rounded-xl border-2 border-[#F5A623] bg-[#0F1423] shadow-2xl animate-pop-in overflow-hidden'
       }
     >
       {!embedded && (

@@ -78,6 +78,7 @@ export function LedgerModal() {
   const workshopStyle = useGameStore((s) => s.workshopStyle);
   const momentumStreak = useGameStore((s) => s.momentumStreak);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
+  const skipAnimations = useGameStore((s) => Boolean(s.settings.skipAnimations));
 
   const payRentNormal = useGameStore((s) => s.payRentNormal);
   const takeLandlordLoan = useGameStore((s) => s.takeLandlordLoan);
@@ -99,11 +100,11 @@ export function LedgerModal() {
     : null;
 
   const netProfit = calculateDailyNetProfit(dailyStats);
-  const [animProgress, setAnimProgress] = useState(reduceMotion ? 1 : 0);
+  const [animProgress, setAnimProgress] = useState(reduceMotion || skipAnimations ? 1 : 0);
   const lastTickBucketRef = useRef(-1);
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || skipAnimations) {
       setAnimProgress(1);
       return;
     }
@@ -127,7 +128,7 @@ export function LedgerModal() {
     };
     rafId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(rafId);
-  }, [day, reduceMotion]);
+  }, [day, reduceMotion, skipAnimations]);
 
   const animVal = (n: number) => Math.round(n * animProgress);
 
