@@ -482,48 +482,50 @@ export function App() {
           : 'bg-[#161B2C] border-[#4EF0D0]/60 text-[#EAE4D3]';
 
   if (feelMode) {
+    const exitFeelLab = () => {
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('feel');
+        window.history.replaceState({}, '', url.toString());
+      }
+      setFeelMode(false);
+    };
     return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-[#080B14] p-8 font-mono text-sm text-[#4EF0D0]">
-            Memuat Feel Lab...
-          </div>
-        }
-      >
-        <FeelLabPage
-          onExit={() => {
-            if (typeof window !== 'undefined') {
-              const url = new URL(window.location.href);
-              url.searchParams.delete('feel');
-              window.history.replaceState({}, '', url.toString());
-            }
-            setFeelMode(false);
-          }}
-        />
-      </Suspense>
+      <ViewErrorBoundary viewName="FEEL_LAB" onRecoverToMenu={exitFeelLab}>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-[#080B14] p-8 font-mono text-sm text-[#4EF0D0]">
+              Memuat Feel Lab...
+            </div>
+          }
+        >
+          <FeelLabPage onExit={exitFeelLab} />
+        </Suspense>
+      </ViewErrorBoundary>
     );
   }
 
   if (galleryMode) {
+    const exitGallery = () => {
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('gallery');
+        window.history.replaceState({}, '', url.toString());
+      }
+      setGalleryMode(false);
+    };
     return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-[#080B14] p-8 font-mono text-sm text-[#4EF0D0]">
-            Memuat Galeri Aset...
-          </div>
-        }
-      >
-        <AssetGallery
-          onExit={() => {
-            if (typeof window !== 'undefined') {
-              const url = new URL(window.location.href);
-              url.searchParams.delete('gallery');
-              window.history.replaceState({}, '', url.toString());
-            }
-            setGalleryMode(false);
-          }}
-        />
-      </Suspense>
+      <ViewErrorBoundary viewName="ASSET_GALLERY" onRecoverToMenu={exitGallery}>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-[#080B14] p-8 font-mono text-sm text-[#4EF0D0]">
+              Memuat Galeri Aset...
+            </div>
+          }
+        >
+          <AssetGallery onExit={exitGallery} />
+        </Suspense>
+      </ViewErrorBoundary>
     );
   }
 
@@ -864,90 +866,127 @@ export function App() {
       <NightShiftMusicSync galleryMode={galleryMode} />
 
       {settingsOpen && (
-        <Suspense fallback={null}>
-          <AudioControls isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
-        </Suspense>
+        <ViewErrorBoundary viewName="MODAL_SETTINGS" onRecoverToMenu={() => setSettingsOpen(false)}>
+          <Suspense fallback={null}>
+            <AudioControls isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
       {(bookOpen || Boolean(lastScenarioOutcome)) && (
-        <Suspense fallback={null}>
-          <TechnicianBookModal
-            isOpen={bookOpen || Boolean(lastScenarioOutcome)}
-            initialTab={lastScenarioOutcome ? 'OTHER_NIGHTS' : bookTab}
-            onClose={() => {
-              setBookOpen(false);
-              if (lastScenarioOutcome) {
-                useGameStore.getState().dismissScenarioOutcome();
-              }
-            }}
-            onLaunchGhostChallenge={(moduleType, variant) => {
-              setPracticeGhostTarget({ moduleType, variant, seedIndex: 0 });
-              setPracticeOpen(true);
-            }}
-          />
-        </Suspense>
+        <ViewErrorBoundary
+          viewName="MODAL_TECHNICIAN_BOOK"
+          onRecoverToMenu={() => {
+            setBookOpen(false);
+            if (lastScenarioOutcome) {
+              useGameStore.getState().dismissScenarioOutcome();
+            }
+          }}
+        >
+          <Suspense fallback={null}>
+            <TechnicianBookModal
+              isOpen={bookOpen || Boolean(lastScenarioOutcome)}
+              initialTab={lastScenarioOutcome ? 'OTHER_NIGHTS' : bookTab}
+              onClose={() => {
+                setBookOpen(false);
+                if (lastScenarioOutcome) {
+                  useGameStore.getState().dismissScenarioOutcome();
+                }
+              }}
+              onLaunchGhostChallenge={(moduleType, variant) => {
+                setPracticeGhostTarget({ moduleType, variant, seedIndex: 0 });
+                setPracticeOpen(true);
+              }}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
       {specOpen && (
-        <Suspense fallback={null}>
-          <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
-        </Suspense>
+        <ViewErrorBoundary viewName="MODAL_SPECIALIZATION" onRecoverToMenu={() => setSpecOpen(false)}>
+          <Suspense fallback={null}>
+            <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
       {decorOpen && (
-        <Suspense fallback={null}>
-          <DecorModal isOpen={decorOpen} onClose={() => setDecorOpen(false)} />
-        </Suspense>
+        <ViewErrorBoundary viewName="MODAL_DECOR" onRecoverToMenu={() => setDecorOpen(false)}>
+          <Suspense fallback={null}>
+            <DecorModal isOpen={decorOpen} onClose={() => setDecorOpen(false)} />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
       {dailyShiftOpen && (
-        <Suspense fallback={null}>
-          <DailyShiftModal
-            isOpen={dailyShiftOpen}
-            onClose={() => setDailyShiftOpen(false)}
-          />
-        </Suspense>
+        <ViewErrorBoundary
+          viewName="MODAL_DAILY_SHIFT"
+          onRecoverToMenu={() => setDailyShiftOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <DailyShiftModal
+              isOpen={dailyShiftOpen}
+              onClose={() => setDailyShiftOpen(false)}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
       {practiceOpen && (
-        <Suspense fallback={null}>
-          <PracticeRoomModal
-            isOpen={practiceOpen}
-            initialGhostTarget={practiceGhostTarget}
-            onClose={() => {
-              setPracticeOpen(false);
-              setPracticeGhostTarget(null);
-            }}
-          />
-        </Suspense>
+        <ViewErrorBoundary
+          viewName="MODAL_PRACTICE_ROOM"
+          onRecoverToMenu={() => {
+            setPracticeOpen(false);
+            setPracticeGhostTarget(null);
+          }}
+        >
+          <Suspense fallback={null}>
+            <PracticeRoomModal
+              isOpen={practiceOpen}
+              initialGhostTarget={practiceGhostTarget}
+              onClose={() => {
+                setPracticeOpen(false);
+                setPracticeGhostTarget(null);
+              }}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
       {tapeDeckOpen && (
-        <Suspense fallback={null}>
-          <TapeDeckModal
-            isOpen={tapeDeckOpen}
-            onClose={() => setTapeDeckOpen(false)}
-          />
-        </Suspense>
+        <ViewErrorBoundary viewName="MODAL_TAPE_DECK" onRecoverToMenu={() => setTapeDeckOpen(false)}>
+          <Suspense fallback={null}>
+            <TapeDeckModal
+              isOpen={tapeDeckOpen}
+              onClose={() => setTapeDeckOpen(false)}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
       {ambienceOpen && (
-        <Suspense fallback={null}>
-          <AmbiencePanelModal
-            isOpen={ambienceOpen}
-            onClose={() => setAmbienceOpen(false)}
-          />
-        </Suspense>
+        <ViewErrorBoundary viewName="MODAL_AMBIENCE" onRecoverToMenu={() => setAmbienceOpen(false)}>
+          <Suspense fallback={null}>
+            <AmbiencePanelModal
+              isOpen={ambienceOpen}
+              onClose={() => setAmbienceOpen(false)}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
       {phase === 'NIGHT_SHIFT' && activeNightEventId && (
-        <Suspense fallback={null}>
-          <NightEventModal />
-        </Suspense>
+        <ViewErrorBoundary viewName="MODAL_NIGHT_EVENT">
+          <Suspense fallback={null}>
+            <NightEventModal />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
       {safeModePrompt && (
-        <SafeModeModal
-          isOpen={true}
-          errorText={safeModePrompt.errorText}
-          rawCorruptText={safeModePrompt.rawCorruptText}
-          backupSlots={safeModePrompt.backupSlots}
-          onRestoreBackup={(idx) => useGameStore.getState().restoreFromBackupSlot(idx)}
-          onImportJson={(txt) => useGameStore.getState().importSaveJson(txt)}
-          onStartFreshDefault={() => useGameStore.getState().startNewGame('NORMAL')}
-          onClose={() => setSafeModePrompt(null)}
-        />
+        <ViewErrorBoundary viewName="MODAL_SAFE_MODE" onRecoverToMenu={() => setSafeModePrompt(null)}>
+          <SafeModeModal
+            isOpen={true}
+            errorText={safeModePrompt.errorText}
+            rawCorruptText={safeModePrompt.rawCorruptText}
+            backupSlots={safeModePrompt.backupSlots}
+            onRestoreBackup={(idx) => useGameStore.getState().restoreFromBackupSlot(idx)}
+            onImportJson={(txt) => useGameStore.getState().importSaveJson(txt)}
+            onStartFreshDefault={() => useGameStore.getState().startNewGame('NORMAL')}
+            onClose={() => setSafeModePrompt(null)}
+          />
+        </ViewErrorBoundary>
       )}
     </div>
   );

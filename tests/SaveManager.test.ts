@@ -1,16 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ECONOMY_BALANCE, SAVE_VERSION, STORAGE_KEY } from '../src/data/balance';
 import {
+  clearLocalStorageSave,
   computeSaveChecksum,
   createInitialGameState,
+  getQuarantinedCorruptSave,
   inspectStoredSaveStatus,
+  isCorruptSaveOverwriteBlocked,
   listBackupSlots,
   parseAndValidateSave,
   recordRollingBackup,
   restoreBackupSlot,
   saveStateToLocalStorage,
   serializeSave,
+  setCorruptSaveOverwriteBlocked,
 } from '../src/engine/SaveManager';
+import { saveFilePersistStorage } from '../src/store/useGameStore';
 
 describe('SaveManager', () => {
   afterEach(() => {
@@ -747,5 +752,95 @@ describe('SaveManager', () => {
     const restored = restoreBackupSlot(1);
     expect(restored.ok).toBe(true);
     expect(inspectStoredSaveStatus().status).toBe('OK');
+  });
+
+  it('prevents Zustand persist setItem from overwriting corrupt save while Safe Mode is unresolved and records Pre-Migrasi backup on old STORAGE_KEY saves', () => {
+    setCorruptSaveOverwriteBlocked(false);
+    const mem: Record<string, string> = {};
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => mem[k] ?? null,
+      setItem: (k: string, v: string) => {
+        mem[k] = v;
+      },
+      removeItem: (k: string) => {
+        delete mem[k];
+      },
+    });
+
+    // 1. Seed backup valid + primary save rusak di STORAGE_KEY
+    const goodState = createInitialGameState(555);
+    goodState.day = 6;
+    goodState.money = 610_000;
+    recordRollingBackup(goodState, 'H6 · MORNING_PREP');
+    const corruptPayload = '{"version":11,"state":"CORRUPT"}';
+    mem[STORAGE_KEY] = corruptPayload;
+
+    // Zustand rehydrate getItem gagal validasi -> wajib memblokir overwrite & mengkarantina
+    const loaded = saveFilePersistStorage.getItem(STORAGE_KEY);
+    expect(loaded).toBeNull();
+    expect(isCorruptSaveOverwriteBlocked()).toBe(true);
+    expect(getQuarantinedCorruptSave()).toBe(corruptPayload);
+
+    // Simulasi mutasi setting atau autosave saat Safe Mode terbuka -> STORAGE_KEY tidak boleh tertimpa!
+    const dummyFresh = createInitialGameState(111);
+    saveFilePersistStorage.setItem(STORAGE_KEY, { state: dummyFresh, version: SAVE_VERSION });
+    expect(saveStateToLocalStorage(dummyFresh)).toBe(false);
+    expect(mem[STORAGE_KEY]).toBe(corruptPayload);
+
+    // Restore dari slot backup #1 -> guard terbuka kembali dan karantina dibersihkan
+    const res = restoreBackupSlot(1);
+    expect(res.ok).toBe(true);
+    expect(isCorruptSaveOverwriteBlocked()).toBe(false);
+    expect(getQuarantinedCorruptSave()).toBeNull();
+    expect(inspectStoredSaveStatus().status).toBe('OK');
+
+    // 2. Uji backup Pre-Migrasi otomatis ketika STORAGE_KEY berisi save versi lama (v10)
+    clearLocalStorageSave();
+    delete mem['midnight_solder_backup_slots_v1'];
+    const base10 = createInitialGameState(778);
+    base10.day = 4;
+    const {
+      shopTheme: _st,
+      ambienceScore: _as,
+      lastOrderCleanliness: _lc,
+      activeTargets: _at,
+      offeredTargetIds: _ot,
+      completedTargetsTotal: _ct,
+      ladderPoints: _lp,
+      featureUnlocksSeen: _fu,
+      masteryXp: _mx,
+      equippedTechniques: _et,
+      secretVariantsFound: _sv,
+      momentumStreak: _ms,
+      workshopStyle: _ws,
+      workshopStyleRanks: _wr,
+      toolLoadouts: _tl,
+      unlockedToolMods: _um,
+      momenBersama: _mb,
+      crossScenesSeen: _cs,
+      reactionHistory: _rh,
+      wargaTetapVisited: _wt,
+      epilogCache: _ec,
+      priceHistory: _ph,
+      backupSlotsMeta: _bm,
+      ...v10Body
+    } = base10;
+    const v10Json = JSON.stringify({
+      version: 10,
+      savedAt: '2026-12-10T00:00:00.000Z',
+      state: v10Body,
+    });
+    mem[STORAGE_KEY] = v10Json;
+
+    const migratedItem = saveFilePersistStorage.getItem(STORAGE_KEY);
+    expect(migratedItem && 'state' in migratedItem).toBe(true);
+    if (migratedItem && 'state' in migratedItem) {
+      expect(migratedItem.version).toBe(SAVE_VERSION);
+      expect(migratedItem.state.day).toBe(4);
+    }
+    const backupSlotsAfterMigrate = listBackupSlots();
+    expect(backupSlotsAfterMigrate[0]?.reason).toBe('Pre-Migrasi v10');
+    expect(backupSlotsAfterMigrate[0]?.payloadJson).toBe(v10Json);
+    setCorruptSaveOverwriteBlocked(false);
   });
 });

@@ -41,9 +41,49 @@ const DEFAULT_TOOL_LAYOUT: WorkbenchTool[] = [
   'CABLE',
 ];
 
+const CORRUPT_SAVE_QUARANTINE_KEY = 'midnight_solder_corrupt_quarantine_v1';
+let corruptSaveOverwriteBlocked = false;
+
+export function isCorruptSaveOverwriteBlocked(): boolean {
+  return corruptSaveOverwriteBlocked;
+}
+
+export function setCorruptSaveOverwriteBlocked(blocked: boolean): void {
+  corruptSaveOverwriteBlocked = blocked;
+}
+
+export function quarantineCorruptSavePayload(raw: string): void {
+  if (!raw || typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(CORRUPT_SAVE_QUARANTINE_KEY, raw);
+  } catch {
+    // Abaikan kegagalan kuota penyimpanan karantina
+  }
+}
+
+export function getQuarantinedCorruptSave(): string | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    return localStorage.getItem(CORRUPT_SAVE_QUARANTINE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearQuarantinedCorruptSave(): void {
+  corruptSaveOverwriteBlocked = false;
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.removeItem(CORRUPT_SAVE_QUARANTINE_KEY);
+  } catch {
+    // Abaikan kegagalan hapus kunci karantina
+  }
+}
+
 export interface SaveValidationResult {
   ok: boolean;
   save?: SaveFile;
+  originalVersion?: number;
   error?: string;
 }
 
@@ -1317,7 +1357,7 @@ export function parseAndValidateSave(jsonText: string): SaveValidationResult & {
   }
 
   const migrated = migrateSave(parsed as unknown as SaveFile);
-  return { ok: true, save: migrated };
+  return { ok: true, save: migrated, originalVersion: version };
 }
 
 export function listBackupSlots(): SaveBackupSlot[] {
@@ -1425,15 +1465,20 @@ export function restoreBackupSlot(slotIndex: number): {
       // Tetap kembalikan state hasil pemulihan ke memori
     }
   }
+  clearQuarantinedCorruptSave();
   return { ok: true, state: validated.save.state };
 }
 
 export function saveStateToLocalStorage(
   state: GameState,
-  opts?: { backupReason?: string }
+  opts?: { backupReason?: string; forceOverwrite?: boolean }
 ): boolean {
   if (typeof localStorage === 'undefined') return false;
   if (state.activeScenarioRunId) return false;
+  if (corruptSaveOverwriteBlocked && !opts?.forceOverwrite) return false;
+  if (opts?.forceOverwrite) {
+    clearQuarantinedCorruptSave();
+  }
   try {
     if (state.phase !== 'TITLE' && !state.dailyShiftState?.active) {
       const top = listBackupSlots()[0];
@@ -1496,10 +1541,22 @@ export function inspectStoredSaveStatus(): {
   }
   const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
   if (!raw) {
+    const quarantined = getQuarantinedCorruptSave();
+    if (quarantined) {
+      corruptSaveOverwriteBlocked = true;
+      return {
+        status: 'CORRUPT',
+        error: 'Save utama hilang setelah terdeteksi rusak; salinan karantina tersedia untuk diekspor.',
+        rawCorruptText: quarantined,
+        backupSlots,
+      };
+    }
     return { status: 'EMPTY', backupSlots };
   }
   const validated = parseAndValidateSave(raw);
   if (!validated.ok || !validated.save) {
+    corruptSaveOverwriteBlocked = true;
+    quarantineCorruptSavePayload(raw);
     return {
       status: 'CORRUPT',
       error: validated.error ?? 'Save lokal rusak atau tidak lengkap.',
@@ -1524,7 +1581,11 @@ export function loadStateFromLocalStorage(): GameState | null {
     if (!raw) return null;
     const rawObj = JSON.parse(raw) as { version?: number };
     const validated = parseAndValidateSave(raw);
-    if (!validated.ok || !validated.save) return null;
+    if (!validated.ok || !validated.save) {
+      corruptSaveOverwriteBlocked = true;
+      quarantineCorruptSavePayload(raw);
+      return null;
+    }
     if (typeof rawObj?.version === 'number' && rawObj.version < SAVE_VERSION) {
       recordRollingBackup(validated.save.state, `Pre-Migrasi v${rawObj.version}`, raw);
     }
@@ -1535,6 +1596,7 @@ export function loadStateFromLocalStorage(): GameState | null {
 }
 
 export function clearLocalStorageSave(): void {
+  clearQuarantinedCorruptSave();
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.removeItem(STORAGE_KEY);

@@ -207,12 +207,15 @@ import { evaluateMemoryUnlocks } from '../engine/MemoryEngine';
 import {
   clearLocalStorageSave,
   createInitialGameState,
+  isCorruptSaveOverwriteBlocked,
   migrateLegacySaveStorageIfNeeded,
   parseAndValidateSave,
+  quarantineCorruptSavePayload,
   recordRollingBackup,
   restoreBackupSlot,
   saveStateToLocalStorage,
   serializeSave,
+  setCorruptSaveOverwriteBlocked,
 } from '../engine/SaveManager';
 import { SoundEngine } from '../engine/SoundEngine';
 import {
@@ -835,7 +838,7 @@ function buildEffectiveStatsForState(
   });
 }
 
-const saveFilePersistStorage: PersistStorage<GameState> = {
+export const saveFilePersistStorage: PersistStorage<GameState> = {
   getItem: (name): StorageValue<GameState> | null => {
     if (typeof localStorage === 'undefined') return null;
     if (name === STORAGE_KEY) {
@@ -846,7 +849,20 @@ const saveFilePersistStorage: PersistStorage<GameState> = {
       (name === STORAGE_KEY ? localStorage.getItem(LEGACY_STORAGE_KEY) : null);
     if (!raw) return null;
     const parsed = parseAndValidateSave(raw);
-    if (!parsed.ok || !parsed.save) return null;
+    if (!parsed.ok || !parsed.save) {
+      if (name === STORAGE_KEY) {
+        setCorruptSaveOverwriteBlocked(true);
+        quarantineCorruptSavePayload(raw);
+      }
+      return null;
+    }
+    if (
+      name === STORAGE_KEY &&
+      typeof parsed.originalVersion === 'number' &&
+      parsed.originalVersion < SAVE_VERSION
+    ) {
+      recordRollingBackup(parsed.save.state, `Pre-Migrasi v${parsed.originalVersion}`, raw);
+    }
     return {
       state: parsed.save.state,
       version: parsed.save.version,
@@ -855,6 +871,7 @@ const saveFilePersistStorage: PersistStorage<GameState> = {
   setItem: (name, value) => {
     if (typeof localStorage === 'undefined') return;
     if (value.state.activeScenarioRunId) return;
+    if (name === STORAGE_KEY && isCorruptSaveOverwriteBlocked()) return;
     try {
       localStorage.setItem(name, serializeSave(value.state));
     } catch {
@@ -961,7 +978,7 @@ export const useGameStore = create<GameStore>()(
           rentSettledForDay: null,
           feedback: null,
         });
-        saveStateToLocalStorage(fresh);
+        saveStateToLocalStorage(fresh, { forceOverwrite: true });
       },
 
       startNewGamePlus: () => {
@@ -4940,7 +4957,7 @@ export const useGameStore = create<GameStore>()(
           lastPayoutPreview: null,
           feedback: null,
         });
-        saveStateToLocalStorage(loaded, { backupReason: `Impor H${loaded.day}` });
+        saveStateToLocalStorage(loaded, { backupReason: `Impor H${loaded.day}`, forceOverwrite: true });
         return { ok: true };
       },
 

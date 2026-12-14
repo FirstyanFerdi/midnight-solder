@@ -78,5 +78,19 @@ describe('Stabilitas Kode & Kontrak MiniGameRegistry Tanpa any', () => {
         'no-explicit-any'
       );
     }
+
+    const appText = fsMod.readFileSync(pathMod.join(root, 'src', 'App.tsx'), 'utf8');
+    for (const boundaryName of [
+      'FEEL_LAB',
+      'ASSET_GALLERY',
+      'MODAL_SETTINGS',
+      'MODAL_TECHNICIAN_BOOK',
+      'MODAL_TAPE_DECK',
+      'MODAL_SAFE_MODE',
+    ]) {
+      expect(appText, `ViewErrorBoundary ${boundaryName} wajib ada di App.tsx`).toContain(
+        `viewName="${boundaryName}"`
+      );
+    }
   });
 });
