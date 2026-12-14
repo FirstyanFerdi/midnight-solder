@@ -1,5 +1,6 @@
 import { ChangeEvent, useRef, useState } from 'react';
 import { AlertTriangle, Download, RotateCcw, ShieldCheck, Upload, X } from 'lucide-react';
+import { ID_STRINGS } from '../../i18n/id';
 import { SaveBackupSlot } from '../../types/game';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
@@ -76,17 +77,17 @@ export function SafeModeModal({
             <AlertTriangle className="w-6 h-6 text-[#E05A47] shrink-0" aria-hidden="true" />
             <div>
               <h2 className="font-pixel-heading text-base font-bold">
-                Mode Aman — Pemulihan Save
+                {ID_STRINGS.safeMode.title}
               </h2>
               <p className="text-xs font-mono text-[#EAE4D3]/75">
-                Data lokal terdeteksi rusak sehingga game tidak menimpa progresmu diam-diam.
+                {ID_STRINGS.safeMode.subtitle}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Mode Aman"
+            aria-label={ID_STRINGS.safeMode.closeLabel}
             className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded border border-[#EAE4D3]/25 hover:border-[#4EF0D0]"
           >
             <X className="w-4 h-4" />

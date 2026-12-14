@@ -613,7 +613,7 @@ export function App() {
                     className="retro-btn w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/60 text-[#4EF0D0] font-bold text-xs font-mono inline-flex items-center justify-center gap-2 hover:bg-[#1E5631]/70"
                   >
                     <CalendarCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Shift Harian & Mingguan</span>
+                    <span>{ID_STRINGS.shiftMode.titleButton}</span>
                   </button>
                 </div>
               ) : (

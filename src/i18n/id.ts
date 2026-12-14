@@ -281,7 +281,26 @@ export const ID_STRINGS = {
     aboutSummary:
       'Midnight Solder adalah game simulasi bengkel elektronika tengah malam saat hujan. 100% gratis, offline di browser, tanpa iklan, tanpa akun, dan tanpa dark pattern.',
     aboutPrivacy:
-      'Semua data save, kaset (MSTAPE- / KKTAPE-), rekor Shift Harian (MS- / KK-), dan hantu rekor (MSG1: / KKG1:) tersimpan murni di browser lokal.',
+      'Semua data save, kaset (MSTAPE- / KKTAPE-), rekor Shift Harian (MS- / KK-) & Mingguan (MSW-), serta hantu rekor (MSG1: / KKG1:) tersimpan murni di browser lokal.',
+  },
+  shiftMode: {
+    titleButton: 'Shift Harian & Mingguan',
+    dailyTitle: 'Shift Harian (MS-)',
+    weeklyTitle: 'Shift Mingguan (MSW-)',
+    offlineSubtitle: '100% Offline Tanpa Penalti Absen',
+    saveProtectedNote: 'Save cerita utama aman tersimpan',
+  },
+  technicianBook: {
+    title: 'Buku Teknisi',
+    subtitle: 'Pusat target malam, kenangan polaroid, kabar gang, pusaka, rekor, dan lencana · Pintasan B',
+    searchPlaceholder: 'Cari di tab aktif...',
+    recommendationLabel: 'Rekomendasi Berikutnya:',
+    gangSecretsHeading: 'Rahasia Gang',
+  },
+  safeMode: {
+    title: 'Mode Aman — Pemulihan Save',
+    subtitle: 'Data lokal terdeteksi rusak sehingga game tidak menimpa progresmu diam-diam.',
+    closeLabel: 'Tutup Mode Aman',
   },
   qualityTiers: {
     MASTERWORK: 'Masterwork',

@@ -75,11 +75,13 @@ export function DailyShiftModal({ isOpen, onClose }: DailyShiftModalProps) {
               className="text-lg font-bold text-[#4EF0D0] font-pixel-heading inline-flex items-center gap-2"
             >
               <CalendarCheck className="w-5 h-5 text-[#F5A623]" aria-hidden="true" />
-              <span>{isWeeklyTab ? 'Shift Mingguan (MSW-)' : 'Shift Harian (MS-)'}</span>
+              <span>
+                {isWeeklyTab ? ID_STRINGS.shiftMode.weeklyTitle : ID_STRINGS.shiftMode.dailyTitle}
+              </span>
             </h2>
             <p className="text-xs font-mono text-[#EAE4D3]/70 mt-0.5">
-              {isWeeklyTab ? `Pekan ${weekKey}` : `Tanggal ${todayKey}`} · Seed #{activeSetup.seed} ·
-              100% Offline Tanpa Penalti Absen
+              {isWeeklyTab ? `Pekan ${weekKey}` : `Tanggal ${todayKey}`} · Seed #{activeSetup.seed} ·{' '}
+              {ID_STRINGS.shiftMode.offlineSubtitle}
             </p>
           </div>
           <button
@@ -130,7 +132,7 @@ export function DailyShiftModal({ isOpen, onClose }: DailyShiftModalProps) {
                 Aturan Tetap: {activeSetup.nightsCount} Malam · Modal{' '}
                 {formatRupiah(activeSetup.startingMoney)}
               </span>
-              <span className="text-[#4EF0D0]">Save cerita utama aman tersimpan</span>
+              <span className="text-[#4EF0D0]">{ID_STRINGS.shiftMode.saveProtectedNote}</span>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-xs font-mono">

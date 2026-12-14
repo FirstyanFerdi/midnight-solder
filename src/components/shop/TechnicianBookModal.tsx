@@ -325,13 +325,13 @@ export function TechnicianBookModal({
           <div>
             <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
               <BookOpen className="w-5 h-5 text-[#4EF0D0]" aria-hidden="true" />
-              <span>Buku Teknisi</span>
+              <span>{ID_STRINGS.technicianBook.title}</span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#161B2C] border border-[#F5A623]/35 text-[#F5A623]">
                 {ladderInfo.current.title} · {ladderPoints} Poin
               </span>
             </h2>
             <p className="text-xs text-[#EAE4D3]/70">
-              Pusat target malam, kenangan polaroid, kabar gang, pusaka, rekor, dan lencana · Pintasan B
+              {ID_STRINGS.technicianBook.subtitle}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -344,7 +344,7 @@ export function TechnicianBookModal({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari di tab aktif..."
+                placeholder={ID_STRINGS.technicianBook.searchPlaceholder}
                 aria-label="Cari di Buku Teknisi"
                 className="pl-8 pr-3 py-1.5 min-h-[34px] w-48 sm:w-56 rounded-lg bg-[#161B2C] border border-[#EAE4D3]/20 focus:border-[#4EF0D0] focus:outline-none text-xs text-[#EAE4D3]"
               />
@@ -366,7 +366,9 @@ export function TechnicianBookModal({
             <div className="flex items-center gap-2 text-[#EAE4D3]/85">
               <Sparkles className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0" aria-hidden="true" />
               <span>
-                <strong className="text-[#4EF0D0] font-mono">Rekomendasi Berikutnya:</strong>{' '}
+                <strong className="text-[#4EF0D0] font-mono">
+                  {ID_STRINGS.technicianBook.recommendationLabel}
+                </strong>{' '}
                 {neutralRecommendation}
               </span>
             </div>
