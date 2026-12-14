@@ -105,11 +105,19 @@ import { drawNightCardOffers, getNightCardModifiers } from '../engine/CardEngine
 import { computeDecorBuffs, equipDecorItem } from '../engine/DecorEngine';
 import {
   buildDailyShiftSetup,
+  buildWeeklyShiftSetup,
   computeDailyShiftScore,
   formatDailyShiftShareCode,
   formatDateKey,
+  formatWeekKey,
+  formatWeeklyShiftShareCode,
   recordDailyShiftEntry,
+  recordWeeklyShiftEntry,
 } from '../engine/DailyShiftEngine';
+import {
+  evaluatePassiveEasterEggs,
+  tryTriggerActionEasterEgg,
+} from '../engine/EasterEggEngine';
 import {
   activateHeirloomFromVault,
   canStartHeirloomStage,
@@ -526,7 +534,7 @@ export interface GameActions {
   setAdaptiveModuleDifficulty: (enabled: boolean) => void;
   markModuleSeen: (moduleType: string) => void;
   recordPracticeResult: (moduleType: string, result: import('../types/game').MiniGameResult) => void;
-  startDailyShift: (dateKey?: string) => void;
+  startDailyShift: (dateOrWeekKey?: string, mode?: 'DAILY' | 'WEEKLY') => void;
   exitDailyShiftToTitle: () => void;
   // Fase 8: Pesanan Khusus
   acceptCommissionBrief: (
@@ -630,6 +638,13 @@ export interface GameActions {
   clearTelemetryLogs: () => void;
   exportTelemetryLogsJson: () => string;
   refreshAchievements: () => void;
+  triggerEasterEggAction: (eggId: string) => boolean;
+  checkPassiveEasterEggs: (extra?: {
+    lastQualityScore?: number;
+    toolCustomName?: string;
+    petCatAtCounter?: boolean;
+    drankCoffee?: boolean;
+  }) => void;
   addPlayTimeSeconds: (deltaSec: number) => void;
   dismissAchievementToast: () => void;
   dismissMemoryToast: () => void;
@@ -716,6 +731,7 @@ function extractGameState(store: GameStore): GameState {
     activeNightCardId: store.activeNightCardId,
     lastMorningCardOfferIds: store.lastMorningCardOfferIds,
     dailyHistory: store.dailyHistory,
+    weeklyHistory: store.weeklyHistory,
     dailyShiftState: store.dailyShiftState,
     starsWorkshop: store.starsWorkshop,
     unlockedPrestigeItems: store.unlockedPrestigeItems,
@@ -809,6 +825,7 @@ function extractGameState(store: GameStore): GameState {
     epilogCache: store.epilogCache,
     priceHistory: store.priceHistory,
     backupSlotsMeta: store.backupSlotsMeta,
+    easterEggsFound: store.easterEggsFound,
   };
 }
 
@@ -2342,6 +2359,8 @@ export const useGameStore = create<GameStore>()(
           kind === 'TEA' ? `Teh hangat (+${gain} Fokus).` : `Kopi hitam (+${gain} Fokus).`,
           'info'
         );
+        get().checkPassiveEasterEggs({ drankCoffee: kind === 'COFFEE' });
+        get().refreshAchievements();
         return true;
       },
 
@@ -3779,6 +3798,7 @@ export const useGameStore = create<GameStore>()(
           get().triggerStoryScene(loyaltyMicroNodeId);
         }
 
+        get().checkPassiveEasterEggs({ lastQualityScore: payout.qualityScore });
         get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
       },
@@ -4538,6 +4558,9 @@ export const useGameStore = create<GameStore>()(
           const nextMoney = Math.max(0, s.money - electricityCost);
           let nextDailyShift = s.dailyShiftState;
           let nextHistory = s.dailyHistory;
+          let nextWeeklyHistory = s.weeklyHistory;
+          let nextLadderFromWeekly = s.ladderPoints;
+          let nextWeeklyTelemetry = s.featureTelemetry.weeklyShiftsCompleted ?? 0;
           const nextTelemetryLogs = s.telemetryOptIn
             ? appendTelemetryEntry(
                 s.telemetryLogs,
@@ -4566,20 +4589,39 @@ export const useGameStore = create<GameStore>()(
               avgQuality,
               challengesCompleted,
             });
-            const code = formatDailyShiftShareCode(s.dailyShiftState.dateKey, finalScore);
+            const isWeekly = s.dailyShiftState.mode === 'WEEKLY';
+            const code = isWeekly
+              ? formatWeeklyShiftShareCode(s.dailyShiftState.dateKey, finalScore)
+              : formatDailyShiftShareCode(s.dailyShiftState.dateKey, finalScore);
             nextDailyShift = {
               ...s.dailyShiftState,
               score: finalScore,
             };
-            nextHistory = recordDailyShiftEntry(s.dailyHistory, {
-              dateKey: s.dailyShiftState.dateKey,
-              seed: s.seed,
-              score: finalScore,
-              finalMoney: nextMoney,
-              avgQuality,
-              challengesCompleted,
-              code,
-            });
+            if (isWeekly) {
+              nextWeeklyHistory = recordWeeklyShiftEntry(s.weeklyHistory, {
+                dateKey: s.dailyShiftState.dateKey,
+                mode: 'WEEKLY',
+                seed: s.seed,
+                score: finalScore,
+                finalMoney: nextMoney,
+                avgQuality,
+                challengesCompleted,
+                code,
+              });
+              nextWeeklyTelemetry += 1;
+              nextLadderFromWeekly += 10;
+            } else {
+              nextHistory = recordDailyShiftEntry(s.dailyHistory, {
+                dateKey: s.dailyShiftState.dateKey,
+                mode: 'DAILY',
+                seed: s.seed,
+                score: finalScore,
+                finalMoney: nextMoney,
+                avgQuality,
+                challengesCompleted,
+                code,
+              });
+            }
           }
 
           const chosenClosingLine = selectClosingLine({
@@ -4609,6 +4651,12 @@ export const useGameStore = create<GameStore>()(
             pendingKStoryId: nextPendingK,
             dailyShiftState: nextDailyShift,
             dailyHistory: nextHistory,
+            weeklyHistory: nextWeeklyHistory,
+            ladderPoints: nextLadderFromWeekly,
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              weeklyShiftsCompleted: nextWeeklyTelemetry,
+            },
             telemetryLogs: nextTelemetryLogs,
             blackoutState: {
               active: false,
@@ -4785,7 +4833,9 @@ export const useGameStore = create<GameStore>()(
         );
         const nextWeekend = isWeekendNight(nextDay, state.endlessMode);
         const shiftSetup = state.dailyShiftState?.active
-          ? buildDailyShiftSetup(state.dailyShiftState.dateKey)
+          ? state.dailyShiftState.mode === 'WEEKLY'
+            ? buildWeeklyShiftSetup(state.dailyShiftState.dateKey)
+            : buildDailyShiftSetup(state.dailyShiftState.dateKey)
           : null;
         const shiftNightIdx = state.dailyShiftState?.active
           ? state.dailyShiftState.nightIndex + 1
@@ -5012,6 +5062,7 @@ export const useGameStore = create<GameStore>()(
         if (petRes.rewarded) {
           get().pushFeedback('Baut mendengkur hangat (+3 Fokus).', 'success');
         }
+        get().checkPassiveEasterEggs({ petCatAtCounter: true });
         get().refreshAchievements();
         return { rewarded: petRes.rewarded, line: lineRes.line };
       },
@@ -5156,6 +5207,7 @@ export const useGameStore = create<GameStore>()(
           selectedTrack: trackId,
           ambienceScore: computeLiveAmbience({ ...extractGameState(s), selectedTrack: trackId }).score,
         }));
+        get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
         return true;
       },
@@ -5422,12 +5474,13 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
       },
 
-      startDailyShift: (dateKey) => {
+      startDailyShift: (dateOrWeekKey, mode = 'DAILY') => {
         SoundEngine.unlock();
         SoundEngine.setEndingSilence(false);
         SoundEngine.playSuccessTing();
         const prev = get();
-        const key = dateKey ?? formatDateKey();
+        const isWeekly = mode === 'WEEKLY';
+        const key = dateOrWeekKey ?? (isWeekly ? formatWeekKey() : formatDateKey());
         if (
           typeof localStorage !== 'undefined' &&
           !prev.dailyShiftState?.active &&
@@ -5443,7 +5496,8 @@ export const useGameStore = create<GameStore>()(
           }
         }
 
-        const setup = buildDailyShiftSetup(key);
+        const weeklySetup = isWeekly ? buildWeeklyShiftSetup(key) : null;
+        const setup = weeklySetup ?? buildDailyShiftSetup(key);
         const fresh = createInitialGameState(setup.seed);
         const forecast = generateDailyMarketPrices(1, setup.seed);
 
@@ -5460,6 +5514,9 @@ export const useGameStore = create<GameStore>()(
           completedSteps: [...prev.tutorialProgress.completedSteps],
         };
         fresh.dailyHistory = [...prev.dailyHistory];
+        fresh.weeklyHistory = [...prev.weeklyHistory];
+        fresh.easterEggsFound = [...prev.easterEggsFound];
+        fresh.ladderPoints = prev.ladderPoints;
         fresh.memoriesUnlocked = [...prev.memoriesUnlocked];
         fresh.achievements = [...prev.achievements];
         fresh.decorSlots = { ...prev.decorSlots };
@@ -5483,14 +5540,18 @@ export const useGameStore = create<GameStore>()(
         fresh.junkBinItems = generateDailyJunkBin(1, setup.seed);
         fresh.lastMorningCardOfferIds = setup.offeredCardIdsByNight[0];
         fresh.activeNightCardId = setup.featuredCardId;
+        const weeklyTheme = weeklySetup?.theme ?? null;
         fresh.dailyShiftState = {
           active: true,
+          mode,
           dateKey: key,
           nightIndex: 1,
           score: 0,
           repairsCount: 0,
           qualitySum: 0,
           challengesCount: 0,
+          weeklyThemeTitle: weeklyTheme?.title,
+          weeklyRuleText: weeklyTheme?.ruleText,
         };
 
         set({
@@ -5533,6 +5594,11 @@ export const useGameStore = create<GameStore>()(
             ...restored,
             phase: 'TITLE',
             dailyHistory: curr.dailyHistory,
+            weeklyHistory: curr.weeklyHistory,
+            easterEggsFound: Array.from(
+              new Set([...restored.easterEggsFound, ...curr.easterEggsFound])
+            ),
+            ladderPoints: Math.max(restored.ladderPoints, curr.ladderPoints),
             memoriesUnlocked: Array.from(
               new Set([...restored.memoriesUnlocked, ...curr.memoriesUnlocked])
             ),
@@ -6617,7 +6683,65 @@ export const useGameStore = create<GameStore>()(
         });
       },
 
+      triggerEasterEggAction: (eggId) => {
+        const curr = get();
+        const awarded = tryTriggerActionEasterEgg(curr.easterEggsFound, eggId);
+        if (awarded.newlyFoundIds.length === 0) return false;
+        SoundEngine.unlock();
+        SoundEngine.playMemoryUnlock();
+        set((s) => ({
+          easterEggsFound: awarded.nextFoundIds,
+          ladderPoints: s.ladderPoints + awarded.ladderBonusAdded,
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            easterEggsDiscovered:
+              (s.featureTelemetry.easterEggsDiscovered ?? 0) + awarded.newlyFoundIds.length,
+          },
+        }));
+        if (awarded.notificationText) {
+          get().pushFeedback(awarded.notificationText, 'success');
+        }
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      checkPassiveEasterEggs: (extra) => {
+        const curr = get();
+        const evaluated = evaluatePassiveEasterEggs(extractGameState(curr), extra);
+        if (evaluated.newlyFoundIds.length === 0) return;
+        SoundEngine.playMemoryUnlock();
+        set((s) => ({
+          easterEggsFound: evaluated.nextFoundIds,
+          ladderPoints: s.ladderPoints + evaluated.ladderBonusAdded,
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            easterEggsDiscovered:
+              (s.featureTelemetry.easterEggsDiscovered ?? 0) + evaluated.newlyFoundIds.length,
+          },
+        }));
+        if (evaluated.notificationText) {
+          get().pushFeedback(evaluated.notificationText, 'success');
+        }
+      },
+
       refreshAchievements: () => {
+        const preCurr = get();
+        const eggPreEval = evaluatePassiveEasterEggs(extractGameState(preCurr));
+        if (eggPreEval.newlyFoundIds.length > 0) {
+          set((s) => ({
+            easterEggsFound: eggPreEval.nextFoundIds,
+            ladderPoints: s.ladderPoints + eggPreEval.ladderBonusAdded,
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              easterEggsDiscovered:
+                (s.featureTelemetry.easterEggsDiscovered ?? 0) + eggPreEval.newlyFoundIds.length,
+            },
+          }));
+          if (eggPreEval.notificationText) {
+            get().pushFeedback(eggPreEval.notificationText, 'success');
+          }
+        }
         const curr = get();
         const snapshot = extractGameState(curr);
         const syncedTargets = syncTargetsCompletion(curr.activeTargets, snapshot);
@@ -7182,6 +7306,8 @@ export const useGameStore = create<GameStore>()(
         set((s) => ({
           toolLoadouts: renameToolInLoadout(s.toolLoadouts ?? {}, tool, name),
         }));
+        get().checkPassiveEasterEggs({ toolCustomName: name });
+        get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
       },
 

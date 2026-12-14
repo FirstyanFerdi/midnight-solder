@@ -5,6 +5,7 @@ interface MidnightSolderLogoProps {
   reduceMotion: boolean;
   seed?: number;
   compact?: boolean;
+  onFiveTap?: () => void;
 }
 
 interface SparkDot {
@@ -49,8 +50,10 @@ export function MidnightSolderLogo({
   reduceMotion,
   seed = 2026,
   compact = false,
+  onFiveTap,
 }: MidnightSolderLogoProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const tapCountRef = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -111,8 +114,22 @@ export function MidnightSolderLogo({
     return () => window.cancelAnimationFrame(rafId);
   }, [reduceMotion, seed, compact]);
 
+  const handleLogoTap = () => {
+    if (!onFiveTap) return;
+    tapCountRef.current += 1;
+    if (tapCountRef.current >= 5) {
+      tapCountRef.current = 0;
+      onFiveTap();
+    }
+  };
+
   return (
-    <div className="relative inline-flex flex-col items-center justify-center px-4 py-2 rounded-xl border border-[#4EF0D0]/30 bg-[#080B14]/75 shadow-inner overflow-hidden">
+    <div
+      onClick={handleLogoTap}
+      className={`relative inline-flex flex-col items-center justify-center px-4 py-2 rounded-xl border border-[#4EF0D0]/30 bg-[#080B14]/75 shadow-inner overflow-hidden ${
+        onFiveTap ? 'cursor-pointer select-none' : ''
+      }`}
+    >
       {!reduceMotion && !compact && (
         <canvas
           ref={canvasRef}

@@ -30,7 +30,7 @@ export const REGISTERED_MINI_GAME_TYPES: readonly MiniGameType[] = [
   'COIL_WINDING',
 ] as const;
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export const LEGACY_STORAGE_KEY = 'korslet_kenangan_save_v1';
 export const STORAGE_KEY = 'midnight_solder_save_v1';
 export const LEGACY_SHIFT_BACKUP_KEY = 'korslet_kenangan_shift_backup_v1';
@@ -461,6 +461,17 @@ export const DAILY_SHIFT_BALANCE = {
   startingMoney: 350_000,
   nightsCount: 3,
   maxHistoryEntries: 30,
+} as const;
+
+export const WEEKLY_SHIFT_BALANCE = {
+  startingMoney: 420_000,
+  nightsCount: 3,
+  maxHistoryEntries: 20,
+} as const;
+
+export const EASTER_EGG_BALANCE = {
+  ladderBonusPerEgg: 5,
+  maxTotalLadderBonus: 70,
 } as const;
 
 export const MINIGAME_SHELL_BALANCE = {

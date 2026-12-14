@@ -46,6 +46,7 @@ export function LedgerModal() {
   const ngPlusCount = useGameStore((s) => s.ngPlusCount);
   const dailyShiftState = useGameStore((s) => s.dailyShiftState);
   const dailyHistory = useGameStore((s) => s.dailyHistory);
+  const weeklyHistory = useGameStore((s) => s.weeklyHistory);
   const guessStats = useGameStore((s) => s.guessStats);
   const featureTelemetry = useGameStore((s) => s.featureTelemetry);
   const nightEventsShownTonight = useGameStore((s) => s.nightEventsShownTonight);
@@ -89,9 +90,12 @@ export function LedgerModal() {
   const pushFeedback = useGameStore((s) => s.pushFeedback);
 
   const isDailyShiftFinal = Boolean(dailyShiftState?.active && dailyShiftState.nightIndex >= 3);
+  const isWeeklyShift = dailyShiftState?.mode === 'WEEKLY';
+  const shiftHistoryPool = isWeeklyShift ? weeklyHistory : dailyHistory;
   const latestDailyRecord = isDailyShiftFinal
-    ? dailyHistory.find((h) => h.dateKey === dailyShiftState?.dateKey && h.score === dailyShiftState?.score) ??
-      dailyHistory[0]
+    ? shiftHistoryPool.find(
+        (h) => h.dateKey === dailyShiftState?.dateKey && h.score === dailyShiftState?.score
+      ) ?? shiftHistoryPool[0]
     : null;
 
   const netProfit = calculateDailyNetProfit(dailyStats);
@@ -203,7 +207,7 @@ export function LedgerModal() {
           <div>
             <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
               {dailyShiftState?.active
-                ? `Shift Harian ${dailyShiftState.dateKey} · Malam ${dailyShiftState.nightIndex}/3`
+                ? `${isWeeklyShift ? 'Shift Mingguan' : 'Shift Harian'} ${dailyShiftState.dateKey} · Malam ${dailyShiftState.nightIndex}/3`
                 : `${ID_STRINGS.hud.dayLabel} ${day} · ${ID_STRINGS.ledger.dayFinished}`}
               {endlessMode ? ` · ${ID_STRINGS.ledger.endlessBadge}` : ''}
               {ngPlusCount > 0 && !dailyShiftState?.active ? ` · NG+${ngPlusCount}` : ''}
@@ -489,7 +493,7 @@ export function LedgerModal() {
           <div className="rounded-lg bg-[#1A3B3A]/75 border-2 border-[#4EF0D0] p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-xs font-mono uppercase text-[#4EF0D0] font-bold">
-                Shift Harian 3 Malam Selesai!
+                {isWeeklyShift ? 'Shift Mingguan 3 Malam Selesai!' : 'Shift Harian 3 Malam Selesai!'}
               </div>
               <div className="text-lg font-bold text-[#F5A623] font-pixel-heading">
                 Skor Akhir: {dailyShiftState.score.toLocaleString('id-ID')}

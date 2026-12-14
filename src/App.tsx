@@ -574,7 +574,11 @@ export function App() {
             </div>
 
             <div className="flex flex-col items-center">
-              <MidnightSolderLogo reduceMotion={settings.reduceMotion} seed={day * 17 + 3} />
+              <MidnightSolderLogo
+                reduceMotion={settings.reduceMotion}
+                seed={day * 17 + 3}
+                onFiveTap={() => useGameStore.getState().triggerEasterEggAction('egg_neon_ketuk')}
+              />
               <p className="mt-2 text-sm sm:text-base font-mono text-[#4EF0D0]">
                 "{ID_STRINGS.app.tagline}"
               </p>
@@ -599,7 +603,7 @@ export function App() {
                     className="retro-btn w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/60 text-[#4EF0D0] font-bold text-xs font-mono inline-flex items-center justify-center gap-2 hover:bg-[#1E5631]/70"
                   >
                     <CalendarCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Shift Harian (3 Malam)</span>
+                    <span>Shift Harian & Mingguan</span>
                   </button>
                 </div>
               ) : (

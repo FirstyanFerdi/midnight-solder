@@ -837,6 +837,8 @@ describe('SaveManager', () => {
     if (migratedItem && 'state' in migratedItem) {
       expect(migratedItem.version).toBe(SAVE_VERSION);
       expect(migratedItem.state.day).toBe(4);
+      expect(migratedItem.state.weeklyHistory).toEqual([]);
+      expect(migratedItem.state.easterEggsFound).toEqual([]);
     }
     const backupSlotsAfterMigrate = listBackupSlots();
     expect(backupSlotsAfterMigrate[0]?.reason).toBe('Pre-Migrasi v10');

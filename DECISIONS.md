@@ -310,3 +310,8 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 73. **Perbaikan Ambang Level Perk Rank-6 & Sinergi Reaksi Rak Pajangan/Aliran/Musim**
     - Audit batas level (`XP_LEVEL_BALANCE.maxLevel = 10`) menemukan seluruh perk Rank-6 pada 4 Gaya Bengkel (`mc_6`, `py_6`, `rs_6`, `pg_6`) sebelumnya mensyaratkan `minLevel: 11` sehingga tidak pernah bisa dibuka; seluruhnya diperbaiki menjadi `minLevel: 10` dan divalidasi oleh `validateWorkshopStylesData()`.
     - `ReactionsEngine` kini membaca keberadaan Rak Pajangan (`CRAFT_SHELF`), Aliran `>= 3` (`HIGH_FLOW`), dan Musim Gang aktif (`SEASON_ACTIVE`) dengan `+18` dialog baru (`156 -> 174`), menjaga 100% keterikatan organik antar sistem.
+
+74. **Save `v12`: Shift Mingguan (`MSW-`) & 14 Easter Egg *Rahasia Gang* (`WeeklyShift`, `EasterEggEngine`)**
+    - `SAVE_VERSION` dinaikkan ke `12` (`SaveManager.ts`) untuk menyimpan `weeklyHistory` (`<= 20` entri) dan `easterEggsFound` (`<= 14`), dengan migrasi berantai aman `v1..v11 -> v12`.
+    - *Shift Mingguan* memakai ulang mekanik isolasi `SHIFT_BACKUP_KEY` milik Shift Harian lewat mode `'WEEKLY'`, kunci kalender lokal ISO `YYYYWww`, 4 tema mingguan deterministik, kode berbagi offline `MSW-YYYYWww-SKOR`, serta `+10` Poin Tangga per selesai 3 malam tanpa penalti absen.
+    - *Rahasia Gang* (`14` item di `data/easterEggs.ts`) memicu hadiah kecil organik (`+5` Poin Tangga/item, cap `+70`) lewat aksi alami di Layar Judul, Baut, 5 tokoh utama, Radio, Rak Alat, Mixtape, Pasar Loak, dan Kotak Surat, dengan 6 lencana baru (`130 -> 136` total).

@@ -1,4 +1,4 @@
-import { DAILY_SHIFT_BALANCE } from '../data/balance';
+import { DAILY_SHIFT_BALANCE, WEEKLY_SHIFT_BALANCE } from '../data/balance';
 import { DailyShiftHistoryEntry, WeatherType } from '../types/game';
 import { createSeededRng } from '../utils/rng';
 import { drawNightCardOffers } from './CardEngine';
@@ -106,6 +106,130 @@ export function parseDailyShiftShareCode(raw: string): {
     dateKey: match[2],
     score: Number(match[3]),
   };
+}
+
+export interface WeeklyShiftTheme {
+  id: string;
+  title: string;
+  ruleText: string;
+  weatherBias: 'RAINY' | 'STORMY' | 'BALANCED';
+}
+
+export interface WeeklyShiftSetup extends DailyShiftSetup {
+  mode: 'WEEKLY';
+  weekKey: string;
+  theme: WeeklyShiftTheme;
+}
+
+const WEEKLY_SHIFT_THEMES: readonly WeeklyShiftTheme[] = [
+  {
+    id: 'wtheme_badai_panjang',
+    title: 'Pekan Guntur & Kabel Tua',
+    ruleText: 'Malam dominan hujan deras & badai; fokus kestabilan komponen tinggi.',
+    weatherBias: 'STORMY',
+  },
+  {
+    id: 'wtheme_gerimis_ramah',
+    title: 'Pekan Gerimis Panjang',
+    ruleText: 'Gerimis tenang tiga malam beruntun dengan modal awal bengkel sedikit lega.',
+    weatherBias: 'RAINY',
+  },
+  {
+    id: 'wtheme_hajatan_gang',
+    title: 'Pekan Siap Sedia',
+    ruleText: 'Cuaca campuran penuh kejutan kartu malam unggulan di setiap shift.',
+    weatherBias: 'BALANCED',
+  },
+  {
+    id: 'wtheme_hemat_timah',
+    title: 'Pekan Kalibrasi Tengah Malam',
+    ruleText: 'Dorongan skor besar dari akurasi tinggi dan tantangan opsional.',
+    weatherBias: 'BALANCED',
+  },
+];
+
+/**
+ * Menghitung kunci minggu kalender lokal ISO (format YYYYWww, mis. 2026W51) 100% offline.
+ */
+export function formatWeekKey(date: Date = new Date()): string {
+  const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((utc.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${utc.getUTCFullYear()}W${String(weekNo).padStart(2, '0')}`;
+}
+
+export function buildWeeklyShiftSetup(weekKey: string): WeeklyShiftSetup {
+  const seed = dateKeyToSeed(`WEEK_${weekKey}`);
+  const rng = createSeededRng(seed + 7129);
+  const theme = WEEKLY_SHIFT_THEMES[Math.floor(rng() * WEEKLY_SHIFT_THEMES.length)];
+
+  const pickWeeklyWeather = (nightIdx: number): WeatherType => {
+    const r = rng();
+    if (theme.weatherBias === 'STORMY') {
+      return nightIdx >= 2 || r < 0.55 ? 'THUNDERSTORM' : 'HEAVY_RAIN';
+    }
+    if (theme.weatherBias === 'RAINY') {
+      return r < 0.35 ? 'HEAVY_RAIN' : 'DRIZZLE';
+    }
+    return nightIdx === 3 ? 'THUNDERSTORM' : r < 0.45 ? 'HEAVY_RAIN' : 'DRIZZLE';
+  };
+
+  const weatherSequence: [WeatherType, WeatherType, WeatherType] = [
+    pickWeeklyWeather(1),
+    pickWeeklyWeather(2),
+    pickWeeklyWeather(3),
+  ];
+
+  const night1Cards = drawNightCardOffers(seed, 101, 3).map((c) => c.id);
+  const night2Cards = drawNightCardOffers(seed, 102, 3).map((c) => c.id);
+  const night3Cards = drawNightCardOffers(seed, 103, 3).map((c) => c.id);
+
+  return {
+    mode: 'WEEKLY',
+    weekKey,
+    dateKey: weekKey,
+    seed,
+    startingMoney: WEEKLY_SHIFT_BALANCE.startingMoney,
+    nightsCount: WEEKLY_SHIFT_BALANCE.nightsCount,
+    weatherSequence,
+    offeredCardIdsByNight: [night1Cards, night2Cards, night3Cards],
+    featuredCardId: night1Cards[0] ?? 'card_hujan_rejeki',
+    theme,
+  };
+}
+
+export function formatWeeklyShiftShareCode(weekKey: string, score: number): string {
+  return `MSW-${weekKey}-${Math.max(0, Math.round(score))}`;
+}
+
+export function parseWeeklyShiftShareCode(raw: string): {
+  ok: boolean;
+  prefix?: 'MSW';
+  weekKey?: string;
+  score?: number;
+} {
+  if (typeof raw !== 'string') return { ok: false };
+  const match = raw.trim().toUpperCase().match(/^MSW-(\d{4}W\d{2})-(\d+)$/);
+  if (!match) return { ok: false };
+  return {
+    ok: true,
+    prefix: 'MSW',
+    weekKey: match[1],
+    score: Number(match[2]),
+  };
+}
+
+export function recordWeeklyShiftEntry(
+  history: readonly DailyShiftHistoryEntry[],
+  entry: DailyShiftHistoryEntry
+): DailyShiftHistoryEntry[] {
+  const merged = [...history, { ...entry, mode: 'WEEKLY' as const }].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return b.dateKey.localeCompare(a.dateKey);
+  });
+  return merged.slice(0, WEEKLY_SHIFT_BALANCE.maxHistoryEntries);
 }
 
 /**

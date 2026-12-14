@@ -30,6 +30,7 @@ import { POSTCARD_TEMPLATES } from '../../art/sprites/postcardSprites';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers';
 import { MICRO_STORIES } from '../../data/dialogue/microStories';
 import { FeatureId } from '../../data/featureUnlocks';
+import { EASTER_EGGS_CATALOG } from '../../data/easterEggs';
 import { HEIRLOOMS_CATALOG } from '../../data/heirlooms';
 import { LETTERS_BY_ID, LETTERS_CATALOG } from '../../data/letters';
 import { NIGHT_EVENTS } from '../../data/nightEvents';
@@ -155,6 +156,8 @@ export function TechnicianBookModal({
   const epilogCache = useGameStore((s) => s.epilogCache);
   const momenBersama = useGameStore((s) => s.momenBersama);
   const crossScenesSeen = useGameStore((s) => s.crossScenesSeen);
+  const weeklyHistory = useGameStore((s) => s.weeklyHistory);
+  const easterEggsFound = useGameStore((s) => s.easterEggsFound);
 
   const refreshTargetBoardOffers = useGameStore((s) => s.refreshTargetBoardOffers);
   const acceptTargetOffer = useGameStore((s) => s.acceptTargetOffer);
@@ -695,6 +698,57 @@ export function TechnicianBookModal({
                     )}
                     /{SCENARIOS_CATALOG.length * 3}★
                   </span>
+                </div>
+
+                {/* Shift Mingguan MSW- & Rahasia Gang */}
+                <div className="rounded-xl border border-[#4EF0D0]/30 bg-[#161B2C] p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                    <span className="text-[#4EF0D0] font-bold inline-flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-[#F5A623]" />
+                      Rahasia Gang ({easterEggsFound.length}/{EASTER_EGGS_CATALOG.length})
+                    </span>
+                    <span className="text-[#EAE4D3]/70">
+                      Rekor Shift Mingguan: {weeklyHistory.length} pekan (terbaik{' '}
+                      {weeklyHistory[0]?.score.toLocaleString('id-ID') ?? '—'})
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {EASTER_EGGS_CATALOG.filter((egg) =>
+                      !qLower
+                        ? true
+                        : `${egg.title} ${egg.clueText} ${egg.discoveryText}`
+                            .toLowerCase()
+                            .includes(qLower)
+                    ).map((egg) => {
+                      const unlocked = easterEggsFound.includes(egg.id);
+                      return (
+                        <div
+                          key={egg.id}
+                          className={`rounded-lg border p-2.5 text-xs ${
+                            unlocked
+                              ? 'border-[#F5A623]/45 bg-[#0F1423]'
+                              : 'border-[#EAE4D3]/15 bg-[#0F1423]/55 opacity-80'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`font-bold ${
+                                unlocked ? 'text-[#F5A623]' : 'text-[#EAE4D3]/60'
+                              }`}
+                            >
+                              {unlocked ? egg.title : '??? (Rahasia Tersembunyi)'}
+                            </span>
+                            <span className="text-[10px] font-mono text-[#4EF0D0]">
+                              {egg.subject}
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-mono text-[#EAE4D3]/75 mt-1">
+                            {unlocked ? egg.discoveryText : `Petunjuk: ${egg.clueText}`}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {Object.keys(personalRecords).length === 0 ? (

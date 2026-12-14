@@ -957,6 +957,50 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
         (id) => typeof id === 'string' && id.indexOf('tech_warisan_') === 0
       ),
   },
+  // Fase 11: Shift Mingguan & Rahasia Gang (136 total)
+  {
+    id: 'ach_f11_weekly_first',
+    name: 'Rekor Pekan Ini',
+    description: 'Menyelesaikan 1 putaran Shift Mingguan (MSW-) tanpa penalti absen.',
+    category: 'UNIK',
+    rule: (s) => s.weeklyHistory.length >= 1,
+  },
+  {
+    id: 'ach_f11_weekly_veteran',
+    name: 'Tiga Malam Mingguan',
+    description: 'Mencatat minimal 2 skor Shift Mingguan berbeda di catatan pribadi.',
+    category: 'UNIK',
+    rule: (s) =>
+      s.weeklyHistory.length >= 2 || (s.featureTelemetry.weeklyShiftsCompleted ?? 0) >= 2,
+  },
+  {
+    id: 'ach_f11_weekly_master',
+    name: 'Juara Shift Gang',
+    description: 'Mencetak skor Shift Mingguan minimal 950.000 poin.',
+    category: 'BENGKEL',
+    rule: (s) => s.weeklyHistory.some((h) => h.score >= 950_000),
+  },
+  {
+    id: 'ach_f11_egg_first',
+    name: 'Mata Jeli Tengah Malam',
+    description: 'Menemukan Rahasia Gang tersembunyi pertama di sekitar Midnight Solder.',
+    category: 'UNIK',
+    rule: (s) => s.easterEggsFound.length >= 1,
+  },
+  {
+    id: 'ach_f11_egg_half',
+    name: 'Detektif Lampu Neon',
+    description: 'Menemukan minimal 7 dari 14 Rahasia Gang tersembunyi.',
+    category: 'KOLEKSI',
+    rule: (s) => s.easterEggsFound.length >= 7,
+  },
+  {
+    id: 'ach_f11_egg_all',
+    name: 'Penjaga Semua Rahasia',
+    description: 'Mengumpulkan seluruh 14 Rahasia Gang yang tersebar di bengkel dan gang.',
+    category: 'KOLEKSI',
+    rule: (s) => s.easterEggsFound.length >= 14,
+  },
 ];
 
 export const ACHIEVEMENTS_BY_ID: Record<string, AchievementDefinition> =

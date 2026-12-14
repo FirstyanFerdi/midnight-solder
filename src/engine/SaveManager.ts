@@ -240,6 +240,7 @@ export function createInitialGameState(seed = 20261201): GameState {
     activeNightCardId: null,
     lastMorningCardOfferIds: [],
     dailyHistory: [],
+    weeklyHistory: [],
     dailyShiftState: null,
     starsWorkshop: 0,
     unlockedPrestigeItems: [],
@@ -365,6 +366,8 @@ export function createInitialGameState(seed = 20261201): GameState {
       gasTerusAttempts: 0,
       gasTerusSuccess: 0,
       autoCompleteUsed: 0,
+      weeklyShiftsCompleted: 0,
+      easterEggsDiscovered: 0,
     },
     activeCommissions: [],
     commissionHistory: [],
@@ -424,6 +427,8 @@ export function createInitialGameState(seed = 20261201): GameState {
     epilogCache: {},
     priceHistory: {},
     backupSlotsMeta: [],
+    // Save v12 (Fase 11 - Shift Mingguan & Rahasia Gang)
+    easterEggsFound: [],
   };
 }
 
@@ -1262,6 +1267,9 @@ export function migrateSave(raw: SaveFile): SaveFile {
       ? { ...(state.priceHistory as GameState['priceHistory']) }
       : {},
     backupSlotsMeta: Array.isArray(state.backupSlotsMeta) ? [...state.backupSlotsMeta] : [],
+    // Langkah migrasi v11 -> v12 (Fase 11 - Shift Mingguan & Rahasia Gang)
+    weeklyHistory: Array.isArray(state.weeklyHistory) ? [...state.weeklyHistory] : [],
+    easterEggsFound: Array.isArray(state.easterEggsFound) ? [...state.easterEggsFound] : [],
   };
 
   return {

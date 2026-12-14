@@ -221,8 +221,11 @@ export interface NightCardDefinition {
   modifiers: NightCardModifiers;
 }
 
+export type DailyShiftMode = 'DAILY' | 'WEEKLY';
+
 export interface DailyShiftHistoryEntry {
   dateKey: string;
+  mode?: DailyShiftMode;
   seed: number;
   score: number;
   finalMoney: number;
@@ -528,6 +531,9 @@ export interface FeatureTelemetryCounters {
   gasTerusAttempts?: number;
   gasTerusSuccess?: number;
   autoCompleteUsed?: number;
+  // Fase 11 (Shift Mingguan & Rahasia Gang)
+  weeklyShiftsCompleted?: number;
+  easterEggsDiscovered?: number;
 }
 
 // ============================================================
@@ -1261,14 +1267,18 @@ export interface GameState {
   activeNightCardId: string | null;
   lastMorningCardOfferIds: string[];
   dailyHistory: DailyShiftHistoryEntry[];
+  weeklyHistory: DailyShiftHistoryEntry[];
   dailyShiftState: {
     active: boolean;
+    mode?: DailyShiftMode;
     dateKey: string;
     nightIndex: number;
     score: number;
     repairsCount?: number;
     qualitySum?: number;
     challengesCount?: number;
+    weeklyThemeTitle?: string;
+    weeklyRuleText?: string;
   } | null;
   starsWorkshop: number;
   unlockedPrestigeItems: string[];
@@ -1400,6 +1410,8 @@ export interface GameState {
   epilogCache: Record<string, string[]>;
   priceHistory: Partial<Record<ComponentKey, number[]>>;
   backupSlotsMeta: BackupSlotMeta[];
+  // Save v12 (Fase 11 - Shift Mingguan & Rahasia Gang)
+  easterEggsFound: string[];
 }
 
 export type ShopThemeId =
