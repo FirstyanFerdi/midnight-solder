@@ -1131,6 +1131,12 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                       );
                     })}
                   </div>
+                  <div className="rounded bg-[#080B14]/70 border border-[#EAE4D3]/10 px-2.5 py-2 text-[11px] font-mono text-[#EAE4D3]/75 leading-relaxed">
+                    <span className="text-[#4EF0D0] font-bold">Pintasan Veteran: </span>
+                    <code>B</code> Buku Teknisi · <code>M</code> Bisu Musik ·{' '}
+                    <code>F</code> Seduh Kopi/Teh · <code>R</code> Uji Nyala ·{' '}
+                    <code>D</code> Order Berikutnya
+                  </div>
                 </div>
               </div>
             </>

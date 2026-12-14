@@ -5003,6 +5003,7 @@ export const useGameStore = create<GameStore>()(
         }
         const loaded = result.save.state;
         SoundEngine.updateVolumes(loaded.settings);
+        SoundEngine.setMonoAudio(loaded.settings.monoAudio);
         set({
           ...loaded,
           activeQueueCustomerId: null,
@@ -5022,6 +5023,7 @@ export const useGameStore = create<GameStore>()(
         }
         const restored = res.state;
         SoundEngine.updateVolumes(restored.settings);
+        SoundEngine.setMonoAudio(restored.settings.monoAudio);
         set({
           ...restored,
           activeQueueCustomerId: null,

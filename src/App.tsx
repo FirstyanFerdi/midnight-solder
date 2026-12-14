@@ -404,8 +404,14 @@ export function App() {
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement ||
         (e.target instanceof HTMLElement && e.target.dataset.keybindCapture === '1')
       ) {
+        return;
+      }
+      const hasOpenDialog =
+        typeof document !== 'undefined' && Boolean(document.querySelector('[role="dialog"]'));
+      if (hasOpenDialog) {
         return;
       }
       const pressed = normalizeKey(e.key);

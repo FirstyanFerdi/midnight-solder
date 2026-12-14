@@ -8,6 +8,7 @@ import {
   keyOf,
 } from '../../engine/games/ProbeHuntEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
+import { MusicEngine } from '../../engine/MusicEngine';
 import { MiniGameResult } from '../../types/game';
 import { clamp } from '../../utils/math';
 import { getCanvasCoords } from './core/InputAdapter';
@@ -67,6 +68,13 @@ function ProbeHuntCanvas({
   stateRef.current.onProgress = onProgress;
   stateRef.current.onCaption = onCaption;
   stateRef.current.onComplete = onComplete;
+
+  useEffect(() => {
+    MusicEngine.setModuleAudioDuck(true);
+    return () => {
+      MusicEngine.setModuleAudioDuck(false);
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;

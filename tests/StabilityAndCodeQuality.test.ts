@@ -93,9 +93,23 @@ describe('Stabilitas Kode & Kontrak MiniGameRegistry Tanpa any', () => {
       );
     }
     expect(appText).toContain('skip-animations');
+    expect(appText).toContain('HTMLSelectElement');
+    expect(appText).toContain("querySelector('[role=\"dialog\"]')");
 
     const cssText = fsMod.readFileSync(pathMod.join(root, 'src', 'index.css'), 'utf8');
     expect(cssText).toContain('.skip-animations');
     expect(cssText).toContain(':focus-visible');
+
+    const audioCtrlText = fsMod.readFileSync(
+      pathMod.join(root, 'src', 'components', 'hud', 'AudioControls.tsx'),
+      'utf8'
+    );
+    expect(audioCtrlText.match(/Pintasan Veteran:/g)?.length).toBe(1);
+
+    const probeText = fsMod.readFileSync(
+      pathMod.join(root, 'src', 'components', 'minigames', 'ProbeHuntGame.tsx'),
+      'utf8'
+    );
+    expect(probeText).toContain('setModuleAudioDuck');
   });
 });
