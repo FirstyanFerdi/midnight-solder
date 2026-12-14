@@ -1,4 +1,5 @@
 import { WorkbenchTool, WorkshopStyleId, MiniGameType } from '../types/game';
+import { XP_LEVEL_BALANCE } from './balance';
 import type { TechniqueModifiers } from './techniques';
 
 export interface WorkshopStyleEffects {
@@ -129,7 +130,7 @@ export const WORKSHOP_STYLES: readonly WorkshopStyleDefinition[] = [
       {
         id: 'mc_6',
         rank: 6,
-        minLevel: 11,
+        minLevel: 10,
         name: 'Ritme Tengah Malam',
         description: 'Tambahan tip +3% dan +3 Fokus awal setiap malam buka.',
         effects: { tipBonusRate: 0.03, startingFocusDelta: 3 },
@@ -187,7 +188,7 @@ export const WORKSHOP_STYLES: readonly WorkshopStyleDefinition[] = [
       {
         id: 'py_6',
         rank: 6,
-        minLevel: 11,
+        minLevel: 10,
         name: 'Nada Sejati',
         description: 'Pelanggan memuji suara jernih: tip +4% dan zona emas solder +5%.',
         effects: { tipBonusRate: 0.04, solderGoldZoneDelta: 0.05 },
@@ -245,7 +246,7 @@ export const WORKSHOP_STYLES: readonly WorkshopStyleDefinition[] = [
       {
         id: 'rs_6',
         rank: 6,
-        minLevel: 11,
+        minLevel: 10,
         name: 'Penjaga Pusaka',
         description: 'Tip penghargaan +4% dan XP perbaikan +4%.',
         effects: { tipBonusRate: 0.04, xpBonusRate: 0.04 },
@@ -303,7 +304,7 @@ export const WORKSHOP_STYLES: readonly WorkshopStyleDefinition[] = [
       {
         id: 'pg_6',
         rank: 6,
-        minLevel: 11,
+        minLevel: 10,
         name: 'Cap Pengrajin',
         description: 'Pelanggan menghargai karya unik: tip +3% dan XP +4%.',
         effects: { tipBonusRate: 0.03, xpBonusRate: 0.04 },
@@ -603,7 +604,15 @@ export function validateWorkshopStylesData(): { valid: boolean; errors: string[]
     }
     for (const p of style.perks) {
       if (seenPerk.has(p.id)) errors.push(`Perk ID duplikat: ${p.id}`);
+      if (p.minLevel < 1 || p.minLevel > XP_LEVEL_BALANCE.maxLevel) {
+        errors.push(`Perk ${p.id} minLevel ${p.minLevel} di luar batas Level 1..${XP_LEVEL_BALANCE.maxLevel}.`);
+      }
       seenPerk.add(p.id);
+    }
+  }
+  for (const mod of TOOL_LOADOUT_MODS) {
+    if (mod.unlockLevel && mod.unlockLevel > XP_LEVEL_BALANCE.maxLevel) {
+      errors.push(`Mod ${mod.id} unlockLevel ${mod.unlockLevel} melebihi batas maxLevel.`);
     }
   }
   if (LEGACY_TECHNIQUES.length !== 6) {

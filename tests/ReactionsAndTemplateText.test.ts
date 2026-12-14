@@ -5,7 +5,7 @@ import { MEMORY_FRAGMENTS, validateMemoriesRegistry } from '../src/data/memories
 import { NIGHT_EVENTS, validateNightEventsRegistry } from '../src/data/nightEvents';
 import { RADIO_SEGMENTS, validateRadioRegistry } from '../src/data/radio/segments';
 import { CONTEXTUAL_REACTIONS, validateReactionsRegistry } from '../src/data/reactions';
-import { pickContextualReaction } from '../src/engine/ReactionsEngine';
+import { collectActiveReactionTags, pickContextualReaction } from '../src/engine/ReactionsEngine';
 import {
   composeTemplateText,
   getTemplateCombinationCount,
@@ -17,7 +17,25 @@ describe('Komentar Kontekstual, TemplateText & Ekspansi Konten Teks (M7)', () =>
     const val = validateReactionsRegistry();
     expect(val.valid).toBe(true);
     expect(val.errors).toEqual([]);
-    expect(CONTEXTUAL_REACTIONS.length).toBeGreaterThanOrEqual(150);
+    expect(CONTEXTUAL_REACTIONS.length).toBeGreaterThanOrEqual(174);
+
+    const tags = collectActiveReactionTags({
+      shopTheme: 'AMBER_KLASIK',
+      ambienceScore: 76,
+      weather: 'HEAVY_RAIN',
+      hasDecorEquipped: true,
+      hasCatBaut: true,
+      hasTapePlaying: true,
+      hasEtalaseHeirloom: true,
+      hasCraftShelf: true,
+      flowLevel: 4,
+      activeSeasonId: 'MUSIM_HAJATAN',
+      seed: 101,
+      interactionTick: 1,
+    });
+    expect(tags).toContain('CRAFT_SHELF');
+    expect(tags).toContain('HIGH_FLOW');
+    expect(tags).toContain('SEASON_ACTIVE');
 
     let history: string[] = [];
     const seen10: string[] = [];

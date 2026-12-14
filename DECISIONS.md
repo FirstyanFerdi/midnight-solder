@@ -306,3 +306,7 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 
 72. **Caching Offscreen 3 Gradien `RainCanvas.tsx`**
     - `RainCanvas.tsx` membekukan `backdrop`, `neonGlow`, dan `fogOverlay` + 52 titik embun ke buffer offscreen (`buildRainStaticLayers`) yang hanya diregenerasi pada inisialisasi dan event `resize`, serta memprakomputasi `Drop.strokeStyle` agar render loop bebas dari `createRadialGradient` maupun alokasi string `rgba(...)` per rintik hujan per frame.
+
+73. **Perbaikan Ambang Level Perk Rank-6 & Sinergi Reaksi Rak Pajangan/Aliran/Musim**
+    - Audit batas level (`XP_LEVEL_BALANCE.maxLevel = 10`) menemukan seluruh perk Rank-6 pada 4 Gaya Bengkel (`mc_6`, `py_6`, `rs_6`, `pg_6`) sebelumnya mensyaratkan `minLevel: 11` sehingga tidak pernah bisa dibuka; seluruhnya diperbaiki menjadi `minLevel: 10` dan divalidasi oleh `validateWorkshopStylesData()`.
+    - `ReactionsEngine` kini membaca keberadaan Rak Pajangan (`CRAFT_SHELF`), Aliran `>= 3` (`HIGH_FLOW`), dan Musim Gang aktif (`SEASON_ACTIVE`) dengan `+18` dialog baru (`156 -> 174`), menjaga 100% keterikatan organik antar sistem.

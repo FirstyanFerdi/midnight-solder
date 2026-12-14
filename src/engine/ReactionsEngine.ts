@@ -11,6 +11,9 @@ export interface ReactionContextInput {
   hasCatBaut: boolean;
   hasTapePlaying: boolean;
   hasEtalaseHeirloom: boolean;
+  hasCraftShelf?: boolean;
+  flowLevel?: number;
+  activeSeasonId?: string | null;
   lastResultTier?: QualityTier;
   customerTrait?: CustomerTrait;
   seed: number;
@@ -30,6 +33,9 @@ export function collectActiveReactionTags(input: ReactionContextInput): Reaction
   if (input.hasCatBaut) tags.push('CAT_BAUT');
   if (input.hasTapePlaying) tags.push('TAPE_PLAYING');
   if (input.hasEtalaseHeirloom) tags.push('ETALASE_HEIRLOOM');
+  if (input.hasCraftShelf) tags.push('CRAFT_SHELF');
+  if ((input.flowLevel ?? 0) >= 3) tags.push('HIGH_FLOW');
+  if (input.activeSeasonId) tags.push('SEASON_ACTIVE');
   if (input.lastResultTier === 'MASTERWORK' || input.lastResultTier === 'FUNCTIONAL') {
     tags.push('RESULT_GOOD');
   } else if (input.lastResultTier === 'SHODDY' || input.lastResultTier === 'BOTCHED') {

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { XP_LEVEL_BALANCE } from '../src/data/balance';
 import {
   getToolPatinaMeta,
   LEGACY_TECHNIQUES,
+  TOOL_LOADOUT_MODS,
   TOOL_MOD_SLOTS_PER_TOOL,
   validateWorkshopStylesData,
   WORKSHOP_STYLES,
@@ -37,12 +39,13 @@ describe('Gaya Bengkel, Loadout Alat, Patina, Teknik Warisan & Tren Pasar', () =
       workshopStyle: 'MONTIR_CEPAT',
       level: 1,
     });
-    const lv11Mods = computeWorkshopStyleAndLoadoutModifiers({
+    const lv10Mods = computeWorkshopStyleAndLoadoutModifiers({
       workshopStyle: 'MONTIR_CEPAT',
-      level: 11,
+      level: XP_LEVEL_BALANCE.maxLevel,
     });
-    expect(lv11Mods.screwSpeedDelta).toBeGreaterThan(lv1Mods.screwSpeedDelta);
-    expect(lv11Mods.tipBonusRate).toBeGreaterThan(0);
+    expect(lv10Mods.screwSpeedDelta).toBeGreaterThan(lv1Mods.screwSpeedDelta);
+    expect(lv10Mods.tipBonusRate).toBeGreaterThan(0);
+    expect(lv10Mods.startingFocusDelta).toBeGreaterThan(0);
 
     const eff = getEffectiveStats([], 0, {
       workshopStyle: 'PENGRAJIN',
@@ -127,5 +130,34 @@ describe('Gaya Bengkel, Loadout Alat, Patina, Teknik Warisan & Tren Pasar', () =
 
     const svgPts = buildMarketSparklinePoints(hist.solderTin, 60, 20);
     expect(svgPts.split(' ')).toHaveLength(MAX_PRICE_HISTORY_DAYS);
+  });
+
+  it('seluruh perk Rank 1-6 Gaya Bengkel terjangkau hingga maxLevel=10 dan semua Teknik Warisan / Mod Alat punya trade-off nyata', () => {
+    for (const style of WORKSHOP_STYLES) {
+      for (const perk of style.perks) {
+        expect(perk.minLevel).toBeGreaterThanOrEqual(1);
+        expect(perk.minLevel).toBeLessThanOrEqual(XP_LEVEL_BALANCE.maxLevel);
+      }
+    }
+
+    for (const lt of LEGACY_TECHNIQUES) {
+      expect(lt.tradeOffText.trim().length).toBeGreaterThan(3);
+      const hasCost =
+        lt.modifiers.xpMultiplier < 1 || (lt.modifiers.goldZoneWidthScale ?? 1) < 1;
+      expect(hasCost, `Teknik Warisan ${lt.id} harus memiliki trade-off mekanik`).toBe(true);
+    }
+
+    for (const mod of TOOL_LOADOUT_MODS) {
+      expect(mod.tradeOffText.trim().length).toBeGreaterThan(3);
+      const e = mod.effects;
+      const hasDownside =
+        (e.patienceDelta ?? 0) < 0 ||
+        (e.screwSpeedDelta ?? 0) < 0 ||
+        (e.brushCleanDelta ?? 0) < 0 ||
+        (e.solderGoldZoneDelta ?? 0) < 0 ||
+        (e.solderSpeedScaleDelta ?? 0) < 0 ||
+        (e.focusDecayDelta ?? 0) > 0;
+      expect(hasDownside, `Mod alat ${mod.id} harus memiliki imbal balik nyata`).toBe(true);
+    }
   });
 });

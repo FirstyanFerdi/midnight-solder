@@ -8,6 +8,9 @@ export type ReactionTag =
   | 'CAT_BAUT'
   | 'TAPE_PLAYING'
   | 'ETALASE_HEIRLOOM'
+  | 'CRAFT_SHELF'
+  | 'HIGH_FLOW'
+  | 'SEASON_ACTIVE'
   | 'RESULT_GOOD'
   | 'RESULT_RECOVER';
 
@@ -213,6 +216,30 @@ export const CONTEXTUAL_REACTIONS: readonly ContextualReaction[] = [
   { id: 'rx_res_rec_5', tags: ['RESULT_RECOVER'], text: 'Nggak usah terburu-buru dengan barangku; yang penting teliti dan santai.' },
   { id: 'rx_res_rec_6', tags: ['RESULT_RECOVER'], text: 'Sesekali meleset itu wajar; bengkel ini tetap jauh lebih bisa diandalkan daripada buang beli baru.' },
   { id: 'rx_res_rec_7', tags: ['RESULT_RECOVER'], text: 'Ambil jeda dua detik, seduh air hangat—mesin pun tahu kapan teknisi sedang sabar.' },
+
+  // CRAFT SHELF / RAK PAJANGAN (6)
+  { id: 'rx_craft_1', tags: ['CRAFT_SHELF'], text: 'Benda rakitan kecil di rak depan itu bikinanku sendiri? Detail kabelnya lucu banget!' },
+  { id: 'rx_craft_2', tags: ['CRAFT_SHELF'], text: 'Rak pajanganmu mulai kelihatan seperti pameran penemuan kecil di pojok kota.' },
+  { id: 'rx_craft_3', tags: ['CRAFT_SHELF'], preferredTraits: ['SANTAI'], text: 'Gadget mungil dari komponen bekas di konter itu membuktikan nggak semua sisa harus dibuang.' },
+  { id: 'rx_craft_4', tags: ['CRAFT_SHELF'], text: 'Kalau ada yang cocok di kantong sebelum pulang, boleh juga nanti kuangkut satu dari rak pajangan.' },
+  { id: 'rx_craft_5', tags: ['CRAFT_SHELF'], text: 'Lampu indikator karya rakitanmu di sebelah kasir kerlap-kerlipnya adem di mata.' },
+  { id: 'rx_craft_6', tags: ['CRAFT_SHELF'], text: 'Kreatif juga memanfaatkan barang kanibalan jadi pernak-pernik hidup di atas meja konter.' },
+
+  // HIGH FLOW (6)
+  { id: 'rx_flow_1', tags: ['HIGH_FLOW'], text: 'Wah, tanganmu lagi nyetel banget malam ini ya? Dari luar saja kelihatan ritmenya rapi.' },
+  { id: 'rx_flow_2', tags: ['HIGH_FLOW'], text: 'Lampu mejamu rasanya ikut hangat pas kamu lagi fokus beruntun begini.' },
+  { id: 'rx_flow_3', tags: ['HIGH_FLOW'], preferredTraits: ['REWEL'], text: 'Tipe kerja yang tenang begini yang bikin pelanggan cerewet sekalipun jadi diam mempercayakan barangnya.' },
+  { id: 'rx_flow_4', tags: ['HIGH_FLOW'], text: 'Lihat cara pegang soldermu malam ini, kayak musisi yang hafal semua kunci gitarnya.' },
+  { id: 'rx_flow_5', tags: ['HIGH_FLOW'], text: 'Aliran kerjamu mulus sekali—semoga barangku ikut ketularan hoki solder sempurna.' },
+  { id: 'rx_flow_6', tags: ['HIGH_FLOW'], text: 'Servis beruntun tanpa panik di tengah hujan begini memang keahlian bengkel jam malam.' },
+
+  // SEASON ACTIVE (6)
+  { id: 'rx_season_1', tags: ['SEASON_ACTIVE'], text: 'Minggu ini suasana gang memang lagi terasa beda ya; banyak orang keluar rumah walau gerimis.' },
+  { id: 'rx_season_2', tags: ['SEASON_ACTIVE'], preferredTraits: ['NOSTALGIA'], text: 'Musim-musim begini barang lama di gudang sering dikeluarin lagi—dan ujungnya mampir ke mejamu.' },
+  { id: 'rx_season_3', tags: ['SEASON_ACTIVE'], text: 'Dari ujung gang sudah terasa ramainya acara pekan ini, untung bengkelmu tetap buka buat darurat.' },
+  { id: 'rx_season_4', tags: ['SEASON_ACTIVE'], text: 'Kalau bukan karena musim gang minggu ini, mungkin radio jadulku nggak bakal turun dari lemari.' },
+  { id: 'rx_season_5', tags: ['SEASON_ACTIVE'], text: 'Warga pada sibuk berbenah sepanjang pekan; suara dengung solder di sini jadi penanda malam aman.' },
+  { id: 'rx_season_6', tags: ['SEASON_ACTIVE'], text: 'Cuaca dan musim boleh berubah-ubah tiap pekan, tapi bau kopi hangat di bengkelmu selalu sama.' },
 ];
 
 export function validateReactionsRegistry(): { valid: boolean; errors: string[] } {
