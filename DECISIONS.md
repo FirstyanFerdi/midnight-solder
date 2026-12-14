@@ -292,3 +292,17 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 
 69. **Code Splitting DAG & Batas Cache Memori (`docs/PERFORMANCE.md`)**
     - Penghapusan impor `MiniGameRegistry` dari `useGameStore.ts` dan pemecahan `vite.config.ts` (`vendor-react`, `vendor-icons`, `data-dialogue`, `data-letters`, `data-world`, `store-state`, `minigames-ui`) menghasilkan `dist/` `1.83 MB` tanpa warning chunk `> 500 kB` atau circular chunk, disertai batas LRU `256` entri di `SpriteFactory.ts`.
+
+---
+
+## Keputusan Tambahan Fase 11 — Gelombang 1 (v1.6-wip)
+
+70. **Kontrak `AnyMiniGameDefinition` & `MiniGameShell` Generik Tanpa `any`**
+    - Untuk menghilangkan ke-7 `eslint-disable @typescript-eslint/no-explicit-any` di `MiniGameRegistry.ts`, `MiniGameShell.tsx`, dan `PracticeRoomModal.tsx` sambil tetap mendukung komponen modul ber-`ComponentClass` ketat React, `src/components/minigames/core/types.ts` mendefinisikan `AnyMiniGameDefinition = MiniGameDefinition<unknown, never>` khusus di registry, sementara `MiniGameShell<TInstance, TRawInput>` dibuat generik agar pemanggilan langsung dengan definisi modul konkret (`SolderingMiniGameDef`, `TweezerSalvageMiniGameDef`, dll.) tetap type-safe tanpa cast `any`.
+
+71. **Karantina Save Rusak & Guard Anti-Overwrite di `saveFilePersistStorage`**
+    - Ketika `STORAGE_KEY` gagal divalidasi saat store Zustand terhidrasi, `SaveManager` mengaktifkan guard modul (`isCorruptSaveOverwriteBlocked()`) dan menyalin muatan mentah ke `CORRUPT_SAVE_QUARANTINE_KEY` (`midnight_solder_corrupt_quarantine_v1`) sehingga `saveFilePersistStorage.setItem` maupun `saveStateToLocalStorage` tidak pernah menimpa save korup akibat mutasi setting/UI sampai pemain memulihkan slot backup, mengimpor JSON baru, atau memilih *Mulai Baru*.
+    - Jika `STORAGE_KEY` berisi versi skema lama (`originalVersion < SAVE_VERSION`), `saveFilePersistStorage.getItem` otomatis mencatat slot backup `Pre-Migrasi` sebelum mengembalikan state termigrasi. Seluruh modal global dan rute dev (`?feel=1`, `?gallery=1`) juga dibungkus `ViewErrorBoundary` mandiri.
+
+72. **Caching Offscreen 3 Gradien `RainCanvas.tsx`**
+    - `RainCanvas.tsx` membekukan `backdrop`, `neonGlow`, dan `fogOverlay` + 52 titik embun ke buffer offscreen (`buildRainStaticLayers`) yang hanya diregenerasi pada inisialisasi dan event `resize`, serta memprakomputasi `Drop.strokeStyle` agar render loop bebas dari `createRadialGradient` maupun alokasi string `rgba(...)` per rintik hujan per frame.

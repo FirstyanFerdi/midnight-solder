@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.6.0-wip] — Fase 11 Gelombang 1: Audit Menyeluruh, Stabilitas & Performa
+
+### Audit & Perencanaan
+- **Audit Penuh & Rencana Prioritas (`docs/AUDIT.md`, `docs/PLAN.md`)**: menginventaris 25 sistem aktual beserta skor & bukti kode, mengukur baseline awal (`dist/` `1.929.354` byte, `70/70` file / `285/285` test), serta menetapkan rencana 2 gelombang + Kontrak Fitur (*Shift Mingguan `MSW-`* & *14 Easter Egg Rahasia Gang*) untuk Gelombang 2.
+
+### Diperbaiki & Dioptimalkan
+- **Stabilitas Kode & Hapus Kode Mati (`MiniGameRegistry.ts`, `MiniGameShell.tsx`, `PracticeRoomModal.tsx`)**: menghapus wrapper mati `JournalModal.tsx`, membasmi seluruh `7× @typescript-eslint/no-explicit-any` lewat `AnyMiniGameDefinition` & `MiniGameShell<TInstance, TRawInput>`, serta menambah cleanup timer unmount pada `CatBautWidget`, `FeelLabPage`, `TapeDeckModal`, dan `WorkbenchView` (`tests/StabilityAndCodeQuality.test.ts`).
+- **Ketahanan Save & Boundary Modal (`SaveManager.ts`, `useGameStore.ts`, `App.tsx`)**: menutup celah Safe Mode overwrite di Zustand `persist` via guard & karantina `CORRUPT_SAVE_QUARANTINE_KEY`, mencatat backup `Pre-Migrasi` otomatis pada `STORAGE_KEY`, serta membungkus `?feel=1`, `?gallery=1`, dan 9 modal global + `SafeModeModal` dalam `ViewErrorBoundary`.
+- **Optimasi Canvas Hujan (`RainCanvas.tsx`, `docs/PERFORMANCE.md`)**: mem-bake 3 `createRadialGradient` dan kabut ke layer offscreen per ukuran jendela (`buildRainStaticLayers`) + pra-hitung `strokeStyle` rintik (`dist/` terukur `1.932.495` byte across 42 berkas, `71/71` file / `289/289` test lulus).
+
+---
+
 ## [1.5.0] — Fase 10: Rebrand "Midnight Solder" & Deepening Pass
 
 ### Diubah & Identitas Baru

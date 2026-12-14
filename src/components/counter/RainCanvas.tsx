@@ -18,13 +18,108 @@ interface Drop {
   len: number;
   speed: number;
   alpha: number;
+  strokeStyle: string;
 }
 
 interface MistBead {
-  x: number;
-  y: number;
+  rx: number;
+  ry: number;
   r: number;
-  alpha: number;
+  fillStyle: string;
+}
+
+interface CachedRainLayers {
+  backdrop: HTMLCanvasElement;
+  neonGlow: HTMLCanvasElement;
+  fogOverlay: HTMLCanvasElement;
+}
+
+function createOffscreenLayer(width: number, height: number): HTMLCanvasElement {
+  const layer = document.createElement('canvas');
+  layer.width = Math.max(1, Math.floor(width));
+  layer.height = Math.max(1, Math.floor(height));
+  return layer;
+}
+
+function buildRainStaticLayers(
+  width: number,
+  height: number,
+  mistBeads: MistBead[],
+  fogAlpha: number,
+  isWeekendRush: boolean
+): CachedRainLayers {
+  const weekendBoost = isWeekendRush ? 1.32 : 1;
+
+  // 1. Latar malam, siluet bangunan, dan pendar amber lampu jalan (statis per ukuran layar)
+  const backdrop = createOffscreenLayer(width, height);
+  const bCtx = backdrop.getContext('2d');
+  if (bCtx) {
+    bCtx.fillStyle = '#0F1423';
+    bCtx.fillRect(0, 0, width, height);
+
+    bCtx.fillStyle = '#0A0E19';
+    bCtx.fillRect(0, height * 0.45, width * 0.28, height * 0.55);
+    bCtx.fillRect(width * 0.32, height * 0.36, width * 0.35, height * 0.64);
+    bCtx.fillRect(width * 0.71, height * 0.5, width * 0.29, height * 0.5);
+
+    const lampGrad = bCtx.createRadialGradient(
+      width * 0.78,
+      height * 0.24,
+      6,
+      width * 0.78,
+      height * 0.24,
+      isWeekendRush ? 200 : 170
+    );
+    lampGrad.addColorStop(0, `rgba(245, 166, 35, ${Math.min(0.42, 0.26 * weekendBoost)})`);
+    lampGrad.addColorStop(1, 'rgba(245, 166, 35, 0)');
+    bCtx.fillStyle = lampGrad;
+    bCtx.fillRect(0, 0, width, height);
+  }
+
+  // 2. Bloom neon cyan (di-komposit memakai globalAlpha untuk efek kedip ringan tanpa re-alloc gradien)
+  const neonGlow = createOffscreenLayer(width, height);
+  const nCtx = neonGlow.getContext('2d');
+  if (nCtx) {
+    const neonGrad = nCtx.createRadialGradient(
+      width * 0.22,
+      height * 0.3,
+      6,
+      width * 0.22,
+      height * 0.3,
+      isWeekendRush ? 185 : 150
+    );
+    neonGrad.addColorStop(0, `rgba(78, 240, 208, ${Math.min(0.45, 0.28 * weekendBoost)})`);
+    neonGrad.addColorStop(1, 'rgba(78, 240, 208, 0)');
+    nCtx.fillStyle = neonGrad;
+    nCtx.fillRect(0, 0, width, height);
+  }
+
+  // 3. Embun kaca jendela & butiran kabut statis
+  const fogOverlay = createOffscreenLayer(width, height);
+  const fCtx = fogOverlay.getContext('2d');
+  if (fCtx) {
+    const fog = fCtx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      width * 0.18,
+      width * 0.5,
+      height * 0.5,
+      width * 0.68
+    );
+    fog.addColorStop(0, 'rgba(234, 228, 211, 0.01)');
+    fog.addColorStop(1, `rgba(200, 220, 230, ${fogAlpha})`);
+    fCtx.fillStyle = fog;
+    fCtx.fillRect(0, 0, width, height);
+
+    for (const bead of mistBeads) {
+      fCtx.fillStyle = bead.fillStyle;
+      fCtx.beginPath();
+      fCtx.arc(bead.rx * width, bead.ry * height, bead.r, 0, Math.PI * 2);
+      fCtx.fill();
+    }
+  }
+
+  return { backdrop, neonGlow, fogOverlay };
 }
 
 function getRainProfile(weather: WeatherType, reduceMotion: boolean) {
@@ -86,6 +181,38 @@ export function RainCanvas({
 
     let width = canvas.clientWidth || 900;
     let height = canvas.clientHeight || 420;
+    canvas.width = width;
+    canvas.height = height;
+
+    const drops: Drop[] = Array.from({ length: profile.dropCount }, () => {
+      const alpha = 0.18 + rng() * 0.36;
+      return {
+        x: rng() * width,
+        y: rng() * height,
+        len: profile.minLen + rng() * (profile.maxLen - profile.minLen),
+        speed: profile.minSpeed + rng() * (profile.maxSpeed - profile.minSpeed),
+        alpha,
+        strokeStyle: `rgba(175, 228, 235, ${alpha.toFixed(3)})`,
+      };
+    });
+
+    const mistBeads: MistBead[] = Array.from({ length: 52 }, () => {
+      const alpha = 0.04 + rng() * 0.1;
+      return {
+        rx: rng(),
+        ry: rng(),
+        r: 1.5 + rng() * 3.5,
+        fillStyle: `rgba(234, 228, 211, ${alpha.toFixed(3)})`,
+      };
+    });
+
+    let layers: CachedRainLayers | null = buildRainStaticLayers(
+      width,
+      height,
+      mistBeads,
+      profile.fogAlpha,
+      isWeekendRush
+    );
 
     const resize = () => {
       if (!canvas) return;
@@ -93,24 +220,15 @@ export function RainCanvas({
       height = canvas.clientHeight || 420;
       canvas.width = width;
       canvas.height = height;
+      layers = buildRainStaticLayers(
+        width,
+        height,
+        mistBeads,
+        profile.fogAlpha,
+        isWeekendRush
+      );
     };
-    resize();
     window.addEventListener('resize', resize);
-
-    const drops: Drop[] = Array.from({ length: profile.dropCount }, () => ({
-      x: rng() * width,
-      y: rng() * height,
-      len: profile.minLen + rng() * (profile.maxLen - profile.minLen),
-      speed: profile.minSpeed + rng() * (profile.maxSpeed - profile.minSpeed),
-      alpha: 0.18 + rng() * 0.36,
-    }));
-
-    const mistBeads: MistBead[] = Array.from({ length: 52 }, () => ({
-      x: rng() * width,
-      y: rng() * height,
-      r: 1.5 + rng() * 3.5,
-      alpha: 0.04 + rng() * 0.1,
-    }));
 
     const nextLightningInterval = () =>
       WEATHER_BALANCE.lightningMinIntervalSec +
@@ -154,51 +272,15 @@ export function RainCanvas({
         flashAlpha = Math.max(0, flashAlpha - dt * 3.4);
       }
 
-      // Latar malam indigo
-      ctx.fillStyle = '#0F1423';
-      ctx.fillRect(0, 0, width, height);
-
-      // Siluet bangunan seberang gang
-      ctx.fillStyle = '#0A0E19';
-      ctx.fillRect(0, height * 0.45, width * 0.28, height * 0.55);
-      ctx.fillRect(width * 0.32, height * 0.36, width * 0.35, height * 0.64);
-      ctx.fillRect(width * 0.71, height * 0.5, width * 0.29, height * 0.5);
-
-      // Bloom lampu jalan amber & neon cyan (lebih terang saat Malam Minggu)
-      const flicker = reduceMotion ? 1 : 0.92 + Math.sin(elapsed * 7.5) * 0.08;
-      const weekendBoost = isWeekendRush ? 1.32 : 1;
-
-      const neonGrad = ctx.createRadialGradient(
-        width * 0.22,
-        height * 0.3,
-        6,
-        width * 0.22,
-        height * 0.3,
-        isWeekendRush ? 185 : 150
-      );
-      neonGrad.addColorStop(
-        0,
-        `rgba(78, 240, 208, ${Math.min(0.45, 0.28 * flicker * weekendBoost)})`
-      );
-      neonGrad.addColorStop(1, 'rgba(78, 240, 208, 0)');
-      ctx.fillStyle = neonGrad;
-      ctx.fillRect(0, 0, width, height);
-
-      const lampGrad = ctx.createRadialGradient(
-        width * 0.78,
-        height * 0.24,
-        6,
-        width * 0.78,
-        height * 0.24,
-        isWeekendRush ? 200 : 170
-      );
-      lampGrad.addColorStop(
-        0,
-        `rgba(245, 166, 35, ${Math.min(0.42, 0.26 * weekendBoost)})`
-      );
-      lampGrad.addColorStop(1, 'rgba(245, 166, 35, 0)');
-      ctx.fillStyle = lampGrad;
-      ctx.fillRect(0, 0, width, height);
+      // Lapisan latar belakang & amber lampu jalan dari cache offscreen (0 gradien baru per frame)
+      if (layers) {
+        ctx.drawImage(layers.backdrop, 0, 0);
+        const flicker = reduceMotion ? 1 : 0.92 + Math.sin(elapsed * 7.5) * 0.08;
+        ctx.save();
+        ctx.globalAlpha = flicker;
+        ctx.drawImage(layers.neonGlow, 0, 0);
+        ctx.restore();
+      }
 
       // Efek kilat di jendela (reduceMotion = kedipan redup lembut tanpa flash terang)
       if (flashAlpha > 0.01) {
@@ -208,47 +290,31 @@ export function RainCanvas({
         ctx.fillRect(0, 0, width, height);
       }
 
-      // Rintik hujan miring
+      // Rintik hujan miring (memakai strokeStyle pra-hitung tanpa alokasi string per rintik)
       ctx.lineCap = 'round';
+      ctx.lineWidth = weather === 'THUNDERSTORM' ? 1.5 : 1.2;
       for (const d of drops) {
         if (!reduceMotion && !pausedRef.current) {
           d.y += d.speed * dt;
           d.x -= d.speed * profile.windSlope * dt;
           if (d.y > height + 24) {
             d.y = -24;
-            d.x = Math.random() * (width + 100);
+            d.x = rng() * (width + 100);
           }
           if (d.x < -24) {
             d.x = width + 10;
           }
         }
-        ctx.strokeStyle = `rgba(175, 228, 235, ${d.alpha})`;
-        ctx.lineWidth = weather === 'THUNDERSTORM' ? 1.5 : 1.2;
+        ctx.strokeStyle = d.strokeStyle;
         ctx.beginPath();
         ctx.moveTo(d.x, d.y);
         ctx.lineTo(d.x - d.len * profile.windSlope, d.y + d.len);
         ctx.stroke();
       }
 
-      // Lapisan embun tipis di tepi kaca jendela
-      const fog = ctx.createRadialGradient(
-        width * 0.5,
-        height * 0.5,
-        width * 0.18,
-        width * 0.5,
-        height * 0.5,
-        width * 0.68
-      );
-      fog.addColorStop(0, 'rgba(234, 228, 211, 0.01)');
-      fog.addColorStop(1, `rgba(200, 220, 230, ${profile.fogAlpha})`);
-      ctx.fillStyle = fog;
-      ctx.fillRect(0, 0, width, height);
-
-      for (const bead of mistBeads) {
-        ctx.fillStyle = `rgba(234, 228, 211, ${bead.alpha})`;
-        ctx.beginPath();
-        ctx.arc(bead.x, bead.y, bead.r, 0, Math.PI * 2);
-        ctx.fill();
+      // Lapisan embun tipis & butiran kaca dari cache offscreen
+      if (layers) {
+        ctx.drawImage(layers.fogOverlay, 0, 0);
       }
     };
 
@@ -257,6 +323,7 @@ export function RainCanvas({
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      layers = null;
     };
   }, [weather, reduceMotion, seed, isWeekendRush]);
 
