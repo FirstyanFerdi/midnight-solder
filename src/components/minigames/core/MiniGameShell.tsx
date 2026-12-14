@@ -118,9 +118,8 @@ function pickResultMicrocopy(result: MiniGameResult): string {
   return 'Agak berliku jalannya, namun barang ini tetap kembali menyala.';
 }
 
-export interface MiniGameShellProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  definition: MiniGameDefinition<any, any>;
+export interface MiniGameShellProps<TInstance = unknown, TRawInput = never> {
+  definition: MiniGameDefinition<TInstance, TRawInput>;
   module: RepairModule;
   orderSeedOffset?: number;
   isPractice?: boolean;
@@ -130,7 +129,7 @@ export interface MiniGameShellProps {
   onClose: () => void;
 }
 
-export function MiniGameShell({
+export function MiniGameShell<TInstance = unknown, TRawInput = never>({
   definition,
   module,
   orderSeedOffset = 0,
@@ -139,7 +138,7 @@ export function MiniGameShell({
   feelOverride,
   onComplete,
   onClose,
-}: MiniGameShellProps) {
+}: MiniGameShellProps<TInstance, TRawInput>) {
   const seed = useGameStore((s) => s.seed);
   const day = useGameStore((s) => s.day);
   const settings = useGameStore((s) => s.settings);

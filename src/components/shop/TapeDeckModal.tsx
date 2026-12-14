@@ -79,6 +79,15 @@ export function TapeDeckModal({ isOpen, onClose }: TapeDeckModalProps) {
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const coverCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
   useModalFocusTrap(isOpen, modalRef, () => {
     setIsPreviewing(false);
     MusicEngine.setPreviewParams(null);
@@ -176,10 +185,22 @@ export function TapeDeckModal({ isOpen, onClose }: TapeDeckModalProps) {
     try {
       await navigator.clipboard?.writeText(shareCodePreview);
       setCopiedCode(true);
-      window.setTimeout(() => setCopiedCode(false), 1800);
+      if (copiedTimerRef.current !== null) {
+      window.clearTimeout(copiedTimerRef.current);
+    }
+    copiedTimerRef.current = window.setTimeout(() => {
+      copiedTimerRef.current = null;
+      setCopiedCode(false);
+    }, 1800);
     } catch {
       setCopiedCode(true);
-      window.setTimeout(() => setCopiedCode(false), 1800);
+      if (copiedTimerRef.current !== null) {
+      window.clearTimeout(copiedTimerRef.current);
+    }
+    copiedTimerRef.current = window.setTimeout(() => {
+      copiedTimerRef.current = null;
+      setCopiedCode(false);
+    }, 1800);
     }
   };
 

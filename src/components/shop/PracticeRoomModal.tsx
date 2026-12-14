@@ -20,7 +20,7 @@ import { MiniGameResult, MiniGameType, RepairModule } from '../../types/game';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 import { getAllMiniGameDefinitions } from '../minigames/core/MiniGameRegistry';
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
-import type { MiniGameDefinition } from '../minigames/core/types';
+import type { AnyMiniGameDefinition } from '../minigames/core/types';
 
 interface PracticeRoomModalProps {
   isOpen: boolean;
@@ -51,8 +51,7 @@ export function PracticeRoomModal({
   const recordPracticeResult = useGameStore((s) => s.recordPracticeResult);
   const dailySpotlight = useMemo(() => getDailySpotlightModule(formatDateKey()), []);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [activeDef, setActiveDef] = useState<MiniGameDefinition<any, any> | null>(null);
+  const [activeDef, setActiveDef] = useState<AnyMiniGameDefinition | null>(null);
   const [selectedVariant, setSelectedVariant] = useState<string>('CLASSIC');
   const [selectedDiff, setSelectedDiff] = useState<1 | 2 | 3>(1);
   const [variantChoiceByType, setVariantChoiceByType] = useState<Record<string, string>>({});
@@ -76,10 +75,7 @@ export function PracticeRoomModal({
 
   const definitions = getAllMiniGameDefinitions().filter((d) => d.canUseInPractice);
 
-  const handleLaunchPractice = (
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    def: MiniGameDefinition<any, any>
-  ) => {
+  const handleLaunchPractice = (def: AnyMiniGameDefinition) => {
     setSelectedVariant(variantChoiceByType[def.id] ?? def.variants[0]?.id ?? 'CLASSIC');
     setSelectedDiff(diffChoiceByType[def.id] ?? 1);
     setActiveDef(def);

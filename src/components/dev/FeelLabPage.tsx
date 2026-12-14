@@ -30,6 +30,15 @@ export function FeelLabPage({ onExit }: FeelLabPageProps) {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const poolRef = useRef<ParticlePool>(new ParticlePool(96));
+  const hitstopTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (hitstopTimerRef.current !== null) {
+        window.clearTimeout(hitstopTimerRef.current);
+      }
+    };
+  }, []);
 
   const currentPreset = presets[selectedType] ?? FEEL_PRESETS_BY_MODULE.SOLDERING;
   const activeDef = definitions.find((d) => d.id === selectedType) ?? definitions[0];
@@ -83,7 +92,13 @@ export function FeelLabPage({ onExit }: FeelLabPageProps) {
     );
     if (currentPreset.hitstopMs > 0) {
       setHitstopFlash(true);
-      window.setTimeout(() => setHitstopFlash(false), currentPreset.hitstopMs);
+      if (hitstopTimerRef.current !== null) {
+      window.clearTimeout(hitstopTimerRef.current);
+    }
+    hitstopTimerRef.current = window.setTimeout(() => {
+      hitstopTimerRef.current = null;
+      setHitstopFlash(false);
+    }, currentPreset.hitstopMs);
     }
   };
 

@@ -63,3 +63,9 @@ export interface MiniGameDefinition<TInstance = unknown, TRawInput = unknown> {
   computeAccuracy: (raw: TRawInput) => number;
   Component: ComponentType<MiniGameRenderProps<TInstance>>;
 }
+
+/**
+ * Definisi mini-game terhapus parameter generiknya untuk dipakai di Registry,
+ * MiniGameShell, dan Ruang Latihan tanpa `any`.
+ */
+export type AnyMiniGameDefinition = MiniGameDefinition<unknown, never>;

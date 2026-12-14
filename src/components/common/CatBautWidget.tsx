@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CAT_BAUT_SPRITE } from '../../art/sprites/catSprites';
 import { getCatSpriteFrameIndex, getCatStateDuration } from '../../engine/CatEngine';
 import { useGameStore } from '../../store/useGameStore';
@@ -21,6 +21,15 @@ export function CatBautWidget({ area }: CatBautWidgetProps) {
   const [animTick, setAnimTick] = useState(0);
   const [heartVisible, setHeartVisible] = useState(false);
   const [bubbleLine, setBubbleLine] = useState<string | null>(null);
+  const heartTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (heartTimerRef.current !== null) {
+        window.clearTimeout(heartTimerRef.current);
+      }
+    };
+  }, []);
 
   const hasCat = ownedUpgrades.includes('kucing_baut');
   const shouldRenderHere =
@@ -70,7 +79,13 @@ export function CatBautWidget({ area }: CatBautWidgetProps) {
     const res = petCat();
     if (!reduceMotion) {
       setHeartVisible(true);
-      window.setTimeout(() => setHeartVisible(false), 900);
+      if (heartTimerRef.current !== null) {
+      window.clearTimeout(heartTimerRef.current);
+    }
+    heartTimerRef.current = window.setTimeout(() => {
+      heartTimerRef.current = null;
+      setHeartVisible(false);
+    }, 900);
     }
     if (res.line) {
       setBubbleLine(res.line);

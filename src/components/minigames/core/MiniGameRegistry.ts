@@ -16,18 +16,17 @@ import { TubeWarmupMiniGameDef } from '../TubeWarmupGame';
 import { TunerDialMiniGameDef } from '../TunerDialGame';
 import { TweezerSalvageMiniGameDef } from '../TweezerSalvageGame';
 import type { MiniGameType, WorkbenchTool } from '../../../types/game';
-import type { MiniGameDefinition } from './types';
+import type { AnyMiniGameDefinition, MiniGameDefinition } from './types';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const REGISTRY = new Map<MiniGameType, MiniGameDefinition<any, any>>();
+const REGISTRY = new Map<MiniGameType, AnyMiniGameDefinition>();
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function registerMiniGame(def: MiniGameDefinition<any, any>): void {
-  REGISTRY.set(def.id, def);
+export function registerMiniGame<TInstance, TRawInput>(
+  def: MiniGameDefinition<TInstance, TRawInput>
+): void {
+  REGISTRY.set(def.id, def as unknown as AnyMiniGameDefinition);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function getMiniGameDefinition(type: MiniGameType): MiniGameDefinition<any, any> | undefined {
+export function getMiniGameDefinition(type: MiniGameType): AnyMiniGameDefinition | undefined {
   return REGISTRY.get(type);
 }
 
@@ -35,8 +34,7 @@ export function hasMiniGame(type: MiniGameType): boolean {
   return REGISTRY.has(type);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function getAllMiniGameDefinitions(): MiniGameDefinition<any, any>[] {
+export function getAllMiniGameDefinitions(): AnyMiniGameDefinition[] {
   return Array.from(REGISTRY.values());
 }
 

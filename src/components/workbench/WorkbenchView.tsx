@@ -172,6 +172,7 @@ export function WorkbenchView() {
   const [holdProgress, setHoldProgress] = useState(0);
   const holdRafRef = useRef<number>(0);
   const sparkTimeoutRef = useRef<number | null>(null);
+  const particleTimersRef = useRef<Set<number>>(new Set());
 
   // Partikel debu, percikan baut & kursor alat kustom (update transform DOM langsung tanpa re-render)
   const [particles, setParticles] = useState<DustParticle[]>([]);
@@ -189,9 +190,14 @@ export function WorkbenchView() {
 
   // Bersihkan rAF hold dan timer percikan jika unmount atau ganti order
   useEffect(() => {
+    const particleTimers = particleTimersRef.current;
     return () => {
       if (holdRafRef.current) window.cancelAnimationFrame(holdRafRef.current);
       if (sparkTimeoutRef.current !== null) window.clearTimeout(sparkTimeoutRef.current);
+      for (const timerId of particleTimers) {
+        window.clearTimeout(timerId);
+      }
+      particleTimers.clear();
     };
   }, []);
 
@@ -267,9 +273,11 @@ export function WorkbenchView() {
     if (!settings.reduceMotion) {
       const id = Date.now() + Math.random();
       setParticles((prev) => [...prev.slice(-8), { id, x: px, y: py }]);
-      window.setTimeout(() => {
+      const particleTimerId = window.setTimeout(() => {
+        particleTimersRef.current.delete(particleTimerId);
         setParticles((prev) => prev.filter((p) => p.id !== id));
       }, 280);
+      particleTimersRef.current.add(particleTimerId);
     }
   };
 
