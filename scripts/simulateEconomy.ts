@@ -55,6 +55,25 @@ import {
   unlockHeirloomToVault,
 } from '../src/engine/HeirloomEngine';
 import { getHeirloomById } from '../src/data/heirlooms';
+import { MYSTERY_CASES_CATALOG } from '../src/data/cases';
+import {
+  createActiveMysteryCase,
+  rollCaseOfferForNight,
+  submitCaseDeduction,
+} from '../src/engine/CaseEngine';
+import {
+  collectEligibleExhibitionItems,
+  evaluateExhibitionShow,
+} from '../src/engine/ExhibitionEngine';
+import {
+  evaluateRivalMatchOutcome,
+  generateRivalMatchRounds,
+  isRivalMatchAvailableToday,
+  pickRivalStyleForDay,
+  scoreAndCompareRivalRound,
+} from '../src/engine/RivalEngine';
+import { buildBrewBuffEffect } from '../src/engine/games/BrewEngine';
+import { rollSkyEventForNight } from '../src/engine/SkyEventEngine';
 import { SCENARIOS_CATALOG } from '../src/data/scenarios';
 import { simulateScenarioBotRates } from '../src/engine/ScenarioEngine';
 import { getWeatherForDay, isWeekendNight } from '../src/engine/WeatherEngine';
@@ -145,6 +164,10 @@ export interface ProfileSimulationSummary {
   avgNightEvents14d: number;
   avgGangWarmth14d: number;
   avgHeirloomsDone21d: number;
+  avgCasesSolved14d: number;
+  avgRivalMatches21d: number;
+  avgExhibitions21d: number;
+  avgSkyEvents21d: number;
   minEndingMoney14d: number;
   maxEndingMoney14d: number;
 }
@@ -193,6 +216,10 @@ export function simulateProfileRuns(
   let sumNightEvents = 0;
   let sumWarmth = 0;
   let sumHeirloomsDone21d = 0;
+  let sumCasesSolved14d = 0;
+  let sumRivalMatches21d = 0;
+  let sumExhibitions21d = 0;
+  let sumSkyEvents21d = 0;
   let minEnd = Number.POSITIVE_INFINITY;
   let maxEnd = Number.NEGATIVE_INFINITY;
   const allowedModuleSet = new Set<MiniGameType>(ALL_WORKBENCH_MODULE_TYPES);
@@ -228,6 +255,15 @@ export function simulateProfileRuns(
         const spotList = ['pos_ronda', 'warung_rokok', 'kios_fotokopi', 'bengkel_motor', 'kos_mira'] as const;
         const chosenSpot = spotList[day % spotList.length];
         state.neighborhoodWarmth = applySpotWarmth(state.neighborhoodWarmth, chosenSpot, 1);
+      }
+
+      // Fase 12: Ritual Seduh (BREW) pagi/sore opsional (nol biaya/eksploit kas)
+      if (profileId !== 'pemula' && day % 2 === 1) {
+        const brewAcc = profileId === 'ahli' ? 93 : 82;
+        state.brewState.activeBuff = buildBrewBuffEffect('KOPI_TUBRUK', brewAcc, state.perks?.seduhan_cermat ?? 0);
+        state.brewState.brewsCompletedTotal += 1;
+      } else {
+        state.brewState.activeBuff = null;
       }
 
       // Magang Sore Dimas jika memenuhi syarat
@@ -638,6 +674,89 @@ export function simulateProfileRuns(
       const elec = calculateDailyElectricity(state.ownedUpgrades, highPowerUsed);
       state.money = Math.max(0, state.money - elec);
 
+      // Fase 12: Tawaran Kasus Misteri ("Berkas Gang") tanpa eksploit uang
+      const caseOffer = rollCaseOfferForNight({
+        state,
+        catalog: MYSTERY_CASES_CATALOG,
+        hasMainStoryArcTonight: day === 7 || day === 14,
+      });
+      if (caseOffer && profileId !== 'pemula') {
+        const ac = createActiveMysteryCase(caseOffer, day);
+        const solved = submitCaseDeduction(ac, caseOffer, caseOffer.correctHypothesisId);
+        state.casesSolved.push({
+          caseId: caseOffer.id,
+          daySolved: day,
+          viaDeduction: solved.isCorrect,
+          wrongGuesses: 0,
+          evidenceUsedCount: 2,
+        });
+        state.lastCaseOfferDay = day;
+      }
+
+      // Fase 12: Peristiwa Langit opsional
+      const skyEv = rollSkyEventForNight({
+        seed,
+        day,
+        lastSkyEventDay: state.lastSkyEventDay,
+        skyEventsSeen: state.skyEventsSeen,
+      });
+      if (skyEv) {
+        state.lastSkyEventDay = day;
+        if (!state.skyEventsSeen.includes(skyEv.id)) {
+          state.skyEventsSeen.push(skyEv.id);
+        }
+      }
+
+      // Fase 12: Lomba Servis Bang Jarot (Malam Minggu / Endless, nol taruhan kas)
+      const rivalAvail = isRivalMatchAvailableToday({
+        day,
+        endlessMode: state.endlessMode,
+        hasActiveSeason: false,
+        lastMatchDay: state.rivalState.lastMatchDay,
+      });
+      if (rivalAvail.available && profileId !== 'pemula' && day % 7 === 0) {
+        const rounds = generateRivalMatchRounds(seed, day, state.rivalState.matchesPlayed, state.level);
+        const style = pickRivalStyleForDay(seed, day, state.rivalState.matchesPlayed);
+        const comparisons = rounds.map(
+          (r) =>
+            scoreAndCompareRivalRound({
+              roundSpec: r,
+              playerQ: profileId === 'ahli' ? 91 : 80,
+              playerDurationSec: profileId === 'ahli' ? 14 : 18,
+              playerCleanliness: 92,
+              recentPlayerQ: state.rivalState.recentPlayerQ,
+              style,
+              recordedAtDay: day,
+            }).comparison
+        );
+        const mOut = evaluateRivalMatchOutcome({
+          stateBefore: state.rivalState,
+          rounds: comparisons,
+          style,
+          day,
+          seed,
+          isSeasonMatch: false,
+        });
+        state.rivalState = mOut.nextRivalState;
+      }
+
+      // Fase 12: Pameran Gang Endless (H16 & H20, nol uang eksploit)
+      if (profileId !== 'pemula' && (day === 16 || day === 20)) {
+        const items = collectEligibleExhibitionItems(state, state.photoAlbum);
+        if (items.length > 0) {
+          const exOut = evaluateExhibitionShow({
+            state,
+            themeId: 'cahaya_hujan',
+            slots: items.slice(0, 6),
+            seed: seed + day,
+          });
+          state.exhibitionState.exhibitionsHeld += 1;
+          if (!state.exhibitionState.ribbonsEarned.includes(exOut.entry.ribbonId)) {
+            state.exhibitionState.ribbonsEarned.push(exOut.entry.ribbonId);
+          }
+        }
+      }
+
       if (day === 7) {
         const rent7 = calculateRentDue(7, state.debt, false, state.difficultyPreset, 0);
         if (state.money >= rent7) {
@@ -668,12 +787,16 @@ export function simulateProfileRuns(
         sumCommissions += commissionsDone14d;
         sumNightEvents += nightEvents14d;
         sumWarmth += computeNeighborhoodBonuses(state.neighborhoodWarmth).totalWarmth;
+        sumCasesSolved14d += state.casesSolved.length;
         if (state.money < minEnd) minEnd = state.money;
         if (state.money > maxEnd) maxEnd = state.money;
       }
 
       if (day === 21) {
         sumHeirloomsDone21d += state.etalaseHeirloomIds.length;
+        sumRivalMatches21d += state.rivalState.matchesPlayed;
+        sumExhibitions21d += state.exhibitionState.exhibitionsHeld;
+        sumSkyEvents21d += state.skyEventsSeen.length;
         const rent21 = calculateRentDue(21, state.debt, true, state.difficultyPreset, 0);
         if (state.money >= rent21) {
           state.money -= rent21;
@@ -702,6 +825,10 @@ export function simulateProfileRuns(
     avgNightEvents14d: Math.round((sumNightEvents / runs) * 10) / 10,
     avgGangWarmth14d: Math.round((sumWarmth / runs) * 10) / 10,
     avgHeirloomsDone21d: Math.round((sumHeirloomsDone21d / runs) * 10) / 10,
+    avgCasesSolved14d: Math.round((sumCasesSolved14d / runs) * 10) / 10,
+    avgRivalMatches21d: Math.round((sumRivalMatches21d / runs) * 10) / 10,
+    avgExhibitions21d: Math.round((sumExhibitions21d / runs) * 10) / 10,
+    avgSkyEvents21d: Math.round((sumSkyEvents21d / runs) * 10) / 10,
     minEndingMoney14d: Number.isFinite(minEnd) ? minEnd : 0,
     maxEndingMoney14d: Number.isFinite(maxEnd) ? maxEnd : 0,
   };

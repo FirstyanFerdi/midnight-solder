@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.7.0] — Fase 12: Misteri, Rivalitas & Pameran
+
+### Ditambahkan
+- **Kasus Misteri *"Berkas Gang"* (`CaseEngine.ts`, `EvidenceBoardModal.tsx`, `data/cases/*`)**: **24 kasus standar + 6 Kasus Dingin**, 5 alat penyelidikan (*Wawancara*, *Telinga & Hidung* ber-6 profil audio/bau sintetis, *Tes Isolasi*, *Skema Lusuh* pada `PROBE_HUNT`/`COLOR_CODE`/`FLOW_TILES`, *Riwayat*), solver kendala matematis deterministik (`CaseEngine.test.ts`), Papan Bukti *keyboard-first* bebas ketergantungan warna, petunjuk lembut otomatis bila salah >= 2 kali + jalur *Trial & Error* lunak, 5 Peringkat Detektif Gang, **30 Kenangan khusus**, serta **10 surat terima kasih** tanpa menggantikan slot pelanggan utama.
+- **Rival Ramah *Bang Jarot* & Musim Rivalitas (`RivalEngine.ts`, `RivalMatchModal.tsx`, `jarotSprites.ts`, `dialogue/jarot.ts`, `letters/jarotLetters.ts`)**: tokoh rival flamboyan ber-`isMainCast: false`, sprite piksel + 3 ekspresi potret, mini-arc 3 babak + surat + pedagang rotasi + titik ke-9 Peta Gang `bengkel_jarot` + epilog *Satu Musim Kemudian*, Lomba Servis 3 ronde dengan *rubber-banding* adaptif (`85–105%`) & hantu sintetis, Musim Rivalitas 5 lomba (3 gelar), serta Teknik uji coba fail-forward `"Saran dari Jarot"` saat kalah terhormat.
+- **Pameran Gang & Mode Foto Polaroid (`ExhibitionEngine.ts`, `ExhibitionModal.tsx`, `PhotoTagger.ts`, `PhotoStorage.ts`, `PhotoModeModal.tsx`, `exhibitionTaste.ts`)**: Mode Foto 3 sudut (`Counter`/`Workbench`/`Etalase`), 6 filter, 8 bingkai, 14 stiker, **20 Permintaan Foto**, penyimpanan terpisah `PHOTO_STORAGE_KEY` + IndexedDB ber-LRU pelindung foto Pameran + unduh PNG `canvas.toBlob`, serta Pameran Gang 6 slot (9 tema, 14 arketipe tamu + tokoh utama, **>1.080 variasi komentar prosedural**, dan 4 Pita Gang).
+- **Paket Pemanis (`SkyEventEngine.ts`, `skyEvents.ts`, `BrewEngine.ts`, `BrewGame.tsx`, `bautEvolution.ts`, `CatEngine.ts`, `CatBautWidget.tsx`)**: **8 Peristiwa Langit** aman fotosensitif (setiap 12–20 malam, lewat Hari 14, +8 Kenangan langit), modul pluggable ke-18 **`BREW` (*Ritual Seduh*: Kopi Tubruk, Teh Tubruk, Wedang Jahe — 200 seed × 3 tingkat)**, serta **Baut Berkembang** (4 kepribadian, 16 kostum, 10 trik 1×/malam, dan kunjungan anak kucing *Kecil* kosmetik tanpa lapar/sakit/kematian).
+- **Hub Terpadu, Peningkatan Lencana & Teknik, Telemetri `v1.7.0` (`TechnicianBookModal.tsx`, `LedgerModal.tsx`, `achievements.ts`, `techniques.ts`, `TelemetryEngine.ts`, `SaveManager.ts`)**: 5 tab baru Buku Teknisi (*Berkas Gang*, *Rivalitas*, *Pameran*, *Album Foto*, *Pengamat Langit*), teaser & statistik malam di `LedgerModal`, **+36 Lencana (`172` total)**, **+12 Teknik seimbang (`48` total di seluruh 18 modul)**, penguatan `seduhan_cermat`, Save `v13`, serta `sim:economy 200` + simulasi 1.000 lomba (`RivalEngine.test.ts`).
+
+---
+
 ## [1.6.0] — Fase 11: Audit Menyeluruh & Penyempurnaan
 
 ### Audit, Ketahanan & Performa

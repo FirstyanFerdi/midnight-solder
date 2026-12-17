@@ -333,3 +333,18 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 77. **Model Solver Kendala Kasus Misteri (`CaseEngine.solveCaseConstraints`)**
     - Setiap `MysteryCaseSpec` menggunakan relasi eksplisit per kartu bukti (`supportsIds`, `weakensIds`, `eliminatesIds` dengan penanda ikon + teks agar aksesibel buta warna). Solver memastikan: (a) hanya tepat 1 hipotesis tersisa setelah eliminasi seluruh bukti, (b) bukti non-pengecoh tidak boleh mencoret atau melemahkan solusi benar, (c) satu kartu bukti tunggal tidak boleh langsung mengeliminasi seluruh kandidat salah sekaligus, dan (d) teks gejala maupun kartu tidak membocorkan label jawaban secara harfiah.
     - Bila pemain gagal pada puzzle Skema Lusuh, `investigateCaseWithTool` menghasilkan bukti `FUZZY` sebagai kegagalan lunak, dan pemain selalu dapat memilih jalur *Trial & Error* kapan saja tanpa penalti reputasi maupun kehilangan progres cerita.
+
+78. **Rubber-Banding Adaptif Lomba Servis Bang Jarot (`85–105%`) & Hadiah Kalah Terhormat (`RivalEngine.ts`)**
+    - Kinerja hantu sintetis Bang Jarot menskalakan keahliannya mengikuti rata-rata 10 order terakhir pemain (`recentPlayerQ`) pada rentang `85–105%` dengan penyeimbang lembut agar simulasi 1.000 lomba (`simulateRivalMatchSeries`) menjaga peluang menang pemula `25–45%`, biasa `40–60%`, dan ahli `55–75%` tanpa rentetan kalah/menang ekstrem. Lomba selalu gratis tanpa taruhan uang, dan kekalahan tetap memberikan Teknik uji coba `"Saran dari Jarot"` 1 hari + XP.
+
+79. **Penyimpanan Gambar Foto Terpisah (`PhotoStorage.ts`) & Ekonomi Non-Eksploit Pameran Gang (`ExhibitionEngine.ts`)**
+    - Metadata ringan foto (`<= 60` entri) tinggal di `GameState.photoAlbum`, sedangkan payload data URL disimpan di `PHOTO_STORAGE_KEY` (`midnight_solder_photos_v1`) + cerminan IndexedDB dengan mekanisme pemangkasan LRU yang melindungi foto berflag `featuredInExhibition` serta penanganan aman `QuotaExceededError`. Pameran Gang memberi Pita, XP, Poin Tangga, Kenangan, dan Kehangatan Gang (tanpa imbalan uang tunai besar) agar tidak menjadi eksploit ekonomi.
+
+80. **Pemisahan Registri `BREW` (`REGISTERED_MINI_GAME_TYPES` vs `ALL_WORKBENCH_MODULE_TYPES`) & Audit `18` Feel Presets**
+    - Modul ke-18 `BREW` (*Ritual Seduh*) memakai penuh kontrak `MiniGameDefinition`, `InputAdapter`, `MiniGameShell`, `MasteryEngine`, `PracticeRoomModal`, dan `FEEL_PRESETS_BY_MODULE` (`validateFeelPresetsRegistry` diperbarui ke `18` modul), tetapi sengaja tidak dimasukkan ke `ALL_WORKBENCH_MODULE_TYPES` agar `VarietyDirector` tidak pernah menugaskan seduh kopi untuk memperbaiki perangkat elektronik pelanggan.
+
+81. **Peristiwa Langit Ramah Fotosensitif (`SkyEventEngine.ts`) & Baut Berkembang Bebas Hukuman (`CatEngine.ts`, `bautEvolution.ts`)**
+    - Ke-8 *Peristiwa Langit* tampil lembut sebagai lapisan jendela ber-alpha stabil di `CounterSceneCanvas.tsx` (selama 12–20 malam antarkejadian, melewati Hari 14) tanpa kilatan berfrekuensi tinggi, sedangkan *Baut Berkembang* memakai hitungan interaksi positif (*pet*, kostum, trik `1×/malam`, dan kunjungan anak kucing *Kecil* kosmetik) dengan larangan keras metrik lapar, sakit, ataupun kematian.
+
+82. **Integrasi M11: +36 Lencana (`172`), +12 Teknik Modul Lanjutan (`48`), & Telemetri Lokal `v1.7.0`**
+    - Seluruh 6 modul lanjutan (`REFLOW`, `TWEEZER_SALVAGE`, `LENS_WIPE`, `RUST_SCRUB`, `COIL_WINDING`, `BREW`) masing-masing memperoleh 2 Teknik seimbang (`TECHNIQUES_CATALOG` `36 -> 48`, bebas dominasi matematis); `seduhan_cermat` kini ikut memperkuat `buildBrewBuffEffect`; `ACHIEVEMENTS` bertambah 36 lencana (`136 -> 172`); dan `TelemetryEngine.serializeTelemetryLogs` (`v1.7.0`) mengekspor `fase12Summary` secara 100% lokal opt-in.

@@ -107,6 +107,29 @@ import {
 } from '../src/engine/TelemetryEngine';
 import { evaluateTutorialProgress } from '../src/engine/TutorialEngine';
 import { getWeatherForDay, isWeekendNight } from '../src/engine/WeatherEngine';
+import { MYSTERY_CASES_CATALOG } from '../src/data/cases';
+import { SKY_EVENTS_CATALOG } from '../src/data/skyEvents';
+import {
+  createActiveMysteryCase,
+  investigateCaseWithTool,
+  rollCaseOfferForNight,
+  submitCaseDeduction,
+} from '../src/engine/CaseEngine';
+import {
+  evaluateRivalMatchOutcome,
+  generateRivalMatchRounds,
+  pickRivalStyleForDay,
+  scoreAndCompareRivalRound,
+} from '../src/engine/RivalEngine';
+import {
+  collectEligibleExhibitionItems,
+  evaluateExhibitionShow,
+} from '../src/engine/ExhibitionEngine';
+import { buildPhotoAriaDescription, derivePhotoTags } from '../src/engine/PhotoTagger';
+import { rollSkyEventForNight } from '../src/engine/SkyEventEngine';
+import { buildBrewBuffEffect, computeBrewAccuracy, generateBrewInstance } from '../src/engine/games/BrewEngine';
+import { performBautTrick, syncBautEvolutionProgress } from '../src/engine/CatEngine';
+import { createSeededRng } from '../src/utils/rng';
 
 describe('Playthrough 14 Hari & Performa Simulasi', () => {
   it('completes a full 14-day playthrough across tutorial, storms, blackout, Malam Minggu, Cat Baut, rent, ending & save v5', () => {
@@ -917,5 +940,224 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     );
     expect(migrated.ok).toBe(true);
     expect(migrated.save?.version).toBe(SAVE_VERSION);
+  });
+
+  it('menjalankan siklus Fase 12 penuh 21 hari tanpa menggeser 3 ending cerita utama dan migrasi save v12 -> v13', () => {
+    let state = createInitialGameState(2027);
+    state.ownedUpgrades.push('kucing_baut');
+
+    // Simulasi arc cerita untuk Ending A sambil memainkan seluruh sistem Fase 12
+    state.day = 1;
+    state = applyEffects(STORY_DIALOGUES.sari_arc1_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.sari_arc1_handover.effects, { ...state, lastResultTier: 'MASTERWORK' });
+    state.day = 2;
+    state = applyEffects(STORY_DIALOGUES.hendra_arc1_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.hendra_arc1_handover.effects, state);
+    state.day = 3;
+    state = applyEffects(STORY_DIALOGUES.mira_arc1_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.mira_arc1_handover.effects, state);
+    state.day = 4;
+    state = applyEffects(STORY_DIALOGUES.raka_arc1_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.raka_arc1_handover.effects, state);
+    state = applyEffects(STORY_DIALOGUES.k_arc1_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.k_arc1_handover.effects, state);
+    state.day = 5;
+    state = applyEffects(STORY_DIALOGUES.mira_d5_intro_1.choices![0].effects, state);
+    state = applyEffects(STORY_DIALOGUES.mira_d5_handover.effects, state);
+    state.day = 6;
+    state = applyEffects(STORY_DIALOGUES.raka_arc2_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.raka_arc2_handover.effects, { ...state, lastResultTier: 'MASTERWORK' });
+    state.day = 7;
+    state = applyEffects(STORY_DIALOGUES.sari_arc2_handover.effects, { ...state, lastResultTier: 'MASTERWORK' });
+    state.rentPaidDay7 = true;
+    state.day = 8;
+    state = applyEffects(STORY_DIALOGUES.hendra_arc2_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.hendra_arc2_handover.effects, state);
+    state = applyEffects(STORY_DIALOGUES.mira_arc2_handover.effects, state);
+    state.day = 9;
+    state = applyEffects(STORY_DIALOGUES.k_arc2_handover.effects, state);
+    state.day = 10;
+    state = applyEffects(STORY_DIALOGUES.sari_arc3_handover.effects, state);
+    state.day = 11;
+    state = applyEffects(STORY_DIALOGUES.raka_arc3_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.raka_arc3_handover.effects, state);
+    state.day = 12;
+    state = applyEffects(STORY_DIALOGUES.hendra_arc3_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.hendra_arc3_handover.choices![1].effects, state);
+    state = applyEffects(STORY_DIALOGUES.mira_arc3_intro_1.effects, state);
+    state = applyEffects(STORY_DIALOGUES.mira_arc3_handover.effects, state);
+    state.day = 13;
+    state = applyEffects(STORY_DIALOGUES.k_arc3_handover.choices![2].effects, state);
+    state = applyEffects(STORY_DIALOGUES.k_arc3_after_honest.choices![0].effects, state);
+
+    // Tambah Kasus Misteri, Rival Jarot (isMainCast: false), Foto, Pameran, Langit, Seduh & Baut
+    state.day = 6;
+    const caseSpec =
+      rollCaseOfferForNight({
+        state,
+        catalog: MYSTERY_CASES_CATALOG,
+        hasMainStoryArcTonight: false,
+      }) ?? MYSTERY_CASES_CATALOG[0];
+    let ac = createActiveMysteryCase(caseSpec, 6);
+    const invRes = investigateCaseWithTool({
+      spec: caseSpec,
+      active: ac,
+      tool: 'INTERVIEW',
+      seed: state.seed,
+      perks: state.perks,
+      schematicSucceeded: true,
+    });
+    ac = invRes.nextCase;
+    const dedRes = submitCaseDeduction(ac, caseSpec, caseSpec.correctHypothesisId);
+    expect(dedRes.isCorrect).toBe(true);
+    state.casesSolved.push({
+      caseId: caseSpec.id,
+      daySolved: 6,
+      viaDeduction: true,
+      wrongGuesses: 0,
+      evidenceUsedCount: ac.collectedEvidenceIds.length,
+    });
+
+    // Rival Jarot + Bang Jarot sebagai karakter opsional (wajib tidak memengaruhi evaluateEnding)
+    const rRounds = generateRivalMatchRounds(state.seed, 7, 0, state.level);
+    const rStyle = pickRivalStyleForDay(state.seed, 7, 0);
+    const rComps = rRounds.map(
+      (r) =>
+        scoreAndCompareRivalRound({
+          roundSpec: r,
+          playerQ: 89,
+          playerDurationSec: 15,
+          playerCleanliness: 94,
+          recentPlayerQ: state.rivalState.recentPlayerQ,
+          style: rStyle,
+          recordedAtDay: 7,
+        }).comparison
+    );
+    const rOut = evaluateRivalMatchOutcome({
+      stateBefore: state.rivalState,
+      rounds: rComps,
+      style: rStyle,
+      day: 7,
+      seed: state.seed,
+      isSeasonMatch: false,
+    });
+    state.rivalState = rOut.nextRivalState;
+    expect(state.rivalState.matchesPlayed).toBe(1);
+
+    // Periksa keutuhan ke-3 ending meski Bang Jarot, Kasus, Foto, Langit, Seduh & Baut aktif
+    state.day = 14;
+    state.reputation = 82;
+    state.rentPaidDay14 = true;
+    expect(evaluateEnding(state)).toBe('A_LIGHTS_ON');
+    expect(evaluateEnding({ ...state, rentPaidDay14: false })).toBe('C_MOVE_ALLEY');
+    const stateIgnored = createInitialGameState(2027);
+    stateIgnored.day = 14;
+    stateIgnored.reputation = 75;
+    stateIgnored.rentPaidDay14 = true;
+    expect(evaluateEnding(stateIgnored)).toBe('B_PROFESSIONAL');
+
+    // Lanjut Endless H15..H21: Foto, Pameran, Langit, BREW, dan Baut Berkembang
+    state.endlessMode = true;
+    state.day = 16;
+    const photoMeta = {
+      id: 'photo_p21_1',
+      createdDay: 16,
+      clockMinutes: 90,
+      angle: 'COUNTER' as const,
+      filter: 'HANGAT' as const,
+      frame: 'POLAROID_AMBER' as const,
+      stickers: ['kaset_lofi'],
+      caption: 'Kopi malam gerimis',
+      weather: 'DRIZZLE' as const,
+      shopTheme: 'AMBER_KLASIK' as const,
+      tags: derivePhotoTags({
+        angle: 'COUNTER',
+        filter: 'HANGAT',
+        frame: 'POLAROID_AMBER',
+        stickers: ['kaset_lofi'],
+        caption: 'Kopi malam gerimis',
+        weather: 'DRIZZLE',
+        shopTheme: 'AMBER_KLASIK',
+        bautPresent: true,
+        activeSkyEventId: SKY_EVENTS_CATALOG[0].id,
+      }),
+      ariaDescription: '',
+      bautPresent: true,
+      storageKeyRef: 'photo_p21_1',
+    };
+    photoMeta.ariaDescription = buildPhotoAriaDescription(photoMeta);
+    state.photoAlbum.push(photoMeta);
+
+    const eligibleItems = collectEligibleExhibitionItems(state, state.photoAlbum);
+    expect(eligibleItems.length).toBeGreaterThanOrEqual(1);
+    const exh = evaluateExhibitionShow({
+      state,
+      themeId: 'cahaya_hujan',
+      slots: eligibleItems.slice(0, 6),
+      seed: state.seed + 16,
+    });
+    expect(exh.entry.avgScore).toBeGreaterThan(40);
+    state.exhibitionState.exhibitionsHeld += 1;
+
+    const sky = rollSkyEventForNight({
+      seed: state.seed,
+      day: 17,
+      lastSkyEventDay: 0,
+      skyEventsSeen: [],
+    });
+    if (sky) state.skyEventsSeen.push(sky.id);
+
+    const brewInst = generateBrewInstance(
+      { type: 'BREW', variant: 'KOPI_TUBRUK', difficulty: 2, seed: state.seed + 18 },
+      createSeededRng(state.seed + 18)
+    );
+    const brewAcc = computeBrewAccuracy({
+      tempRatio: brewInst.idealTempRatio,
+      idealTempRatio: brewInst.idealTempRatio,
+      tempTolerance: brewInst.tempTolerance,
+      pourRatio: brewInst.idealPourRatio,
+      idealPourRatio: brewInst.idealPourRatio,
+      pourTolerance: brewInst.pourTolerance,
+      stirsDone: brewInst.stirTargetCount,
+      stirTargetCount: brewInst.stirTargetCount,
+    });
+    expect(brewAcc).toBe(100);
+    state.brewState.activeBuff = buildBrewBuffEffect('KOPI_TUBRUK', brewAcc, 2);
+
+    state.ambienceScore = 82;
+    state.neighborhoodWarmth.kedai_sari = 5;
+    state.neighborhoodWarmth.pos_ronda = 5;
+    state.neighborhoodWarmth.rumah_hendra = 5;
+    state.neighborhoodWarmth.kos_mira = 5;
+    state.bautEvolution.petTotal = 6;
+    state.bautEvolution = syncBautEvolutionProgress(state.bautEvolution, state);
+    const trickRes = performBautTrick(state.bautEvolution, 19, state.seed);
+    expect(trickRes.performed).toBe(true);
+
+    // Cek round-trip Save v13 + migrasi Save v12 -> v13
+    const {
+      activeCases: _ac,
+      casesSolved: _cs,
+      detectiveXp: _dx,
+      detectiveRank: _dr,
+      lastCaseOfferDay: _lco,
+      rivalState: _rs,
+      exhibitionState: _es,
+      photoAlbum: _pa,
+      skyEventsSeen: _ses,
+      activeSkyEventId: _ase,
+      lastSkyEventDay: _lsed,
+      brewState: _bs,
+      bautEvolution: _be,
+      ...v12State
+    } = state;
+    const migratedV13 = parseAndValidateSave(
+      JSON.stringify({ version: 12, savedAt: '2026-12-16T00:00:00Z', state: v12State })
+    );
+    expect(migratedV13.ok).toBe(true);
+    expect(migratedV13.save?.version).toBe(SAVE_VERSION);
+    expect(migratedV13.save?.state.rivalState).toBeDefined();
+    expect(migratedV13.save?.state.bautEvolution).toBeDefined();
+    expect(migratedV13.save?.state.brewState).toBeDefined();
   });
 });

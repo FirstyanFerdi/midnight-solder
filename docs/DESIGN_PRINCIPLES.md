@@ -1,6 +1,6 @@
-# Prinsip Desain & Etika — Midnight Solder (v1.4)
+# Prinsip Desain & Etika — Midnight Solder (v1.7)
 
-Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–9** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
+Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–12** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
 
 ## 1. Tiga Lapis Tujuan Pemain
 - **Detik ke Menit**: Meter Aliran (*Flow Combo*), umpan balik audio-visual hangat, serta Tantangan Opsional per order.
@@ -38,3 +38,9 @@ Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–9** agar permainan
 2. **Malam Lain Terisolasi Penuh (*Zero Save Pollution*)**: seluruh 24 skenario dijalankan dari sandbox terpisah tanpa mengubah kas/stok/reputasi save utama, selalu punya tombol **"Lihat Petunjuk"** gratis (tidak memotong bintang), tombol **"Coba Lagi"** instan dengan seed identik, serta bab terbuka tetap dapat dipilih bebas tanpa urutan paksa.
 3. **Hantu Rekor 100% Kosmetik & Terpisah Storage**: rekaman kursor disimpan terpisah dari save utama dengan batas `200` hantu / `600 KB`, tidak pernah memengaruhi hasil atau bayaran mini-game, dapat dimatikan beserta jejaknya kapan saja, dan menghormati *Reduce Motion* dengan penanda statis + perbandingan angka.
 4. **Penutup Malam Ringan & Selalu Bisa Dilewati**: ritual mematikan sakelar sebelum Rekap Malam berlangsung maksimal `7,5–8 detik`, dapat dilewati instan kapan saja (`Space`/klik/tombol Lewati), dan dapat dinonaktifkan permanen lewat Pengaturan (`closingRitualEnabled: false`).
+
+## 7. Aturan Etika Fase 12 (Misteri, Rivalitas, Pameran, Foto & Paket Pemanis)
+1. **Kasus Misteri *"Berkas Gang"* Opsional & Nol Jalan Buntu**: tawaran kasus boleh ditolak tanpa penalti, tidak pernah kedaluwarsa, tidak menggantikan slot cerita utama, memaafkan `<= 2` dugaan salah tanpa hukuman + memberi petunjuk lembut otomatis, dan selalu menyediakan jalur perbaikan *Trial & Error* biasa.
+2. **Rivalitas Ramah Bang Jarot Tanpa Tekanan**: Lomba Servis 100% opsional tanpa taruhan uang, memakai profil *rubber-banding* adaptif (`85–105%`) yang adil, dan hasil kalah tetap memberi Teknik uji coba `"Saran dari Jarot"` + XP + dialog akrab (*fail-forward*). Karakter Jarot memakai `isMainCast: false` sehingga cerita utama & 3 ending tetap murni.
+3. **Pameran Gang & Mode Foto Bebas Eksploit**: Pameran dapat digelar kapan pun lewat Persiapan Pagi tanpa batas tanggal kalender nyata, berhadiah Pita/XP/Kehangatan Gang (bukan sumber uang berulang), sedangkan penyimpanan citra foto terpisah menjaga kuota save cerita utama tetap aman.
+4. **Paket Pemanis Ramah Kesehatan & Bebas Hukuman**: ke-8 *Peristiwa Langit* memakai pencahayaan statis/lembut tanpa kilatan keras; *Ritual Seduh `BREW`* bersifat opsional (tombol *Seduh Cepat* tetap tersedia); dan *Baut Berkembang* dilarang keras memiliki sistem lapar, sakit, pengabaian, ataupun kematian.

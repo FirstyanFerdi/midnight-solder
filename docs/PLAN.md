@@ -64,5 +64,8 @@ Rencana disusun dari baseline terukur pasca-Fase 11 (`dist/` `1.953.800 byte` ac
 
 ---
 
+## 4. Ringkasan Penyelesaian Fase 12 (`v1.7`) — SELESAI (`M1–M12`)
+Seluruh 12 milestone Fase 12 selesai berurutan di cabang `main`, diverifikasi oleh `vite build` (`6,58s`, **`2.278.504 byte` / `47` berkas** `< 5 MB`, `0` error TS), `sim:economy 200` (`Ahli/Biasa 1.27×`, `4 Gaya 1.018×`, `scenariosBalanced24 = true`), simulasi 1.000 pertandingan rivalitas, serta validasi `check-secrets --all` (`370` berkas).
+
 ## 3. Arsip Ringkas Fase 11 (`v1.6`) — SELESAI
 Seluruh **Gelombang 1 (M1–M5)** dan **Gelombang 2 (M6–M12)** Fase 11 (*Audit Menyeluruh & Penyempurnaan*) selesai pada commit `442f511` dengan `build` `1.953.800 byte` (`42` berkas), `73/73` file / `296/296` test lulus, dan `sim:economy 200` seimbang. Detail log historis tersimpan di [CHANGELOG.md](../CHANGELOG.md) dan [AUDIT.md](AUDIT.md).

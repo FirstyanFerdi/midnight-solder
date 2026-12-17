@@ -1,6 +1,6 @@
-# Audit Aksesibilitas — Midnight Solder (v1.6)
+# Audit Aksesibilitas — Midnight Solder (v1.7)
 
-Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 11 (`v1.6`)** yang mencakup seluruh UI bengkel, **17 mini-game pluggable**, dunia hidup, **Buku Teknisi terpusat (`B`)**, **Shift Harian & Mingguan (`MS-`/`MSW-`)**, **14 Rahasia Gang**, **4 Preset Aksesibilitas 1-Klik**, serta **Kontrol Kecepatan & Hotkey Veteran**.
+Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 12 (`v1.7`)** yang mencakup seluruh UI bengkel, **18 mini-game pluggable**, **Papan Bukti Kasus Misteri**, **Lomba Servis Bang Jarot**, **Mode Foto & Pameran Gang**, **8 Peristiwa Langit ramah fotosensitif**, **Buku Teknisi (`B`) dengan 5 tab baru**, serta **4 Preset Aksesibilitas 1-Klik**.
 
 ## Ringkasan Daftar Periksa Inti
 
@@ -37,3 +37,7 @@ Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 11 (`v1.6`)*
   - Root container menerapkan kelas `.skip-animations` secara menyeluruh saat opsi *Lewati Animasi* aktif (mematikan animasi pop-in, transisi view, count-up `LedgerModal`, dan mempercepat `ClosingRitualOverlay`).
   - Seluruh elemen interaktif (`button`, `input`, `select`, `textarea`, `[role='button']`) memiliki outline `:focus-visible` Cyan Fosfor (`#4EF0D0`), sementara pintasan global `App.tsx` otomatis nonaktif saat `<select>` atau modal `[role="dialog"]` sedang terbuka agar tidak memicu tabrakan input mini-game/dialog.
   - `ProbeHuntGame` kini mengaktifkan audio ducking `MusicEngine.setModuleAudioDuck(true)` layaknya `TunerDialGame`, dan `SoundEngine.setMonoAudio()` ikut tersinkron pada impor/pemulihan save JSON.
+- **Fase 12 (`v1.7`) — Papan Bukti, Mode Foto, Pameran, Peristiwa Langit & `BREW`**:
+  - **`EvidenceBoardModal`**: navigasi penuh keyboard (`Panah`, `P` pin/tanda, `X` eliminasi, `1–5` ganti alat penyelidikan); setiap penguat/pelemah/eliminasi hipotesis menampilkan ikon + teks non-warna, disertai transkrip teks untuk *Pustaka Bunyi & Bau* (`audioMatchedId`).
+  - **`PhotoModeModal` & `ExhibitionModal`**: kontrol sudut/filter/bingkai/stiker beroperasi penuh lewat keyboard, setiap foto otomatis memiliki deskripsi teks `ariaDescription` yang deskriptif, tombol kilat diganti kedip/glow halus tanpa flash tajam saat `reduceMotion` atau `photosLowFlashMode` aktif, serta unduh PNG lokal via `canvas.toBlob`.
+  - **Peristiwa Langit & `BREW`**: 8 Peristiwa Langit dirender sebagai lapisan statis ber-alpha rendah tanpa kilatan tajam di `CounterSceneCanvas`; modul ke-18 `BREW` mendukung `Arrow`/`WASD` + `Space`/`Enter` + tombol *Lewati* tanpa penalti, dan *Baut Berkembang* beroperasi via tombol ARIA tanpa timer paksa.

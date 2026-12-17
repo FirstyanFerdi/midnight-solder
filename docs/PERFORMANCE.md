@@ -37,6 +37,20 @@ Pengukuran langsung dijalankan pada keluaran `corepack.cmd pnpm run build` (`vit
   - Memindahkan seluruh 3 `createRadialGradient` (*lamp bloom, neon cyan, embun tepi kaca*), siluet bangunan, dan 52 titik embun ke 3 buffer kanvas offscreen (`backdrop`, `neonGlow`, `fogOverlay`) via `buildRainStaticLayers()` yang hanya dibangun saat mount/resize; kedipan neon menggunakan `globalAlpha` per frame, dan `strokeStyle` rintik hujan dipra-hitung saat inisialisasi sehingga `drawFrame` berjalan **0 `createRadialGradient` dan 0 alokasi string `rgba(...)`** pada hot loop rintik hujan (`<= 190` tetes).
   - Seluruh **73 file / 296 unit & integration test** lulus penuh termasuk `tests/PerformanceAudit.test.ts` (`3/3`), uji beban 2.000 siklus `ParticlePool` (`items.length === 128`), dan batas cache LRU `SpriteFactory <= 256`.
 
+### Pembaruan Terukur Fase 12 (`v1.7`)
+- **Total direktori `dist/` (`v1.7`)**: **2.278.504 byte (~2,17 MB)** across **47** berkas (`vite v6.4.6`, build `6,58s`, `0` TypeScript error, tetap jauh di bawah batas `< 5 MB`).
+- **Distribusi chunk utama (`v1.7`)**:
+  - `index`: `148,38 kB` (`44,49 kB` gzip)
+  - `vendor-react`: `141,49 kB` (`45,67 kB` gzip)
+  - `vendor-icons`: `50,50 kB` (`10,06 kB` gzip)
+  - `store-state`: `290,90 kB` (`96,32 kB` gzip — turun drastis dibanding `v1.6` berkat pemisahan chunk `engines-features`)
+  - `engines-features` (lazy/split): `277,39 kB` (`82,29 kB` gzip)
+  - `data-world`: `343,06 kB` (`100,39 kB` gzip)
+  - `data-dialogue`: `109,40 kB` (`34,21 kB` gzip)
+  - `data-letters`: `121,33 kB` (`36,04 kB` gzip)
+  - Lazy UI: `minigames-ui` `234,80 kB` (`76,02 kB` gzip), `TechnicianBookModal` `68,18 kB` (`16,28 kB` gzip), `EvidenceBoardModal` `18,04 kB`, `PhotoModeModal` `14,94 kB`, `RivalMatchModal` `14,43 kB`, `ExhibitionModal` `9,99 kB`.
+- **Ketahanan Kuota Penyimpanan Foto (`PhotoStorage.ts`)**: payload data URL citra foto disimpan di `PHOTO_STORAGE_KEY` (`midnight_solder_photos_v1`) + cermin IndexedDB terpisah dari `STORAGE_KEY` agar save cerita tidak pernah terblokir `QuotaExceededError`, serta melindungi foto pameran lewat `featuredInExhibition` saat pemangkasan LRU.
+
 ## 2. Audit Kebocoran Memori, Canvas & Audio
 
 1. **`requestAnimationFrame` / `cancelAnimationFrame` (`src/components/**`)**:
