@@ -102,6 +102,11 @@ const InspectionOverlay = lazy(() =>
     default: m.InspectionOverlay,
   }))
 );
+const EvidenceBoardModal = lazy(() =>
+  import('./components/workbench/EvidenceBoardModal').then((m) => ({
+    default: m.EvidenceBoardModal,
+  }))
+);
 
 const TOOL_ORDER: readonly WorkbenchTool[] = [
   'SCREWDRIVER',
@@ -244,6 +249,7 @@ export function App() {
   } | null>(null);
   const [tapeDeckOpen, setTapeDeckOpen] = useState(false);
   const [ambienceOpen, setAmbienceOpen] = useState(false);
+  const [evidenceBoardOpen, setEvidenceBoardOpen] = useState(false);
 
   const openBookTab = (
     targetTab: import('./components/shop/TechnicianBookModal').TechnicianBookTab
@@ -566,6 +572,7 @@ export function App() {
           onOpenNeighborhood={() => openBookTab('GANG_MAP')}
           onOpenTapeDeck={() => setTapeDeckOpen(true)}
           onOpenAmbience={() => setAmbienceOpen(true)}
+          onOpenCases={() => setEvidenceBoardOpen(true)}
         />
       )}
 
@@ -977,6 +984,19 @@ export function App() {
             <AmbiencePanelModal
               isOpen={ambienceOpen}
               onClose={() => setAmbienceOpen(false)}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
+      )}
+      {evidenceBoardOpen && (
+        <ViewErrorBoundary
+          viewName="MODAL_EVIDENCE_BOARD"
+          onRecoverToMenu={() => setEvidenceBoardOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <EvidenceBoardModal
+              isOpen={evidenceBoardOpen}
+              onClose={() => setEvidenceBoardOpen(false)}
             />
           </Suspense>
         </ViewErrorBoundary>

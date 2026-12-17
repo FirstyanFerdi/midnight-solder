@@ -22,7 +22,8 @@ export type FeatureId =
   | 'OTHER_NIGHTS'
   | 'ENDLESS_CARDS'
   | 'DAILY_SHIFT'
-  | 'SEASONS';
+  | 'SEASONS'
+  | 'MYSTERY_CASES';
 
 export interface FeatureUnlockRule {
   id: FeatureId;
@@ -117,6 +118,13 @@ export const FEATURE_UNLOCK_RULES: readonly FeatureUnlockRule[] = [
     minDay: 4,
     category: 'KOTA',
     introHint: 'Malam hari kadang membawa kejadian kecil tak terduga di depan pintu.',
+  },
+  {
+    id: 'MYSTERY_CASES',
+    title: 'Berkas Gang (Kasus Misteri)',
+    minDay: 4,
+    category: 'BENGKEL',
+    introHint: 'Beberapa perangkat datang dengan gejala bertentangan — selidiki buktinya di Papan Bukti (opsional).',
   },
   {
     id: 'TECHNICIAN_STYLE',

@@ -307,6 +307,8 @@ export interface RepairOrder {
     moduleTypes: MiniGameType[];
     parts: ComponentKey[];
   };
+  mysteryCaseId?: string;
+  mysteryCaseEfficient?: boolean;
 }
 
 // === FASE 7 (v1.2): Wawancara Gejala, Pasar Loak, Rakitan, Event, Gang, Radio, Magang, Musim, Kosmetik ===

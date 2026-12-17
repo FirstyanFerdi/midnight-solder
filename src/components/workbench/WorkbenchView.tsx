@@ -6,6 +6,7 @@ import {
   Cable,
   CheckCircle2,
   Compass,
+  FileSearch,
   Flame,
   Hammer,
   Power,
@@ -49,6 +50,9 @@ const CommissionDesignModal = lazy(() =>
 );
 const HeirloomStationModal = lazy(() =>
   import('./HeirloomStationModal').then((m) => ({ default: m.HeirloomStationModal }))
+);
+const EvidenceBoardModal = lazy(() =>
+  import('./EvidenceBoardModal').then((m) => ({ default: m.EvidenceBoardModal }))
 );
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
 import { ComponentDrawer } from './ComponentDrawer';
@@ -122,6 +126,7 @@ export function WorkbenchView() {
   const activeOrders = useGameStore((s) => s.activeOrders);
   const activeCommissions = useGameStore((s) => s.activeCommissions);
   const activeHeirloomIds = useGameStore((s) => s.activeHeirloomIds);
+  const activeCasesCount = useGameStore((s) => s.activeCases.length);
   const dailyShiftActive = useGameStore((s) => Boolean(s.dailyShiftState?.active));
   const activeScenarioRunId = useGameStore((s) => s.activeScenarioRunId);
   const selectedOrderId = useGameStore((s) => s.selectedOrderId);
@@ -186,6 +191,7 @@ export function WorkbenchView() {
   const [craftBenchOpen, setCraftBenchOpen] = useState(false);
   const [commissionBenchOpen, setCommissionBenchOpen] = useState(false);
   const [heirloomBenchOpen, setHeirloomBenchOpen] = useState(false);
+  const [evidenceBoardOpen, setEvidenceBoardOpen] = useState(false);
   const closeMiniGame = useCallback(() => setActiveMiniGameModule(null), []);
 
   // Bersihkan rAF hold dan timer percikan jika unmount atau ganti order
@@ -465,6 +471,14 @@ export function WorkbenchView() {
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>Restorasi Pusaka ({activeHeirloomIds.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEvidenceBoardOpen(true)}
+                  className="px-4 py-2 rounded-lg bg-[#1A3B3A] border border-[#F5A623] text-[#F5A623] font-bold text-sm inline-flex items-center gap-2 hover:bg-[#1E5631]"
+                >
+                  <FileSearch className="w-4 h-4" />
+                  <span>Berkas Gang ({activeCasesCount})</span>
                 </button>
               </div>
             </div>
@@ -806,6 +820,14 @@ export function WorkbenchView() {
           <HeirloomStationModal
             isOpen={heirloomBenchOpen}
             onClose={() => setHeirloomBenchOpen(false)}
+          />
+        </Suspense>
+      )}
+      {evidenceBoardOpen && (
+        <Suspense fallback={null}>
+          <EvidenceBoardModal
+            isOpen={evidenceBoardOpen}
+            onClose={() => setEvidenceBoardOpen(false)}
           />
         </Suspense>
       )}

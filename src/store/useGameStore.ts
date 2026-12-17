@@ -20,6 +20,7 @@ import {
   MAILBOX_BALANCE,
   MARKET_BALANCE,
   MIXTAPE_BALANCE,
+  MYSTERY_CASE_BALANCE,
   NG_PLUS_BALANCE,
   PART_QUALITY_SCORES,
   REGISTERED_MINI_GAME_TYPES,
@@ -301,7 +302,22 @@ import {
   openMailboxLetter,
   scheduleMatchingLetterForTrigger,
 } from '../engine/MailboxEngine';
+import { MEMORIES_BY_ID } from '../data/memories';
+import { MYSTERY_CASES_BY_ID } from '../data/cases';
 import {
+  activateTrialAndErrorFallback,
+  computeDetectiveRank,
+  createActiveMysteryCase,
+  getDetectiveRankTitle,
+  investigateCaseWithTool,
+  matchCaseAudioClue,
+  submitCaseDeduction,
+  toggleEliminateHypothesis,
+  togglePinHypothesis,
+} from '../engine/CaseEngine';
+import {
+  CaseAudioHintId,
+  CaseToolId,
   ComponentKey,
   CommissionDesignDraft,
   CommissionOrder,
@@ -650,6 +666,26 @@ export interface GameActions {
   dismissMemoryToast: () => void;
   clearFeedback: () => void;
   pushFeedback: (message: string, tone: TransientFeedback['tone'], shake?: boolean) => void;
+  // Fase 12: Kasus Misteri ("Berkas Gang")
+  acceptMysteryCaseOffer: (caseId: string) => boolean;
+  dismissMysteryCase: (caseId: string) => void;
+  runMysteryCaseTool: (
+    caseId: string,
+    tool: CaseToolId,
+    schematicSucceeded?: boolean
+  ) => { ok: boolean; message: string; bonusHint?: string };
+  matchMysteryCaseAudio: (
+    caseId: string,
+    audioId: CaseAudioHintId
+  ) => { matched: boolean; message: string };
+  toggleCaseHypothesisPin: (caseId: string, hypId: string) => void;
+  toggleCaseHypothesisEliminate: (caseId: string, hypId: string) => void;
+  submitMysteryCaseGuess: (
+    caseId: string,
+    hypId: string
+  ) => { isCorrect: boolean; message: string };
+  useMysteryCaseTrialPath: (caseId: string) => boolean;
+  launchMysteryCaseToWorkbench: (caseId: string) => boolean;
 }
 
 export type GameStore = GameState & GameActions;
@@ -4446,6 +4482,111 @@ export const useGameStore = create<GameStore>()(
         }
 
         SoundEngine.playSuccessTing();
+
+        // Kasus Misteri ("Berkas Gang"): selesai langsung setelah Uji Nyala di Meja Kerja
+        if (order.mysteryCaseId) {
+          const spec = MYSTERY_CASES_BY_ID[order.mysteryCaseId];
+          const activeCase = state.activeCases.find((c) => c.caseId === order.mysteryCaseId);
+          const payout = calculateRepairPayout(order, order.mysteryCaseEfficient ? 0.85 : 0.45, {
+            flowLevel: state.flow,
+            zenMode: state.settings.zenMode,
+            difficultyPreset: state.difficultyPreset,
+            servicePayMultiplierDelta: order.mysteryCaseEfficient ? 0.15 : 0,
+          });
+          const xpEarned = order.mysteryCaseEfficient
+            ? MYSTERY_CASE_BALANCE.deductionXpReward
+            : MYSTERY_CASE_BALANCE.trialXpReward;
+          const xpAward = applyXpAward(state.xp, state.level, state.skillPoints, xpEarned);
+          const nextDetectiveXp = state.detectiveXp + xpEarned;
+          const nextDetectiveRank = computeDetectiveRank(nextDetectiveXp);
+          const caseMem =
+            spec?.rewardMemoryId && MEMORIES_BY_ID[spec.rewardMemoryId]
+              ? MEMORIES_BY_ID[spec.rewardMemoryId]
+              : null;
+
+          set((s) => {
+            const nextMemories =
+              caseMem && !s.memoriesUnlocked.includes(caseMem.id)
+                ? [...s.memoriesUnlocked, caseMem.id]
+                : s.memoriesUnlocked;
+            const nextBlueprints =
+              spec?.rewardBlueprintId && !s.blueprintsUnlocked.includes(spec.rewardBlueprintId)
+                ? [...s.blueprintsUnlocked, spec.rewardBlueprintId]
+                : s.blueprintsUnlocked;
+            const alreadySolved = s.casesSolved.some((r) => r.caseId === order.mysteryCaseId);
+            const nextSolved = alreadySolved
+              ? s.casesSolved
+              : [
+                  ...s.casesSolved,
+                  {
+                    caseId: order.mysteryCaseId!,
+                    daySolved: s.day,
+                    viaDeduction: Boolean(order.mysteryCaseEfficient),
+                    wrongGuesses: activeCase?.wrongGuessCount ?? 0,
+                    evidenceUsedCount: activeCase?.collectedEvidenceIds.length ?? 0,
+                  },
+                ];
+            const nextMailbox =
+              spec?.letterId
+                ? scheduleMatchingLetterForTrigger(
+                    s.mailbox,
+                    LETTERS_CATALOG,
+                    s,
+                    'case_solved',
+                    spec.customerId
+                  )
+                : s.mailbox;
+
+            return {
+              money: Math.max(0, s.money + payout.netDelta),
+              reputation: clamp(s.reputation + Math.max(0, payout.reputationDelta), 0, 100),
+              rareParts: s.rareParts + (spec?.rewardRarePart && order.mysteryCaseEfficient ? 1 : 0),
+              xp: xpAward.nextXp,
+              level: xpAward.nextLevel,
+              skillPoints: xpAward.nextSkillPoints,
+              detectiveXp: nextDetectiveXp,
+              detectiveRank: nextDetectiveRank,
+              memoriesUnlocked: nextMemories,
+              activeMemoryToast:
+                caseMem && !s.memoriesUnlocked.includes(caseMem.id)
+                  ? caseMem
+                  : s.activeMemoryToast,
+              newMemoriesTonight:
+                caseMem && !s.memoriesUnlocked.includes(caseMem.id)
+                  ? [...s.newMemoriesTonight, caseMem]
+                  : s.newMemoriesTonight,
+              blueprintsUnlocked: nextBlueprints,
+              mailbox: nextMailbox,
+              activeCases: s.activeCases.filter((c) => c.caseId !== order.mysteryCaseId),
+              casesSolved: nextSolved,
+              ladderPoints: s.ladderPoints + (order.mysteryCaseEfficient ? 15 : 8),
+              featureTelemetry: {
+                ...s.featureTelemetry,
+                casesSolvedCount: (s.featureTelemetry.casesSolvedCount ?? 0) + 1,
+                caseWrongGuessesCount:
+                  (s.featureTelemetry.caseWrongGuessesCount ?? 0) +
+                  (activeCase?.wrongGuessCount ?? 0),
+              },
+              dailyStats: {
+                ...s.dailyStats,
+                revenue: s.dailyStats.revenue + Math.max(0, payout.collectedServicePay),
+                tips: s.dailyStats.tips + Math.max(0, payout.tip),
+                repairsCompleted: s.dailyStats.repairsCompleted + 1,
+              },
+              activeOrders: s.activeOrders.filter((o) => o.orderId !== order.orderId),
+              selectedOrderId:
+                s.activeOrders.find((o) => o.orderId !== order.orderId)?.orderId ?? null,
+            };
+          });
+          get().refreshAchievements();
+          saveStateToLocalStorage(extractGameState(get()));
+          get().pushFeedback(
+            `Kasus "${spec?.title ?? order.deviceName}" tuntas! (+${xpEarned} XP Detektif · ${getDetectiveRankTitle(nextDetectiveRank)})`,
+            'success'
+          );
+          return;
+        }
+
         set((s) => ({
           activeOrders: s.activeOrders.map((o) =>
             o.orderId === order.orderId
@@ -7427,6 +7568,235 @@ export const useGameStore = create<GameStore>()(
       pushFeedback: (message, tone, shake = false) => {
         const nextId = feedbackSeq++;
         set({ feedback: { id: nextId, message, tone, shake } });
+      },
+
+      acceptMysteryCaseOffer: (caseId) => {
+        const state = get();
+        const spec = MYSTERY_CASES_BY_ID[caseId];
+        if (!spec) return false;
+        if (state.activeCases.some((c) => c.caseId === caseId)) return false;
+        if (state.activeCases.length >= MYSTERY_CASE_BALANCE.maxActiveCases) return false;
+        const nextCase = createActiveMysteryCase(spec, state.day);
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          activeCases: [...s.activeCases, nextCase],
+          lastCaseOfferDay: s.day,
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(`Berkas baru diterima: "${spec.title}".`, 'info');
+        return true;
+      },
+
+      dismissMysteryCase: (caseId) => {
+        const spec = MYSTERY_CASES_BY_ID[caseId];
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          activeCases: s.activeCases.filter((c) => c.caseId !== caseId),
+          activeOrders: s.activeOrders.filter((o) => o.mysteryCaseId !== caseId),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          `Kasus "${spec?.title ?? caseId}" dikembalikan dengan sopan (nol penalti).`,
+          'info'
+        );
+      },
+
+      runMysteryCaseTool: (caseId, tool, schematicSucceeded) => {
+        const state = get();
+        const spec = MYSTERY_CASES_BY_ID[caseId];
+        const active = state.activeCases.find((c) => c.caseId === caseId);
+        if (!spec || !active) {
+          return { ok: false, message: 'Kasus aktif tidak ditemukan.' };
+        }
+
+        const schKey =
+          spec.evidencePool.find((e) => e.tool === 'SCHEMATIC')?.requiresSchematicModule ??
+          'PROBE_HUNT';
+        const schRank = computeModuleMasteryRank(state.masteryXp[schKey] ?? 0);
+
+        const res = investigateCaseWithTool({
+          spec,
+          active,
+          tool,
+          seed: state.seed + state.day * 19,
+          perks: state.perks,
+          schematicMasteryRank: schRank,
+          schematicSucceeded,
+        });
+
+        if (res.newEvidence.length === 0) {
+          return { ok: false, message: res.feedbackText };
+        }
+
+        const audioClue = res.newEvidence.find((e) => e.audioClueId)?.audioClueId;
+        if (audioClue) {
+          SoundEngine.playCaseAcousticClue(audioClue);
+        } else {
+          SoundEngine.playSuccessTing();
+        }
+
+        const timeCost =
+          state.phase === 'NIGHT_SHIFT' && !state.settings.zenMode ? res.minutesSpent : 0;
+
+        set((s) => ({
+          clockMinutes: Math.min(TIME_BALANCE.nightDurationMinutes, s.clockMinutes + timeCost),
+          activeCases: s.activeCases.map((c) => (c.caseId === caseId ? res.nextCase : c)),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return {
+          ok: true,
+          message: res.feedbackText,
+          bonusHint: res.bonusPerkHintText,
+        };
+      },
+
+      matchMysteryCaseAudio: (caseId, audioId) => {
+        const state = get();
+        const spec = MYSTERY_CASES_BY_ID[caseId];
+        const active = state.activeCases.find((c) => c.caseId === caseId);
+        if (!spec || !active) {
+          return { matched: false, message: 'Kasus tidak ditemukan.' };
+        }
+        SoundEngine.playCaseAcousticClue(audioId);
+        const res = matchCaseAudioClue(active, spec, audioId);
+        set((s) => ({
+          activeCases: s.activeCases.map((c) => (c.caseId === caseId ? res.nextCase : c)),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return { matched: res.matched, message: res.feedbackText };
+      },
+
+      toggleCaseHypothesisPin: (caseId, hypId) => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          activeCases: s.activeCases.map((c) =>
+            c.caseId === caseId ? togglePinHypothesis(c, hypId) : c
+          ),
+        }));
+      },
+
+      toggleCaseHypothesisEliminate: (caseId, hypId) => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          activeCases: s.activeCases.map((c) =>
+            c.caseId === caseId ? toggleEliminateHypothesis(c, hypId) : c
+          ),
+        }));
+      },
+
+      submitMysteryCaseGuess: (caseId, hypId) => {
+        const state = get();
+        const spec = MYSTERY_CASES_BY_ID[caseId];
+        const active = state.activeCases.find((c) => c.caseId === caseId);
+        if (!spec || !active) {
+          return { isCorrect: false, message: 'Kasus tidak ditemukan.' };
+        }
+        const res = submitCaseDeduction(active, spec, hypId);
+        if (res.isCorrect) {
+          SoundEngine.playSuccessTing();
+        } else {
+          SoundEngine.playErrorBuzz();
+        }
+        set((s) => ({
+          activeCases: s.activeCases.map((c) => (c.caseId === caseId ? res.nextCase : c)),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return { isCorrect: res.isCorrect, message: res.message };
+      },
+
+      useMysteryCaseTrialPath: (caseId) => {
+        const state = get();
+        const active = state.activeCases.find((c) => c.caseId === caseId);
+        if (!active) return false;
+        SoundEngine.playSwitchClick();
+        const nextCase = activateTrialAndErrorFallback(active);
+        set((s) => ({
+          activeCases: s.activeCases.map((c) => (c.caseId === caseId ? nextCase : c)),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      launchMysteryCaseToWorkbench: (caseId) => {
+        const state = get();
+        const spec = MYSTERY_CASES_BY_ID[caseId];
+        const active = state.activeCases.find((c) => c.caseId === caseId);
+        if (!spec || !active) return false;
+
+        const existing = state.activeOrders.find((o) => o.mysteryCaseId === caseId);
+        if (existing) {
+          set({
+            selectedOrderId: existing.orderId,
+            viewMode: 'WORKBENCH',
+            nightSubState: 'WORKBENCH',
+          });
+          return true;
+        }
+
+        const isEfficient = active.status === 'SOLVED_DEDUCTION';
+        const baseOrder = createOrderFromDevice({
+          orderId: `case_${spec.id}_${state.day}`,
+          customerId: spec.customerId,
+          customerName: spec.customerName,
+          deviceId: spec.deviceId,
+          dueDay: state.day,
+          varietyContext: {
+            seed: state.seed + spec.id.length * 37,
+            day: state.day,
+            orderNumber: 90,
+            endlessMode: state.endlessMode,
+            workshopLevel: state.level,
+            modulesSeen: state.modulesSeen,
+          },
+        });
+        const targetMod =
+          baseOrder.modules.find((m) => m.type === spec.recommendedModule) ??
+          baseOrder.modules[0];
+
+        const order: RepairOrder = isEfficient
+          ? {
+              ...baseOrder,
+              orderId: `case_${spec.id}_${state.day}`,
+              basePay: Math.round(baseOrder.basePay * 1.15),
+              symptomText: `[Jalur Efisien Kasus] ${spec.title}`,
+              mysteryCaseId: spec.id,
+              mysteryCaseEfficient: true,
+              modules: [
+                {
+                  ...targetMod,
+                  id: `case_mod_${spec.recommendedModule.toLowerCase()}`,
+                  type: spec.recommendedModule,
+                  label: `Perbaikan Inti (${spec.hypotheses.find((h) => h.id === spec.correctHypothesisId)?.shortTag ?? 'Deduksi'})`,
+                  requiredPart: spec.recommendedPart,
+                  isDiagnosed: true,
+                  partQuality: PART_QUALITY_SCORES.original,
+                  usedPartKey: spec.recommendedPart,
+                },
+              ],
+            }
+          : {
+              ...baseOrder,
+              orderId: `case_${spec.id}_${state.day}`,
+              symptomText: `[Jalur Trial & Error] ${spec.title}`,
+              mysteryCaseId: spec.id,
+              mysteryCaseEfficient: false,
+            };
+
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          activeOrders: [...s.activeOrders, order],
+          selectedOrderId: order.orderId,
+          viewMode: 'WORKBENCH',
+          nightSubState: 'WORKBENCH',
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          isEfficient
+            ? `Jalur Efisien dibuka! Komponen ${spec.recommendedPart} tersedia gratis di Meja Kerja.`
+            : `Perangkat kasus dibuka di Meja Kerja lewat Jalur Trial & Error.`,
+          'info'
+        );
+        return true;
       },
     }),
     {

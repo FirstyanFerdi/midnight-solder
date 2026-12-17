@@ -423,6 +423,7 @@ export const ColorCodeMiniGameDef: MiniGameDefinition<
     { id: 'CLASSIC', label: 'Resistor 4-Pita', minDifficulty: 1, description: 'Cocokkan nilai Ohm dari pita angka + pengali.' },
     { id: 'CapacitorCode', label: 'Kode Kapasitor', minDifficulty: 2, description: 'Terjemahkan 3 digit kapasitas pF/nF/µF.' },
     { id: 'FuseLabel', label: 'Rating Sekring', minDifficulty: 1, description: 'Pasangkan rating arus sekring pengganti.' },
+    { id: 'Skema', label: 'Skema Lusuh', minDifficulty: 1, description: 'Cocokkan komponen penunjuk skema untuk penyelidikan Berkas Gang.' },
   ],
   assistOptions: ['Tampilkan tabel kode bawaan', 'Tampilkan pembacaan nilai langsung'],
   tutorialSteps: [

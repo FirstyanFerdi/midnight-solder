@@ -20,6 +20,7 @@ import {
   validateCasesCatalog,
 } from '../src/engine/CaseEngine';
 import { createInitialGameState } from '../src/engine/SaveManager';
+import { useGameStore } from '../src/store/useGameStore';
 import { MysteryCaseSpec } from '../src/types/game';
 
 describe('CaseEngine & Constraint Solver (Kasus Misteri)', () => {
@@ -238,5 +239,63 @@ describe('CaseEngine & Constraint Solver (Kasus Misteri)', () => {
       })
     );
     expect(areColdCasesUnlocked(tier12Solved, MYSTERY_CASES_CATALOG)).toBe(true);
+  });
+
+  it('runs full Zustand store lifecycle for Mystery Case: investigate, match audio, deduce, repair efficiently, and settle without queue penalty', () => {
+    useGameStore.getState().startNewGame('NORMAL');
+    useGameStore.setState({ day: 5, level: 2, phase: 'NIGHT_SHIFT', viewMode: 'WORKBENCH' });
+
+    const spec = MYSTERY_CASES_CATALOG[1]; // case_02_radio_kos
+    expect(useGameStore.getState().acceptMysteryCaseOffer(spec.id)).toBe(true);
+    expect(useGameStore.getState().acceptMysteryCaseOffer(spec.id)).toBe(false);
+
+    const aud = useGameStore.getState().runMysteryCaseTool(spec.id, 'AUDIO_SMELL');
+    expect(aud.ok).toBe(true);
+    expect(useGameStore.getState().matchMysteryCaseAudio(spec.id, 'CAP_WHINE').matched).toBe(true);
+    expect(useGameStore.getState().runMysteryCaseTool(spec.id, 'SCHEMATIC', true).ok).toBe(true);
+
+    // Tebakan salah -> nol penalti; tebakan benar -> status SOLVED_DEDUCTION
+    expect(
+      useGameStore.getState().submitMysteryCaseGuess(spec.id, 'hyp_antenna_snap').isCorrect
+    ).toBe(false);
+    expect(
+      useGameStore.getState().submitMysteryCaseGuess(spec.id, spec.correctHypothesisId).isCorrect
+    ).toBe(true);
+
+    // Bawa ke Meja Kerja jalur efisien (modul tunggal + free part) dan selesaikan uji nyala
+    expect(useGameStore.getState().launchMysteryCaseToWorkbench(spec.id)).toBe(true);
+    const activeOrd = useGameStore
+      .getState()
+      .activeOrders.find((o) => o.mysteryCaseId === spec.id)!;
+    expect(activeOrd).toBeDefined();
+    expect(activeOrd.mysteryCaseEfficient).toBe(true);
+    expect(activeOrd.modules).toHaveLength(1);
+    expect(activeOrd.modules[0].usedPartKey).toBe(spec.recommendedPart);
+
+    // Simulasikan selesai bersih & modul lulus -> Uji Nyala langsung menuntaskan kasus
+    useGameStore.setState((s) => ({
+      activeOrders: s.activeOrders.map((o) =>
+        o.orderId === activeOrd.orderId
+          ? {
+              ...o,
+              screwsRemoved: o.screwsTotal,
+              dustLevel: 0,
+              modules: o.modules.map((m) => ({
+                ...m,
+                isDiagnosed: true,
+                isCompleted: true,
+                accuracyScore: 96,
+              })),
+            }
+          : o
+      ),
+    }));
+    useGameStore.getState().runPowerTestOnSelected();
+
+    const after = useGameStore.getState();
+    expect(after.activeCases.some((c) => c.caseId === spec.id)).toBe(false);
+    expect(after.casesSolved.some((c) => c.caseId === spec.id && c.viaDeduction)).toBe(true);
+    expect(after.detectiveXp).toBeGreaterThanOrEqual(24);
+    expect(after.featureTelemetry.casesSolvedCount).toBe(1);
   });
 });

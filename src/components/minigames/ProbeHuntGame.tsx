@@ -444,6 +444,7 @@ export const ProbeHuntMiniGameDef: MiniGameDefinition<
     { id: 'CLASSIC', label: 'Klasik PCB', minDifficulty: 1, description: 'Grid titik uji sirkuit standar.' },
     { id: 'KeypadMatrix', label: 'Matriks Keypad', minDifficulty: 2, description: 'Pindai jalur tombol arah pada papan genggam.' },
     { id: 'LampRow', label: 'Baris Lampu', minDifficulty: 1, description: 'Deretan lampu segmen jam dan indikator.' },
+    { id: 'Skema', label: 'Skema Lusuh', minDifficulty: 1, description: 'Telusur peta jalur skema untuk penyelidikan Berkas Gang.' },
   ],
   assistOptions: ['Sorot petunjuk titik rusak samar pada papan'],
   tutorialSteps: [

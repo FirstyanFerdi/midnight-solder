@@ -1,4 +1,4 @@
-import { BookOpen, Camera, CloudRain, Disc3, Flame, Layers, MapPin, Palette, Pause, Play, Settings, Sparkles, Star, Trophy, Wrench } from 'lucide-react';
+import { BookOpen, Camera, CloudRain, Disc3, FileSearch, Flame, Layers, MapPin, Palette, Pause, Play, Settings, Sparkles, Star, Trophy, Wrench } from 'lucide-react';
 import {
   ICON_CLOCK_SPRITE,
   ICON_COIN_SPRITE,
@@ -28,6 +28,7 @@ interface TopBarHUDProps {
   onOpenNeighborhood?: () => void;
   onOpenTapeDeck?: () => void;
   onOpenAmbience?: () => void;
+  onOpenCases?: () => void;
 }
 
 export function TopBarHUD({
@@ -41,6 +42,7 @@ export function TopBarHUD({
   onOpenNeighborhood,
   onOpenTapeDeck,
   onOpenAmbience,
+  onOpenCases,
 }: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
@@ -76,6 +78,7 @@ export function TopBarHUD({
   const endlessMode = useGameStore((s) => s.endlessMode);
   const activeTargets = useGameStore((s) => s.activeTargets);
   const unreadMailCount = useGameStore((s) => s.mailbox.unreadIds.length);
+  const activeCasesCount = useGameStore((s) => s.activeCases.length);
   const showAll = Boolean(settings.showAllFeatures) || endlessMode || ngPlusCount > 0;
   const bookHasCalmDot =
     unreadMailCount > 0 || activeTargets.some((t) => t.completed && !t.claimed);
@@ -83,6 +86,7 @@ export function TopBarHUD({
   const canShowMemories = showAll || day >= 2;
   const canShowDecor = showAll || day >= 3;
   const canShowAmbience = showAll || day >= 4;
+  const canShowCases = showAll || day >= 4 || activeCasesCount > 0;
   const canShowGangMap = showAll || day >= 6;
   const canShowTapeDeck = showAll || day >= 7;
   const flowBonusPercent = Math.round(getFlowTipMultiplierBonus(flow, settings.zenMode) * 100);
@@ -341,6 +345,24 @@ export function TopBarHUD({
               <span className="hidden 2xl:inline max-w-[90px] truncate">
                 {activeCustomTape ? activeCustomTape.title : 'Tape Deck'}
               </span>
+            </button>
+          )}
+
+          {onOpenCases && canShowCases && (
+            <button
+              type="button"
+              onClick={onOpenCases}
+              title="Papan Bukti Berkas Gang (Kasus Misteri)"
+              aria-label="Buka Berkas Gang Kasus Misteri"
+              className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] text-[#F5A623] transition-colors"
+            >
+              <FileSearch className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden 2xl:inline">Berkas</span>
+              {activeCasesCount > 0 && (
+                <span className="px-1 rounded bg-[#F5A623] text-[#0F1423] text-[10px] font-bold">
+                  {activeCasesCount}
+                </span>
+              )}
             </button>
           )}
 

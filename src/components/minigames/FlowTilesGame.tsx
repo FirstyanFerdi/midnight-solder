@@ -359,6 +359,7 @@ export const FlowTilesMiniGameDef: MiniGameDefinition<
     { id: 'TwoSources', label: 'Dua Sumber', minDifficulty: 2, description: 'Pastikan dua terminal tersambung serentak.' },
     { id: 'LockedTile', label: 'Ubin Terkunci', minDifficulty: 2, description: 'Beberapa ubin berbaut tidak dapat diputar.' },
     { id: 'ShortCircuitRed', label: 'Hindari Korslet', minDifficulty: 3, description: 'Jangan arahkan jalur ke petak merah ⚠.' },
+    { id: 'Skema', label: 'Skema Lusuh', minDifficulty: 1, description: 'Telusur sambungan jalur skema untuk penyelidikan Berkas Gang.' },
   ],
   assistOptions: ['Sorot ubin jalur yang masih salah arah'],
   tutorialSteps: [

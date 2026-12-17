@@ -1,4 +1,5 @@
-import { GameSettings, RadioStationId, WeatherType } from '../types/game';
+import { CASE_AUDIO_BY_ID } from '../data/cases/audioLibrary';
+import { CaseAudioHintId, GameSettings, RadioStationId, WeatherType } from '../types/game';
 
 /**
  * SoundEngine prosedural penuh berbasis Web Audio API (tanpa aset eksternal).
@@ -892,6 +893,97 @@ class SoundEngineClass {
       hissGain.disconnect();
     };
     hissSrc.start(now + 0.85);
+  }
+
+  /**
+   * Memutar petunjuk akustik prosedural untuk alat Telinga & Hidung pada Kasus Misteri.
+   */
+  public playCaseAcousticClue(clueId: CaseAudioHintId): void {
+    const spec = CASE_AUDIO_BY_ID[clueId];
+    if (!spec) return;
+    this.emitCaption(spec.caption);
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    this.sfxDuckCallback?.();
+
+    const now = this.ctx.currentTime;
+    if (spec.pattern === 'HUM' || spec.pattern === 'WHINE') {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = spec.pattern === 'HUM' ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(spec.baseFreqHz, now);
+      if (spec.pattern === 'WHINE') {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(400, spec.secondaryFreqHz), now + 0.55);
+      }
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = spec.pattern === 'HUM' ? 280 : 4400;
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(spec.pattern === 'HUM' ? 0.14 : 0.11, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+      osc.connect(lp);
+      lp.connect(gain);
+      gain.connect(this.sfxMasterGain);
+      osc.onended = () => {
+        osc.disconnect();
+        lp.disconnect();
+        gain.disconnect();
+      };
+      osc.start(now);
+      osc.stop(now + 0.68);
+      return;
+    }
+
+    if (spec.pattern === 'SNAP' || spec.pattern === 'CRACKLE') {
+      const count = spec.pattern === 'SNAP' ? 2 : 4;
+      for (let idx = 0; idx < count; idx += 1) {
+        const startAt = now + idx * (spec.pattern === 'SNAP' ? 0.18 : 0.1);
+        const bufLen = Math.floor(this.ctx.sampleRate * 0.045);
+        const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i += 1) {
+          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = spec.pattern === 'SNAP' ? 2400 : 1200;
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0.22;
+        src.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.sfxMasterGain);
+        src.onended = () => {
+          src.disconnect();
+          bp.disconnect();
+          gain.disconnect();
+        };
+        src.start(startAt);
+      }
+      return;
+    }
+
+    // SILENT (bip singkat) atau CLICK (ketukan ganda)
+    const pulses = spec.pattern === 'CLICK' ? [0, 0.11] : [0];
+    for (const offset of pulses) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(spec.baseFreqHz, now + offset);
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.linearRampToValueAtTime(spec.pattern === 'CLICK' ? 0.16 : 0.08, now + offset + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.08);
+      osc.connect(gain);
+      gain.connect(this.sfxMasterGain);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.09);
+    }
   }
 
   public dispose(): void {
