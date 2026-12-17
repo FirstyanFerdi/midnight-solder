@@ -197,6 +197,31 @@ export const FLEA_VENDORS: readonly FleaVendorDefinition[] = [
       'Hati-hati jalan pulang nanti, gang sebelah agak becek dekat pos ronda.',
     ],
   },
+  {
+    id: 'vendor_bang_jarot',
+    name: 'Bang Jarot',
+    role: 'Teknisi Seberang · Lapak Komponen',
+    stallId: 'KOMPONEN_BEKAS',
+    visualSeedId: 'char_jarot',
+    personalityQuote: '"Saya nggak jualan mahal ke saingan sendiri — biar lombanya tetap seimbang!"',
+    baseTolerance: 0.78,
+    preferredMissionPart: 'capacitor',
+    missionRewardKind: 'COSMETIC',
+    missionRewardId: 'acc_lencana_jarot',
+    missionRewardLabel: 'Pin Rivalitas Bang Jarot',
+    lines: [
+      'Sore, Kawan! Kebetulan meja seberang lagi kelebihan stok elko, ya saya gelar di sini sekalian.',
+      'Kalau mau tawar jangan ragu — asal alasannya teknik, bukan alasan tanggal tua melulu!',
+      'Denger-denger Pusaka di etalasemu makin mengkilap ya? Saya ikut bangga lihat tetangga maju.',
+      'Kucingmu si Baut kemarin mampir nangkring di atas trafo dinginku, untung nggak nyetrum.',
+      'Setiap kali hujan deras begini, komponen cabutan dari amplifier tua paling banyak dicari.',
+      'Jangan lupa: Malam Minggu nanti mampir ke meja saya, kita adu cepat tiga ronde lagi!',
+      'Kalau kalah lomba nanti saya tetap kasih catatan kecil rahasia cara ngebut solder timah.',
+      'Di laci paling kiri ini ada gulungan kabel bagus—saya pisahkan khusus biar tidak kebeli orang lain.',
+      'Kalau suasana tokomu lagi hangat dan terang, pelanggan di sini pun ikut kerasan mampir.',
+      'Ambil yang kamu perlukan saja; yang penting malam ini gang kita ramai nyala lagi!',
+    ],
+  },
 ];
 
 export const FLEA_VENDORS_BY_ID: Record<string, FleaVendorDefinition> = Object.fromEntries(

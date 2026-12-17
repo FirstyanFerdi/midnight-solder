@@ -136,6 +136,31 @@ export const NOSTALGIA_CUSTOMER_PROFILE: GenericCustomerProfile = {
   },
 };
 
+export const JAROT_CUSTOMER_PROFILE: GenericCustomerProfile = {
+  id: 'char_jarot',
+  name: 'Bang Jarot',
+  role: 'Teknisi Bengkel Seberang Gang',
+  coatColor: '#D9822B',
+  accentColor: '#4EF0D0',
+  gangSpotId: 'bengkel_jarot',
+  hobby: 'Mengukur kecepatan solder sambil mendengarkan dangdut lo-fi dan menantang tetangga.',
+  wargaSummary:
+    'Rival ramah dari seberang gang; flamboyan dan cerewet soal teknik cepat, namun paling ringan tangan mengirim suku cadang darurat.',
+  greetings: [
+    'Malam, Saingan Tangguh! Mejamu masih serapi biasanya atau boleh saya intip sedikit?',
+    'Ayo keluar sebentar — kawat solderku baru diganti nih, sayang kalau nganggur!',
+  ],
+  pickupLines: [
+    'Santai, saya mampir cuma mau ngecek kabarmu sekaligus nitip salam untuk Si Baut.',
+  ],
+  handoverLines: {
+    MASTERWORK: 'Waduh, kilau timahnya bikin silau! Akui saja, minggu depan giliran saya yang unggul!',
+    FUNCTIONAL: 'Bersih dan jalan mulus. Bengkel gang selatan jelas aman di tanganmu.',
+    SHODDY: 'Agak nyentrik dikit ya sambungannya, tapi justru di situ seninya!',
+    BOTCHED: 'Santai aja, kawan! Meja bengkelku juga pernah ngebul dua kali sebelum subuh.',
+  },
+};
+
 export const GENERIC_CUSTOMERS: GenericCustomerProfile[] = [
   {
     id: 'cust_darma',
@@ -424,6 +449,7 @@ export const WARGA_TETAP_PROFILES: GenericCustomerProfile[] = GENERIC_CUSTOMERS.
 export function getCustomerProfile(customerId: string): GenericCustomerProfile {
   return (
     MAIN_CHARACTER_PROFILES.find((c) => c.id === customerId) ??
+    (customerId === JAROT_CUSTOMER_PROFILE.id ? JAROT_CUSTOMER_PROFILE : undefined) ??
     (customerId === NOSTALGIA_CUSTOMER_PROFILE.id ? NOSTALGIA_CUSTOMER_PROFILE : undefined) ??
     GENERIC_CUSTOMERS.find((c) => c.id === customerId) ??
     GENERIC_CUSTOMERS[0]

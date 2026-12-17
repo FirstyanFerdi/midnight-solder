@@ -1,13 +1,22 @@
-import { useRef, useState } from 'react';
-import { Flame, HeartHandshake, MapPin, Sparkles, X } from 'lucide-react';
+import { Suspense, lazy, useRef, useState } from 'react';
+import { Flame, HeartHandshake, MapPin, MessageCircle, Sparkles, Swords, X } from 'lucide-react';
 import { GANG_SPOTS, GANG_SPOTS_BY_ID } from '../../data/neighborhood';
 import {
   computeNeighborhoodBonuses,
+  getTotalGangWarmth,
   getWarmthFlavorForSpot,
 } from '../../engine/NeighborhoodEngine';
+import {
+  composeJarotAtmosphereReaction,
+  pickNextJarotArcNode,
+} from '../../engine/RivalEngine';
 import { useGameStore } from '../../store/useGameStore';
 import { GangSpotId } from '../../types/game';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
+
+const RivalMatchModal = lazy(() =>
+  import('./RivalMatchModal').then((m) => ({ default: m.RivalMatchModal }))
+);
 
 interface NeighborhoodMapModalProps {
   isOpen: boolean;
@@ -23,10 +32,16 @@ export function NeighborhoodMapModal({
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
   const gangInteractionsToday = useGameStore((s) => s.gangInteractionsToday);
   const interactNeighborhoodSpot = useGameStore((s) => s.interactNeighborhoodSpot);
+  const rivalState = useGameStore((s) => s.rivalState);
+  const storyFlags = useGameStore((s) => s.storyFlags);
+  const ambienceScore = useGameStore((s) => s.ambienceScore);
+  const etalaseCount = useGameStore((s) => s.etalaseHeirloomIds.length);
+  const triggerJarotArcIfPending = useGameStore((s) => s.triggerJarotArcIfPending);
   const [selectedId, setSelectedId] = useState<GangSpotId>('kedai_sari');
+  const [rivalModalOpen, setRivalModalOpen] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
-  useModalFocusTrap(isOpen && !embedded, modalRef, onClose);
+  useModalFocusTrap(isOpen && !embedded && !rivalModalOpen, modalRef, onClose);
 
   if (!isOpen) return null;
 
@@ -171,6 +186,52 @@ export function NeighborhoodMapModal({
                   "{getWarmthFlavorForSpot(spot.id, curWarmth)}"
                 </p>
               </div>
+
+              {spot.id === 'bengkel_jarot' && (
+                <div className="rounded-lg bg-[#1A1628] border border-[#F5A623]/40 p-3 text-xs space-y-2">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                    <span className="text-[#F5A623] font-bold">Rekor Lomba Servis</span>
+                    <span className="text-[#4EF0D0]">
+                      {rivalState.matchesWon}M - {rivalState.matchesLost}K
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#EAE4D3]/80 italic">
+                    {composeJarotAtmosphereReaction({
+                      ambienceScore,
+                      gangWarmth: getTotalGangWarmth(neighborhoodWarmth),
+                      etalaseCount,
+                    })}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setRivalModalOpen(true)}
+                      className="flex-1 min-h-[34px] px-3 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-[11px] inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Swords className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Buka Lomba Servis</span>
+                    </button>
+                    {pickNextJarotArcNode({
+                      matchesPlayed: rivalState.matchesPlayed,
+                      matchesWon: rivalState.matchesWon,
+                      seasonCompletedCount: rivalState.seasonCompletedCount,
+                      storyFlags,
+                    }) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerJarotArcIfPending();
+                          if (!embedded) onClose();
+                        }}
+                        className="min-h-[34px] px-3 py-1.5 rounded bg-[#4EF0D0]/20 border border-[#4EF0D0]/60 text-[#4EF0D0] font-bold text-[11px] inline-flex items-center gap-1.5"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Obrolan Khusus</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <button
@@ -197,11 +258,25 @@ export function NeighborhoodMapModal({
       </div>
   );
 
-  if (embedded) return content;
+  const wrapped = (
+    <>
+      {content}
+      {rivalModalOpen && (
+        <Suspense fallback={null}>
+          <RivalMatchModal
+            isOpen={rivalModalOpen}
+            onClose={() => setRivalModalOpen(false)}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+
+  if (embedded) return wrapped;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      {content}
+      {wrapped}
     </div>
   );
 }

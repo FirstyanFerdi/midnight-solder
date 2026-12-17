@@ -4,6 +4,10 @@ import {
   MAIN_CHARACTER_SPRITES,
   MAIN_PORTRAIT_SPRITES,
 } from './characterSprites';
+import {
+  JAROT_CHARACTER_SPRITES,
+  JAROT_PORTRAIT_SPRITES,
+} from './jarotSprites';
 import { COUNTER_SPRITES } from './counterSprites';
 import { CRAFT_SPRITES } from './craftSprites';
 import { DECOR_SPRITES } from './decorSprites';
@@ -21,6 +25,8 @@ export const ALL_SPRITES: readonly SpriteDefinition[] = [
   CAT_BAUT_SPRITE,
   ...MAIN_CHARACTER_SPRITES,
   ...MAIN_PORTRAIT_SPRITES,
+  ...JAROT_CHARACTER_SPRITES,
+  ...JAROT_PORTRAIT_SPRITES,
   ...GENERIC_CHARACTER_SPRITES,
   ...DEVICE_SPRITES,
 ];
@@ -35,5 +41,7 @@ export {
   GENERIC_CHARACTER_SPRITES,
   MAIN_CHARACTER_SPRITES,
   MAIN_PORTRAIT_SPRITES,
+  JAROT_CHARACTER_SPRITES,
+  JAROT_PORTRAIT_SPRITES,
   WORKBENCH_SPRITES,
 };

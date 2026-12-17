@@ -237,6 +237,15 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     themeTag: 'NEON_BASAH',
     description: 'Pin kecil bergambar kepala kucing di kerah baju.',
   },
+  {
+    id: 'acc_lencana_jarot',
+    name: 'Pin Rivalitas Bang Jarot',
+    category: 'ACCESSORY',
+    price: 0,
+    styleTag: 'PIN',
+    themeTag: 'AMBER_KLASIK',
+    description: 'Pin kuningan berbentuk dua solder bersilang hadiah persahabatan bengkel seberang.',
+  },
 ];
 
 export const COSMETICS_BY_ID: Record<string, CosmeticItem> = Object.fromEntries(

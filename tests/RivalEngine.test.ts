@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'vitest';
+import { validateSpriteDefinition } from '../src/art/SpriteFactory';
+import {
+  getJarotCharacterSprite,
+  getJarotPortraitSprite,
+  JAROT_CHARACTER_SPRITES,
+  JAROT_PORTRAIT_SPRITES,
+} from '../src/art/sprites/jarotSprites';
 import { RIVAL_BALANCE } from '../src/data/balance';
+import { getCustomerProfile, JAROT_CUSTOMER_PROFILE } from '../src/data/customers';
+import { STORY_DIALOGUES } from '../src/data/dialogue';
+import { JAROT_LETTERS } from '../src/data/letters/jarotLetters';
+import { LETTERS_BY_ID } from '../src/data/letters';
+import { MEMORIES_BY_ID } from '../src/data/memories';
+import { STORY_FLAGS, isRegisteredStoryFlag } from '../src/data/storyFlags';
+import { FLEA_VENDORS_BY_ID, validateVendorsRegistry } from '../src/data/vendors';
+import { composeOneSeasonLaterEpilogue } from '../src/engine/EndingEngine';
+import { evaluateEnding } from '../src/engine/StoryEngine';
 import { createInitialGameState } from '../src/engine/SaveManager';
 import {
   buildRivalGhostForRound,
+  composeJarotAtmosphereReaction,
   computeAdaptiveJarotTarget,
   computeRivalRoundScore,
   computeRivalSpeedScore,
@@ -11,6 +28,7 @@ import {
   generateSyntheticRivalGhost,
   isRivalMatchAvailableToday,
   JAROT_TRIAL_TECHNIQUE_ID,
+  pickNextJarotArcNode,
   pickRivalStyleForDay,
   resolveSeasonTitleFromWins,
   scoreAndCompareRivalRound,
@@ -244,10 +262,81 @@ describe('RivalEngine (Bang Jarot & Lomba Servis)', () => {
     });
     expect(winRes.record.overallWinner).toBe('PLAYER');
     expect(winRes.trophyGranted).toBe('piala_gang_jarot_1');
+    expect(winRes.stickerUnlockedId).toBe('acc_lencana_jarot');
     expect(winRes.finishedSeasonTitle).toBe('TAK_TERTANDINGI');
     expect(winRes.nextRivalState.seasonTitle).toBe('TAK_TERTANDINGI');
     expect(resolveSeasonTitleFromWins(3)).toBe('PENANTANG');
     expect(resolveSeasonTitleFromWins(4)).toBe('SETARA');
     expect(resolveSeasonTitleFromWins(5)).toBe('TAK_TERTANDINGI');
+  });
+
+  it('validates Bang Jarot sprites, 3-expression portraits, 3-act StoryEngine arc, letters, memories, vendor, and intact main endings', () => {
+    expect(JAROT_CHARACTER_SPRITES).toHaveLength(3);
+    expect(JAROT_PORTRAIT_SPRITES).toHaveLength(3);
+    for (const expr of ['neutral', 'happy', 'anxious'] as const) {
+      const spr = getJarotCharacterSprite(expr);
+      const por = getJarotPortraitSprite(expr);
+      expect(spr.width).toBe(48);
+      expect(spr.height).toBe(64);
+      expect(por.width).toBe(64);
+      expect(por.height).toBe(64);
+      expect(validateSpriteDefinition(spr)).toEqual([]);
+      expect(validateSpriteDefinition(por)).toEqual([]);
+    }
+
+    expect(getCustomerProfile('char_jarot').name).toBe(JAROT_CUSTOMER_PROFILE.name);
+    expect(FLEA_VENDORS_BY_ID.vendor_bang_jarot).toBeDefined();
+    expect(validateVendorsRegistry().valid).toBe(true);
+
+    // Mini-arc 3 babak memakai StoryEngine & flag terdaftar tanpa memengaruhi Ending utama
+    for (const nodeId of ['jarot_arc_1', 'jarot_arc_2', 'jarot_arc_3'] as const) {
+      const node = STORY_DIALOGUES[nodeId];
+      expect(node).toBeDefined();
+      expect(node.lines.length).toBeLessThanOrEqual(3);
+      for (const eff of node.effects ?? []) {
+        if (eff.type === 'setFlag') expect(isRegisteredStoryFlag(eff.flag)).toBe(true);
+      }
+      for (const ch of node.choices ?? []) {
+        for (const eff of ch.effects) {
+          if (eff.type === 'setFlag') expect(isRegisteredStoryFlag(eff.flag)).toBe(true);
+        }
+      }
+    }
+
+    expect(pickNextJarotArcNode({
+      matchesPlayed: 1,
+      matchesWon: 0,
+      seasonCompletedCount: 0,
+      storyFlags: {},
+    })).toBe('jarot_arc_1');
+
+    // Surat & Kenangan Bang Jarot terhubung penuh
+    for (const ltr of JAROT_LETTERS) {
+      expect(LETTERS_BY_ID[ltr.id]).toBeDefined();
+      expect(ltr.isMainCast).toBe(false);
+    }
+    expect(MEMORIES_BY_ID.mem_jarot_lomba_perdana).toBeDefined();
+    expect(MEMORIES_BY_ID.mem_jarot_tanding_ulang).toBeDefined();
+    expect(MEMORIES_BY_ID.mem_jarot_tips_kalah).toBeDefined();
+
+    // Ending utama A/B/C tidak terpengaruh & epilog merefleksikan Bengkel Jarot
+    const state = createInitialGameState(404);
+    state.debt = 50_000; // belum lunas -> Ending C tetap berlaku walau Jarot max
+    state.rivalState.matchesPlayed = 5;
+    state.rivalState.matchesWon = 4;
+    state.neighborhoodWarmth.bengkel_jarot = 5;
+    state.storyFlags[STORY_FLAGS.JAROT_RIVAL_RESPECT] = true;
+    expect(evaluateEnding(state)).toBe('C_MOVE_ALLEY');
+
+    const epilogue = composeOneSeasonLaterEpilogue(state);
+    const gangCard = epilogue.cards.find((c) => c.characterId === 'gang_toko');
+    expect(gangCard).toBeDefined();
+    expect(gangCard?.text).toContain('Bang Jarot');
+
+    expect(composeJarotAtmosphereReaction({
+      ambienceScore: 85,
+      gangWarmth: 20,
+      etalaseCount: 2,
+    })).toContain('Pusaka');
   });
 });

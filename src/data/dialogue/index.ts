@@ -4,6 +4,7 @@ import { CRAFT_GIFT_DIALOGUES } from './craftGifts';
 import { EPILOGUE_DIALOGUES } from './epilogues';
 import { HENDRA_DIALOGUES } from './hendra';
 import { INTERN_DIMAS_DIALOGUES } from './internDimas';
+import { JAROT_DIALOGUES } from './jarot';
 import { INTERVIEW_DETAIL_DIALOGUES } from './interviewDetails';
 import { K_DIALOGUES } from './k';
 import { MICRO_STORY_DIALOGUES } from './microStories';
@@ -26,6 +27,7 @@ export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...CRAFT_GIFT_DIALOGUES,
   ...COMMISSION_DIALOGUES,
   ...INTERN_DIMAS_DIALOGUES,
+  ...JAROT_DIALOGUES,
   ...SEASON_DIALOGUES,
   ...TAPE_GIFT_DIALOGUES,
   ...MOMENTS_AND_CROSSOVERS_DIALOGUES,

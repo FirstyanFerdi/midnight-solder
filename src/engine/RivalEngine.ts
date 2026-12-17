@@ -524,8 +524,8 @@ export function evaluateRivalMatchOutcome(params: {
       trophyGranted = candidateTrophy;
     }
     memoryUnlockedId = nextWon === 1 ? 'mem_jarot_lomba_perdana' : 'mem_jarot_tanding_ulang';
-    stickerUnlockedId = 'sticker_baut_vs_jarot';
-    rewardLabel = `Menang ${playerWins}-${rivalWins}: Piala Gang + +${RIVAL_BALANCE.winXpBonus} XP + Stiker & Kenangan`;
+    stickerUnlockedId = 'acc_lencana_jarot';
+    rewardLabel = `Menang ${playerWins}-${rivalWins}: Piala Gang + +${RIVAL_BALANCE.winXpBonus} XP + Pin & Kenangan`;
   } else {
     trialTechniqueGranted = true;
     nextTrialTechId = JAROT_TRIAL_TECHNIQUE_ID;
@@ -568,9 +568,17 @@ export function evaluateRivalMatchOutcome(params: {
     rewardLabel,
   };
 
+  const nextArcStage: 0 | 1 | 2 | 3 =
+    nextPlayed >= 3 && (nextWon >= 1 || seasonCompletedCount > 0)
+      ? 3
+      : nextPlayed >= 2
+        ? 2
+        : 1;
+
   const nextRivalState: RivalRuntimeState = {
     ...params.stateBefore,
     introduced: true,
+    arcStage: Math.max(params.stateBefore.arcStage, nextArcStage) as 0 | 1 | 2 | 3,
     affinity: Math.min(10, params.stateBefore.affinity + 1),
     matchesPlayed: nextPlayed,
     matchesWon: nextWon,
@@ -601,6 +609,45 @@ export function evaluateRivalMatchOutcome(params: {
     trialTechniqueGranted,
     finishedSeasonTitle,
   };
+}
+
+export function pickNextJarotArcNode(params: {
+  matchesPlayed: number;
+  matchesWon: number;
+  seasonCompletedCount: number;
+  storyFlags: Record<string, boolean>;
+}): 'jarot_arc_1' | 'jarot_arc_2' | 'jarot_arc_3' | null {
+  if (!params.storyFlags.Jarot_Arc1Done && params.matchesPlayed >= 1) {
+    return 'jarot_arc_1';
+  }
+  if (!params.storyFlags.Jarot_Arc2Done && params.matchesPlayed >= 2) {
+    return 'jarot_arc_2';
+  }
+  if (
+    !params.storyFlags.Jarot_Arc3Done &&
+    params.matchesPlayed >= 3 &&
+    (params.matchesWon >= 1 || params.seasonCompletedCount >= 1)
+  ) {
+    return 'jarot_arc_3';
+  }
+  return null;
+}
+
+export function composeJarotAtmosphereReaction(params: {
+  ambienceScore: number;
+  gangWarmth: number;
+  etalaseCount: number;
+}): string {
+  if (params.etalaseCount >= 2) {
+    return '"Waduh, kilau Pusaka di etalasemu kelihatan sampai teras bengkel saya, Kawan!"';
+  }
+  if (params.ambienceScore >= 75 && params.gangWarmth >= 15) {
+    return '"Suasana tokomu hangat betul malam ini — bahkan tetangga ujung gang ikut betah mampir."';
+  }
+  if (params.ambienceScore >= 50) {
+    return '"Cahaya amber dan musikmu bikin hujan tengah malam ini tidak terasa dingin lagi."';
+  }
+  return '"Ayo panaskan solder! Kalau butuh kawan adu cepat atau komponen kilat, tengok saja seberang jalan."';
 }
 
 export type SimulatedPlayerSkillTier = 'pemula' | 'biasa' | 'ahli';

@@ -181,6 +181,16 @@ export function composeOneSeasonLaterEpilogue(
       ? 'Dari menara seberang kali, lampu indikator 87.9 berkedip tenang sekali seminggu, tanda gelombang K tetap terjaga.'
       : 'Jas hujan gelap K sesekali melintas ujung rel di malam badai, mengingatkan bahwa ketelitian kecil selalu berarti besar.';
 
+  const jarotWarmth = state.neighborhoodWarmth.bengkel_jarot ?? 0;
+  const jarotPlayed = state.rivalState?.matchesPlayed ?? 0;
+  const jarotRespect = Boolean(flags[STORY_FLAGS.JAROT_RIVAL_RESPECT]);
+  const jarotText =
+    jarotWarmth >= 4 || jarotRespect
+      ? `Dari seberang jalan, neon Bengkel Bang Jarot kini menyala serempak dengan lampu ambermu; ${jarotPlayed} lomba persahabatan dan pin kuningan mengikat kalian sebagai pasangan teknisi paling kompak di gang.`
+      : jarotPlayed > 0 || jarotWarmth >= 2
+        ? `Bang Jarot masih sesekali mengintip ke meja seberang sambil memamerkan rol timah baru, menanti tantangan Lomba Servis berikutnya saat hujan turun.`
+        : `Lampu neon biru Bengkel Bang Jarot di seberang jalan tetap bersinar tenang, siap diajak beradu cepat suatu Malam Minggu nanti.`;
+
   const shopAtmosphere =
     totalWarmth >= 20 || ambienceTier === 'NYAMAN' || ambienceTier === 'LEGENDARIS'
       ? `Dengan Suasana bengkel berada di tingkat ${ambienceTier} (${etalaseCount} Pusaka berkilau di etalase) dan Kehangatan Gang ${totalWarmth}, Midnight Solder resmi jadi sudut malam paling hidup di kota.`
@@ -194,7 +204,12 @@ export function composeOneSeasonLaterEpilogue(
       { characterId: 'char_mira', name: 'Mira', role: 'Musisi Kamar', text: miraText },
       { characterId: 'char_raka', name: 'Raka', role: 'Kurir & Menara', text: rakaText },
       { characterId: 'char_k', name: 'K', role: 'Frekuensi 87.9 MHz', text: kText },
-      { characterId: 'gang_toko', name: 'Midnight Solder & Gang', role: 'Suasana Musim Baru', text: shopAtmosphere },
+      {
+        characterId: 'gang_toko',
+        name: 'Midnight Solder & Gang',
+        role: 'Suasana & Bengkel Seberang',
+        text: `${shopAtmosphere} ${jarotText}`,
+      },
     ],
   };
 }

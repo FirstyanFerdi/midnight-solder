@@ -4,6 +4,7 @@ import { RIVAL_BALANCE } from '../../data/balance';
 import { DEVICES } from '../../data/devices';
 import {
   buildRivalGhostForRound,
+  composeJarotAtmosphereReaction,
   evaluateRivalMatchOutcome,
   generateRivalMatchRounds,
   isRivalMatchAvailableToday,
@@ -13,6 +14,7 @@ import {
   RIVAL_SEASON_TITLE_LABELS,
   scoreAndCompareRivalRound,
 } from '../../engine/RivalEngine';
+import { getTotalGangWarmth } from '../../engine/NeighborhoodEngine';
 import { useGameStore } from '../../store/useGameStore';
 import {
   MiniGameResult,
@@ -40,8 +42,12 @@ export function RivalMatchModal({ isOpen, onClose }: RivalMatchModalProps) {
   const seasonsProgress = useGameStore((s) => s.seasonsProgress);
   const settings = useGameStore((s) => s.settings);
   const rivalState = useGameStore((s) => s.rivalState);
+  const ambienceScore = useGameStore((s) => s.ambienceScore);
+  const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
+  const etalaseCount = useGameStore((s) => s.etalaseHeirloomIds.length);
   const startRivalrySeason = useGameStore((s) => s.startRivalrySeason);
   const recordRivalMatchResult = useGameStore((s) => s.recordRivalMatchResult);
+  const triggerJarotArcIfPending = useGameStore((s) => s.triggerJarotArcIfPending);
 
   const [step, setStep] = useState<MatchViewStep>('BRIEFING');
   const [roundIdx, setRoundIdx] = useState(0);
@@ -173,6 +179,20 @@ export function RivalMatchModal({ isOpen, onClose }: RivalMatchModalProps) {
 
   const styleMeta = RIVAL_PROFILE_META[rivalStyle];
   const latestRound = completedRounds.find((r) => r.roundIndex === roundIdx) ?? null;
+  const jarotAtmosphereLine = composeJarotAtmosphereReaction({
+    ambienceScore,
+    gangWarmth: getTotalGangWarmth(neighborhoodWarmth),
+    etalaseCount,
+  });
+
+  const handleCloseAfterSummary = () => {
+    const didTrigger = triggerJarotArcIfPending();
+    if (didTrigger) {
+      onClose();
+      return;
+    }
+    onClose();
+  };
 
   // Preview outcome safely before committing when still on briefing/round view
   const previewEval =
@@ -224,22 +244,27 @@ export function RivalMatchModal({ isOpen, onClose }: RivalMatchModalProps) {
             {step === 'BRIEFING' && (
               <>
                 {/* Status Banner */}
-                <div className="rounded-lg border border-[#4EF0D0]/35 bg-[#152036] p-3.5 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-mono text-[#4EF0D0] font-bold flex items-center gap-1.5">
-                      <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Gaya Bang Jarot Malam Ini: {styleMeta.label}</span>
+                <div className="rounded-lg border border-[#4EF0D0]/35 bg-[#152036] p-3.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-mono text-[#4EF0D0] font-bold flex items-center gap-1.5">
+                        <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Gaya Bang Jarot Malam Ini: {styleMeta.label}</span>
+                      </div>
+                      <p className="text-xs text-[#EAE4D3]/80 mt-0.5">{styleMeta.shortDesc}</p>
                     </div>
-                    <p className="text-xs text-[#EAE4D3]/80 mt-0.5">{styleMeta.shortDesc}</p>
+                    <div className="text-right text-xs font-mono">
+                      <div className="text-[#F5A623] font-bold">
+                        Rekor: {rivalState.matchesWon}M - {rivalState.matchesLost}K
+                      </div>
+                      <div className="text-[11px] text-[#EAE4D3]/65">
+                        Piala Gang: {rivalState.trophiesUnlocked.length}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-right text-xs font-mono">
-                    <div className="text-[#F5A623] font-bold">
-                      Rekor: {rivalState.matchesWon}M - {rivalState.matchesLost}K
-                    </div>
-                    <div className="text-[11px] text-[#EAE4D3]/65">
-                      Piala Gang: {rivalState.trophiesUnlocked.length}
-                    </div>
-                  </div>
+                  <p className="text-[11px] text-[#EAE4D3]/75 italic border-t border-[#EAE4D3]/10 pt-1.5">
+                    {jarotAtmosphereLine}
+                  </p>
                 </div>
 
                 {/* Saran dari Jarot aktif */}
@@ -480,7 +505,7 @@ export function RivalMatchModal({ isOpen, onClose }: RivalMatchModalProps) {
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={handleCloseAfterSummary}
                     className="min-h-[40px] px-4 py-2 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-xs"
                   >
                     Tutup &amp; Lanjutkan Bengkel

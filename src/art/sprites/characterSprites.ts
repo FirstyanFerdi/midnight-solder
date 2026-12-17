@@ -5,7 +5,7 @@ import { PixelGridBuilder } from './pixelBuilder';
 export type CustomerExpression = 'neutral' | 'happy' | 'anxious';
 export type MainCastSpriteId = 'char_sari' | 'char_hendra' | 'char_mira' | 'char_raka' | 'char_k';
 
-const CHAR_PALETTE: Record<string, string> = {
+export const CHAR_PALETTE: Record<string, string> = {
   o: PALETTE.outline,
   n: PALETTE.indigo1,
   d: PALETTE.indigo2,
@@ -33,7 +33,7 @@ const CHAR_PALETTE: Record<string, string> = {
   e: PALETTE.emerald3,
 };
 
-function drawFaceExpressions(
+export function drawFaceExpressions(
   g: PixelGridBuilder,
   cx: number,
   cy: number,

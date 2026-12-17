@@ -306,6 +306,7 @@ import { MEMORIES_BY_ID } from '../data/memories';
 import { MYSTERY_CASES_BY_ID } from '../data/cases';
 import {
   evaluateRivalMatchOutcome,
+  pickNextJarotArcNode,
 } from '../engine/RivalEngine';
 import {
   activateTrialAndErrorFallback,
@@ -700,6 +701,7 @@ export interface GameActions {
     style: RivalStyleProfile;
     isSeasonMatch: boolean;
   }) => RivalMatchRecord;
+  triggerJarotArcIfPending: () => boolean;
 }
 
 export type GameStore = GameState & GameActions;
@@ -7887,9 +7889,19 @@ export const useGameStore = create<GameStore>()(
               ? [...s.cosmeticsUnlocked, evalRes.stickerUnlockedId]
               : s.cosmeticsUnlocked;
           const didWin = evalRes.record.overallWinner === 'PLAYER';
+          const nextWarmth = applySpotWarmth(s.neighborhoodWarmth, 'bengkel_jarot', 1);
+          const nextMailbox = scheduleMatchingLetterForTrigger(
+            s.mailbox,
+            LETTERS_CATALOG,
+            s,
+            'rival_match',
+            'char_jarot'
+          );
 
           return {
             rivalState: evalRes.nextRivalState,
+            neighborhoodWarmth: nextWarmth,
+            mailbox: nextMailbox,
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
             skillPoints: xpAward.nextSkillPoints,
@@ -7916,6 +7928,20 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
         get().pushFeedback(evalRes.record.rewardLabel, 'success');
         return evalRes.record;
+      },
+
+      triggerJarotArcIfPending: () => {
+        const s = get();
+        const nodeId = pickNextJarotArcNode({
+          matchesPlayed: s.rivalState.matchesPlayed,
+          matchesWon: s.rivalState.matchesWon,
+          seasonCompletedCount: s.rivalState.seasonCompletedCount,
+          storyFlags: s.storyFlags,
+        });
+        if (!nodeId) return false;
+        SoundEngine.playDoorBell();
+        get().triggerStoryScene(nodeId);
+        return true;
       },
     }),
     {

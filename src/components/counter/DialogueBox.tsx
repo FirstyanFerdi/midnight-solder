@@ -5,6 +5,7 @@ import {
   CustomerExpression,
   getMainPortraitSprite,
 } from '../../art/sprites/characterSprites';
+import { getJarotPortraitSprite } from '../../art/sprites/jarotSprites';
 import { useGameStore } from '../../store/useGameStore';
 import { DialogueChoice } from '../../types/game';
 
@@ -36,7 +37,10 @@ function PortraitFrame({
   const [mouthOpen, setMouthOpen] = useState(false);
 
   const portrait = useMemo(
-    () => getMainPortraitSprite(customerId, expression),
+    () =>
+      customerId === 'char_jarot'
+        ? getJarotPortraitSprite(expression)
+        : getMainPortraitSprite(customerId, expression),
     [customerId, expression]
   );
 

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PALETTE } from '../../art/palette';
 import { getGenericCustomerSprite } from '../../art/sprites/genericCustomerSprites';
+import { getJarotCharacterSprite } from '../../art/sprites/jarotSprites';
 import { FLEA_MARKET_BALANCE } from '../../data/balance';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { FLEA_STALL_META, FLEA_VENDORS_BY_ID } from '../../data/vendors';
@@ -300,7 +301,10 @@ export function FleaMarketModal({
   const stallListings = marketState.listings.filter((l) => l.stallId === selectedStall);
   const vendorMission = vendorMissions.find((m) => m.vendorId === vendor.id);
   const vendorMissionCompleted = vendorMission?.status === 'COMPLETED';
-  const vendorSprite = getGenericCustomerSprite(vendor.visualSeedId);
+  const vendorSprite =
+    vendor.visualSeedId === 'char_jarot'
+      ? getJarotCharacterSprite('neutral')
+      : getGenericCustomerSprite(vendor.visualSeedId);
   const vendorAffinityVal = vendorAffinity[vendor.id] ?? 0;
 
   const startBargain = (listing: FleaMarketListing) => {
