@@ -1,7 +1,16 @@
-import { CAT_BALANCE } from '../data/balance';
+import { BAUT_EVOLUTION_BALANCE, CAT_BALANCE } from '../data/balance';
+import { BAUT_COSTUMES, BAUT_TRICKS } from '../data/bautEvolution';
 import { CAT_LINES } from '../data/catLines';
-import { CatRuntimeState, CatState, WeatherType } from '../types/game';
+import {
+  BautEvolutionState,
+  BautPersonalityId,
+  CatRuntimeState,
+  CatState,
+  GameState,
+  WeatherType,
+} from '../types/game';
 import { createSeededRng } from '../utils/rng';
+import { getTotalGangWarmth } from './NeighborhoodEngine';
 
 export const ALL_CAT_STATES: readonly CatState[] = [
   'SLEEP',
@@ -189,4 +198,131 @@ export function getCatSpriteFrameIndex(state: CatState, animTick: number): numbe
     case 'WALK':
       return 9 + (animTick % 2);
   }
+}
+
+/**
+ * Menentukan kepribadian Baut berdasarkan ritme bengkel tanpa menghukum gaya bermain apa pun.
+ */
+export function assignBautPersonality(params: {
+  calmNights: number;
+  busyNights: number;
+  petTotal: number;
+  seed: number;
+}): BautPersonalityId {
+  if (params.petTotal >= 6 && params.petTotal >= params.busyNights) return 'MANJA';
+  if (params.busyNights > params.calmNights + 2) return 'PENJAGA';
+  if (params.calmNights > params.busyNights + 2) return 'PEMALAS';
+  const list: BautPersonalityId[] = ['PENASARAN', 'PEMALAS', 'PENJAGA', 'MANJA'];
+  return list[Math.abs(params.seed) % list.length];
+}
+
+export function isKittenVisitorEligible(params: {
+  hasCatBaut: boolean;
+  ambienceScore: number;
+  totalGangWarmth: number;
+}): boolean {
+  return (
+    params.hasCatBaut &&
+    params.ambienceScore >= BAUT_EVOLUTION_BALANCE.kittenRequiredAmbience &&
+    params.totalGangWarmth >= BAUT_EVOLUTION_BALANCE.kittenRequiredGangWarmth
+  );
+}
+
+/**
+ * Menyinkronkan kostum, trik, kepribadian, dan kehadiran anak kucing tamu ("Kecil").
+ * Bebas mekanik lapar/sakit/kematian.
+ */
+export function syncBautEvolutionProgress(
+  baut: BautEvolutionState,
+  state: Pick<
+    GameState,
+    | 'day'
+    | 'seed'
+    | 'level'
+    | 'ownedUpgrades'
+    | 'ambienceScore'
+    | 'memoriesUnlocked'
+    | 'exhibitionState'
+    | 'neighborhoodWarmth'
+    | 'brewState'
+    | 'rivalState'
+    | 'etalaseHeirloomIds'
+  >
+): BautEvolutionState {
+  const totalWarmth = getTotalGangWarmth(state.neighborhoodWarmth);
+  const personality = assignBautPersonality({
+    calmNights: baut.calmNights,
+    busyNights: baut.busyNights,
+    petTotal: baut.petTotal,
+    seed: state.seed,
+  });
+
+  const unlockedCostumeSet = new Set(baut.unlockedCostumes);
+  for (const cos of BAUT_COSTUMES) {
+    if (cos.isUnlocked({ ...state, bautEvolution: baut })) {
+      unlockedCostumeSet.add(cos.id);
+    }
+  }
+
+  const unlockedTrickSet = new Set(baut.unlockedTricks);
+  for (const tr of BAUT_TRICKS) {
+    if (baut.petTotal >= tr.minPetsRequired) {
+      unlockedTrickSet.add(tr.id);
+    }
+  }
+
+  const kittenNow = isKittenVisitorEligible({
+    hasCatBaut: state.ownedUpgrades.includes('kucing_baut'),
+    ambienceScore: state.ambienceScore,
+    totalGangWarmth: totalWarmth,
+  });
+
+  return {
+    ...baut,
+    personality,
+    unlockedCostumes: Array.from(unlockedCostumeSet),
+    unlockedTricks: Array.from(unlockedTrickSet),
+    kittenPresentTonight: kittenNow,
+    kittenVisitCount:
+      kittenNow && !baut.kittenPresentTonight
+        ? baut.kittenVisitCount + 1
+        : baut.kittenVisitCount,
+  };
+}
+
+export function performBautTrick(
+  baut: BautEvolutionState,
+  day: number,
+  seed: number
+): {
+  performed: boolean;
+  nextBaut: BautEvolutionState;
+  trickName: string;
+  line: string;
+  focusReward: number;
+} {
+  if (baut.lastTrickDay >= day) {
+    return {
+      performed: false,
+      nextBaut: baut,
+      trickName: '',
+      line: 'Baut sudah pamer trik malam ini dan kini ingin rebahan manis.',
+      focusReward: 0,
+    };
+  }
+  const available = BAUT_TRICKS.filter((t) => baut.unlockedTricks.includes(t.id));
+  const pool = available.length > 0 ? available : [BAUT_TRICKS[0]];
+  const rng = createSeededRng(seed + day * 101 + baut.petTotal * 17);
+  const picked = pool[Math.floor(rng() * pool.length) % pool.length];
+
+  return {
+    performed: true,
+    nextBaut: {
+      ...baut,
+      lastTrickDay: day,
+    },
+    trickName: picked.name,
+    line: picked.reactionLine,
+    focusReward: 2,
+  };
 }

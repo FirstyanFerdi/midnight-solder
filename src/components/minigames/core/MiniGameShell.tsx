@@ -1,6 +1,7 @@
 import {
   Activity,
   Cable,
+  Coffee,
   Cog,
   Cpu,
   Disc,
@@ -99,6 +100,8 @@ function getModuleIcon(type: MiniGameType) {
       return Sparkles;
     case 'COIL_WINDING':
       return Disc;
+    case 'BREW':
+      return Coffee;
   }
 }
 

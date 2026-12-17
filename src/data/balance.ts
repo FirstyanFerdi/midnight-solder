@@ -28,6 +28,7 @@ export const REGISTERED_MINI_GAME_TYPES: readonly MiniGameType[] = [
   'TWEEZER_SALVAGE',
   'RUST_SCRUB',
   'COIL_WINDING',
+  'BREW',
 ] as const;
 
 export const SAVE_VERSION = 13;

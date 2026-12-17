@@ -1,5 +1,9 @@
 import { Suspense, lazy, useState } from 'react';
-import { Award, ClipboardList, CloudLightning, Layers, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
+import { Award, ClipboardList, CloudLightning, Coffee, Layers, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
+import { BrewMiniGameDef } from '../minigames/BrewGame';
+import { MiniGameShell } from '../minigames/core/MiniGameShell';
+import { BREW_RECIPES } from '../../engine/games/BrewEngine';
+import { BrewVariantId } from '../../types/game';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { NIGHT_CARDS_BY_ID } from '../../data/nightCards';
 import { getWorkshopStyleById } from '../../data/workshopStyles';
@@ -118,9 +122,12 @@ export function MorningPrepModal() {
   const [rivalOpen, setRivalOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [exhibitionOpen, setExhibitionOpen] = useState(false);
+  const [brewOpenVariant, setBrewOpenVariant] = useState<BrewVariantId | null>(null);
   const rivalState = useGameStore((s) => s.rivalState);
   const exhibitionHeld = useGameStore((s) => s.exhibitionState.exhibitionsHeld);
   const photoCount = useGameStore((s) => s.photoAlbum.length);
+  const brewState = useGameStore((s) => s.brewState);
+  const completeBrewSession = useGameStore((s) => s.completeBrewSession);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -477,6 +484,43 @@ export function MorningPrepModal() {
                   <span className="text-[10px] text-[#F5A623]">{exhibitionHeld}×</span>
                 </button>
               )}
+
+              {/* Ritual Seduh (BREW) sore hari */}
+              <div className="col-span-2 rounded-lg border border-[#F5A623]/35 bg-[#151D31] p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-[#F5A623] font-bold inline-flex items-center gap-1.5">
+                    <Coffee className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Ritual Seduh Bengkel</span>
+                  </span>
+                  <span className="text-[10px] text-[#4EF0D0]">
+                    {brewState.activeBuff
+                      ? `Buff ${brewState.activeBuff.grade} Aktif (+${brewState.activeBuff.ambienceBonus} Suasana)`
+                      : 'Opsional 1×/Malam'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['KOPI_TUBRUK', 'TEH_TUBRUK', 'WEDANG_JAHE'] as BrewVariantId[]).map((vid) => {
+                    const unlocked = brewState.recipesUnlocked.includes(vid);
+                    const rec = BREW_RECIPES[vid];
+                    return (
+                      <button
+                        key={vid}
+                        type="button"
+                        disabled={!unlocked}
+                        title={unlocked ? rec.subtitle : rec.unlockHint}
+                        onClick={() => setBrewOpenVariant(vid)}
+                        className={`px-2 py-1 rounded border text-[10px] font-mono truncate ${
+                          unlocked
+                            ? 'border-[#4EF0D0]/50 bg-[#182738] text-[#EAE4D3] hover:border-[#F5A623]'
+                            : 'border-[#EAE4D3]/15 bg-[#0F1423] text-[#EAE4D3]/40 cursor-not-allowed'
+                        }`}
+                      >
+                        {unlocked ? rec.name.split(' ')[0] + ' ' + rec.name.split(' ')[1] : 'Terkunci'}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             {showNightCards && offeredCards.length > 0 && (
@@ -654,6 +698,30 @@ export function MorningPrepModal() {
             onClose={() => setExhibitionOpen(false)}
           />
         </Suspense>
+      )}
+      {brewOpenVariant && (
+        <MiniGameShell
+          key={`brew_shell_${brewOpenVariant}_${day}`}
+          definition={BrewMiniGameDef}
+          module={{
+            id: `prep_brew_${brewOpenVariant}`,
+            label: BREW_RECIPES[brewOpenVariant].name,
+            type: 'BREW',
+            variant: brewOpenVariant,
+            moduleSeed: seed + day * 83 + brewOpenVariant.length * 19,
+            position: { x: 50, y: 50 },
+            difficulty: level >= 5 ? 2 : 1,
+            isDiagnosed: true,
+            isCompleted: false,
+            accuracyScore: 0,
+          }}
+          isPractice={true}
+          ghostEligible={false}
+          onComplete={(res) => {
+            completeBrewSession(brewOpenVariant, res.accuracy);
+          }}
+          onClose={() => setBrewOpenVariant(null)}
+        />
       )}
     </div>
   );

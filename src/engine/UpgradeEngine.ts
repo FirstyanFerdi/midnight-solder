@@ -31,6 +31,8 @@ export interface EffectiveStatsExtras {
   level?: number;
   toolLoadouts?: Partial<Record<WorkbenchTool, ToolLoadoutConfig>>;
   jarotTrialTipActive?: boolean;
+  brewFocusDecayScale?: number;
+  brewPatienceBonus?: number;
 }
 
 export interface EffectiveStats {
@@ -128,7 +130,8 @@ export function getEffectiveStats(
     (has('kucing_baut') ? UPGRADE_EFFECTS.catPatienceMultiplier : 1) +
     rank('obrolan_hangat') * PERK_EFFECTS.patiencePerRank +
     decorPatienceBonus +
-    styleMods.patienceDelta;
+    styleMods.patienceDelta +
+    (extras?.brewPatienceBonus ?? 0);
 
   const oscMult =
     (1 +
@@ -165,7 +168,13 @@ export function getEffectiveStats(
     customerPatienceMultiplier: Math.max(0.5, Math.round(basePatience * 1000) / 1000),
     focusDecayMultiplier: Math.max(
       0.25,
-      Math.round(lofiFactor * coffeeBuffFactor * (1 + styleMods.focusDecayDelta) * 1000) / 1000
+      Math.round(
+        lofiFactor *
+          coffeeBuffFactor *
+          (1 + styleMods.focusDecayDelta) *
+          (extras?.brewFocusDecayScale ?? 1) *
+          1000
+      ) / 1000
     ),
     electricityDiscount: has('lampu_amber')
       ? UPGRADE_EFFECTS.amberLampElectricitySavings

@@ -153,6 +153,10 @@ export const TECHNICIAN_TIPS: Record<
     title: 'Gulung Kumparan Tembaga',
     dryTip: 'Kawat kumparan yang bertumpuk mirip kabel headset di saku celana: rapi di mata tidak, di arus juga ngambek.',
   },
+  BREW: {
+    title: 'Ritual Seduh Bengkel',
+    dryTip: 'Air yang terlalu mendidih cuma membakar aroma kopi. Jaga ketel tenang agar Fokus dan pelanggan ikut santai.',
+  },
 };
 
 export function computeModuleMasteryStars(stat?: MasteryStatEntry): 0 | 1 | 2 | 3 {

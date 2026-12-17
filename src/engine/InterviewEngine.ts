@@ -42,6 +42,7 @@ export function mapModuleTypeToGuessCategory(type: MiniGameType): DiagnosticGues
     case 'LENS_WIPE':
     case 'TWEEZER_SALVAGE':
     case 'RUST_SCRUB':
+    case 'BREW':
       return 'THERMAL_OPTIC';
   }
 }

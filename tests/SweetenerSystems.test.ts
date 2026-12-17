@@ -1,15 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { SKY_EVENT_BALANCE } from '../src/data/balance';
+import { getMiniGameDefinition } from '../src/components/minigames/core/MiniGameRegistry';
+import { BAUT_EVOLUTION_BALANCE, BREW_BALANCE, SKY_EVENT_BALANCE } from '../src/data/balance';
+import { BAUT_COSTUMES, BAUT_PERSONALITIES, BAUT_TRICKS } from '../src/data/bautEvolution';
 import { MEMORIES_BY_ID } from '../src/data/memories';
 import { SKY_EVENTS_BY_ID, SKY_EVENTS_CATALOG } from '../src/data/skyEvents';
 import { evaluateShopAmbience } from '../src/engine/AmbienceEngine';
+import {
+  assignBautPersonality,
+  isKittenVisitorEligible,
+  performBautTrick,
+  syncBautEvolutionProgress,
+} from '../src/engine/CatEngine';
+import {
+  BREW_RECIPES,
+  buildBrewBuffEffect,
+  computeBrewAccuracy,
+  generateBrewInstance,
+  gradeBrewAccuracy,
+} from '../src/engine/games/BrewEngine';
 import { createInitialGameState } from '../src/engine/SaveManager';
 import {
   getSkyEventAmbienceContribution,
   getSkyEventMeta,
   rollSkyEventForNight,
 } from '../src/engine/SkyEventEngine';
+import { getEffectiveStats } from '../src/engine/UpgradeEngine';
 import { SkyEventId } from '../src/types/game';
+import { createSeededRng } from '../src/utils/rng';
 
 describe('Paket Pemanis I: 8 Peristiwa Langit (M9)', () => {
   it('defines all 8 unique Sky Events linked to valid Memories & Photo tags', () => {
@@ -127,5 +144,100 @@ describe('Paket Pemanis I: 8 Peristiwa Langit (M9)', () => {
       SKY_EVENT_BALANCE.ambienceBonus
     );
     expect(evalWith.score).toBe(evalWithout.score + SKY_EVENT_BALANCE.ambienceBonus);
+  });
+
+  it('BREW module passes 200 seeds x 3 difficulties reachability, determinism, pure grading & bounded buffs', () => {
+    const def = getMiniGameDefinition('BREW');
+    expect(def).toBeDefined();
+    expect(def?.canUseInPractice).toBe(true);
+    expect(Object.keys(BREW_RECIPES)).toHaveLength(3);
+
+    const variants = ['KOPI_TUBRUK', 'TEH_TUBRUK', 'WEDANG_JAHE'] as const;
+    for (const difficulty of [1, 2, 3] as const) {
+      for (let seed = 1; seed <= 200; seed += 1) {
+        const variant = variants[seed % variants.length];
+        const instA = generateBrewInstance(
+          { type: 'BREW', variant, difficulty, seed },
+          createSeededRng(seed)
+        );
+        const instB = generateBrewInstance(
+          { type: 'BREW', variant, difficulty, seed },
+          createSeededRng(seed)
+        );
+        expect(instA).toEqual(instB);
+        expect(instA.tempTolerance).toBeGreaterThanOrEqual(0.14);
+        expect(instA.pourTolerance).toBeGreaterThanOrEqual(0.14);
+
+        const perfect = computeBrewAccuracy({
+          tempRatio: instA.idealTempRatio,
+          idealTempRatio: instA.idealTempRatio,
+          tempTolerance: instA.tempTolerance,
+          pourRatio: instA.idealPourRatio,
+          idealPourRatio: instA.idealPourRatio,
+          pourTolerance: instA.pourTolerance,
+          stirsDone: instA.stirTargetCount,
+          stirTargetCount: instA.stirTargetCount,
+        });
+        expect(perfect).toBe(100);
+      }
+    }
+
+    expect(gradeBrewAccuracy(92)).toBe('JUARA');
+    expect(gradeBrewAccuracy(70)).toBe('MANTAP');
+    expect(gradeBrewAccuracy(42)).toBe('BIASA');
+
+    const buff = buildBrewBuffEffect('KOPI_TUBRUK', 94);
+    expect(buff.ambienceBonus).toBe(BREW_BALANCE.grades.JUARA.ambienceBonus);
+    const stats = getEffectiveStats([], 0, {
+      brewFocusDecayScale: buff.focusDecayScale,
+      brewPatienceBonus: buff.patienceBonus,
+    });
+    expect(stats.focusDecayMultiplier).toBeLessThan(1);
+    expect(stats.customerPatienceMultiplier).toBeGreaterThan(1);
+  });
+
+  it('Baut Berkembang enforces 4 personalities, 16 costumes, 10 tricks (1/night cap), cosmetic kitten visitor & zero harm mechanics', () => {
+    expect(Object.keys(BAUT_PERSONALITIES)).toHaveLength(4);
+    expect(BAUT_COSTUMES).toHaveLength(BAUT_EVOLUTION_BALANCE.totalCostumesCount);
+    expect(BAUT_TRICKS).toHaveLength(BAUT_EVOLUTION_BALANCE.totalTricksCount);
+
+    const state = createInitialGameState(717);
+    state.ownedUpgrades.push('kucing_baut');
+    state.ambienceScore = 82;
+    state.neighborhoodWarmth.kedai_sari = 5;
+    state.neighborhoodWarmth.pos_ronda = 5;
+    state.neighborhoodWarmth.rumah_hendra = 5;
+    state.neighborhoodWarmth.kos_mira = 5; // total 20 >= threshold 20
+    state.bautEvolution.petTotal = 12;
+
+    const synced = syncBautEvolutionProgress(state.bautEvolution, state);
+    expect(synced.personality).toBe(
+      assignBautPersonality({ calmNights: 0, busyNights: 0, petTotal: 12, seed: 717 })
+    );
+    expect(synced.unlockedTricks).toHaveLength(10);
+    expect(synced.kittenPresentTonight).toBe(true);
+    expect(synced.kittenVisitCount).toBe(1);
+    expect(
+      isKittenVisitorEligible({
+        hasCatBaut: true,
+        ambienceScore: 70,
+        totalGangWarmth: 20,
+      })
+    ).toBe(false);
+
+    // Pastikan tidak ada field lapar / sakit / mati
+    const keys = Object.keys(synced).join(',').toLowerCase();
+    expect(keys).not.toContain('hunger');
+    expect(keys).not.toContain('sick');
+    expect(keys).not.toContain('dead');
+    expect(keys).not.toContain('death');
+
+    // Batas 1 trik per malam
+    const t1 = performBautTrick(synced, 5, 717);
+    expect(t1.performed).toBe(true);
+    expect(t1.focusReward).toBe(2);
+    const t2 = performBautTrick(t1.nextBaut, 5, 717);
+    expect(t2.performed).toBe(false);
+    expect(t2.focusReward).toBe(0);
   });
 });

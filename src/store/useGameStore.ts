@@ -146,10 +146,16 @@ import {
   SCENARIOS_CATALOG,
 } from '../data/scenarios';
 import {
+  performBautTrick,
   petCatBaut,
   stepCatState,
+  syncBautEvolutionProgress,
   tryPickCatObservation,
 } from '../engine/CatEngine';
+import {
+  buildBrewBuffEffect,
+  gradeBrewAccuracy,
+} from '../engine/games/BrewEngine';
 import {
   evaluateOrderChallenge,
   rollOrderChallenge,
@@ -341,6 +347,7 @@ import {
   MiniGameResult,
   MiniGameType,
   MixtapeParams,
+  BrewVariantId,
   ExhibitionResultEntry,
   ExhibitionSlotItem,
   PhotoMetadata,
@@ -719,6 +726,10 @@ export interface GameActions {
     themeId: string,
     slots: ExhibitionSlotItem[]
   ) => ExhibitionResultEntry | null;
+  // Fase 12: Paket Pemanis II & III (Ritual Seduh & Baut Berkembang)
+  completeBrewSession: (variant: BrewVariantId, accuracy: number) => void;
+  equipBautCostume: (costumeId: string | null) => void;
+  triggerBautTrick: () => { performed: boolean; line: string; trickName: string };
 }
 
 export type GameStore = GameState & GameActions;
@@ -916,6 +927,7 @@ function buildEffectiveStatsForState(
     GameState,
     | 'day'
     | 'rivalState'
+    | 'brewState'
     | 'ownedUpgrades'
     | 'coffeeBuffDaysRemaining'
     | 'perks'
@@ -930,6 +942,10 @@ function buildEffectiveStatsForState(
   const jarotTrialTipActive =
     state.rivalState?.trialTechniqueId === 'tech_jarot_saran' &&
     state.day <= state.rivalState.trialTechniqueExpiresDay;
+  const activeBrew =
+    state.brewState?.activeBuff && state.brewState.activeBuff.remainingNights > 0
+      ? state.brewState.activeBuff
+      : null;
   return getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
     perks: state.perks,
     difficultyPreset: state.difficultyPreset,
@@ -940,6 +956,8 @@ function buildEffectiveStatsForState(
     decorStartingFocusBonus: decorBuffs?.startingFocusBonus,
     decorPatienceBonus: decorBuffs?.patienceBonus,
     jarotTrialTipActive,
+    brewFocusDecayScale: activeBrew?.focusDecayScale,
+    brewPatienceBonus: activeBrew?.patienceBonus,
   });
 }
 
@@ -2562,13 +2580,33 @@ export const useGameStore = create<GameStore>()(
             ? MEMORIES_BY_ID[rolledSky.memoryId]
             : null;
 
-        set((s) => ({
-          phase: 'NIGHT_SHIFT',
-          viewMode: 'COUNTER',
-          nightSubState: 'COUNTER_IDLE',
-          clockMinutes: 0,
-          isPaused: false,
-          activeSkyEventId: rolledSky ? rolledSky.id : null,
+        set((s) => {
+          const unlockedRecipes = new Set<BrewVariantId>(s.brewState.recipesUnlocked);
+          if ((s.customers.char_sari?.affinity ?? 0) >= 3 || s.day % 7 === 0) {
+            unlockedRecipes.add('TEH_TUBRUK');
+          }
+          if (s.level >= 3 || getTotalGangWarmth(s.neighborhoodWarmth) >= 10) {
+            unlockedRecipes.add('WEDANG_JAHE');
+          }
+          const syncedBaut = syncBautEvolutionProgress(s.bautEvolution, s);
+          const nextBuff =
+            s.brewState.activeBuff && s.brewState.activeBuff.remainingNights > 0
+              ? s.brewState.activeBuff
+              : null;
+
+          return {
+            phase: 'NIGHT_SHIFT',
+            viewMode: 'COUNTER',
+            nightSubState: 'COUNTER_IDLE',
+            clockMinutes: 0,
+            isPaused: false,
+            brewState: {
+              ...s.brewState,
+              recipesUnlocked: Array.from(unlockedRecipes),
+              activeBuff: nextBuff,
+            },
+            bautEvolution: syncedBaut,
+            activeSkyEventId: rolledSky ? rolledSky.id : null,
           lastSkyEventDay: rolledSky ? s.day : s.lastSkyEventDay,
           skyEventsSeen:
             rolledSky && !s.skyEventsSeen.includes(rolledSky.id)
@@ -2617,7 +2655,8 @@ export const useGameStore = create<GameStore>()(
                 internTasksRun: s.featureTelemetry.internTasksRun + 1,
               }
             : s.featureTelemetry,
-        }));
+          };
+        });
 
         if (internRun.reportLine) {
           get().pushFeedback(internRun.reportLine, 'info');
@@ -4859,6 +4898,23 @@ export const useGameStore = create<GameStore>()(
             chosenClosingLine.id
           );
 
+          const nextBrewBuff =
+            s.brewState.activeBuff && s.brewState.activeBuff.remainingNights > 1
+              ? {
+                  ...s.brewState.activeBuff,
+                  remainingNights: s.brewState.activeBuff.remainingNights - 1,
+                }
+              : null;
+          const nightBusy = s.dailyStats.repairsCompleted >= 3;
+          const updatedBautAfterNight = syncBautEvolutionProgress(
+            {
+              ...s.bautEvolution,
+              busyNights: s.bautEvolution.busyNights + (nightBusy ? 1 : 0),
+              calmNights: s.bautEvolution.calmNights + (nightBusy ? 0 : 1),
+            },
+            s
+          );
+
           return {
             phase: 'DAILY_LEDGER',
             viewMode: 'COUNTER',
@@ -4868,6 +4924,11 @@ export const useGameStore = create<GameStore>()(
             lastClosingLines: nextClosingHistory,
             money: nextMoney,
             pendingKStoryId: nextPendingK,
+            brewState: {
+              ...s.brewState,
+              activeBuff: nextBrewBuff,
+            },
+            bautEvolution: updatedBautAfterNight,
             dailyShiftState: nextDailyShift,
             dailyHistory: nextHistory,
             weeklyHistory: nextWeeklyHistory,
@@ -5269,17 +5330,27 @@ export const useGameStore = create<GameStore>()(
           isStoryDialogueActive,
         });
 
-        set((s) => ({
-          catState: lineRes.nextCatState,
-          focus:
-            petRes.focusReward > 0
-              ? clamp(s.focus + petRes.focusReward, FOCUS_BALANCE.minFocus, FOCUS_BALANCE.maxFocus)
-              : s.focus,
-          stats: {
-            ...s.stats,
-            catPetsTotal: s.stats.catPetsTotal + 1,
-          },
-        }));
+        set((s) => {
+          const nextBaut = syncBautEvolutionProgress(
+            {
+              ...s.bautEvolution,
+              petTotal: s.bautEvolution.petTotal + 1,
+            },
+            s
+          );
+          return {
+            catState: lineRes.nextCatState,
+            bautEvolution: nextBaut,
+            focus:
+              petRes.focusReward > 0
+                ? clamp(s.focus + petRes.focusReward, FOCUS_BALANCE.minFocus, FOCUS_BALANCE.maxFocus)
+                : s.focus,
+            stats: {
+              ...s.stats,
+              catPetsTotal: s.stats.catPetsTotal + 1,
+            },
+          };
+        });
         if (petRes.rewarded) {
           get().pushFeedback('Baut mendengkur hangat (+3 Fokus).', 'success');
         }
@@ -8146,6 +8217,110 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
         get().pushFeedback(`Pameran Gang selesai: ${out.rewardSummary}`, 'success');
         return out.entry;
+      },
+
+      completeBrewSession: (variant, accuracy) => {
+        const state = get();
+        const buff = buildBrewBuffEffect(variant, accuracy);
+        const grade = gradeBrewAccuracy(accuracy);
+        const xpGain = grade === 'JUARA' ? 12 : grade === 'MANTAP' ? 8 : 5;
+        const xpAward = applyXpAward(state.xp, state.level, state.skillPoints, xpGain);
+        const prevModStat = state.masteryStats.BREW ?? {
+          completions: 0,
+          masterworks: 0,
+          flawlessCount: 0,
+          bestAccuracy: 0,
+        };
+
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const nextJuara =
+            grade === 'JUARA' && !s.brewState.juaraVariants.includes(variant)
+              ? [...s.brewState.juaraVariants, variant]
+              : s.brewState.juaraVariants;
+          const nextBrewState = {
+            ...s.brewState,
+            activeBuff: buff,
+            brewsCompletedTotal: s.brewState.brewsCompletedTotal + 1,
+            juaraVariants: nextJuara,
+          };
+          const draft = { ...s, brewState: nextBrewState };
+          const nextAmb = computeLiveAmbience(draft).score;
+          const nextBaut = syncBautEvolutionProgress(s.bautEvolution, {
+            ...draft,
+            ambienceScore: nextAmb,
+          });
+          return {
+            brewState: nextBrewState,
+            ambienceScore: nextAmb,
+            bautEvolution: nextBaut,
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
+            masteryStats: {
+              ...s.masteryStats,
+              BREW: {
+                completions: prevModStat.completions + 1,
+                masterworks: (prevModStat.masterworks ?? 0) + (accuracy >= 90 ? 1 : 0),
+                flawlessCount: prevModStat.flawlessCount + (accuracy >= 92 ? 1 : 0),
+                bestAccuracy: Math.max(prevModStat.bestAccuracy, accuracy),
+              },
+            },
+            masteryXp: {
+              ...s.masteryXp,
+              BREW: (s.masteryXp.BREW ?? 0) + xpGain,
+            },
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              brewsCompleted: (s.featureTelemetry.brewsCompleted ?? 0) + 1,
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          `Ritual Seduh selesai (${grade})! Buff aktif 1 malam (+${buff.ambienceBonus} Suasana).`,
+          'success'
+        );
+      },
+
+      equipBautCostume: (costumeId) => {
+        const state = get();
+        if (costumeId && !state.bautEvolution.unlockedCostumes.includes(costumeId)) {
+          return;
+        }
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          bautEvolution: {
+            ...s.bautEvolution,
+            equippedCostume: costumeId,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      triggerBautTrick: () => {
+        const state = get();
+        const res = performBautTrick(state.bautEvolution, state.day, state.seed);
+        if (!res.performed) {
+          get().pushFeedback(res.line, 'info');
+          return { performed: false, line: res.line, trickName: '' };
+        }
+        SoundEngine.playCatPurr();
+        set((s) => ({
+          bautEvolution: res.nextBaut,
+          focus: clamp(
+            s.focus + res.focusReward,
+            FOCUS_BALANCE.minFocus,
+            FOCUS_BALANCE.maxFocus
+          ),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          `Trik "${res.trickName}": ${res.line} (+${res.focusReward} Fokus)`,
+          'success'
+        );
+        return { performed: true, line: res.line, trickName: res.trickName };
       },
     }),
     {

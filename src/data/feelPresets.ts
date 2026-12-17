@@ -241,6 +241,19 @@ export const FEEL_PRESETS_BY_MODULE: Record<MiniGameType, FeelPreset> = {
     sfxPair: ['playLedgerTick', 'playScrewClick'],
     microcopyHint: 'Putar gulungan kawat berirama mengikuti jalur lapisan kumparan.',
   },
+  BREW: {
+    moduleType: 'BREW',
+    hitstopMs: 25,
+    shakeIntensity: 0,
+    particleCount: 10,
+    particleKind: 'SOLDER_SMOKE',
+    audioMixScale: 0.9,
+    introDurationMs: 170,
+    outroSuccessStyle: 'Aroma Hangat Menyebar di Konter',
+    softFailCue: 'Sedikit terlalu panas atau kurang lama diaduk — tetap layak diseruput malam ini.',
+    sfxPair: ['playLedgerTick', 'playSuccessTing'],
+    microcopyHint: 'Sesuaikan suhu ketel, takaran tuang, dan aduk berirama tanpa terburu-buru.',
+  },
 };
 
 export function getModuleFeelPreset(moduleType: MiniGameType): FeelPreset {
@@ -293,8 +306,8 @@ export function auditAllModulesJuiceChecklist(): ModuleJuiceAuditRow[] {
 export function validateFeelPresetsRegistry(): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   const audit = auditAllModulesJuiceChecklist();
-  if (audit.length !== 17) {
-    errors.push(`Diharapkan 17 modul diaudit, hanya ada ${audit.length}.`);
+  if (audit.length !== 18) {
+    errors.push(`Diharapkan 18 modul diaudit, hanya ada ${audit.length}.`);
   }
   const seenOutro = new Set<string>();
   for (const row of audit) {

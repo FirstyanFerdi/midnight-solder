@@ -20,7 +20,8 @@ export type MiniGameType =
   | 'TWEEZER_SALVAGE'
   | 'LENS_WIPE'
   | 'RUST_SCRUB'
-  | 'COIL_WINDING';
+  | 'COIL_WINDING'
+  | 'BREW';
 
 export type ModuleMutatorId =
   | 'REMANG'

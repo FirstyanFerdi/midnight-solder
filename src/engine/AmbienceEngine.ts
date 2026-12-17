@@ -72,6 +72,7 @@ export interface AmbienceEvalInput {
   flow: number;
   displayShelf: readonly DisplayShelfEntry[];
   activeSkyEventId?: SkyEventId | null;
+  brewAmbienceBonus?: number;
   zenMode?: boolean;
 }
 
@@ -295,7 +296,8 @@ export function evaluateShopAmbience(input: AmbienceEvalInput): AmbienceEvaluati
     cleanlinessScore +
     flowScore +
     craftShelfScore +
-    getSkyEventAmbienceContribution(input.activeSkyEventId);
+    getSkyEventAmbienceContribution(input.activeSkyEventId) +
+    clamp(input.brewAmbienceBonus ?? 0, 0, 10);
 
   const totalScore = clamp(Math.round(rawTotal), 0, AMBIENCE_BALANCE.maxTotalScore);
   const tierId = classifyAmbienceTier(totalScore);
@@ -429,6 +431,10 @@ export function computeLiveAmbience(s: GameState): AmbienceEvaluation {
     flow: s.flow,
     displayShelf: s.displayShelf,
     activeSkyEventId: s.activeSkyEventId,
+    brewAmbienceBonus:
+      s.brewState?.activeBuff && s.brewState.activeBuff.remainingNights > 0
+        ? s.brewState.activeBuff.ambienceBonus
+        : 0,
     zenMode: s.settings.zenMode,
   });
 }

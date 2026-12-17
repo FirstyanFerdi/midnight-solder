@@ -6,17 +6,17 @@ import {
   validateFeelPresetsRegistry,
 } from '../src/data/feelPresets';
 
-describe('Feel Lab Presets & Audit Juice 17 Modul', () => {
-  it('seluruh 17 modul di MiniGameRegistry terdaftar lengkap di feelPresets dan lolos checklist audit', () => {
+describe('Feel Lab Presets & Audit Juice 18 Modul', () => {
+  it('seluruh 18 modul di MiniGameRegistry terdaftar lengkap di feelPresets dan lolos checklist audit', () => {
     const defs = getAllMiniGameDefinitions();
-    expect(defs.length).toBe(17);
+    expect(defs.length).toBe(18);
 
     const validation = validateFeelPresetsRegistry();
     expect(validation.valid).toBe(true);
     expect(validation.errors).toEqual([]);
 
     const checklist = auditAllModulesJuiceChecklist();
-    expect(checklist).toHaveLength(17);
+    expect(checklist).toHaveLength(18);
 
     for (const def of defs) {
       const preset = FEEL_PRESETS_BY_MODULE[def.id];

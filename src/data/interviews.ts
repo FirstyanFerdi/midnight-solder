@@ -357,6 +357,13 @@ function moduleClueSentence(type: MiniGameType, part?: ComponentKey): {
         burnLine: 'Lapisan email pada kawat lilitan tampak kusam dan terkelupas tipis.',
         historyLine: 'Pernah digulung ulang terburu-buru sehingga lilitannya bertumpuk.',
       };
+    case 'BREW':
+      return {
+        hintLine: 'Ketel pemanas butuh penyetelan suhu serta tuangan air hangat yang pas.',
+        soundLine: 'Air mendidih tenang lalu sendok berdenting pelan di dinding gelas.',
+        burnLine: 'Aroma kopi sangrai, melati, dan jahe bakar tanpa bau hangus.',
+        historyLine: 'Ritual hangat sebelum menjaga konter tengah malam hujan.',
+      };
   }
 }
 
