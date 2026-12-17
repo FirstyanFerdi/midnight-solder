@@ -25,6 +25,7 @@ import {
   GraphicsQuality,
   HeirloomProgressState,
   ShopThemeId,
+  SkyEventId,
   WeatherType,
 } from '../../types/game';
 import { createSeededRng } from '../../utils/rng';
@@ -47,6 +48,7 @@ export interface CounterSceneCanvasProps {
   etalaseHeirlooms?: HeirloomProgressState[];
   ambienceScore?: number;
   shopTheme?: ShopThemeId;
+  activeSkyEventId?: SkyEventId | null;
   onLightning?: () => void;
 }
 
@@ -123,6 +125,7 @@ export function CounterSceneCanvas({
   etalaseHeirlooms = [],
   ambienceScore = 38,
   shopTheme = 'AMBER_KLASIK',
+  activeSkyEventId = null,
   onLightning,
 }: CounterSceneCanvasProps) {
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -150,6 +153,7 @@ export function CounterSceneCanvas({
     etalaseHeirlooms,
     ambienceScore,
     shopTheme,
+    activeSkyEventId,
   });
   propsRef.current = {
     weather,
@@ -168,6 +172,7 @@ export function CounterSceneCanvas({
     etalaseHeirlooms,
     ambienceScore,
     shopTheme,
+    activeSkyEventId,
   };
 
   const onLightningRef = useRef(onLightning);
@@ -451,6 +456,63 @@ export function CounterSceneCanvas({
       // Langit jendela
       ctx.fillStyle = PALETTE.indigo1;
       ctx.fillRect(WIN_X, WIN_Y, WIN_W, WIN_H);
+
+      // Peristiwa Langit opsional (tenang, ramah kilat, statis bila Reduce Motion aktif)
+      const skyEv = cur.activeSkyEventId;
+      if (skyEv === 'PELANGI_MALAM') {
+        const bands = ['rgba(78,240,208,0.16)', 'rgba(245,166,35,0.16)', 'rgba(224,90,71,0.12)'];
+        bands.forEach((col, bi) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(WIN_X + 148, WIN_Y + 95, 78 - bi * 5, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+        });
+      } else if (skyEv === 'HUJAN_METEOR') {
+        for (let m = 0; m < 3; m += 1) {
+          const shift = motionAllowed ? ((elapsed * 18 + m * 22) % 90) : m * 28;
+          const mx = WIN_X + 40 + m * 68 + Math.round(shift);
+          const my = WIN_Y + 12 + m * 9 + Math.round(shift * 0.25);
+          ctx.fillStyle = 'rgba(245, 214, 123, 0.55)';
+          ctx.fillRect(mx, my, 12, 1);
+          ctx.fillRect(mx + 12, my + 1, 2, 2);
+        }
+      } else if (skyEv === 'GERHANA_BULAN' || skyEv === 'BULAN_MERAH') {
+        const moonX = WIN_X + 216;
+        const moonY = WIN_Y + 26;
+        ctx.fillStyle = skyEv === 'BULAN_MERAH' ? 'rgba(224, 90, 71, 0.55)' : 'rgba(234, 228, 211, 0.45)';
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 10, 0, Math.PI * 2);
+        ctx.fill();
+        if (skyEv === 'GERHANA_BULAN') {
+          ctx.fillStyle = PALETTE.indigo1;
+          ctx.beginPath();
+          ctx.arc(moonX + 4, moonY - 1, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (skyEv === 'KABUT_TEBAL') {
+        ctx.fillStyle = 'rgba(194, 235, 232, 0.14)';
+        const drift = motionAllowed ? Math.round(Math.sin(elapsed * 0.45) * 6) : 0;
+        ctx.fillRect(WIN_X, WIN_Y + 72 + drift, WIN_W, 24);
+        ctx.fillRect(WIN_X, WIN_Y + 98 - drift, WIN_W, 34);
+      } else if (skyEv === 'KUNANG_KUNANG') {
+        for (let k = 0; k < 7; k += 1) {
+          const kx = WIN_X + 24 + k * 36 + (motionAllowed ? Math.round(Math.sin(elapsed + k) * 5) : 0);
+          const ky = WIN_Y + 62 + (k % 3) * 14 + (motionAllowed ? Math.round(Math.cos(elapsed * 1.1 + k) * 3) : 0);
+          ctx.fillStyle = 'rgba(245, 166, 35, 0.6)';
+          ctx.fillRect(kx, ky, 2, 2);
+        }
+      } else if (skyEv === 'LANGIT_JINGGA') {
+        ctx.fillStyle = 'rgba(245, 166, 35, 0.15)';
+        ctx.fillRect(WIN_X, WIN_Y, WIN_W, Math.round(WIN_H * 0.55));
+      } else if (skyEv === 'LAYANG_LAYANG') {
+        const lx = WIN_X + 190 + (motionAllowed ? Math.round(Math.sin(elapsed * 0.8) * 6) : 0);
+        const ly = WIN_Y + 28 + (motionAllowed ? Math.round(Math.cos(elapsed * 0.7) * 3) : 0);
+        ctx.fillStyle = 'rgba(78, 240, 208, 0.55)';
+        ctx.fillRect(lx, ly, 6, 6);
+        ctx.fillStyle = 'rgba(245, 166, 35, 0.75)';
+        ctx.fillRect(lx + 2, ly + 2, 2, 2);
+      }
 
       // Siluet bangunan jauh
       ctx.fillStyle = PALETTE.outline;

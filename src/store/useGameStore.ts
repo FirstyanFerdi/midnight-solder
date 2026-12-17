@@ -309,6 +309,7 @@ import {
   pickNextJarotArcNode,
 } from '../engine/RivalEngine';
 import { evaluateExhibitionShow } from '../engine/ExhibitionEngine';
+import { rollSkyEventForNight } from '../engine/SkyEventEngine';
 import { getFeaturedPhotoIdSet, savePhotoBlob } from '../engine/PhotoStorage';
 import { evaluatePhotoRequests } from '../engine/PhotoTagger';
 import {
@@ -2549,12 +2550,38 @@ export const useGameStore = create<GameStore>()(
             }
           : internRun.nextInternState;
 
+        const rolledSky = rollSkyEventForNight({
+          seed: state.seed,
+          day: state.day,
+          lastSkyEventDay: state.lastSkyEventDay,
+          skyEventsSeen: state.skyEventsSeen,
+          pendingKStoryId: state.pendingKStoryId,
+        });
+        const skyMem =
+          rolledSky && MEMORIES_BY_ID[rolledSky.memoryId]
+            ? MEMORIES_BY_ID[rolledSky.memoryId]
+            : null;
+
         set((s) => ({
           phase: 'NIGHT_SHIFT',
           viewMode: 'COUNTER',
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
           isPaused: false,
+          activeSkyEventId: rolledSky ? rolledSky.id : null,
+          lastSkyEventDay: rolledSky ? s.day : s.lastSkyEventDay,
+          skyEventsSeen:
+            rolledSky && !s.skyEventsSeen.includes(rolledSky.id)
+              ? [...s.skyEventsSeen, rolledSky.id]
+              : s.skyEventsSeen,
+          memoriesUnlocked:
+            skyMem && !s.memoriesUnlocked.includes(skyMem.id)
+              ? [...s.memoriesUnlocked, skyMem.id]
+              : s.memoriesUnlocked,
+          newMemoriesTonight:
+            skyMem && !s.memoriesUnlocked.includes(skyMem.id)
+              ? [...s.newMemoriesTonight, skyMem]
+              : s.newMemoriesTonight,
           money: Math.max(0, s.money - internRun.wagePaid),
           inventory: nextInvAfterIntern,
           internState: nextInternWithArc,

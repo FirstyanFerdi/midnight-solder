@@ -27,6 +27,7 @@ import { DECOR_BY_ID } from '../../data/decorations';
 import { DEVICES } from '../../data/devices';
 import { buildTechnicianPortraitSprite } from '../../engine/CosmeticEngine';
 import { computeNeighborhoodBonuses } from '../../engine/NeighborhoodEngine';
+import { getSkyEventMeta } from '../../engine/SkyEventEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
@@ -71,6 +72,8 @@ export function CounterView() {
   const etalaseHeirloomIds = useGameStore((s) => s.etalaseHeirloomIds);
   const shopTheme = useGameStore((s) => s.shopTheme);
   const ambienceScore = useGameStore((s) => s.ambienceScore);
+  const activeSkyEventId = useGameStore((s) => s.activeSkyEventId);
+  const skyEventMeta = getSkyEventMeta(activeSkyEventId);
   const equippedCosmetics = useGameStore((s) => s.equippedCosmetics);
   const lastHandoverMessage = useGameStore((s) => s.lastHandoverMessage);
 
@@ -147,6 +150,7 @@ export function CounterView() {
           etalaseHeirlooms={etalaseHeirloomList}
           ambienceScore={ambienceScore}
           shopTheme={shopTheme}
+          activeSkyEventId={activeSkyEventId}
           onLightning={() => {
             SoundEngine.playThunder();
             advanceCatBehavior(true);
@@ -178,6 +182,14 @@ export function CounterView() {
                 </div>
               </div>
               <RadioWidget />
+              {skyEventMeta && (
+                <div className="pointer-events-auto max-w-xs rounded-lg border border-[#4EF0D0]/45 bg-[#0F1423]/85 px-2.5 py-1.5 text-[11px] font-mono text-[#EAE4D3]">
+                  <div className="font-bold text-[#4EF0D0]">
+                    Langit Malam: {skyEventMeta.name}
+                  </div>
+                  <div className="text-[10px] text-[#F5A623]">{skyEventMeta.bautReaction}</div>
+                </div>
+              )}
             </div>
 
             {/* Rak dekorasi ringkas & Kucing Baut di sudut kanan */}

@@ -15,8 +15,10 @@ import {
   HeirloomProgressState,
   MusicTrackId,
   ShopThemeId,
+  SkyEventId,
   WeatherType,
 } from '../types/game';
+import { getSkyEventAmbienceContribution } from './SkyEventEngine';
 import { clamp } from '../utils/math';
 
 export interface AmbienceContributor {
@@ -69,6 +71,7 @@ export interface AmbienceEvalInput {
   lastOrderCleanliness: number;
   flow: number;
   displayShelf: readonly DisplayShelfEntry[];
+  activeSkyEventId?: SkyEventId | null;
   zenMode?: boolean;
 }
 
@@ -291,7 +294,8 @@ export function evaluateShopAmbience(input: AmbienceEvalInput): AmbienceEvaluati
     etalaseScore +
     cleanlinessScore +
     flowScore +
-    craftShelfScore;
+    craftShelfScore +
+    getSkyEventAmbienceContribution(input.activeSkyEventId);
 
   const totalScore = clamp(Math.round(rawTotal), 0, AMBIENCE_BALANCE.maxTotalScore);
   const tierId = classifyAmbienceTier(totalScore);
@@ -424,6 +428,7 @@ export function computeLiveAmbience(s: GameState): AmbienceEvaluation {
     lastOrderCleanliness: s.lastOrderCleanliness,
     flow: s.flow,
     displayShelf: s.displayShelf,
+    activeSkyEventId: s.activeSkyEventId,
     zenMode: s.settings.zenMode,
   });
 }

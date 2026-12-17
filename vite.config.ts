@@ -37,6 +37,7 @@ export default defineConfig({
             normalized.includes('/src/data/scenarios/') ||
             normalized.includes('/src/data/cases/') ||
             normalized.includes('/src/data/exhibitionTaste.ts') ||
+            normalized.includes('/src/data/skyEvents.ts') ||
             normalized.includes('/src/data/commissions.ts') ||
             normalized.includes('/src/data/memories.ts') ||
             normalized.includes('/src/data/nightEvents.ts') ||
@@ -48,6 +49,7 @@ export default defineConfig({
           }
           if (
             normalized.includes('/src/engine/ExhibitionEngine.ts') ||
+            normalized.includes('/src/engine/SkyEventEngine.ts') ||
             normalized.includes('/src/engine/PhotoStorage.ts') ||
             normalized.includes('/src/engine/PhotoTagger.ts') ||
             normalized.includes('/src/engine/RivalEngine.ts') ||
