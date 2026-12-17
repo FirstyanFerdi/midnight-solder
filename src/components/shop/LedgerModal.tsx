@@ -15,6 +15,9 @@ import {
 import { ICON_POWER_SPRITE } from '../../art/sprites/foundationSprites';
 import { ECONOMY_BALANCE, TIME_BALANCE } from '../../data/balance';
 import { getWorkshopStyleById } from '../../data/workshopStyles';
+import { GANG_SPOTS } from '../../data/neighborhood';
+import { MYSTERY_CASES_CATALOG } from '../../data/cases';
+import { getDetectiveRankTitle } from '../../engine/CaseEngine';
 import { AMBIENCE_TIERS, classifyAmbienceTier } from '../../engine/AmbienceEngine';
 import {
   calculateDailyNetProfit,
@@ -77,6 +80,10 @@ export function LedgerModal() {
   const ladderPoints = useGameStore((s) => s.ladderPoints);
   const workshopStyle = useGameStore((s) => s.workshopStyle);
   const momentumStreak = useGameStore((s) => s.momentumStreak);
+  const casesSolved = useGameStore((s) => s.casesSolved);
+  const activeCases = useGameStore((s) => s.activeCases);
+  const lastCaseOfferDay = useGameStore((s) => s.lastCaseOfferDay);
+  const detectiveRank = useGameStore((s) => s.detectiveRank);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const skipAnimations = useGameStore((s) => Boolean(s.settings.skipAnimations));
 
@@ -178,6 +185,8 @@ export function LedgerModal() {
     endlessMode,
     weatherByDay,
     pendingKStoryId,
+    activeCasesCount: activeCases.length,
+    lastCaseOfferDay,
   });
   const activeHeirloomCountText =
     activeHeirloomIds.length > 0
@@ -367,7 +376,7 @@ export function LedgerModal() {
                 <span>Wawancara tepat: {guessStats.correctGuesses}</span>
                 <span>Rakitan total: {featureTelemetry.craftedCount} (Terjual: {featureTelemetry.craftSoldCount})</span>
                 <span>Kejadian malam: {nightEventsShownTonight}</span>
-                <span>Kehangatan gang: {Object.values(neighborhoodWarmth).reduce((a, b) => a + b, 0)}/40</span>
+                <span>Kehangatan gang: {Object.values(neighborhoodWarmth).reduce((a, b) => a + b, 0)}/{GANG_SPOTS.length * 5}</span>
                 <span>Magang Dimas: {internState.recruited ? `Rank ${internState.rank}` : 'Belum'}</span>
                 <span>
                   Musim Gang: {seasonsProgress.activeSeasonId ? `Malam ${seasonsProgress.seasonDay}/7` : `${seasonsProgress.completedSeasons.length}/3 selesai`}
@@ -392,6 +401,9 @@ export function LedgerModal() {
                 </span>
                 <span>
                   Gas Terus Sukses: {featureTelemetry.gasTerusSuccess ?? 0} · Momentum Akhir: {momentumStreak}
+                </span>
+                <span>
+                  Berkas Gang: {casesSolved.filter((c) => c.daySolved === day).length} malam ini · {casesSolved.length}/{MYSTERY_CASES_CATALOG.length} ({getDetectiveRankTitle(detectiveRank)})
                 </span>
               </div>
             </div>

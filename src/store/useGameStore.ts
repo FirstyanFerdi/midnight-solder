@@ -686,6 +686,7 @@ export interface GameActions {
   ) => { isCorrect: boolean; message: string };
   useMysteryCaseTrialPath: (caseId: string) => boolean;
   launchMysteryCaseToWorkbench: (caseId: string) => boolean;
+  dismissNightCaseOffer: () => void;
 }
 
 export type GameStore = GameState & GameActions;
@@ -7797,6 +7798,15 @@ export const useGameStore = create<GameStore>()(
           'info'
         );
         return true;
+      },
+
+      dismissNightCaseOffer: () => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          lastCaseOfferDay: s.day,
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback('Penawaran kasus dilewati dengan ramah (nol penalti).', 'info');
       },
     }),
     {

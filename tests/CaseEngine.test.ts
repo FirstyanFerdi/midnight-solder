@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { BLUEPRINTS_BY_ID } from '../src/data/blueprints';
 import { MYSTERY_CASE_BALANCE } from '../src/data/balance';
 import { CASE_AUDIO_LIBRARY } from '../src/data/cases/audioLibrary';
-import { MYSTERY_CASES_CATALOG } from '../src/data/cases';
+import { MYSTERY_CASES_CATALOG, MYSTERY_CASES_BY_ID } from '../src/data/cases';
+import { LETTERS_BY_ID } from '../src/data/letters';
+import { MEMORIES_BY_ID } from '../src/data/memories';
 import {
   activateTrialAndErrorFallback,
   areColdCasesUnlocked,
@@ -24,7 +27,7 @@ import { useGameStore } from '../src/store/useGameStore';
 import { MysteryCaseSpec } from '../src/types/game';
 
 describe('CaseEngine & Constraint Solver (Kasus Misteri)', () => {
-  it('validates audio library & all starter cases have unique logical solution and >=3 tools', () => {
+  it('validates audio library & full 24 standard + 6 cold cases catalog with constraint solver and linked memories/letters', () => {
     expect(CASE_AUDIO_LIBRARY.length).toBe(6);
     for (const audio of CASE_AUDIO_LIBRARY) {
       expect(audio.caption.startsWith('[')).toBe(true);
@@ -32,13 +35,30 @@ describe('CaseEngine & Constraint Solver (Kasus Misteri)', () => {
       expect(audio.baseFreqHz).toBeGreaterThan(0);
     }
 
-    const res = validateCasesCatalog(MYSTERY_CASES_CATALOG);
+    const res = validateCasesCatalog(MYSTERY_CASES_CATALOG, {
+      minStandard: 24,
+      minCold: 6,
+    });
     expect(res.valid, res.errors.join('\n')).toBe(true);
     expect(res.errors).toEqual([]);
     for (const r of res.results) {
       expect(r.uniqueSolutionId).toBeTruthy();
       expect(r.minNonDecoyEvidenceToIsolate).toBeGreaterThanOrEqual(2);
       expect(r.toolsAvailable.length).toBeGreaterThanOrEqual(3);
+    }
+
+    const seenClosing = new Set<string>();
+    for (const spec of MYSTERY_CASES_CATALOG) {
+      expect(MEMORIES_BY_ID[spec.rewardMemoryId], `Memory ${spec.rewardMemoryId} wajib ada`).toBeDefined();
+      if (spec.rewardBlueprintId) {
+        expect(BLUEPRINTS_BY_ID[spec.rewardBlueprintId]).toBeDefined();
+      }
+      if (spec.letterId) {
+        expect(LETTERS_BY_ID[spec.letterId]).toBeDefined();
+      }
+      const normClose = spec.closingStory.trim().toLowerCase();
+      expect(seenClosing.has(normClose)).toBe(false);
+      seenClosing.add(normClose);
     }
   });
 
@@ -109,7 +129,7 @@ describe('CaseEngine & Constraint Solver (Kasus Misteri)', () => {
   });
 
   it('supports 5 investigation tools, Perk bonuses, audio matching, soft fail, and board evaluation', () => {
-    const spec = MYSTERY_CASES_CATALOG[2]; // Tier 3 Dekoder (punya SCHEMATIC, AUDIO_SMELL, ISOLATION_TEST, INTERVIEW decoy)
+    const spec = MYSTERY_CASES_BY_ID.case_03_dekoder_lembap;
     let active = createActiveMysteryCase(spec, 8);
 
     // Relation tag selalu menyertakan ikon & teks (bukan warna saja)
@@ -245,7 +265,7 @@ describe('CaseEngine & Constraint Solver (Kasus Misteri)', () => {
     useGameStore.getState().startNewGame('NORMAL');
     useGameStore.setState({ day: 5, level: 2, phase: 'NIGHT_SHIFT', viewMode: 'WORKBENCH' });
 
-    const spec = MYSTERY_CASES_CATALOG[1]; // case_02_radio_kos
+    const spec = MYSTERY_CASES_BY_ID.case_02_radio_kos;
     expect(useGameStore.getState().acceptMysteryCaseOffer(spec.id)).toBe(true);
     expect(useGameStore.getState().acceptMysteryCaseOffer(spec.id)).toBe(false);
 

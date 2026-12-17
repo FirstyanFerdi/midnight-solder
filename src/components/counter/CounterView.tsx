@@ -1,10 +1,17 @@
 import { Suspense, lazy, useState } from 'react';
-import { Bell, BookOpenCheck, Check, Compass, Eye, Mail, Wrench } from 'lucide-react';
+import { Bell, BookOpenCheck, Check, Compass, Eye, FileSearch, Mail, Wrench } from 'lucide-react';
 import { COMMISSIONS_BY_ID } from '../../data/commissions';
+import { MYSTERY_CASES_CATALOG } from '../../data/cases';
+import { rollCaseOfferForNight } from '../../engine/CaseEngine';
 
 const CommissionDesignModal = lazy(() =>
   import('../workbench/CommissionDesignModal').then((m) => ({
     default: m.CommissionDesignModal,
+  }))
+);
+const EvidenceBoardModal = lazy(() =>
+  import('../workbench/EvidenceBoardModal').then((m) => ({
+    default: m.EvidenceBoardModal,
   }))
 );
 const MailboxModal = lazy(() =>
@@ -45,8 +52,16 @@ export function CounterView() {
   const activeOrders = useGameStore((s) => s.activeOrders);
   const activeCommissions = useGameStore((s) => s.activeCommissions);
   const unreadMailCount = useGameStore((s) => s.mailbox.unreadIds.length);
+  const activeCases = useGameStore((s) => s.activeCases);
+  const casesSolved = useGameStore((s) => s.casesSolved);
+  const lastCaseOfferDay = useGameStore((s) => s.lastCaseOfferDay);
+  const endlessMode = useGameStore((s) => s.endlessMode);
+  const level = useGameStore((s) => s.level);
+  const acceptMysteryCaseOffer = useGameStore((s) => s.acceptMysteryCaseOffer);
+  const dismissNightCaseOffer = useGameStore((s) => s.dismissNightCaseOffer);
   const [commissionModalOpen, setCommissionModalOpen] = useState(false);
   const [mailboxModalOpen, setMailboxModalOpen] = useState(false);
+  const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
   const decorSlots = useGameStore((s) => s.decorSlots);
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
   const displayShelf = useGameStore((s) => s.displayShelf);
@@ -78,6 +93,26 @@ export function CounterView() {
   const frontProfile = frontCustomer ? getCustomerProfile(frontCustomer.customerId) : null;
   const techPortrait = buildTechnicianPortraitSprite(equippedCosmetics);
   const gangBonuses = computeNeighborhoodBonuses(neighborhoodWarmth);
+  const hasStoryArcTonight =
+    scheduledArrivals.some((a) => a.isStoryCustomer && !a.spawned) ||
+    queue.some((q) => q.isStoryCustomer);
+  const offeredNightCase =
+    lastCaseOfferDay < day
+      ? rollCaseOfferForNight({
+          state: {
+            day,
+            level,
+            seed,
+            activeCases,
+            casesSolved,
+            lastCaseOfferDay,
+            neighborhoodWarmth,
+            endlessMode,
+          },
+          catalog: MYSTERY_CASES_CATALOG,
+          hasMainStoryArcTonight: hasStoryArcTonight,
+        })
+      : null;
   const displayCraftSpriteIds = displayShelf
     .map((entry) => {
       const it = craftedItems.find((c) => c.uid === entry.craftedUid);
@@ -196,6 +231,39 @@ export function CounterView() {
                   <span>{ID_STRINGS.counter.idleTitle}</span>
                 </div>
                 <p className="mt-0.5 text-xs text-[#EAE4D3]/75">{ID_STRINGS.counter.idleSub}</p>
+                {offeredNightCase && (
+                  <div className="mt-2.5 p-2.5 rounded-lg bg-[#161B2C] border border-[#4EF0D0]/45 text-left space-y-1.5">
+                    <div className="text-[11px] font-mono font-bold text-[#4EF0D0] flex items-center gap-1.5">
+                      <FileSearch className="w-3.5 h-3.5" />
+                      <span>
+                        Berkas Gang (Opsional): {offeredNightCase.title}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#EAE4D3]/75">
+                      {offeredNightCase.customerName} menitipkan kasus unik jika kamu sempat menyelidiki gejalanya.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (acceptMysteryCaseOffer(offeredNightCase.id)) {
+                            setEvidenceModalOpen(true);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded bg-[#4EF0D0] text-[#0F1423] text-[11px] font-bold hover:brightness-110"
+                      >
+                        Terima &amp; Buka Papan Bukti
+                      </button>
+                      <button
+                        type="button"
+                        onClick={dismissNightCaseOffer}
+                        className="px-2.5 py-1 rounded border border-[#EAE4D3]/25 text-[#EAE4D3]/80 text-[11px] font-mono hover:border-[#F5A623]"
+                      >
+                        Lewati Halus
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               queue.map((qc, idx) => {
@@ -393,6 +461,14 @@ export function CounterView() {
           <MailboxModal
             isOpen={mailboxModalOpen}
             onClose={() => setMailboxModalOpen(false)}
+          />
+        </Suspense>
+      )}
+      {evidenceModalOpen && (
+        <Suspense fallback={null}>
+          <EvidenceBoardModal
+            isOpen={evidenceModalOpen}
+            onClose={() => setEvidenceModalOpen(false)}
           />
         </Suspense>
       )}

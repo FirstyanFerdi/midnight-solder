@@ -106,6 +106,8 @@ export function buildTomorrowTeaser(input: {
   endlessMode: boolean;
   weatherByDay: Record<number, WeatherType>;
   pendingKStoryId: string | null;
+  activeCasesCount?: number;
+  lastCaseOfferDay?: number;
 }): string {
   const tomorrow = input.day + 1;
   const weather = getWeatherForDay(
@@ -123,6 +125,16 @@ export function buildTomorrowTeaser(input: {
         ? 'hujan lebat'
         : 'gerimis tenang';
 
+  const caseHintEligible =
+    tomorrow >= 4 &&
+    (input.activeCasesCount ?? 0) < 2 &&
+    (input.lastCaseOfferDay === undefined ||
+      input.lastCaseOfferDay === 0 ||
+      tomorrow - input.lastCaseOfferDay >= 3);
+  const caseTeaserSuffix = caseHintEligible
+    ? ' Kabarnya ada warga menyimpan perangkat bergelagat misterius untuk Papan Bukti.'
+    : '';
+
   if (!input.endlessMode && tomorrow <= 14) {
     const hasStoryVisit =
       STORY_CALENDAR.some((e) => e.day === tomorrow && !e.isFollowUpOnly) ||
@@ -133,11 +145,11 @@ export function buildTomorrowTeaser(input: {
     if (hasStoryVisit) {
       return `Besok (${weatherLabel}): seseorang dari lingkungan gang memberi sinyal akan mampir lagi.`;
     }
-    return `Besok diperkirakan ${weatherLabel}. Stok suku cadang bisa dicek ulang di Persiapan Pagi.`;
+    return `Besok diperkirakan ${weatherLabel}. Stok suku cadang bisa dicek ulang di Persiapan Pagi.${caseTeaserSuffix}`;
   }
 
   if (weekend) {
     return `Besok (Malam Minggu · ${weatherLabel}): arus bengkel bakal ramai dan serba cepat.`;
   }
-  return `Besok (${weatherLabel}): persiapkan komponen secukupnya dan pilih Kartu Malam yang pas.`;
+  return `Besok (${weatherLabel}): persiapkan komponen secukupnya dan pilih Kartu Malam yang pas.${caseTeaserSuffix}`;
 }
