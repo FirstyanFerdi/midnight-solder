@@ -56,6 +56,16 @@ const RivalMatchModal = lazy(() =>
     default: m.RivalMatchModal,
   }))
 );
+const PhotoModeModal = lazy(() =>
+  import('../common/PhotoModeModal').then((m) => ({
+    default: m.PhotoModeModal,
+  }))
+);
+const ExhibitionModal = lazy(() =>
+  import('./ExhibitionModal').then((m) => ({
+    default: m.ExhibitionModal,
+  }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -106,7 +116,11 @@ export function MorningPrepModal() {
   const [heirloomOpen, setHeirloomOpen] = useState(false);
   const [otherNightsOpen, setOtherNightsOpen] = useState(false);
   const [rivalOpen, setRivalOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [exhibitionOpen, setExhibitionOpen] = useState(false);
   const rivalState = useGameStore((s) => s.rivalState);
+  const exhibitionHeld = useGameStore((s) => s.exhibitionState.exhibitionsHeld);
+  const photoCount = useGameStore((s) => s.photoAlbum.length);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -132,6 +146,8 @@ export function MorningPrepModal() {
   const showOtherNights = isFeatureUnlocked('OTHER_NIGHTS', unlockCheckState);
   const showRival =
     settings.rivalryEnabled !== false && isFeatureUnlocked('RIVAL_MATCH', unlockCheckState);
+  const showPhotoMode = isFeatureUnlocked('PHOTO_MODE', unlockCheckState);
+  const showExhibition = isFeatureUnlocked('EXHIBITION', unlockCheckState);
   const unseenFeatures = getUnseenUnlockedFeatures(unlockCheckState);
   const eligibleMomenOffer = pickEligibleMomenOrCrossScene({
     day,
@@ -439,6 +455,28 @@ export function MorningPrepModal() {
                   </span>
                 </button>
               )}
+
+              {showPhotoMode && (
+                <button
+                  type="button"
+                  onClick={() => setPhotoOpen(true)}
+                  className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#192238] border border-[#F5A623]/35 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="text-[#F5A623] font-bold truncate">📷 Mode Foto</span>
+                  <span className="text-[10px] text-[#4EF0D0]">{photoCount}</span>
+                </button>
+              )}
+
+              {showExhibition && (
+                <button
+                  type="button"
+                  onClick={() => setExhibitionOpen(true)}
+                  className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#192238] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="text-[#4EF0D0] font-bold truncate">🏅 Pameran Gang</span>
+                  <span className="text-[10px] text-[#F5A623]">{exhibitionHeld}×</span>
+                </button>
+              )}
             </div>
 
             {showNightCards && offeredCards.length > 0 && (
@@ -598,6 +636,22 @@ export function MorningPrepModal() {
           <RivalMatchModal
             isOpen={rivalOpen}
             onClose={() => setRivalOpen(false)}
+          />
+        </Suspense>
+      )}
+      {photoOpen && (
+        <Suspense fallback={null}>
+          <PhotoModeModal
+            isOpen={photoOpen}
+            onClose={() => setPhotoOpen(false)}
+          />
+        </Suspense>
+      )}
+      {exhibitionOpen && (
+        <Suspense fallback={null}>
+          <ExhibitionModal
+            isOpen={exhibitionOpen}
+            onClose={() => setExhibitionOpen(false)}
           />
         </Suspense>
       )}

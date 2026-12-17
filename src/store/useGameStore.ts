@@ -308,6 +308,9 @@ import {
   evaluateRivalMatchOutcome,
   pickNextJarotArcNode,
 } from '../engine/RivalEngine';
+import { evaluateExhibitionShow } from '../engine/ExhibitionEngine';
+import { getFeaturedPhotoIdSet, savePhotoBlob } from '../engine/PhotoStorage';
+import { evaluatePhotoRequests } from '../engine/PhotoTagger';
 import {
   activateTrialAndErrorFallback,
   computeDetectiveRank,
@@ -337,6 +340,9 @@ import {
   MiniGameResult,
   MiniGameType,
   MixtapeParams,
+  ExhibitionResultEntry,
+  ExhibitionSlotItem,
+  PhotoMetadata,
   RivalMatchRecord,
   RivalRoundComparison,
   RivalStyleProfile,
@@ -702,6 +708,16 @@ export interface GameActions {
     isSeasonMatch: boolean;
   }) => RivalMatchRecord;
   triggerJarotArcIfPending: () => boolean;
+  // Fase 12: Pameran Gang & Mode Foto
+  saveCapturedPhoto: (
+    metadata: PhotoMetadata,
+    dataUrl: string
+  ) => { ok: boolean; message: string; newlyCompletedRequests: string[] };
+  deleteSavedPhoto: (photoId: string) => void;
+  holdGangExhibition: (
+    themeId: string,
+    slots: ExhibitionSlotItem[]
+  ) => ExhibitionResultEntry | null;
 }
 
 export type GameStore = GameState & GameActions;
@@ -7942,6 +7958,167 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.playDoorBell();
         get().triggerStoryScene(nodeId);
         return true;
+      },
+
+      saveCapturedPhoto: (metadata, dataUrl) => {
+        const state = get();
+        const featuredIds = getFeaturedPhotoIdSet(state.photoAlbum);
+        const blobRes = savePhotoBlob({
+          photoId: metadata.id,
+          dataUrl,
+          featuredIds,
+        });
+        if (!blobRes.ok) {
+          SoundEngine.playErrorBuzz();
+          const errMsg =
+            blobRes.error ??
+            'Penyimpanan foto hampir penuh — hapus foto lama terlebih dahulu.';
+          get().pushFeedback(errMsg, 'warn');
+          return {
+            ok: false,
+            message: errMsg,
+            newlyCompletedRequests: [],
+          };
+        }
+
+        const evictedSet = new Set(blobRes.evictedIds);
+        const reqEval = evaluatePhotoRequests(
+          metadata,
+          state.exhibitionState.completedPhotoRequests,
+          state
+        );
+        const xpAward = applyXpAward(
+          state.xp,
+          state.level,
+          state.skillPoints,
+          4 + reqEval.xpGain
+        );
+
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          photoAlbum: [
+            metadata,
+            ...s.photoAlbum.filter((p) => !evictedSet.has(p.id) && p.id !== metadata.id),
+          ].slice(0, 60),
+          exhibitionState: {
+            ...s.exhibitionState,
+            completedPhotoRequests: Array.from(
+              new Set([
+                ...s.exhibitionState.completedPhotoRequests,
+                ...reqEval.newlyCompletedIds,
+              ])
+            ),
+          },
+          xp: xpAward.nextXp,
+          level: xpAward.nextLevel,
+          skillPoints: xpAward.nextSkillPoints,
+          featureTelemetry: {
+            ...s.featureTelemetry,
+            photosTaken: (s.featureTelemetry.photosTaken ?? 0) + 1,
+          },
+        }));
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+
+        const reqMsg =
+          reqEval.newlyCompletedIds.length > 0
+            ? ` Foto tersimpan & ${reqEval.newlyCompletedIds.length} Permintaan Foto terpenuhi (+${4 + reqEval.xpGain} XP)!`
+            : ' Foto tersimpan ke Album Bengkel.';
+        get().pushFeedback(reqMsg.trim(), 'success');
+        return {
+          ok: true,
+          message: reqMsg.trim(),
+          newlyCompletedRequests: reqEval.newlyCompletedIds,
+        };
+      },
+
+      deleteSavedPhoto: (photoId) => {
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          photoAlbum: s.photoAlbum.filter((p) => p.id !== photoId),
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      holdGangExhibition: (themeId, slots) => {
+        if (slots.length === 0) return null;
+        const stateSnapshot = extractGameState(get());
+        const out = evaluateExhibitionShow({
+          state: stateSnapshot,
+          themeId,
+          slots,
+        });
+        const featuredPhotoIds = new Set(
+          slots.filter((s) => s.kind === 'PHOTO').map((s) => s.refId)
+        );
+        const xpAward = applyXpAward(
+          stateSnapshot.xp,
+          stateSnapshot.level,
+          stateSnapshot.skillPoints,
+          out.xpGain
+        );
+        const unlockMem =
+          out.memoryUnlockedId && MEMORIES_BY_ID[out.memoryUnlockedId]
+            ? MEMORIES_BY_ID[out.memoryUnlockedId]
+            : null;
+
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          let nextWarmth = s.neighborhoodWarmth;
+          for (const spotId of out.warmthSpots) {
+            nextWarmth = applySpotWarmth(nextWarmth, spotId, 1);
+          }
+          const nextRibbons = s.exhibitionState.ribbonsEarned.includes(out.entry.ribbonId)
+            ? s.exhibitionState.ribbonsEarned
+            : [...s.exhibitionState.ribbonsEarned, out.entry.ribbonId];
+          const nextCosmetics =
+            out.cosmeticUnlockedId &&
+            !s.cosmeticsUnlocked.includes(out.cosmeticUnlockedId)
+              ? [...s.cosmeticsUnlocked, out.cosmeticUnlockedId]
+              : s.cosmeticsUnlocked;
+          const nextMemories =
+            unlockMem && !s.memoriesUnlocked.includes(unlockMem.id)
+              ? [...s.memoriesUnlocked, unlockMem.id]
+              : s.memoriesUnlocked;
+
+          return {
+            exhibitionState: {
+              ...s.exhibitionState,
+              lastHeldDay: s.day,
+              exhibitionsHeld: s.exhibitionState.exhibitionsHeld + 1,
+              ribbonsEarned: nextRibbons,
+              history: [out.entry, ...s.exhibitionState.history].slice(0, 20),
+              pendingFreeShow: false,
+            },
+            photoAlbum: s.photoAlbum.map((p) =>
+              featuredPhotoIds.has(p.id) ? { ...p, featuredInExhibition: true } : p
+            ),
+            neighborhoodWarmth: nextWarmth,
+            ambienceScore: clamp(s.ambienceScore + out.ambienceTempBonus, 0, 100),
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
+            ladderPoints: s.ladderPoints + out.ladderPointsGain,
+            cosmeticsUnlocked: nextCosmetics,
+            memoriesUnlocked: nextMemories,
+            activeMemoryToast:
+              unlockMem && !s.memoriesUnlocked.includes(unlockMem.id)
+                ? unlockMem
+                : s.activeMemoryToast,
+            newMemoriesTonight:
+              unlockMem && !s.memoriesUnlocked.includes(unlockMem.id)
+                ? [...s.newMemoriesTonight, unlockMem]
+                : s.newMemoriesTonight,
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              exhibitionsHeld: (s.featureTelemetry.exhibitionsHeld ?? 0) + 1,
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(`Pameran Gang selesai: ${out.rewardSummary}`, 'success');
+        return out.entry;
       },
     }),
     {

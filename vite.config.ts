@@ -46,6 +46,20 @@ export default defineConfig({
           ) {
             return 'data-world';
           }
+          if (
+            normalized.includes('/src/engine/ExhibitionEngine.ts') ||
+            normalized.includes('/src/engine/PhotoStorage.ts') ||
+            normalized.includes('/src/engine/PhotoTagger.ts') ||
+            normalized.includes('/src/engine/RivalEngine.ts') ||
+            normalized.includes('/src/engine/CaseEngine.ts') ||
+            normalized.includes('/src/engine/CommissionEngine.ts') ||
+            normalized.includes('/src/engine/HeirloomEngine.ts') ||
+            normalized.includes('/src/engine/ScenarioEngine.ts') ||
+            normalized.includes('/src/engine/MusicEngine.ts') ||
+            normalized.includes('/src/engine/SoundEngine.ts')
+          ) {
+            return 'engines-features';
+          }
           if (normalized.includes('/src/store/')) {
             return 'store-state';
           }

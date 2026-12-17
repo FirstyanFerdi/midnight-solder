@@ -24,7 +24,9 @@ export type FeatureId =
   | 'DAILY_SHIFT'
   | 'SEASONS'
   | 'MYSTERY_CASES'
-  | 'RIVAL_MATCH';
+  | 'RIVAL_MATCH'
+  | 'PHOTO_MODE'
+  | 'EXHIBITION';
 
 export interface FeatureUnlockRule {
   id: FeatureId;
@@ -190,6 +192,20 @@ export const FEATURE_UNLOCK_RULES: readonly FeatureUnlockRule[] = [
     minDay: 7,
     category: 'KOTA',
     introHint: 'Tantang Bang Jarot di Lomba Servis 3 ronde tiap Malam Minggu atau kapan pun di Mode Santai — kalah tetap mendapat trik gratis!',
+  },
+  {
+    id: 'PHOTO_MODE',
+    title: 'Mode Foto Bengkel & 20 Permintaan',
+    minDay: 3,
+    category: 'KOLEKSI',
+    introHint: 'Abadikan sudut Konter, Meja Kerja, atau Etalase dengan filter, bingkai, stiker, dan ekspor PNG.',
+  },
+  {
+    id: 'EXHIBITION',
+    title: 'Pameran Gang',
+    minDay: 7,
+    category: 'KOTA',
+    introHint: 'Pajang hingga 6 karya (Rakitan, Pusaka, Kaset, Foto, Pesanan) dan sambut tamu tetangga.',
   },
   {
     id: 'INTERN',

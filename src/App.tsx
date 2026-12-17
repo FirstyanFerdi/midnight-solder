@@ -112,6 +112,16 @@ const RivalMatchModal = lazy(() =>
     default: m.RivalMatchModal,
   }))
 );
+const PhotoModeModal = lazy(() =>
+  import('./components/common/PhotoModeModal').then((m) => ({
+    default: m.PhotoModeModal,
+  }))
+);
+const ExhibitionModal = lazy(() =>
+  import('./components/shop/ExhibitionModal').then((m) => ({
+    default: m.ExhibitionModal,
+  }))
+);
 
 const TOOL_ORDER: readonly WorkbenchTool[] = [
   'SCREWDRIVER',
@@ -256,6 +266,8 @@ export function App() {
   const [ambienceOpen, setAmbienceOpen] = useState(false);
   const [evidenceBoardOpen, setEvidenceBoardOpen] = useState(false);
   const [rivalMatchOpen, setRivalMatchOpen] = useState(false);
+  const [photoModeOpen, setPhotoModeOpen] = useState(false);
+  const [exhibitionOpen, setExhibitionOpen] = useState(false);
 
   const openBookTab = (
     targetTab: import('./components/shop/TechnicianBookModal').TechnicianBookTab
@@ -580,6 +592,8 @@ export function App() {
           onOpenAmbience={() => setAmbienceOpen(true)}
           onOpenCases={() => setEvidenceBoardOpen(true)}
           onOpenRival={() => setRivalMatchOpen(true)}
+          onOpenPhotoMode={() => setPhotoModeOpen(true)}
+          onOpenExhibition={() => setExhibitionOpen(true)}
         />
       )}
 
@@ -1017,6 +1031,32 @@ export function App() {
             <RivalMatchModal
               isOpen={rivalMatchOpen}
               onClose={() => setRivalMatchOpen(false)}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
+      )}
+      {photoModeOpen && (
+        <ViewErrorBoundary
+          viewName="MODAL_PHOTO_MODE"
+          onRecoverToMenu={() => setPhotoModeOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <PhotoModeModal
+              isOpen={photoModeOpen}
+              onClose={() => setPhotoModeOpen(false)}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
+      )}
+      {exhibitionOpen && (
+        <ViewErrorBoundary
+          viewName="MODAL_EXHIBITION"
+          onRecoverToMenu={() => setExhibitionOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <ExhibitionModal
+              isOpen={exhibitionOpen}
+              onClose={() => setExhibitionOpen(false)}
             />
           </Suspense>
         </ViewErrorBoundary>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXHIBITION_BALANCE, PHOTO_MODE_BALANCE } from '../src/data/balance';
+import { EXHIBITION_BALANCE, PHOTO_MODE_BALANCE, STORAGE_KEY } from '../src/data/balance';
 import { COSMETICS_BY_ID } from '../src/data/cosmetics';
 import {
   composeExhibitionGuestComment,
@@ -13,6 +13,13 @@ import {
   evaluateExhibitionShow,
   isExhibitionDueForMilestone,
 } from '../src/engine/ExhibitionEngine';
+import {
+  deletePhotoBlob,
+  estimatePhotoStorageUsage,
+  loadPhotoBlob,
+  PhotoStorageLike,
+  savePhotoBlob,
+} from '../src/engine/PhotoStorage';
 import {
   buildPhotoAriaDescription,
   derivePhotoTags,
@@ -215,5 +222,63 @@ describe('ExhibitionEngine & PhotoTagger (M7)', () => {
     expect(reqEval.newlyCompletedIds).toContain('req_08_tiga_stiker');
     expect(reqEval.newlyCompletedIds).toContain('req_20_suasana_nyaman');
     expect(reqEval.xpGain).toBeGreaterThan(20);
+  });
+
+  it('protects featured exhibition photos under QuotaExceededError and LRU pruning without touching main save', () => {
+    const storeMap = new Map<string, string>();
+    storeMap.set(STORAGE_KEY, '{"protected_save":true}');
+
+    const mockStorage: PhotoStorageLike = {
+      getItem: (k) => storeMap.get(k) ?? null,
+      setItem: (k, v) => {
+        if (v.length > 520) {
+          throw new Error('QuotaExceededError');
+        }
+        storeMap.set(k, v);
+      },
+      removeItem: (k) => {
+        storeMap.delete(k);
+      },
+    };
+
+    const featured = new Set<string>(['photo_featured']);
+    const pFeatured = 'data:image/png;base64,' + 'A'.repeat(160);
+    const pOld = 'data:image/png;base64,' + 'B'.repeat(160);
+    const pNew = 'data:image/png;base64,' + 'C'.repeat(160);
+
+    expect(
+      savePhotoBlob({ photoId: 'photo_featured', dataUrl: pFeatured, featuredIds: featured, storage: mockStorage }).ok
+    ).toBe(true);
+    expect(
+      savePhotoBlob({ photoId: 'photo_old', dataUrl: pOld, featuredIds: featured, storage: mockStorage }).ok
+    ).toBe(true);
+
+    // Menyimpan pNew melampaui batas 520 char -> photo_old di-evict LRU, photo_featured tetap aman
+    const res3 = savePhotoBlob({
+      photoId: 'photo_new',
+      dataUrl: pNew,
+      featuredIds: featured,
+      storage: mockStorage,
+    });
+    expect(res3.ok).toBe(true);
+    expect(res3.evictedIds).toContain('photo_old');
+    expect(loadPhotoBlob('photo_featured', mockStorage)).toBe(pFeatured);
+    expect(loadPhotoBlob('photo_old', mockStorage)).toBeNull();
+    expect(loadPhotoBlob('photo_new', mockStorage)).toBe(pNew);
+
+    // Bila semua foto berpenanda featured atau melebihi kuota mutlak -> kembali quotaFull dengan bersih
+    const giant = 'data:image/png;base64,' + 'Z'.repeat(550);
+    const failRes = savePhotoBlob({
+      photoId: 'photo_huge',
+      dataUrl: giant,
+      featuredIds: new Set(['photo_featured', 'photo_new']),
+      storage: mockStorage,
+    });
+    expect(failRes.ok).toBe(false);
+    expect(failRes.quotaFull).toBe(true);
+    expect(storeMap.get(STORAGE_KEY)).toBe('{"protected_save":true}');
+
+    deletePhotoBlob('photo_new', mockStorage);
+    expect(estimatePhotoStorageUsage(mockStorage).count).toBe(1);
   });
 });

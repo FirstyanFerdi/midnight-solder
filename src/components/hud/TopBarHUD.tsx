@@ -1,4 +1,4 @@
-import { BookOpen, Camera, CloudRain, Disc3, FileSearch, Flame, Layers, MapPin, Palette, Pause, Play, Settings, Sparkles, Star, Swords, Trophy, Wrench } from 'lucide-react';
+import { Award, BookOpen, Camera, CloudRain, Disc3, FileSearch, Flame, Layers, MapPin, Palette, Pause, Play, Settings, Sparkles, Star, Swords, Trophy, Wrench } from 'lucide-react';
 import {
   ICON_CLOCK_SPRITE,
   ICON_COIN_SPRITE,
@@ -30,6 +30,8 @@ interface TopBarHUDProps {
   onOpenAmbience?: () => void;
   onOpenCases?: () => void;
   onOpenRival?: () => void;
+  onOpenPhotoMode?: () => void;
+  onOpenExhibition?: () => void;
 }
 
 export function TopBarHUD({
@@ -45,6 +47,8 @@ export function TopBarHUD({
   onOpenAmbience,
   onOpenCases,
   onOpenRival,
+  onOpenPhotoMode,
+  onOpenExhibition,
 }: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
@@ -94,6 +98,8 @@ export function TopBarHUD({
   const canShowTapeDeck = showAll || day >= 7;
   const canShowRival =
     settings.rivalryEnabled !== false && (showAll || day >= 7 || rivalPlayedCount > 0);
+  const canShowPhoto = showAll || day >= 3;
+  const canShowExhibition = showAll || day >= 7;
   const flowBonusPercent = Math.round(getFlowTipMultiplierBonus(flow, settings.zenMode) * 100);
   const queueCount = useGameStore((s) => s.queue.length);
   const readyCount = useGameStore(
@@ -381,6 +387,32 @@ export function TopBarHUD({
             >
               <Swords className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden 2xl:inline">Lomba</span>
+            </button>
+          )}
+
+          {onOpenPhotoMode && canShowPhoto && (
+            <button
+              type="button"
+              onClick={onOpenPhotoMode}
+              title="Mode Foto Polaroid Bengkel"
+              aria-label="Buka Mode Foto"
+              className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] text-[#F5A623] transition-colors"
+            >
+              <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden 2xl:inline">Foto</span>
+            </button>
+          )}
+
+          {onOpenExhibition && canShowExhibition && (
+            <button
+              type="button"
+              onClick={onOpenExhibition}
+              title="Pameran Gang (Kurasi 6 Karya)"
+              aria-label="Buka Pameran Gang"
+              className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] text-[#4EF0D0] transition-colors"
+            >
+              <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden 2xl:inline">Pameran</span>
             </button>
           )}
 
