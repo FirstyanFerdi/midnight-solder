@@ -320,3 +320,12 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - `TelemetryEngine.serializeTelemetryLogs` (`v1.6.0`) mengekspor `moduleTelemetrySummary` (jumlah percobaan, gagal, lewati, assist, flawless, serta durasi rata-rata per modul) bersama jumlah Shift Mingguan dan Rahasia Gang secara murni lokal (`anonymousLocalOnly: true`).
     - Penyelesaian atau pembatalan *Malam Lain* (`finishScenarioRun` / `abortScenarioRun`) menjaga `dailyHistory`, `weeklyHistory`, `easterEggsFound`, dan `ladderPoints` tetap utuh saat memulihkan save cerita utama dari `SCENARIO_BACKUP_KEY`.
     - `settings.skipAnimations` diterapkan seragam di level CSS (`.skip-animations`), `LedgerModal`, serta `ClosingRitualOverlay`, sementara pengamanan `[role="dialog"]`/`<select>` pada handler keyboard global `App.tsx` mencegah konflik pintasan saat pemain berada di modal atau menu dropdown.
+
+---
+
+## Keputusan Fase 12 — Misteri, Rivalitas & Pameran (v1.7)
+
+76. **Skema Save `v13`, Isolasi Rival Bang Jarot (`isMainCast: false`), & Titik Peta Gang Ke-9 (`bengkel_jarot`)**
+    - `SAVE_VERSION` dinaikkan dari `12` ke `13` (`src/data/balance.ts`, `src/engine/SaveManager.ts`) untuk menyimpan `activeCases`, `casesSolved`, `detectiveXp`/`detectiveRank`, `lastCaseOfferDay`, `rivalState`, `exhibitionState`, `photoAlbum` (metadata saja <= 60 entri; gambar disimpan terpisah di `PHOTO_STORAGE_KEY` / IndexedDB ber-LRU), `skyEventsSeen`/`activeSkyEventId`/`lastSkyEventDay`, `brewState`, serta `bautEvolution`, dengan migrasi berantai aman `v1..v12 -> v13`.
+    - Tokoh rival **"Bang Jarot"** (`char_jarot`) diset `isMainCast: false` dengan status mini-arc dan afinitas mandiri pada `rivalState` serta `STORY_FLAGS` baru, sehingga `EndingEngine.evaluateEnding` (yang menghitung `isMainCast && arcStage >= 3`) tetap identik terhadap ketiga ending cerita utama 14 hari.
+    - `bengkel_jarot` (*Bengkel Kilat Bang Jarot*) ditambahkan langsung sebagai titik ke-9 pada `GangSpotId` dan `GANG_SPOTS` (`45` total kehangatan maksimal), terhubung ke `NeighborhoodEngine` (`composeNeighborhoodEpilogueLine`) dan `NeighborhoodMapModal`.

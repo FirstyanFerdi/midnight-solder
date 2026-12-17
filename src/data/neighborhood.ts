@@ -143,6 +143,22 @@ export const GANG_SPOTS: readonly GangSpotDefinition[] = [
       'Menara berkedip mantap menjaga seluruh gang tetap terhubung sepanjang badai.',
     ],
   },
+  {
+    id: 'bengkel_jarot',
+    name: 'Bengkel Kilat Bang Jarot',
+    resident: 'Bang Jarot',
+    distanceLabel: 'Seberang kiri bengkel',
+    mapPos: { x: 44, y: 80 },
+    shortDesc: 'Bengkel berkanopi biru-kuning dengan jam stopwatch besar tergantung di tiang pintu.',
+    visitLabel: 'Adu Solder Ringan & Sapa Bang Jarot',
+    visitOutcome: 'Bang Jarot tertawa lebar sambil menepuk meja kerjanya dan melempar tip ringan soal komponen.',
+    visitFocusDelta: 3,
+    warmthFlavorByLevel: [
+      'Suara blower bengkel seberang kadang terdengar hingga ke pintu.',
+      'Bang Jarot kerap mengacungkan dua jari tiap melintasi hujan di depan ruko.',
+      'Lampu kanopi bengkel seberang dan Midnight Solder menyala berdampingan menjaga gang tetap hidup.',
+    ],
+  },
 ];
 
 export const GANG_SPOTS_BY_ID: Record<GangSpotId, GangSpotDefinition> = Object.fromEntries(

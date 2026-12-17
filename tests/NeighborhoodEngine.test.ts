@@ -16,11 +16,11 @@ describe('Peta Gang, Kehangatan (0-5) & Epilog (NeighborhoodEngine)', () => {
     useGameStore.getState().startNewGame('NORMAL');
   });
 
-  it('memvalidasi 8 titik gang dengan nama dan penghuni lengkap', () => {
+  it('memvalidasi seluruh titik gang dengan nama dan penghuni lengkap', () => {
     const check = validateNeighborhoodRegistry();
     expect(check.valid).toBe(true);
     expect(check.errors).toEqual([]);
-    expect(GANG_SPOTS.length).toBe(8);
+    expect(GANG_SPOTS.length).toBeGreaterThanOrEqual(9);
   });
 
   it('membatasi nilai kehangatan 0..5 dan menjaga bonus tetap seimbang (terbatas)', () => {
@@ -31,13 +31,13 @@ describe('Peta Gang, Kehangatan (0-5) & Epilog (NeighborhoodEngine)', () => {
     for (const spot of GANG_SPOTS) {
       warmth = applySpotWarmth(warmth, spot.id, 5);
     }
-    expect(getTotalGangWarmth(warmth)).toBe(40);
+    expect(getTotalGangWarmth(warmth)).toBe(GANG_SPOTS.length * 5);
 
     const bonuses = computeNeighborhoodBonuses(warmth);
     expect(bonuses.warungDiscountRate).toBeLessThanOrEqual(GANG_WARMTH_BALANCE.maxWarungDiscount);
     expect(bonuses.extraPatienceRate).toBeLessThanOrEqual(GANG_WARMTH_BALANCE.maxExtraPatienceRate);
     expect(bonuses.positiveEventBias).toBeLessThanOrEqual(GANG_WARMTH_BALANCE.maxPositiveEventBias);
-    expect(bonuses.litWindowsCount).toBe(8);
+    expect(bonuses.litWindowsCount).toBe(GANG_SPOTS.length);
   });
 
   it('menambah paragraf penutup kehangatan gang ke epilog tanpa mengubah cabang ending', () => {
@@ -52,6 +52,7 @@ describe('Peta Gang, Kehangatan (0-5) & Epilog (NeighborhoodEngine)', () => {
       rumah_hendra: 3,
       kos_mira: 2,
       menara_raka: 2,
+      bengkel_jarot: 2,
     };
     const epilogue = composeEpilogue(base);
     expect(epilogue[epilogue.length - 1]).toBe(

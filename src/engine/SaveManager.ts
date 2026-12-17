@@ -6,6 +6,7 @@ import {
   INITIAL_STOCK,
   LEGACY_STORAGE_KEY,
   MAX_BACKUP_SLOTS,
+  PHOTO_MODE_BALANCE,
   RADIO_BALANCE,
   SAVE_VERSION,
   STORAGE_KEY,
@@ -30,6 +31,7 @@ const DEFAULT_NEIGHBORHOOD_WARMTH: Record<GangSpotId, number> = {
   rumah_hendra: 0,
   kos_mira: 0,
   menara_raka: 0,
+  bengkel_jarot: 0,
 };
 
 const DEFAULT_TOOL_LAYOUT: WorkbenchTool[] = [
@@ -368,6 +370,15 @@ export function createInitialGameState(seed = 20261201): GameState {
       autoCompleteUsed: 0,
       weeklyShiftsCompleted: 0,
       easterEggsDiscovered: 0,
+      casesSolvedCount: 0,
+      caseWrongGuessesCount: 0,
+      rivalMatchesPlayed: 0,
+      rivalMatchesWon: 0,
+      exhibitionsHeld: 0,
+      photosTaken: 0,
+      photosExported: 0,
+      skyEventsObserved: 0,
+      brewsCompleted: 0,
     },
     activeCommissions: [],
     commissionHistory: [],
@@ -429,6 +440,61 @@ export function createInitialGameState(seed = 20261201): GameState {
     backupSlotsMeta: [],
     // Save v12 (Fase 11 - Shift Mingguan & Rahasia Gang)
     easterEggsFound: [],
+    // Save v13 (Fase 12 - Kasus Misteri, Rivalitas, Pameran & Mode Foto, Pemanis)
+    activeCases: [],
+    casesSolved: [],
+    detectiveXp: 0,
+    detectiveRank: 1,
+    lastCaseOfferDay: 0,
+    rivalState: {
+      introduced: false,
+      arcStage: 0,
+      affinity: 0,
+      matchesPlayed: 0,
+      matchesWon: 0,
+      matchesLost: 0,
+      recentPlayerQ: [],
+      lastMatchDay: 0,
+      seasonActive: false,
+      seasonMatchesPlayed: 0,
+      seasonWins: 0,
+      seasonCompletedCount: 0,
+      seasonTitle: 'NONE',
+      trophiesUnlocked: [],
+      trialTechniqueId: null,
+      trialTechniqueExpiresDay: 0,
+      matchHistory: [],
+    },
+    exhibitionState: {
+      lastHeldDay: 0,
+      exhibitionsHeld: 0,
+      ribbonsEarned: [],
+      history: [],
+      completedPhotoRequests: [],
+      pendingFreeShow: false,
+    },
+    photoAlbum: [],
+    skyEventsSeen: [],
+    activeSkyEventId: null,
+    lastSkyEventDay: 0,
+    brewState: {
+      recipesUnlocked: ['KOPI_TUBRUK'],
+      activeBuff: null,
+      brewsCompletedTotal: 0,
+      juaraVariants: [],
+    },
+    bautEvolution: {
+      personality: 'PEMALAS',
+      petTotal: 0,
+      calmNights: 0,
+      busyNights: 0,
+      unlockedCostumes: [],
+      equippedCostume: null,
+      unlockedTricks: [],
+      lastTrickDay: 0,
+      kittenVisitCount: 0,
+      kittenPresentTonight: false,
+    },
   };
 }
 
@@ -1270,6 +1336,80 @@ export function migrateSave(raw: SaveFile): SaveFile {
     // Langkah migrasi v11 -> v12 (Fase 11 - Shift Mingguan & Rahasia Gang)
     weeklyHistory: Array.isArray(state.weeklyHistory) ? [...state.weeklyHistory] : [],
     easterEggsFound: Array.isArray(state.easterEggsFound) ? [...state.easterEggsFound] : [],
+    // Langkah migrasi v12 -> v13 (Fase 12 - Kasus Misteri, Rivalitas, Pameran, Foto & Pemanis)
+    activeCases: Array.isArray(state.activeCases) ? [...state.activeCases] : [],
+    casesSolved: Array.isArray(state.casesSolved) ? [...state.casesSolved] : [],
+    detectiveXp: typeof state.detectiveXp === 'number' ? state.detectiveXp : 0,
+    detectiveRank:
+      typeof state.detectiveRank === 'number' && state.detectiveRank >= 1
+        ? state.detectiveRank
+        : 1,
+    lastCaseOfferDay: typeof state.lastCaseOfferDay === 'number' ? state.lastCaseOfferDay : 0,
+    rivalState: isPlainObject(state.rivalState)
+      ? {
+          ...base.rivalState,
+          ...(state.rivalState as Partial<GameState['rivalState']>),
+          recentPlayerQ: Array.isArray(state.rivalState.recentPlayerQ)
+            ? [...state.rivalState.recentPlayerQ]
+            : [],
+          trophiesUnlocked: Array.isArray(state.rivalState.trophiesUnlocked)
+            ? [...state.rivalState.trophiesUnlocked]
+            : [],
+          matchHistory: Array.isArray(state.rivalState.matchHistory)
+            ? [...state.rivalState.matchHistory]
+            : [],
+        }
+      : { ...base.rivalState },
+    exhibitionState: isPlainObject(state.exhibitionState)
+      ? {
+          ...base.exhibitionState,
+          ...(state.exhibitionState as Partial<GameState['exhibitionState']>),
+          ribbonsEarned: Array.isArray(state.exhibitionState.ribbonsEarned)
+            ? [...state.exhibitionState.ribbonsEarned]
+            : [],
+          history: Array.isArray(state.exhibitionState.history)
+            ? [...state.exhibitionState.history]
+            : [],
+          completedPhotoRequests: Array.isArray(state.exhibitionState.completedPhotoRequests)
+            ? [...state.exhibitionState.completedPhotoRequests]
+            : [],
+        }
+      : { ...base.exhibitionState },
+    photoAlbum: Array.isArray(state.photoAlbum)
+      ? state.photoAlbum.slice(0, PHOTO_MODE_BALANCE.maxSavedPhotos)
+      : [],
+    skyEventsSeen: Array.isArray(state.skyEventsSeen) ? [...state.skyEventsSeen] : [],
+    activeSkyEventId:
+      typeof state.activeSkyEventId === 'string'
+        ? (state.activeSkyEventId as GameState['activeSkyEventId'])
+        : null,
+    lastSkyEventDay: typeof state.lastSkyEventDay === 'number' ? state.lastSkyEventDay : 0,
+    brewState: isPlainObject(state.brewState)
+      ? {
+          ...base.brewState,
+          ...(state.brewState as Partial<GameState['brewState']>),
+          recipesUnlocked:
+            Array.isArray(state.brewState.recipesUnlocked) &&
+            state.brewState.recipesUnlocked.length > 0
+              ? [...state.brewState.recipesUnlocked]
+              : [...base.brewState.recipesUnlocked],
+          juaraVariants: Array.isArray(state.brewState.juaraVariants)
+            ? [...state.brewState.juaraVariants]
+            : [],
+        }
+      : { ...base.brewState },
+    bautEvolution: isPlainObject(state.bautEvolution)
+      ? {
+          ...base.bautEvolution,
+          ...(state.bautEvolution as Partial<GameState['bautEvolution']>),
+          unlockedCostumes: Array.isArray(state.bautEvolution.unlockedCostumes)
+            ? [...state.bautEvolution.unlockedCostumes]
+            : [],
+          unlockedTricks: Array.isArray(state.bautEvolution.unlockedTricks)
+            ? [...state.bautEvolution.unlockedTricks]
+            : [],
+        }
+      : { ...base.bautEvolution },
   };
 
   return {

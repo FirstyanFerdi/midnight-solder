@@ -449,7 +449,8 @@ export type GangSpotId =
   | 'bengkel_motor'
   | 'rumah_hendra'
   | 'kos_mira'
-  | 'menara_raka';
+  | 'menara_raka'
+  | 'bengkel_jarot';
 
 export type RadioStationId = 'GANG_FM' | 'STASIUN_HENDRA' | 'FREKUENSI_K';
 
@@ -534,6 +535,16 @@ export interface FeatureTelemetryCounters {
   // Fase 11 (Shift Mingguan & Rahasia Gang)
   weeklyShiftsCompleted?: number;
   easterEggsDiscovered?: number;
+  // Fase 12 (Kasus Misteri, Rivalitas, Pameran & Mode Foto, Paket Pemanis)
+  casesSolvedCount?: number;
+  caseWrongGuessesCount?: number;
+  rivalMatchesPlayed?: number;
+  rivalMatchesWon?: number;
+  exhibitionsHeld?: number;
+  photosTaken?: number;
+  photosExported?: number;
+  skyEventsObserved?: number;
+  brewsCompleted?: number;
 }
 
 // ============================================================
@@ -1173,6 +1184,8 @@ export interface GameSettings {
   compactInspection?: boolean;
   gasTerusEnabled?: boolean;
   showNeutralRecommendation?: boolean;
+  rivalryEnabled?: boolean;
+  photosLowFlashMode?: boolean;
 }
 
 export interface DailyStats {
@@ -1412,6 +1425,20 @@ export interface GameState {
   backupSlotsMeta: BackupSlotMeta[];
   // Save v12 (Fase 11 - Shift Mingguan & Rahasia Gang)
   easterEggsFound: string[];
+  // Save v13 (Fase 12 - Misteri, Rivalitas, Pameran & Mode Foto, Paket Pemanis)
+  activeCases: ActiveMysteryCaseState[];
+  casesSolved: SolvedMysteryCaseRecord[];
+  detectiveXp: number;
+  detectiveRank: number;
+  lastCaseOfferDay: number;
+  rivalState: RivalRuntimeState;
+  exhibitionState: ExhibitionRuntimeState;
+  photoAlbum: PhotoMetadata[];
+  skyEventsSeen: SkyEventId[];
+  activeSkyEventId: SkyEventId | null;
+  lastSkyEventDay: number;
+  brewState: BrewState;
+  bautEvolution: BautEvolutionState;
 }
 
 export type ShopThemeId =
@@ -1473,4 +1500,301 @@ export interface SaveFile {
   savedAt: string;
   checksum?: string;
   state: GameState;
+}
+
+// ============================================================
+// Fase 12 (v1.7): Kasus Misteri, Rivalitas, Pameran & Pemanis
+// ============================================================
+
+export type CaseToolId =
+  | 'INTERVIEW'
+  | 'AUDIO_SMELL'
+  | 'ISOLATION_TEST'
+  | 'SCHEMATIC'
+  | 'HISTORY';
+
+export type CaseAudioHintId =
+  | 'HUM_60HZ'
+  | 'CAP_WHINE'
+  | 'ARC_SNAP'
+  | 'DRY_CRACKLE'
+  | 'CLEAN_SILENCE'
+  | 'RELAY_CLICK';
+
+export interface CaseHypothesisSpec {
+  id: string;
+  label: string;
+  shortTag: string;
+  description: string;
+}
+
+export interface CaseEvidenceSpec {
+  id: string;
+  tool: CaseToolId;
+  title: string;
+  detailText: string;
+  audioClueId?: CaseAudioHintId;
+  smellText?: string;
+  audioCaption?: string;
+  supportsIds: string[];
+  weakensIds: string[];
+  eliminatesIds: string[];
+  isDecoy?: boolean;
+  requiresSchematicModule?: MiniGameType;
+  costMinutes: number;
+}
+
+export interface MysteryCaseSpec {
+  id: string;
+  title: string;
+  tier: Tier;
+  isColdCase: boolean;
+  minDay: number;
+  minLevel: number;
+  deviceId: string;
+  customerId: string;
+  customerName: string;
+  symptoms: string[];
+  hypotheses: CaseHypothesisSpec[];
+  evidencePool: CaseEvidenceSpec[];
+  correctHypothesisId: string;
+  recommendedModule: MiniGameType;
+  recommendedPart: ComponentKey;
+  closingStory: string;
+  rewardMemoryId: string;
+  rewardBlueprintId?: string;
+  rewardRarePart?: boolean;
+  letterId?: string;
+}
+
+export interface ActiveMysteryCaseState {
+  caseId: string;
+  receivedDay: number;
+  collectedEvidenceIds: string[];
+  eliminatedHypothesisIds: string[];
+  pinnedHypothesisIds: string[];
+  wrongGuessCount: number;
+  hintRevealed: boolean;
+  completedTools: CaseToolId[];
+  audioMatchedId?: CaseAudioHintId;
+  schematicResult?: 'NONE' | 'SUCCESS' | 'FUZZY';
+  status: 'OPEN' | 'SOLVED_DEDUCTION' | 'SOLVED_TRIAL' | 'DISMISSED';
+}
+
+export interface SolvedMysteryCaseRecord {
+  caseId: string;
+  daySolved: number;
+  viaDeduction: boolean;
+  wrongGuesses: number;
+  evidenceUsedCount: number;
+}
+
+export type RivalStyleProfile = 'FAST_RECKLESS' | 'PRECISION' | 'BALANCED';
+
+export type RivalSeasonTitle = 'NONE' | 'PENANTANG' | 'SETARA' | 'TAK_TERTANDINGI';
+
+export interface RivalMatchRoundSpec {
+  roundIndex: number;
+  deviceId: string;
+  moduleType: MiniGameType;
+  variant: string;
+  difficulty: 1 | 2 | 3;
+  seed: number;
+}
+
+export interface RivalRoundComparison {
+  roundIndex: number;
+  moduleType: MiniGameType;
+  playerQ: number;
+  playerDurationSec: number;
+  playerCleanliness: number;
+  playerScore: number;
+  rivalQ: number;
+  rivalDurationSec: number;
+  rivalCleanliness: number;
+  rivalScore: number;
+  winner: 'PLAYER' | 'RIVAL' | 'DRAW';
+  rivalGhostSamples?: GhostSample[];
+}
+
+export interface RivalMatchRecord {
+  id: string;
+  day: number;
+  rivalStyle: RivalStyleProfile;
+  rounds: RivalRoundComparison[];
+  playerWins: number;
+  rivalWins: number;
+  overallWinner: 'PLAYER' | 'RIVAL' | 'DRAW';
+  isSeasonMatch: boolean;
+  rewardLabel: string;
+}
+
+export interface RivalRuntimeState {
+  introduced: boolean;
+  arcStage: 0 | 1 | 2 | 3;
+  affinity: number;
+  matchesPlayed: number;
+  matchesWon: number;
+  matchesLost: number;
+  recentPlayerQ: number[];
+  lastMatchDay: number;
+  seasonActive: boolean;
+  seasonMatchesPlayed: number;
+  seasonWins: number;
+  seasonCompletedCount: number;
+  seasonTitle: RivalSeasonTitle;
+  trophiesUnlocked: string[];
+  trialTechniqueId: string | null;
+  trialTechniqueExpiresDay: number;
+  matchHistory: RivalMatchRecord[];
+}
+
+export type PhotoFilterId =
+  | 'HANGAT'
+  | 'FILM_BIRU'
+  | 'SEPIA_NEON'
+  | 'MONO'
+  | 'POLAROID_PUDAR'
+  | 'HUJAN_BASAH';
+
+export type PhotoFrameId =
+  | 'KLASIK_PUTIH'
+  | 'KAYU_ARANG'
+  | 'NEON_CYAN'
+  | 'KERTAS_KUSAM'
+  | 'STIKER_GANG'
+  | 'POLAROID_AMBER'
+  | 'METAL_BENGKEL'
+  | 'MISTIS_MALAM';
+
+export type PhotoCameraAngle = 'COUNTER' | 'WORKBENCH' | 'ETALASE';
+
+export interface PhotoMetadata {
+  id: string;
+  createdDay: number;
+  clockMinutes: number;
+  angle: PhotoCameraAngle;
+  filter: PhotoFilterId;
+  frame: PhotoFrameId;
+  stickers: string[];
+  caption: string;
+  weather: WeatherType;
+  shopTheme: ShopThemeId;
+  tags: string[];
+  ariaDescription: string;
+  bautPresent: boolean;
+  featuredInExhibition?: boolean;
+  storageKeyRef: string;
+}
+
+export type ExhibitionItemKind = 'CRAFT' | 'HEIRLOOM' | 'TAPE' | 'PHOTO' | 'COMMISSION';
+
+export interface ExhibitionSlotItem {
+  slotIndex: number;
+  kind: ExhibitionItemKind;
+  refId: string;
+  title: string;
+  baseQualityScore: number;
+  tags: string[];
+}
+
+export interface ExhibitionThemeSpec {
+  id: string;
+  title: string;
+  description: string;
+  preferredTags: string[];
+  suggestedMoods: MixtapeMood[];
+  unlockHint?: string;
+}
+
+export interface ExhibitionGuestSpec {
+  id: string;
+  name: string;
+  archetype: string;
+  isMainCast?: boolean;
+  customerId?: string;
+  likedTags: string[];
+  dislikedTags: string[];
+  prefersRarityWeight: number;
+  prefersNeatnessWeight: number;
+  prefersQuirkWeight: number;
+  voiceRegister: 'HANGAT' | 'KERING' | 'ANTUSIAS' | 'KRITIS' | 'NOSTALGIA';
+}
+
+export type ExhibitionRibbonId =
+  | 'PALING_HANGAT'
+  | 'PALING_TELITI'
+  | 'PALING_NYELENEH'
+  | 'PILIHAN_PENGUNJUNG';
+
+export interface ExhibitionResultEntry {
+  id: string;
+  dayHeld: number;
+  themeId: string;
+  themeTitle: string;
+  itemsCount: number;
+  avgScore: number;
+  ribbonId: ExhibitionRibbonId;
+  ribbonLabel: string;
+  guestsNames: string[];
+  slotReviews: Array<{
+    slotIndex: number;
+    title: string;
+    guestName: string;
+    stars: number;
+    comment: string;
+  }>;
+  rewardLabel: string;
+}
+
+export interface ExhibitionRuntimeState {
+  lastHeldDay: number;
+  exhibitionsHeld: number;
+  ribbonsEarned: ExhibitionRibbonId[];
+  history: ExhibitionResultEntry[];
+  completedPhotoRequests: string[];
+  pendingFreeShow: boolean;
+}
+
+export type SkyEventId =
+  | 'PELANGI_MALAM'
+  | 'HUJAN_METEOR'
+  | 'GERHANA_BULAN'
+  | 'KABUT_TEBAL'
+  | 'BULAN_MERAH'
+  | 'KUNANG_KUNANG'
+  | 'LANGIT_JINGGA'
+  | 'LAYANG_LAYANG';
+
+export type BrewVariantId = 'KOPI_TUBRUK' | 'TEH_TUBRUK' | 'WEDANG_JAHE';
+
+export type BrewGrade = 'BIASA' | 'MANTAP' | 'JUARA';
+
+export interface BrewState {
+  recipesUnlocked: BrewVariantId[];
+  activeBuff: {
+    variant: BrewVariantId;
+    grade: BrewGrade;
+    remainingNights: number;
+    focusDecayScale: number;
+    patienceBonus: number;
+    ambienceBonus: number;
+  } | null;
+  brewsCompletedTotal: number;
+  juaraVariants: BrewVariantId[];
+}
+
+export type BautPersonalityId = 'PEMALAS' | 'PENASARAN' | 'PENJAGA' | 'MANJA';
+
+export interface BautEvolutionState {
+  personality: BautPersonalityId;
+  petTotal: number;
+  calmNights: number;
+  busyNights: number;
+  unlockedCostumes: string[];
+  equippedCostume: string | null;
+  unlockedTricks: string[];
+  lastTrickDay: number;
+  kittenVisitCount: number;
+  kittenPresentTonight: boolean;
 }

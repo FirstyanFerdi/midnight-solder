@@ -56,6 +56,13 @@ export const STORY_FLAGS = {
   CROSS_SARI_MIRA: 'Cross_Sari_Mira',
   CROSS_RAKA_K: 'Cross_Raka_K',
   CROSS_GANG_ENSEMBLE: 'Cross_Gang_Ensemble',
+  // Fase 12: Bang Jarot (Rival Ramah) & Kasus Misteri
+  JAROT_MET: 'Jarot_Met',
+  JAROT_ARC_1_DONE: 'Jarot_Arc1Done',
+  JAROT_ARC_2_DONE: 'Jarot_Arc2Done',
+  JAROT_ARC_3_DONE: 'Jarot_Arc3Done',
+  JAROT_RIVAL_RESPECT: 'Jarot_RivalRespect',
+  CASE_COLD_UNLOCKED: 'Case_ColdUnlocked',
 } as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[keyof typeof STORY_FLAGS];

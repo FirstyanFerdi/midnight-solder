@@ -1,16 +1,10 @@
-# Progress Log — Fase 11 (Audit Menyeluruh & Penyempurnaan v1.6) — SELESAI
+# Progress Log — Fase 12 (`v1.7`: Misteri, Rivalitas & Pameran)
 
-## Gelombang 1 (`M1–M5`) — SELESAI
-- **[Selesai] M1**: Menjalankan baseline (`pnpm run build` 0 error / `dist` 1.929.354 byte; `pnpm test` 70/70 file / 285/285 test lulus), mengaudit seluruh 25 sistem nyata beserta bukti kode, serta mencatat seluruh temuan ke [AUDIT.md](AUDIT.md).
-- **[Selesai] M2**: Menyusun prioritas Dampak vs Biaya, Kontrak Fitur (Shift Mingguan `MSW-` & 14 Easter Egg Rahasia Gang), serta pembagian 2 gelombang eksekusi di [PLAN.md](PLAN.md).
-- **[Selesai] M3**: Menghapus file mati `JournalModal.tsx`, mengganti seluruh `7× no-explicit-any` dengan `AnyMiniGameDefinition` dan `MiniGameShell` generik `<TInstance, TRawInput>`, membersihkan 4 `window.setTimeout` tanpa cleanup unmount (`CatBautWidget`, `FeelLabPage`, `TapeDeckModal`, `WorkbenchView`), serta menambah `tests/StabilityAndCodeQuality.test.ts`.
-- **[Selesai] M4**: Menutup celah Safe Mode overwrite di `saveFilePersistStorage.setItem` lewat guard & karantina `CORRUPT_SAVE_QUARANTINE_KEY`, mencatat backup `Pre-Migrasi` saat upgrade versi pada `STORAGE_KEY`, membungkus seluruh modal global + `?feel=1`/`?gallery=1` dengan `ViewErrorBoundary`, dan menambah pengujian regresi di `tests/SaveManager.test.ts`.
-- **[Selesai] M5**: Mengoptimalkan `RainCanvas.tsx` dengan cache offscreen 3 layer (`backdrop`, `neonGlow`, `fogOverlay`) + `strokeStyle` pra-hitung (`0` `createRadialGradient` di `drawFrame`), menambah tes hot-path di `tests/PerformanceAudit.test.ts`, serta memperbarui [PERFORMANCE.md](PERFORMANCE.md).
+- **[Selesai] M1**: Menulis Kontrak Fitur A–D & jadwal `M1–M12` di [PLAN.md](PLAN.md); menambahkan tipe domain Fase 12 (`types/game.ts`), angka keseimbangan (`balance.ts`), `STORY_FLAGS` Bang Jarot/Kasus Dingin, titik Peta Gang ke-9 `bengkel_jarot` (`neighborhood.ts`), serta migrasi berantai **Save `v13`** (`SaveManager.ts`) yang terverifikasi `pnpm run build` (`6,73s`) & `73/73` file / `297/297` test lulus.
+- **[Berjalan] M2**: Merancang `CaseEngine.ts` + solver kendala deterministik + format data kasus + unit test validasi.
+- **[Tertunda] M3–M12**: Dijadwalkan berurutan sesuai rincian milestone di [PLAN.md](PLAN.md).
 
-## Gelombang 2 (`M6–M12`) — SELESAI
-- **[Selesai] M6**: Memperbaiki bug *dead-end* di `src/data/workshopStyles.ts` (`mc_6`, `py_6`, `rs_6`, `pg_6` diturunkan dari `minLevel: 11` ke `10`), menghubungkan `CRAFT_SHELF`, `HIGH_FLOW`, & `SEASON_ACTIVE` ke `ReactionsEngine` (`+18` komentar -> `174` total), dan menguji non-dominasi seluruh `LEGACY_TECHNIQUES` & `TOOL_LOADOUT_MODS`.
-- **[Selesai] M7**: Menambahkan **Shift Mingguan (`MSW-`, `YYYYWww`)**, **14 Easter Egg *Rahasia Gang*** (`src/data/easterEggs.ts`, `src/engine/EasterEggEngine.ts`), `+6` Lencana (`130 -> 136`), dan migrasi `SAVE_VERSION = 12`.
-- **[Selesai] M8**: Menerapkan `settings.skipAnimations` menyeluruh (`.skip-animations`, `LedgerModal`, `ClosingRitualOverlay`), outline `:focus-visible`, pop-in modal seragam, & audit juice Feel Lab 17 modul.
-- **[Selesai] M9**: Mengamankan pintasan keyboard terhadap `[role="dialog"]` & `<select>`, menyinkronkan `SoundEngine.setMonoAudio` saat impor/restore save, menambah `MusicEngine.setModuleAudioDuck` pada `ProbeHuntGame`, dan merapikan panel `Pintasan Veteran` di `AudioControls`.
-- **[Selesai] M10**: Memperluas `src/i18n/id.ts` (`shiftMode`, `technicianBook`, `safeMode`), menyambungkan UI terkait, dan mengaudit keunikan 7 katalog narasi di `tests/ContentRepetitionAndI18nAudit.test.ts`.
-- **[Selesai] M11–M12**: Menjaga `weeklyHistory`/`easterEggsFound`/`ladderPoints` saat keluar mode sandbox `Malam Lain`, menambah `moduleTelemetrySummary` pada ekspor telemetri `v1.6.0`, memverifikasi `sim:economy 200` (`4 Gaya 1.018×`, `Ahli/Biasa 1.27×`, `scenariosBalanced24 = true`), `build` (`1.953.800` byte across 42 berkas), `73/73` file / `296/296` test lulus, serta melengkapi seluruh dokumentasi final.
+---
+
+## Arsip Fase 11 (`v1.6`) — SELESAI
+- Seluruh 12 slice Fase 11 (*Audit Menyeluruh & Penyempurnaan*) selesai pada commit `442f511` (`73/73` file test / `296/296` test lulus, `dist/` `1.953.800 byte` / 42 berkas, `sim:economy 200` seimbang).

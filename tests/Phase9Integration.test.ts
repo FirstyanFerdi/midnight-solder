@@ -78,6 +78,6 @@ describe('Fase 9 (v1.4) Integration: Achievements, Perks & Telemetry', () => {
     expect(parsedTel.app).toBe('Midnight Solder');
     expect(parsedTel.version).toBe('1.6.0');
     expect(parsedTel.featureTelemetry.heirloomStagesDone).toBe(0);
-    expect(SAVE_VERSION).toBe(12);
+    expect(SAVE_VERSION).toBe(13);
   });
 });

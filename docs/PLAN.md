@@ -1,68 +1,68 @@
-# Rencana Penyempurnaan Fase 11 — Midnight Solder (v1.6)
+# Rencana Fase 12 — Midnight Solder (`v1.7`: Misteri, Rivalitas & Pameran)
 
-Rencana disusun langsung berdasarkan temuan di [AUDIT.md](AUDIT.md), diurutkan berdasarkan **Dampak Pemain / Biaya-Risiko** dan dijalankan dalam **2 gelombang eksekusi (*2 kali jalan*)**:
-- **Gelombang 1 (M1–M5)**: Audit, Rencana, Stabilitas/Perbaikan Bug, Ketahanan Save & Error Boundary, serta Optimasi Performa & Budget Kanvas.
-- **Gelombang 2 (M6–M12)**: Pendalaman Gameplay & Sinergi, Retensi (Lencana + Tantangan Mingguan + 14 Easter Egg), Konsistensi UI/UX & `i18n`, Audit Audio & Kenyamanan Veteran, Audit Repetisi Konten, Simulasi Balance, serta Dokumentasi Final.
+Rencana disusun dari baseline terukur pasca-Fase 11 (`dist/` `1.953.800 byte` across `42` berkas; `73/73` file test / `296/296` test lulus) agar tiga pilar motivasi baru (*deduksi*, *rivalitas ramah*, dan *pameran kreatif + foto*), ditambah paket pemanis (*Peristiwa Langit*, *Ritual Seduh `BREW`*, dan *Baut Berkembang*), memperdalam permainan tanpa mengganggu cerita utama 14 hari, rumus `Q`, syarat 3 ending, maupun aksesibilitas.
 
 ---
 
-## 1. Tabel Prioritas & Penilaian Dampak vs Biaya
+## 1. Kontrak Fitur Fase 12 (`v1.7`)
 
-Skor: Dampak `1–5` (tinggi lebih baik), Biaya/Risiko `1–5` (rendah lebih murah), Rasio = `Dampak / Biaya`.
+### Kontrak A — Kasus Misteri (*"Berkas Gang"*: Detektif Elektronik)
+- **Tujuan bagi pemain**: Memberikan tantangan berpikir deduktif berbasis gejala bertentangan, bukti multi-alat, dan eliminasi hipotesis yang tenang serta opsional, berbeda dari tantangan refleks mekanik.
+- **Input**: Pilihan pemain pada Papan Bukti (*keyboard-only* maupun pointer): memilih hingga 5 alat penyelidikan (`Wawancara`, `Telinga & Hidung` + pencocokan pustaka bunyi, `Tes Isolasi`, `Skema Lusuh` via mini-game Skema, dan `Riwayat`), menandai/mencoret 4–6 hipotesis, serta mengunci Dugaan Akhir.
+- **Output / Hadiah**: Dugaan benar membuka jalur perbaikan efisien (komponen tepat disediakan gratis, modul tunggal terarah, bonus XP & `Q` ringan), menambah progres gelar *Detektif Gang* (1–5), `1` Kenangan unik per kasus, komponen langka, Cetak Biru, lencana, dan surat terima kasih. Dugaan salah (`<= 2` tanpa efek; sesudahnya memberi petunjuk lembut) tetap mengizinkan perbaikan lewat jalur standar tanpa penalti berat.
+- **Tempat di loop harian**: Tersedia mulai Hari 4 (`<= 1` kasus tiap 3–4 malam via `VarietyDirector`/`EventDirector`, maks 2 aktif, tidak pernah menggantikan pelanggan arc utama, tidak pernah kedaluwarsa, bebas ditolak tanpa penalti).
+- **Cara mengukur keberhasilan**:
+  - Solver kendala murni di `CaseEngine` wajib membuktikan seluruh **24 kasus standar + 6 Kasus Dingin** memiliki tepat 1 hipotesis yang konsisten dengan seluruh bukti yang tersedia, setiap Kartu Bukti dapat diperoleh minimal 1 alat, dan nol kebocoran dini.
+  - Tes UI keyboard-only Papan Bukti & simulasi playthrough memastikan cerita 14 hari + 3 ending tetap utuh bila semua kasus diabaikan.
+- **Risiko & cara mundur**: Risiko pemain buntu saat deduksi atau lelah membaca → sediakan jalur perbaikan langsung (*trial-and-error* komponen normal), petunjuk lembut otomatis setelah 2 dugaan salah, dan tombol tolak halus/tutup tanpa penalti.
+- **Koneksi ke >= 2 sistem lama**: (1) `InterviewEngine` + modul `PROBE_HUNT`/`FLOW_TILES`/`COLOR_CODE` varian Skema + Spesialisasi *Pembaca Gejala* & *Telinga Multimeter*, (2) `MemoryEngine` / `MailboxEngine` / `LedgerSummaryEngine` / `TechnicianBookModal` (tab *Berkas Gang*), (3) `NeighborhoodEngine` (Kehangatan memengaruhi pembawa kasus).
 
-| Urutan | Slice | Item Kerja | Dampak | Biaya | Rasio | Status Target |
-| :---: | :---: | :--- | :---: | :---: | :---: | :--- |
-| 1 | **M4** | Tutup celah penimpaan save korup oleh Zustand `persist`, tambah backup pra-migrasi saat `getItem`, karantina payload korup, bungkus semua modal global & `?feel`/`?gallery` di `ViewErrorBoundary` + test regresi `SAVE_VERSION = 12` *(bila skema berubah di M7)* | 5 | 2 | **2.50** | Gelombang 1 |
-| 2 | **M3** | Hapus kode mati (`JournalModal.tsx`), hilangkan `7× no-explicit-any`, bersihkan `4× setTimeout` tak terlacak saat unmount, rapikan `useGameStore.ts` tanpa ubah API publik | 4 | 2 | **2.00** | Gelombang 1 |
-| 3 | **M5** | Cache offscreen 3 radial gradient di `RainCanvas.tsx`, verifikasi kebersihan `MusicEngine`/`SoundEngine` & `ParticlePool`, ukur hot-path CPU & bundle di `PERFORMANCE.md` | 4 | 2 | **2.00** | Gelombang 1 |
-| 4 | **M7** | **Shift Mingguan (`MSW-`)** & **14 Easter Egg** (Baut + 5 tokoh utama + Radio/Mixtape/Neon) + perluas lencana/statistik + Rekap & toast | 5 | 3 | **1.67** | Gelombang 2 |
-| 5 | **M6** | Pendalaman sinergi lintas sistem, cek keseimbangan Teknik & Gaya Bengkel, pastikan nol jalan buntu pengungkapan bertahap | 4 | 3 | **1.33** | Gelombang 2 |
-| 6 | **M8** | Konsistensi skin & palet resmi di seluruh layar/modal, hormati `skipAnimations` global, verifikasi Feel Lab & audit juice 17 modul | 4 | 3 | **1.33** | Gelombang 2 |
-| 7 | **M9** | Audit audio ducking/captions/Mono + konsistensi hotkey & kenyamanan veteran (cek remap & tooltip semua shortcut) | 4 | 2 | **2.00** | Gelombang 2 |
-| 8 | **M10** | Audit repetisi teks & sentralisasi string UI penting ke `src/i18n/id.ts` + pastikan seluruh validator katalog lulus di test | 4 | 3 | **1.33** | Gelombang 2 |
-| 9 | **M11** | Poles & integrasi lintas sistem kedua fitur baru (Kontrak Fitur) + pastikan 100% opsional tanpa ganggu cerita | 4 | 2 | **2.00** | Gelombang 2 |
-| 10 | **M12** | Telemetri per-modul di ekspor JSON opt-in, simulasi `scripts/simulateEconomy.ts`, playthrough 14+ hari + Endless + 3 ending, pembaruan seluruh docs | 5 | 2 | **2.50** | Gelombang 2 |
+### Kontrak B — Rival Ramah & Lomba Servis (*Bang Jarot*)
+- **Tujuan bagi pemain**: Memberikan motivasi kompetitif yang hangat, adil, dan bebas stres server/sosial melalui sosok rival karismatik ("Bang Jarot") di seberang gang.
+- **Input**: Menerima tantangan Lomba Servis 3 ronde pada Malam Minggu (mulai Hari 7+, opsional penuh, atau kapan saja di mode santai/Musim) serta memilih dialog mini-arc 3 babak dan kunjungan di Peta Gang (`Bengkel Jarot`).
+- **Output / Hadiah**: Perbandingan transparan Q + kecepatan + kebersihan melawan *hantu sintetis* Jarot. Menang memberi Piala Gang, stiker, Kenangan, & XP; **kalah** tetap membuka dialog hangat + Teknik uji coba `"Saran dari Jarot"` gratis selama 1 hari game! Musim Rivalitas 5 lomba memberi gelar *"Penantang"*, *"Setara"*, atau *"Tak Tertandingi"*. Nol kehilangan uang, stok, maupun reputasi.
+- **Tempat di loop harian**: Lomba dijalankan terisolasi di Malam Minggu / mode santai tanpa memakan slot arc utama (`char_jarot` memakai `isMainCast: false` sehingga `EndingEngine` tidak pernah bergeser). Jarot juga muncul di Pasar Loak/komentar dunia & epilog kehangatan.
+- **Cara mengukur keberhasilan**:
+  - `RivalEngine` deterministik per seed; simulasi **1.000 lomba** menghasilkan peluang menang pemula `25–45%`, biasa `40–60%`, ahli `55–75%` melalui *rubber-banding* `85–105%` rata-rata 10 order terakhir pemain tanpa beruntun ekstrem.
+  - Validator dialog 3 babak + surat Jarot + epilog gang lulus bersih.
+- **Risiko & cara mundur**: Risiko pemain merasa tertekan kalah atau terganggu saat mengejar sewa → lomba 100% opsional, gratis, tanpa taruhan uang, dan kekalahan selalu memberi kompensasi positif (*fail-forward*).
+- **Koneksi ke >= 2 sistem lama**: (1) `GhostEngine` (visual kursor hantu sintetis Jarot) & `PracticeRoomModal` (lomba ulang hantu rival), (2) `StoryEngine` (`STORY_FLAGS` baru), `NeighborhoodMapModal` (titik ke-9 *Bengkel Jarot*), `FleaMarketEngine`, & `MailboxEngine`, (3) `MasteryEngine` (Teknik uji coba) & `LedgerModal`.
+
+### Kontrak C — Pameran Gang & Mode Foto
+- **Tujuan bagi pemain**: Memberikan panggung ekspresif untuk memamerkan karya Rakitan bermutu, Pusaka Istimewa, kaset Mixtape, Pesanan Khusus `>= 4★`, dan Foto bengkel yang dikomentari tamu secara spesifik.
+- **Input**: Memotret di Mode Foto (pilih sudut `Counter`/`Workbench`/`Etalase`, 6 filter prosedural, 8 bingkai, 12+ stiker piksel, caption `<= 40` karakter), menata hingga 6 karya pada slot Pameran, serta memilih atau menerima 1 dari 8+ Tema Pameran.
+- **Output / Hadiah**: Tamu berkepribadian (`8–10` arketipe + pelanggan utama relevan) menilai setiap karya (bintang 1–5 + komentar dinamis `>= 400` kombinasi), memberi Pita Pameran, dekorasi eksklusif, tema/Kenangan, Bintang Bengkel, + dorongan singkat Suasana & Kehangatan Gang (tanpa hadiah uang besar agar tidak menjadi eksploit ekonomi). Foto tersimpan di Album Foto (maks 60, unduh PNG lokal via `canvas.toBlob`).
+- **Tempat di loop harian**: Mode Foto selalu tersedia di HUD/Konter/Workbench/Etalase kapan pun (20 Foto Pesanan lunak opsional); Pameran dapat dimulai di akhir Musim, tiap 14 hari Endless, pasca-Hari 14, atau kapan pun dari menu Buku Teknisi.
+- **Cara mengukur keberhasilan**:
+  - `ExhibitionEngine` & `PhotoTagger` deterministik per seed; validasi otomatis menjamin nol tema/karya mustahil mendapat nilai baik, `>= 400` kombinasi komentar tamu tanpa duplikat dalam 50 sampel, dan penyimpanan gambar foto terpisah (`PhotoStorage`) tahan kuota penuh dengan LRU yang menjaga foto pameran.
+- **Risiko & cara mundur**: Risiko `localStorage` cepat penuh oleh blob PNG → simpan metadata ringan di save utama dan data gambar di `IndexedDB` / `localStorage` terpisah dengan kompresi data URL terukur & proteksi `QuotaExceededError`.
+- **Koneksi ke >= 2 sistem lama**: (1) `CraftingEngine`, `HeirloomEngine`, `MixtapeEngine`, `CommissionEngine` (sumber karya), (2) `AmbienceEngine` & `NeighborhoodEngine` (tag & bonus hangat), (3) `TechnicianBookModal` & `AchievementEngine`.
+
+### Kontrak D — Paket Pemanis (*Peristiwa Langit*, *Ritual Seduh `BREW`*, & *Baut Berkembang*)
+- **Tujuan bagi pemain**: Memperkaya nuansa malam hujan dengan peristiwa atmosferik langka, ritual menyeduh interaktif yang bermakna, serta ikatan hangat dengan Kucing Baut tanpa sistem perawatan/hukuman.
+- **Input**: Mengamati 8 Peristiwa Langit seeded (1 per 12–20 malam), memainkan modul `BREW` (*Kopi Tubruk*, *Teh Tubruk*, *Wedang Jahe* sesuai `MiniGameDefinition` & `InputAdapter`), dan berinteraksi dengan Baut (usap, pilih 16 kostum & 10 trik).
+- **Output / Hadiah**: Buff Fokus/kesabaran/Suasana lembut berbatas dari kualitas seduhan (`Biasa`/`Mantap`/`Juara`), kepribadian Baut (`Pemalas`, `Penasaran`, `Penjaga`, `Manja`) + kunjungan anak kucing kosmetik saat Suasana & Kehangatan tinggi, tag foto peristiwa langit, serta entri Buku Teknisi.
+- **Tempat di loop harian**: Seluruhnya ringan dan dapat dilewati/diabaikan (`Seduh Cepat` lama tetap ada; Reduce Motion mengganti kilat meteor/petir dengan gradasi lembut; Baut 100% bebas lapar/sakit/mati).
+- **Koneksi ke >= 2 sistem lama**: `MiniGameShell`/`MasteryEngine`, `FocusEngine`/`UpgradeEngine` (`getEffectiveStats`), `CatEngine`/`CounterSceneCanvas`, `AmbienceEngine`, dan `PhotoTagger`.
 
 ---
 
-## 2. Kontrak Fitur Baru (2 Fitur, Maksimal 3)
+## 2. Urutan Milestone & Manajemen Risiko (`M1–M12`)
 
-Seluruh kandidat fitur dipilih dari kesenjangan skor `<= 2` di [AUDIT.md](AUDIT.md). **Tidak ada fitur ke-3** yang ditambahkan demi menjaga fokus kedalaman.
-
-### Fitur 1 — Tantangan Mingguan (*Weekly Shift `MSW-`*)
-- **Tujuan bagi pemain**: Memberikan tantangan mingguan bertema (3 malam pendek ber-seed minggu lokal ISO `YYYY-Www`) yang segar untuk dibagikan kodenya bersama teman tanpa server atau tekanan harian.
-- **Input**: Tanggal kalender lokal -> identifikasi kunci minggu (`YYYY-Www`), seed deterministik minggu tersebut, pilihan tema kartu malam mingguan, serta skor uang + kualitas + tantangan.
-- **Output / Hadiah**: Rekap hasil 20 skor mingguan lokal terbaik (`weeklyHistory`), kode hasil `MSW-YYYYWww-SKOR` (parseable via fungsi murni), + Poin Tangga Teknisi, dan pemicu lencana terkait.
-- **Tempat di loop harian**: Tab baru *"Shift Mingguan"* di dalam modal `DailyShiftModal` pada Layar Judul (memakai ulang mekanik backup & isolasi save cerita milik `DailyShift` tanpa menimpa save utama).
-- **Cara mengukur keberhasilan**: Unit test determinisme per minggu `YYYY-Www`, round-trip `MSW-` parser/formatter, isolasi backup save cerita, serta pencatatan di telemetri lokal.
-- **Risiko & cara mundur**: Risiko pemain bingung antara harian dan mingguan → beri penjelas teks 1 baris & tombol kembali aman yang memulihkan cadangan save cerita setiap kali keluar.
-- **Koneksi ke >= 2 sistem**: (1) `DailyShiftEngine` & `CardEngine` (modifier malam mingguan), (2) `TargetEngine` / Tangga Teknisi (`ladderPoints`), (3) `AchievementEngine` & `TechnicianBookModal` (tab Rekor/Shift).
-
-### Fitur 2 — Rahasia Gang (*14 Easter Egg Tersembunyi*)
-- **Tujuan bagi pemain**: Menghargai rasa ingin tahu dan pengamatan detail pemain di sekitar bengkel dengan kejutan hangat terkait Kucing Baut, Pak Hendra, Mira, Raka, Bu Sari, K, Radio Gang, dan Papan Neon.
-- **Input**: Pemicu aksi nyata yang sudah ada (mis. klik papan neon judul, usap Baut tengah malam saat badai, setel frekuensi K/Hendra dengan kondisi spesifik, mainkan kaset dengan selera sempurna, temukan angka kualitas `69`/`100` beruntun, ubah nama alat tertentu).
-- **Output / Hadiah**: Penemuan tercatat permanen (`easterEggsFound`), baris dialog/reaksi lucu satu kali, Poin Tangga kecil (+5 pt), dan halaman *"Rahasia Gang (X/14)"* berisi petunjuk samar tanpa spoiler di *Buku Teknisi*, serta lencana penemu rahasia.
-- **Tempat di loop harian**: Organik dan pasif di Layar Judul, Konter, Meja Kerja, Radio, dan Gaya Alat tanpa pop-up memaksa atau menghalangi dialog cerita utama.
-- **Cara mengukur keberhasilan**: Unit test murni untuk ke-14 aturan Easter Egg (`EasterEggEngine.ts`), zero duplikasi ID, bebas error di simulasi 21 malam.
-- **Risiko & cara mundur**: Risiko pemicu sulit ditebak → sertakan petunjuk siluet bertema hangat di Buku Teknisi yang bisa diabaikan 100% tanpa mengurangi nilai akhir cerita maupun ending.
-- **Koneksi ke >= 2 sistem**: (1) `CatEngine` (Baut), (2) `StoryEngine` / 5 Pelanggan Utama & `RadioEngine`, (3) `TechnicianBookModal` & `AchievementEngine` & `TargetEngine`.
+- **M1**: Tipe (`src/types/game.ts`), angka keseimbangan (`src/data/balance.ts`), flag cerita (`src/data/storyFlags.ts`), titik Peta Gang ke-9 `bengkel_jarot` (`neighborhood.ts`), migrasi **Save v13** (`SaveManager.ts`), dan Kontrak Fitur (`docs/PLAN.md`).
+- **M2**: `CaseEngine.ts` + solver kendala validasi kasus + struktur data kasus + unit test.
+- **M3**: UI Papan Bukti (*keyboard-first*), 5 alat penyelidikan, integrasi Wawancara & modul varian Skema.
+- **M4**: 24 kasus standar + 6 Kasus Dingin + surat/hadiah + `DayScheduler` / `LedgerModal`.
+- **M5**: `RivalEngine.ts` + simulasi 1.000 lomba + pembanding hantu rival + alur Lomba Servis 3 ronde.
+- **M6**: Karakter **Bang Jarot** (sprite piksel, potret 3 ekspresi, mini-arc 3 babak di `StoryEngine`, surat, integrasi `Bengkel Jarot`) + Musim Rivalitas 5 lomba.
+- **M7**: `ExhibitionEngine.ts`, `PhotoTagger.ts`, `data/exhibitionTaste.ts` (8+ tema, 8–10 arketipe tamu, perakit komentar `>= 400` kombinasi), & validasi otomatis.
+- **M8**: UI Pameran Gang, **Mode Foto** (6 filter, 8 bingkai, stiker, teks, ekspor PNG `canvas.toBlob`, low-flash Reduce Motion), **PhotoStorage** terpisah ber-LRU, & 20 Foto Pesanan.
+- **M9**: **8 Peristiwa Langit** (visual aman fotosensitif, musik reaktif, reaksi Baut/foto, Buku Pengamat Langit).
+- **M10**: Modul **`BREW` (*Ritual Seduh*)** di `MiniGameRegistry` (200 seed × 3 difficulty) + **Baut Berkembang** (4 kepribadian, 16 kostum, 10 trik, anak kucing kosmetik).
+- **M11**: Integrasi `LedgerModal`, **Buku Teknisi** (5 tab baru + filter/titik baru), **+36 Lencana** (`172+`), Spesialisasi & **+12 Teknik baru**, dan telemetri lokal `v1.7.0`.
+- **M12**: Ekstensi `scripts/simulateEconomy.ts`, playthrough 14 hari + Endless + 3 ending, audit aksesibilitas & performa (bundle `< 5 MB`, `~60 FPS`), serta pembaruan seluruh dokumentasi akhir (`README.md`, `CHANGELOG.md`, `DECISIONS.md`, `docs/*`).
 
 ---
 
-## 3. Rincian Slice Eksekusi
-
-### Gelombang 1 (`Jalan 1`)
-- **M1**: Audit lengkap (`docs/AUDIT.md`) + baseline build/test. ✅
-- **M2**: Rencana prioritas & Kontrak Fitur (`docs/PLAN.md`).
-- **M3**: Perbaikan kode mati (`JournalModal.tsx`), hapuskan `7× no-explicit-any`, bersihkan `4× setTimeout` tanpa unmount cleanup, tambah test regresi tipe/cleanup, & rapikan duplikasi/monolit `useGameStore.ts` (`extractSlice` ringan bila aman atau ekstrak helper murni).
-- **M4**: Ketahanan save: kunci `saveFilePersistStorage.setItem` ketika status awal `CORRUPT` agar Safe Mode tidak menimpa payload rusak; tambah karantina backup korup & backup pra-migrasi sebelum `getItem` meng-upgrade; bungkus semua modal global & `?feel`/`?gallery` di `ViewErrorBoundary`; verifikasi test save rusak & pemulihan.
-- **M5**: Optimasi performa: cache 3 gradien radial offscreen di `RainCanvas.tsx`, audit ulang `AudioContext`/RAF/ParticlePool, ukur ulang `dist/` & perbarui `docs/PERFORMANCE.md` & `docs/PROGRESS.md`.
-
-### Gelombang 2 (`Jalan 2`) — SELESAI
-- **M6**: Pendalaman gameplay & verifikasi sinergi, perbaikan bug batas level perk Rank-6 Gaya Bengkel (`minLevel: 11 -> 10`), koneksi Rak Pajangan / Aliran / Musim ke `ReactionsEngine` (`156 -> 174` reaksi), & uji trade-off `LEGACY_TECHNIQUES` / `TOOL_LOADOUT_MODS`. ✅
-- **M7**: Implementasi **Shift Mingguan (`MSW-`, `YYYYWww`)** + **14 Easter Egg *Rahasia Gang*** + **+6 Lencana (136 total)** (`SAVE_VERSION = 12`, migrasi `v1..v11 -> v12`). ✅
-- **M8**: Audit konsistensi visual, `:focus-visible`, `animate-pop-in` seragam di modal, penerapan global `skipAnimations`, & audit juice 17 modul via Feel Lab. ✅
-- **M9**: Audit audio ducking (`ProbeHuntGame` + `TunerDialGame`), sinkronisasi `monoAudio` saat impor/pulih save, pengaman konflik hotkey vs modal `[role="dialog"]`/`<select>`, & panel *Pintasan Veteran*. ✅
-- **M10**: Audit repetisi narasi 7 katalog (0 duplikat), perluasan sentralisasi `i18n/id.ts` (`shiftMode`, `technicianBook`, `safeMode`), & validasi penuh `StoryEngine` (`ContentRepetitionAndI18nAudit.test.ts`). ✅
-- **M11**: Pelestarian progres lintas mode sandbox `Malam Lain`/`Shift Mingguan`, uji keterabaian 100% aman terhadap 14 hari & 3 ending (`A_LIGHTS_ON`, `B_PROFESSIONAL`, `C_MOVE_ALLEY`). ✅
-- **M12**: Ekspor telemetri lokal `v1.6.0` dengan `moduleTelemetrySummary`, `sim:economy 200` (`maxVsMinRatio = 1.018`), `build` (`1.953.800` byte across 42 berkas), `73/73` file / `296/296` test lulus, dan pembaruan dokumentasi final. ✅
+## 3. Arsip Ringkas Fase 11 (`v1.6`) — SELESAI
+Seluruh **Gelombang 1 (M1–M5)** dan **Gelombang 2 (M6–M12)** Fase 11 (*Audit Menyeluruh & Penyempurnaan*) selesai pada commit `442f511` dengan `build` `1.953.800 byte` (`42` berkas), `73/73` file / `296/296` test lulus, dan `sim:economy 200` seimbang. Detail log historis tersimpan di [CHANGELOG.md](../CHANGELOG.md) dan [AUDIT.md](AUDIT.md).

@@ -66,7 +66,7 @@ export function computeNeighborhoodBonuses(
       0,
       GANG_WARMTH_BALANCE.maxPositiveEventBias
     ),
-    litWindowsCount: Math.max(1, Math.min(8, Math.round(1 + ratio * 7))),
+    litWindowsCount: Math.max(1, Math.min(GANG_SPOTS.length, Math.round(1 + ratio * (GANG_SPOTS.length - 1)))),
   };
 }
 
@@ -85,11 +85,16 @@ export function composeNeighborhoodEpilogueLine(
   warmthMap: Record<GangSpotId, number>
 ): string {
   const b = computeNeighborhoodBonuses(warmthMap);
+  const jarotWarmth = warmthMap.bengkel_jarot ?? 0;
+  const jarotTail =
+    jarotWarmth >= 3
+      ? ' Di seberang jalan, Bang Jarot tetap membalas kedipan lampu neonmu setiap kali shift malam tutup.'
+      : '';
   if (b.totalWarmth >= 22) {
-    return 'Dari ujung menara Raka hingga kedai Bu Sari di seberang, seluruh delapan sudut gang kini terang oleh lampu ramah dan sapaan hangat warga.';
+    return `Dari ujung menara Raka hingga kedai Bu Sari di seberang, seluruh sudut gang kini terang oleh lampu ramah dan sapaan hangat warga.${jarotTail}`;
   }
   if (b.totalWarmth >= 10) {
-    return 'Beberapa jendela di sekitar gang mulai ikut menyala menemani bengkel hingga lewat tengah malam, lengkap dengan kabar hangat dari pos ronda.';
+    return `Beberapa jendela di sekitar gang mulai ikut menyala menemani bengkel hingga lewat tengah malam, lengkap dengan kabar hangat dari pos ronda.${jarotTail}`;
   }
-  return 'Gang kecil ini tetap berdetak pelan di balik tirai gerimis, menunggu esok malam ketika bengkel kembali menyalakan lampunya.';
+  return `Gang kecil ini tetap berdetak pelan di balik tirai gerimis, menunggu esok malam ketika bengkel kembali menyalakan lampunya.${jarotTail}`;
 }

@@ -845,4 +845,48 @@ describe('SaveManager', () => {
     expect(backupSlotsAfterMigrate[0]?.payloadJson).toBe(v10Json);
     setCorruptSaveOverwriteBlocked(false);
   });
+
+  it('migrates save v12 -> v13 cleanly preserving Fase 11 data and populating Fase 12 defaults', () => {
+    const base = createInitialGameState(12013);
+    const {
+      activeCases: _ac,
+      casesSolved: _cs,
+      detectiveXp: _dx,
+      detectiveRank: _dr,
+      lastCaseOfferDay: _lc,
+      rivalState: _rs,
+      exhibitionState: _es,
+      photoAlbum: _pa,
+      skyEventsSeen: _se,
+      activeSkyEventId: _as,
+      lastSkyEventDay: _ls,
+      brewState: _bs,
+      bautEvolution: _be,
+      ...v12Body
+    } = base;
+
+    const raw = JSON.stringify({
+      version: 12,
+      savedAt: '2026-12-16T20:00:00.000Z',
+      state: {
+        ...v12Body,
+        day: 11,
+        easterEggsFound: ['egg_neon_pulse'],
+        weeklyHistory: [],
+      },
+    });
+    const res = parseAndValidateSave(raw);
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.day).toBe(11);
+    expect(res.save?.state.easterEggsFound).toEqual(['egg_neon_pulse']);
+    expect(res.save?.state.neighborhoodWarmth.bengkel_jarot).toBe(0);
+    expect(res.save?.state.activeCases).toEqual([]);
+    expect(res.save?.state.detectiveRank).toBe(1);
+    expect(res.save?.state.rivalState.seasonTitle).toBe('NONE');
+    expect(res.save?.state.exhibitionState.exhibitionsHeld).toBe(0);
+    expect(res.save?.state.photoAlbum).toEqual([]);
+    expect(res.save?.state.brewState.recipesUnlocked).toEqual(['KOPI_TUBRUK']);
+    expect(res.save?.state.bautEvolution.personality).toBe('PEMALAS');
+  });
 });

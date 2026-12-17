@@ -826,6 +826,19 @@ function extractGameState(store: GameStore): GameState {
     priceHistory: store.priceHistory,
     backupSlotsMeta: store.backupSlotsMeta,
     easterEggsFound: store.easterEggsFound,
+    activeCases: store.activeCases,
+    casesSolved: store.casesSolved,
+    detectiveXp: store.detectiveXp,
+    detectiveRank: store.detectiveRank,
+    lastCaseOfferDay: store.lastCaseOfferDay,
+    rivalState: store.rivalState,
+    exhibitionState: store.exhibitionState,
+    photoAlbum: store.photoAlbum,
+    skyEventsSeen: store.skyEventsSeen,
+    activeSkyEventId: store.activeSkyEventId,
+    lastSkyEventDay: store.lastSkyEventDay,
+    brewState: store.brewState,
+    bautEvolution: store.bautEvolution,
   };
 }
 

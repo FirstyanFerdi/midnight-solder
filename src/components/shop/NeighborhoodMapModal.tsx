@@ -56,7 +56,7 @@ export function NeighborhoodMapModal({
               Peta Gang &amp; Kehangatan Sekitar
             </h2>
             <p className="text-xs text-[#EAE4D3]/75 mt-0.5">
-              8 sudut gang hidup dengan tingkat kehangatan 0–5 · Sisa sapaan hari ini: {visitsLeft}/3 (opsional)
+              {GANG_SPOTS.length} sudut gang hidup dengan tingkat kehangatan 0–5 · Sisa sapaan hari ini: {visitsLeft}/3 (opsional)
             </p>
           </div>
           <button
@@ -82,7 +82,7 @@ export function NeighborhoodMapModal({
               Sabar Antrean: +{Math.round(bonuses.extraPatienceRate * 100)}%
             </span>
             <span className="px-2 py-0.5 rounded bg-[#0F1423] border border-[#EAE4D3]/15">
-              Lampu Jendela Gang: {bonuses.litWindowsCount}/8
+              Lampu Jendela Gang: {bonuses.litWindowsCount}/{GANG_SPOTS.length}
             </span>
           </div>
         </div>

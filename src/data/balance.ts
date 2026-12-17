@@ -30,7 +30,7 @@ export const REGISTERED_MINI_GAME_TYPES: readonly MiniGameType[] = [
   'COIL_WINDING',
 ] as const;
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export const LEGACY_STORAGE_KEY = 'korslet_kenangan_save_v1';
 export const STORAGE_KEY = 'midnight_solder_save_v1';
 export const LEGACY_SHIFT_BACKUP_KEY = 'korslet_kenangan_shift_backup_v1';
@@ -39,6 +39,7 @@ export const LEGACY_SCENARIO_BACKUP_KEY = 'korslet_kenangan_scenario_backup_v1';
 export const SCENARIO_BACKUP_KEY = 'midnight_solder_scenario_backup_v1';
 export const BACKUP_SLOTS_STORAGE_KEY = 'midnight_solder_backup_slots_v1';
 export const SAFE_MODE_LOG_KEY = 'midnight_solder_crash_log_v1';
+export const PHOTO_STORAGE_KEY = 'midnight_solder_photos_v1';
 export const MAX_BACKUP_SLOTS = 3;
 
 export const ECONOMY_BALANCE = {
@@ -349,6 +350,8 @@ export const DEFAULT_SETTINGS = {
   compactInspection: false,
   gasTerusEnabled: true,
   showNeutralRecommendation: true,
+  rivalryEnabled: true,
+  photosLowFlashMode: true,
 } as const;
 
 export const FLOW_BALANCE = {
@@ -731,4 +734,92 @@ export const AUTO_COMPLETE_BALANCE = {
   xpMultiplier: 0.5,
   masteryXpGain: 0,
   momentumGain: 0,
+} as const;
+
+// ============================================================
+// Fase 12 (v1.7): Kasus Misteri, Rivalitas, Pameran & Pemanis
+// ============================================================
+
+export const MYSTERY_CASE_BALANCE = {
+  unlockDay: 4,
+  tier3MinLevel: 5,
+  cooldownNightsMin: 3,
+  cooldownNightsMax: 4,
+  maxActiveCases: 2,
+  maxFreeWrongGuesses: 2,
+  deductionBonusQ: 6,
+  deductionXpReward: 24,
+  trialXpReward: 10,
+  detectiveRankThresholds: [0, 30, 80, 150, 250] as readonly number[], // Peringkat 1..5
+  standardCasesCount: 24,
+  coldCasesCount: 6,
+} as const;
+
+export const RIVAL_BALANCE = {
+  unlockStoryDay: 7,
+  roundsPerMatch: 3,
+  seasonTargetMatches: 5,
+  recentHistoryWindow: 10,
+  rubberBandMin: 0.85,
+  rubberBandMax: 1.05,
+  weights: {
+    quality: 0.65,
+    speed: 0.25,
+    cleanliness: 0.1,
+  },
+  winXpBonus: 18,
+  loseXpBonus: 10,
+  simulationTargetMinRate: {
+    pemula: 0.25,
+    biasa: 0.4,
+    ahli: 0.55,
+  },
+  simulationTargetMaxRate: {
+    pemula: 0.45,
+    biasa: 0.6,
+    ahli: 0.75,
+  },
+} as const;
+
+export const EXHIBITION_BALANCE = {
+  maxSlots: 6,
+  endlessCycleDays: 14,
+  guestsPerExhibitionMin: 2,
+  guestsPerExhibitionMax: 3,
+  themeBonusMax: 18,
+  ambienceTemporaryBonus: 10,
+  gangWarmthBonusSpots: 2,
+  minGuestCommentCombinations: 400,
+} as const;
+
+export const PHOTO_MODE_BALANCE = {
+  maxSavedPhotos: 60,
+  maxCaptionLength: 40,
+  maxFallbackStorageBytes: 1_500_000,
+  maxImageDataUrlChars: 65_000,
+  photoRequestsCount: 20,
+} as const;
+
+export const SKY_EVENT_BALANCE = {
+  intervalMinNights: 12,
+  intervalMaxNights: 20,
+  totalEventsCount: 8,
+  ambienceBonus: 6,
+} as const;
+
+export const BREW_BALANCE = {
+  grades: {
+    JUARA: { minAccuracy: 88, focusDecayScale: 0.82, patienceBonus: 0.08, ambienceBonus: 8 },
+    MANTAP: { minAccuracy: 65, focusDecayScale: 0.9, patienceBonus: 0.04, ambienceBonus: 4 },
+    BIASA: { minAccuracy: 0, focusDecayScale: 0.96, patienceBonus: 0.02, ambienceBonus: 2 },
+  },
+  maxDurationSeconds: 32,
+} as const;
+
+export const BAUT_EVOLUTION_BALANCE = {
+  totalCostumesCount: 16,
+  totalTricksCount: 10,
+  kittenRequiredAmbience: 75,
+  kittenRequiredGangWarmth: 20,
+  maxTricksPerNight: 1,
 } as const;
