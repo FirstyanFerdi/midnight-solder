@@ -246,6 +246,15 @@ export const COSMETICS_CATALOG: readonly CosmeticItem[] = [
     themeTag: 'AMBER_KLASIK',
     description: 'Pin kuningan berbentuk dua solder bersilang hadiah persahabatan bengkel seberang.',
   },
+  {
+    id: 'acc_pin_pameran',
+    name: 'Pita & Pin Pameran Gang',
+    category: 'ACCESSORY',
+    price: 0,
+    styleTag: 'PIN',
+    themeTag: 'PANGGUNG_LOFI',
+    description: 'Peniti pita kain biru-emas kenang-kenangan menggelar Pameran Gang pertama.',
+  },
 ];
 
 export const COSMETICS_BY_ID: Record<string, CosmeticItem> = Object.fromEntries(

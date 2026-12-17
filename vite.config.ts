@@ -36,6 +36,7 @@ export default defineConfig({
           if (
             normalized.includes('/src/data/scenarios/') ||
             normalized.includes('/src/data/cases/') ||
+            normalized.includes('/src/data/exhibitionTaste.ts') ||
             normalized.includes('/src/data/commissions.ts') ||
             normalized.includes('/src/data/memories.ts') ||
             normalized.includes('/src/data/nightEvents.ts') ||
