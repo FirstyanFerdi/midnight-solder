@@ -7,15 +7,21 @@ import {
   CheckCircle2,
   Compass,
   Disc3,
+  Download,
+  FileSearch,
   Heart,
+  Image as ImageIcon,
   Lock,
   Mail,
   MapPin,
+  Moon,
   Play,
   Search,
   Sparkles,
   Store,
+  Swords,
   Target,
+  Trash2,
   Trophy,
   Users,
   Wrench,
@@ -34,12 +40,23 @@ import { EASTER_EGGS_CATALOG } from '../../data/easterEggs';
 import { HEIRLOOMS_CATALOG } from '../../data/heirlooms';
 import { LETTERS_BY_ID, LETTERS_CATALOG } from '../../data/letters';
 import { NIGHT_EVENTS } from '../../data/nightEvents';
+import { MYSTERY_CASES_BY_ID, MYSTERY_CASES_CATALOG } from '../../data/cases';
+import { EXHIBITION_RIBBON_META } from '../../data/exhibitionTaste';
+import { SKY_EVENTS_CATALOG } from '../../data/skyEvents';
 import { SCENARIOS_CATALOG } from '../../data/scenarios';
 import { LADDER_RANKS } from '../../data/targets';
 import { FLEA_STALL_META, FLEA_VENDORS } from '../../data/vendors';
+import { getDetectiveRankTitle } from '../../engine/CaseEngine';
 import { getFeatureLockHint, isFeatureUnlocked } from '../../engine/FeatureUnlockEngine';
 import { computeHeirloomPassiveFocusBonus } from '../../engine/HeirloomEngine';
 import { TECHNICIAN_TIPS, TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
+import { loadPhotoBlob } from '../../engine/PhotoStorage';
+import {
+  PHOTO_ANGLE_LABELS,
+  PHOTO_FILTERS,
+  PHOTO_REQUESTS,
+} from '../../engine/PhotoTagger';
+import { RIVAL_PROFILE_META, RIVAL_SEASON_TITLE_LABELS } from '../../engine/RivalEngine';
 import {
   evaluateTargetProgress,
   extractTargetMetricSnapshot,
@@ -73,7 +90,12 @@ export type TechnicianBookTab =
   | 'TIPS'
   | 'RECORDS'
   | 'ACHIEVEMENTS'
-  | 'OTHER_NIGHTS';
+  | 'OTHER_NIGHTS'
+  | 'CASES'
+  | 'RIVAL'
+  | 'EXHIBITION'
+  | 'PHOTOS'
+  | 'SKY';
 
 export type TechnicianBookCategory = 'ALL' | 'TARGET' | 'PEOPLE' | 'COLLECTION' | 'MODES';
 
@@ -93,11 +115,16 @@ const BOOK_TABS: readonly TabMeta[] = [
   { id: 'HEIRLOOMS', label: 'Pusaka', category: 'COLLECTION', requiresFeature: 'HEIRLOOMS', icon: Award },
   { id: 'COMMISSIONS', label: 'Pesanan', category: 'COLLECTION', requiresFeature: 'COMMISSIONS', icon: Compass },
   { id: 'TAPES', label: 'Kaset', category: 'COLLECTION', requiresFeature: 'TAPE_DECK', icon: Disc3 },
+  { id: 'EXHIBITION', label: 'Pameran', category: 'COLLECTION', requiresFeature: 'EXHIBITION', icon: Sparkles },
+  { id: 'PHOTOS', label: 'Album Foto', category: 'COLLECTION', requiresFeature: 'PHOTO_MODE', icon: ImageIcon },
+  { id: 'SKY', label: 'Pengamat Langit', category: 'COLLECTION', icon: Moon },
+  { id: 'CASES', label: 'Berkas Gang', category: 'PEOPLE', requiresFeature: 'MYSTERY_CASES', icon: FileSearch },
   { id: 'LETTERS', label: 'Surat', category: 'PEOPLE', requiresFeature: 'MAILBOX', icon: Mail },
   { id: 'EVENTS', label: 'Buku Gang', category: 'PEOPLE', requiresFeature: 'NIGHT_EVENTS', icon: Bell },
   { id: 'GANG_MAP', label: 'Peta Gang', category: 'PEOPLE', requiresFeature: 'NEIGHBORHOOD_MAP', icon: MapPin },
   { id: 'VENDORS', label: 'Pedagang', category: 'PEOPLE', requiresFeature: 'FLEA_MARKET', icon: Store },
   { id: 'TIPS', label: 'Catatan Modul', category: 'MODES', icon: Wrench },
+  { id: 'RIVAL', label: 'Rivalitas', category: 'MODES', requiresFeature: 'RIVAL_MATCH', icon: Swords },
   { id: 'RECORDS', label: 'Rekor & Hantu', category: 'MODES', icon: Trophy },
   { id: 'ACHIEVEMENTS', label: 'Lencana & Stats', category: 'MODES', icon: Award },
   { id: 'OTHER_NIGHTS', label: 'Malam Lain', category: 'MODES', requiresFeature: 'OTHER_NIGHTS', icon: Compass },
@@ -158,11 +185,21 @@ export function TechnicianBookModal({
   const crossScenesSeen = useGameStore((s) => s.crossScenesSeen);
   const weeklyHistory = useGameStore((s) => s.weeklyHistory);
   const easterEggsFound = useGameStore((s) => s.easterEggsFound);
+  const activeCases = useGameStore((s) => s.activeCases);
+  const casesSolved = useGameStore((s) => s.casesSolved);
+  const detectiveXp = useGameStore((s) => s.detectiveXp);
+  const detectiveRank = useGameStore((s) => s.detectiveRank);
+  const rivalState = useGameStore((s) => s.rivalState);
+  const exhibitionState = useGameStore((s) => s.exhibitionState);
+  const photoAlbum = useGameStore((s) => s.photoAlbum);
+  const skyEventsSeen = useGameStore((s) => s.skyEventsSeen);
 
   const refreshTargetBoardOffers = useGameStore((s) => s.refreshTargetBoardOffers);
   const acceptTargetOffer = useGameStore((s) => s.acceptTargetOffer);
   const dismissTarget = useGameStore((s) => s.dismissTarget);
   const claimTargetReward = useGameStore((s) => s.claimTargetReward);
+  const deleteSavedPhoto = useGameStore((s) => s.deleteSavedPhoto);
+  const pushFeedback = useGameStore((s) => s.pushFeedback);
   const updateSettings = useGameStore((s) => s.updateSettings);
 
   const [tab, setTab] = useState<TechnicianBookTab>(initialTab);
@@ -417,7 +454,8 @@ export function TechnicianBookModal({
                 !isFeatureUnlocked(t.requiresFeature, unlockState);
               const showDot =
                 (t.id === 'TARGETS' && hasClaimableTarget) ||
-                (t.id === 'LETTERS' && hasUnreadLetters);
+                (t.id === 'LETTERS' && hasUnreadLetters) ||
+                (t.id === 'CASES' && activeCases.length > 0);
               const active = tab === t.id;
               return (
                 <button
@@ -679,6 +717,419 @@ export function TechnicianBookModal({
                         );
                       })}
                   </div>
+                </div>
+              </div>
+            )}
+
+            {tab === 'CASES' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <div>
+                    <div className="text-[#F5A623] font-bold">
+                      Gelar Detektif: {getDetectiveRankTitle(detectiveRank)} (Peringkat {detectiveRank}/5)
+                    </div>
+                    <div className="text-[#EAE4D3]/70">
+                      XP Detektif: {detectiveXp} · Aktif: {activeCases.length}/2
+                    </div>
+                  </div>
+                  <div className="text-[#4EF0D0] font-bold">
+                    Terselesaikan: {casesSolved.length}/{MYSTERY_CASES_CATALOG.length} Kasus
+                  </div>
+                </div>
+
+                {activeCases.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
+                      Berkas Sedang Diselidiki
+                    </div>
+                    {activeCases.map((ac) => {
+                      const spec = MYSTERY_CASES_BY_ID[ac.caseId];
+                      if (!spec) return null;
+                      return (
+                        <div
+                          key={ac.caseId}
+                          className="rounded-lg border border-[#4EF0D0]/45 bg-[#161B2C] p-3 text-xs space-y-1"
+                        >
+                          <div className="flex items-center justify-between font-bold text-[#F5A623]">
+                            <span>{spec.title}</span>
+                            <span className="font-mono text-[#4EF0D0]">
+                              {ac.status === 'SOLVED_DEDUCTION' || ac.status === 'SOLVED_TRIAL'
+                                ? 'Siap Diservis'
+                                : `${ac.collectedEvidenceIds.length} Bukti`}
+                            </span>
+                          </div>
+                          <p className="text-[#EAE4D3]/80">{spec.symptoms.join(' · ')}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {MYSTERY_CASES_CATALOG.filter((c) => {
+                    if (!qLower) return true;
+                    const solved = casesSolved.some((s) => s.caseId === c.id);
+                    return solved
+                      ? `${c.title} ${c.closingStory}`.toLowerCase().includes(qLower)
+                      : `tingkat ${c.tier}`.includes(qLower);
+                  }).map((spec) => {
+                    const solvedRec = casesSolved.find((s) => s.caseId === spec.id);
+                    return (
+                      <div
+                        key={spec.id}
+                        className={`rounded-lg border p-3 text-xs space-y-1 ${
+                          solvedRec
+                            ? 'border-[#F5A623]/40 bg-[#161B2C]'
+                            : 'border-[#EAE4D3]/15 bg-[#0F1423]/70 opacity-80'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 font-mono">
+                          <span className={solvedRec ? 'font-bold text-[#F5A623]' : 'text-[#EAE4D3]/60'}>
+                            {solvedRec ? spec.title : '??? (Berkas Misteri)'}
+                          </span>
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-[#0F1423] text-[#4EF0D0]">
+                            {spec.isColdCase ? 'Kasus Dingin' : `Tingkat ${spec.tier}`} ·{' '}
+                            {solvedRec ? `Selesai H-${solvedRec.daySolved}` : 'Belum Diungkap'}
+                          </span>
+                        </div>
+                        <p className="text-[#EAE4D3]/80">
+                          {solvedRec
+                            ? spec.closingStory
+                            : 'Terima tawaran kasus misteri dari warga saat malam hari untuk mengungkap deduksinya.'}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {tab === 'RIVAL' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#F5A623]/45 bg-[#161B2C] p-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-bold text-[#F5A623]">
+                        Bengkel Seberang · Bang Jarot
+                      </div>
+                      <div className="text-xs font-mono text-[#4EF0D0]">
+                        Gelar Musim Terbaik: {RIVAL_SEASON_TITLE_LABELS[rivalState.seasonTitle]}
+                      </div>
+                    </div>
+                    <div className="text-right text-xs font-mono text-[#EAE4D3]/85">
+                      <div>
+                        Menang {rivalState.matchesWon} · Kalah {rivalState.matchesLost} ({rivalState.matchesPlayed} Lomba)
+                      </div>
+                      <div>
+                        Musim Selesai: {rivalState.seasonCompletedCount} · Affinity {rivalState.affinity}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#EAE4D3]/75">
+                    Lomba Servis 3 ronde terbuka setiap Malam Minggu mulai Hari 7 (atau di titik Bengkel Jarot pada Peta Gang). Menang atau kalah tetap memberi hadiah hangat.
+                  </p>
+                </div>
+
+                {rivalState.matchHistory.length === 0 ? (
+                  <p className="text-xs font-mono text-[#EAE4D3]/60 text-center py-6">
+                    Belum ada catatan pertandingan Lomba Servis melawan Bang Jarot.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {rivalState.matchHistory
+                      .filter(
+                        (m) =>
+                          !qLower ||
+                          `${RIVAL_PROFILE_META[m.rivalStyle].label} ${m.rewardLabel}`
+                            .toLowerCase()
+                            .includes(qLower)
+                      )
+                      .map((match) => (
+                        <div
+                          key={match.id}
+                          className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-1 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
+                            <span className="font-bold text-[#F5A623]">
+                              Hari {match.day} · Gaya {RIVAL_PROFILE_META[match.rivalStyle].label}
+                              {match.isSeasonMatch ? ' (Musim)' : ''}
+                            </span>
+                            <span
+                              className={
+                                match.overallWinner === 'PLAYER'
+                                  ? 'text-[#4EF0D0] font-bold'
+                                  : match.overallWinner === 'RIVAL'
+                                    ? 'text-[#E05A47]'
+                                    : 'text-[#EAE4D3]'
+                              }
+                            >
+                              {match.overallWinner === 'PLAYER'
+                                ? 'Menang'
+                                : match.overallWinner === 'RIVAL'
+                                  ? 'Kalah Terhormat'
+                                  : 'Seri'}{' '}
+                              ({match.playerWins}-{match.rivalWins})
+                            </span>
+                          </div>
+                          <div className="text-[#EAE4D3]/80 font-mono">{match.rewardLabel}</div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tab === 'EXHIBITION' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#4EF0D0]/40 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <span className="text-[#F5A623] font-bold">
+                    Total Pameran Gang Digelar: {exhibitionState.exhibitionsHeld}×
+                  </span>
+                  <span className="text-[#4EF0D0]">
+                    Pita Gang Terkumpul: {exhibitionState.ribbonsEarned.length}/4
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {Object.values(EXHIBITION_RIBBON_META).map((rib) => {
+                    const earned = exhibitionState.ribbonsEarned.includes(rib.id);
+                    return (
+                      <div
+                        key={rib.id}
+                        className={`rounded-lg border p-3 text-xs space-y-1 ${
+                          earned
+                            ? 'border-[#F5A623]/45 bg-[#161B2C]'
+                            : 'border-[#EAE4D3]/15 bg-[#0F1423]/65 opacity-75'
+                        }`}
+                      >
+                        <div className="font-bold font-mono text-[#F5A623]">
+                          {earned ? `🎀 ${rib.label}` : '??? (Pita Belum Diraih)'}
+                        </div>
+                        <p className="text-[#EAE4D3]/80">{rib.description}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {exhibitionState.history.length === 0 ? (
+                  <p className="text-xs font-mono text-[#EAE4D3]/60 text-center py-6">
+                    Belum ada arsip Pameran Gang. Buka Pameran Gang dari Persiapan Pagi untuk memajang karya pilihanmu.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {exhibitionState.history
+                      .filter(
+                        (ex) =>
+                          !qLower ||
+                          `${ex.themeTitle} ${ex.ribbonLabel} ${ex.rewardLabel}`
+                            .toLowerCase()
+                            .includes(qLower)
+                      )
+                      .map((ex) => (
+                        <div
+                          key={ex.id}
+                          className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-1.5 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
+                            <span className="font-bold text-[#F5A623]">
+                              H-{ex.dayHeld} · {ex.themeTitle}
+                            </span>
+                            <span className="text-[#4EF0D0]">
+                              Skor {ex.avgScore.toFixed(1)} · {ex.ribbonLabel}
+                            </span>
+                          </div>
+                          <div className="text-[#EAE4D3]/80">
+                            Tamu hadir: {ex.guestsNames.join(', ')} · {ex.itemsCount} karya
+                          </div>
+                          {ex.slotReviews[0] && (
+                            <p className="italic text-[#EAE4D3]/75">
+                              "{ex.slotReviews[0].comment}" — {ex.slotReviews[0].guestName}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tab === 'PHOTOS' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#4EF0D0]/40 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <span className="text-[#F5A623] font-bold">
+                    Album Polaroid Tersimpan: {photoAlbum.length} Foto
+                  </span>
+                  <span className="text-[#4EF0D0]">
+                    Permintaan Foto Selesai: {exhibitionState.completedPhotoRequests.length}/
+                    {PHOTO_REQUESTS.length}
+                  </span>
+                </div>
+
+                {photoAlbum.length === 0 ? (
+                  <p className="text-xs font-mono text-[#EAE4D3]/60 text-center py-6">
+                    Album foto masih kosong. Gunakan tombol Mode Foto di Konter atau Meja Kerja untuk mengabadikan momen.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {photoAlbum
+                      .filter(
+                        (p) =>
+                          !qLower ||
+                          `${p.caption} ${p.ariaDescription} ${p.tags.join(' ')}`
+                            .toLowerCase()
+                            .includes(qLower)
+                      )
+                      .map((photo) => {
+                        const dataUrl = loadPhotoBlob(photo.id);
+                        return (
+                          <div
+                            key={photo.id}
+                            className="rounded-xl border border-[#EAE4D3]/20 bg-[#161B2C] p-3 flex flex-col gap-2 text-xs"
+                          >
+                            {dataUrl ? (
+                              <img
+                                src={dataUrl}
+                                alt={photo.ariaDescription}
+                                className="w-full h-36 object-cover rounded border border-[#EAE4D3]/15 bg-[#0F1423]"
+                              />
+                            ) : (
+                              <div className="w-full h-36 rounded border border-[#EAE4D3]/15 bg-[#0F1423] flex items-center justify-center text-[11px] font-mono text-[#EAE4D3]/55 px-2 text-center">
+                                {photo.ariaDescription}
+                              </div>
+                            )}
+                            <div className="font-bold text-[#F5A623] truncate">
+                              {photo.caption || PHOTO_ANGLE_LABELS[photo.angle]}
+                            </div>
+                            <div className="text-[11px] font-mono text-[#EAE4D3]/70">
+                              H-{photo.createdDay} · {PHOTO_FILTERS.find((f) => f.id === photo.filter)?.label ?? photo.filter}
+                              {photo.featuredInExhibition ? ' · ★ Pameran' : ''}
+                            </div>
+                            <div className="flex items-center justify-between gap-2 pt-1 mt-auto border-t border-[#EAE4D3]/10">
+                              {dataUrl ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const link = document.createElement('a');
+                                    link.href = dataUrl;
+                                    link.download = `midnight-solder-foto-${photo.id}.png`;
+                                    link.click();
+                                    pushFeedback('Foto diekspor sebagai PNG.', 'success');
+                                  }}
+                                  className="px-2 py-1 rounded bg-[#1A3B3A] text-[#4EF0D0] text-[11px] font-mono inline-flex items-center gap-1 hover:brightness-110"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  <span>PNG</span>
+                                </button>
+                              ) : (
+                                <span className="text-[10px] font-mono text-[#EAE4D3]/45">
+                                  Arsip metadata
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => deleteSavedPhoto(photo.id)}
+                                aria-label={`Hapus foto ${photo.caption || photo.id}`}
+                                className="px-2 py-1 rounded bg-[#0F1423] border border-[#E05A47]/40 text-[#E05A47] text-[11px] font-mono inline-flex items-center gap-1 hover:bg-[#E05A47]/15"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>Hapus</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-2">
+                  <div className="text-xs font-mono font-bold text-[#4EF0D0]">
+                    Daftar Permintaan Foto ({exhibitionState.completedPhotoRequests.length}/
+                    {PHOTO_REQUESTS.length})
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {PHOTO_REQUESTS.filter(
+                      (req) =>
+                        !qLower ||
+                        `${req.title} ${req.hint}`.toLowerCase().includes(qLower)
+                    ).map((req) => {
+                      const done = exhibitionState.completedPhotoRequests.includes(req.id);
+                      return (
+                        <div
+                          key={req.id}
+                          className={`rounded border p-2 text-[11px] ${
+                            done
+                              ? 'border-[#4EF0D0]/50 bg-[#1E5631]/30'
+                              : 'border-[#EAE4D3]/10 bg-[#0F1423]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between font-bold">
+                            <span className={done ? 'text-[#4EF0D0]' : 'text-[#F5A623]'}>
+                              {done ? '✓ ' : ''}
+                              {req.title}
+                            </span>
+                            <span className="font-mono text-[#EAE4D3]/60">+{req.rewardXp} XP</span>
+                          </div>
+                          <div className="text-[#EAE4D3]/75">{req.hint}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tab === 'SKY' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#4EF0D0]/40 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <span className="text-[#F5A623] font-bold">
+                    Catatan Jendela Malam: {skyEventsSeen.length}/{SKY_EVENTS_CATALOG.length} Peristiwa Langit
+                  </span>
+                  <span className="text-[#EAE4D3]/75">
+                    Muncul tenang tiap 12–20 malam tanpa memengaruhi alur cerita
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {SKY_EVENTS_CATALOG.filter((ev) => {
+                    if (!qLower) return true;
+                    const seen = skyEventsSeen.includes(ev.id);
+                    return seen
+                      ? `${ev.name} ${ev.subtitle} ${ev.observationText}`.toLowerCase().includes(qLower)
+                      : ev.id.toLowerCase().includes(qLower);
+                  }).map((ev) => {
+                    const seen = skyEventsSeen.includes(ev.id);
+                    return (
+                      <div
+                        key={ev.id}
+                        className={`rounded-xl border p-3.5 space-y-1.5 text-xs ${
+                          seen
+                            ? 'border-[#4EF0D0]/45 bg-[#161B2C]'
+                            : 'border-[#EAE4D3]/15 bg-[#0F1423]/70 opacity-80'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`font-bold ${seen ? 'text-[#F5A623]' : 'text-[#EAE4D3]/60'}`}>
+                            {seen ? ev.name : '??? (Peristiwa Langit Malam)'}
+                          </span>
+                          <span
+                            className="w-3 h-3 rounded-full shrink-0 border border-[#EAE4D3]/30"
+                            style={{ backgroundColor: seen ? ev.accentHex : '#1E2538' }}
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <p className="text-[#EAE4D3]/80">
+                          {seen
+                            ? ev.observationText
+                            : 'Lihat ke kaca jendela konter pada malam-malam tenang untuk menyaksikan fenomena langit ini.'}
+                        </p>
+                        {seen && (
+                          <div className="text-[11px] font-mono text-[#4EF0D0]/90 pt-1 border-t border-[#EAE4D3]/10">
+                            Baut: {ev.bautReaction}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

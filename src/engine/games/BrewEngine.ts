@@ -141,15 +141,21 @@ export function gradeBrewAccuracy(accuracy: number): BrewGrade {
   return 'BIASA';
 }
 
-export function buildBrewBuffEffect(variant: BrewVariantId, accuracy: number) {
+export function buildBrewBuffEffect(
+  variant: BrewVariantId,
+  accuracy: number,
+  seduhanCermatRank = 0
+) {
   const grade = gradeBrewAccuracy(accuracy);
   const tier = BREW_BALANCE.grades[grade];
+  const extraPatience = Math.max(0, Math.min(3, seduhanCermatRank)) * 0.02;
+  const extraAmbience = seduhanCermatRank >= 2 ? 1 : 0;
   return {
     variant,
     grade,
     remainingNights: 1,
     focusDecayScale: tier.focusDecayScale,
-    patienceBonus: tier.patienceBonus,
-    ambienceBonus: tier.ambienceBonus,
+    patienceBonus: Math.round((tier.patienceBonus + extraPatience) * 1000) / 1000,
+    ambienceBonus: tier.ambienceBonus + extraAmbience,
   };
 }

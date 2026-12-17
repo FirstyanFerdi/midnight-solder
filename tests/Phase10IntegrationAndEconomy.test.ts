@@ -102,7 +102,7 @@ describe('Fase 10 Integrasi Penuh, Lencana >= 130, Simulasi Gaya <= 15% & Playth
       fase10Summary: { workshopStyle: string | null; gameSpeed: number } | null;
     };
     expect(parsed.app).toBe('Midnight Solder');
-    expect(parsed.version).toBe('1.6.0');
+    expect(parsed.version).toBe('1.7.0');
     expect(parsed.anonymousLocalOnly).toBe(true);
     expect(parsed.fase10Summary?.workshopStyle).toBe('PENGRAJIN');
 
@@ -114,7 +114,7 @@ describe('Fase 10 Integrasi Penuh, Lencana >= 130, Simulasi Gaya <= 15% & Playth
       maxRankFiveModules: 2,
       gameSpeed: 1.5,
     });
-    expect(raw).toContain('"version": "1.6.0"');
+    expect(raw).toContain('"version": "1.7.0"');
   });
 
   it('menjalankan simulasi playthrough 21 malam (Cerita + Endless + Suasana + Target + Momen + AutoComplete + Save v11)', () => {

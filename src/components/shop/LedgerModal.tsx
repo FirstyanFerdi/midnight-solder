@@ -84,6 +84,13 @@ export function LedgerModal() {
   const activeCases = useGameStore((s) => s.activeCases);
   const lastCaseOfferDay = useGameStore((s) => s.lastCaseOfferDay);
   const detectiveRank = useGameStore((s) => s.detectiveRank);
+  const rivalState = useGameStore((s) => s.rivalState);
+  const exhibitionState = useGameStore((s) => s.exhibitionState);
+  const photoAlbum = useGameStore((s) => s.photoAlbum);
+  const activeSkyEventId = useGameStore((s) => s.activeSkyEventId);
+  const skyEventsSeen = useGameStore((s) => s.skyEventsSeen);
+  const brewState = useGameStore((s) => s.brewState);
+  const bautEvolution = useGameStore((s) => s.bautEvolution);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const skipAnimations = useGameStore((s) => Boolean(s.settings.skipAnimations));
 
@@ -187,6 +194,8 @@ export function LedgerModal() {
     pendingKStoryId,
     activeCasesCount: activeCases.length,
     lastCaseOfferDay,
+    pendingExhibitionShow: exhibitionState.pendingFreeShow,
+    rivalIntroduced: rivalState.introduced,
   });
   const activeHeirloomCountText =
     activeHeirloomIds.length > 0
@@ -404,6 +413,18 @@ export function LedgerModal() {
                 </span>
                 <span>
                   Berkas Gang: {casesSolved.filter((c) => c.daySolved === day).length} malam ini · {casesSolved.length}/{MYSTERY_CASES_CATALOG.length} ({getDetectiveRankTitle(detectiveRank)})
+                </span>
+                <span>
+                  Bang Jarot: {rivalState.matchesWon}M / {rivalState.matchesLost}K ({rivalState.matchesPlayed} lomba)
+                </span>
+                <span>
+                  Pameran &amp; Foto: {exhibitionState.exhibitionsHeld}× Pita ({exhibitionState.ribbonsEarned.length}/4) · {photoAlbum.length} foto
+                </span>
+                <span>
+                  Langit &amp; Seduh: {activeSkyEventId ? `${activeSkyEventId} · ` : ''}{skyEventsSeen.length}/8 langit · {brewState.activeBuff ? `${brewState.activeBuff.variant} (${brewState.activeBuff.grade})` : `${brewState.brewsCompletedTotal}× seduh`}
+                </span>
+                <span>
+                  Baut: {bautEvolution.personality} · Kostum {bautEvolution.unlockedCostumes.length}/16 · Trik {bautEvolution.unlockedTricks.length}/10{bautEvolution.kittenPresentTonight ? ' · +Kecil' : ''}
                 </span>
               </div>
             </div>

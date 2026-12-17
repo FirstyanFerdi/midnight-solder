@@ -152,21 +152,36 @@ export function summarizeModuleTelemetry(
   return out;
 }
 
+export interface TelemetryFase12Summary {
+  casesSolvedCount: number;
+  detectiveRank: number;
+  rivalMatchesPlayed: number;
+  rivalMatchesWon: number;
+  rivalSeasonTitle: string;
+  exhibitionsHeld: number;
+  photosTaken: number;
+  skyEventsSeenCount: number;
+  brewsCompleted: number;
+  bautPersonality: string;
+}
+
 export function serializeTelemetryLogs(
   logs: readonly NightTelemetryEntry[],
   featureTelemetry?: FeatureTelemetryCounters,
   fase10Summary?: TelemetryFase10Summary,
-  moduleTelemetry?: GameState['moduleTelemetry']
+  moduleTelemetry?: GameState['moduleTelemetry'],
+  fase12Summary?: TelemetryFase12Summary
 ): string {
   return JSON.stringify(
     {
       app: 'Midnight Solder',
-      version: '1.6.0',
+      version: '1.7.0',
       anonymousLocalOnly: true,
       exportedAt: new Date().toISOString(),
       count: logs.length,
       featureTelemetry: featureTelemetry ?? null,
       fase10Summary: fase10Summary ?? null,
+      fase12Summary: fase12Summary ?? null,
       moduleTelemetrySummary: summarizeModuleTelemetry(moduleTelemetry),
       entries: logs,
     },

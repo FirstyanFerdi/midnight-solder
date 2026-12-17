@@ -25,6 +25,9 @@ import {
   rollSkyEventForNight,
 } from '../src/engine/SkyEventEngine';
 import { getEffectiveStats } from '../src/engine/UpgradeEngine';
+import { buildTomorrowTeaser } from '../src/engine/LedgerSummaryEngine';
+import { serializeTelemetryLogs } from '../src/engine/TelemetryEngine';
+import { useGameStore } from '../src/store/useGameStore';
 import { SkyEventId } from '../src/types/game';
 import { createSeededRng } from '../src/utils/rng';
 
@@ -239,5 +242,39 @@ describe('Paket Pemanis I: 8 Peristiwa Langit (M9)', () => {
     const t2 = performBautTrick(t1.nextBaut, 5, 717);
     expect(t2.performed).toBe(false);
     expect(t2.focusReward).toBe(0);
+  });
+
+  it('menghubungkan seduhan_cermat ke BrewEngine, Telemetri v1.7.0, dan Teaser Rekap Malam', () => {
+    const baseBuff = buildBrewBuffEffect('KOPI_TUBRUK', 92, 0);
+    const skilledBuff = buildBrewBuffEffect('KOPI_TUBRUK', 92, 3);
+    expect(skilledBuff.patienceBonus).toBeGreaterThan(baseBuff.patienceBonus);
+    expect(skilledBuff.ambienceBonus).toBeGreaterThan(baseBuff.ambienceBonus);
+
+    const teaser = buildTomorrowTeaser({
+      day: 11,
+      seed: 123,
+      endlessMode: false,
+      weatherByDay: {},
+      pendingKStoryId: null,
+      pendingExhibitionShow: true,
+      rivalIntroduced: true,
+    });
+    expect(teaser).toContain('Pameran Gang');
+    expect(teaser).toContain('Bang Jarot');
+
+    useGameStore.getState().startNewGame('NORMAL');
+    const jsonStr = useGameStore.getState().exportTelemetryLogsJson();
+    const parsed = JSON.parse(jsonStr) as {
+      app: string;
+      version: string;
+      fase12Summary: { detectiveRank: number; bautPersonality: string } | null;
+    };
+    expect(parsed.app).toBe('Midnight Solder');
+    expect(parsed.version).toBe('1.7.0');
+    expect(parsed.fase12Summary?.detectiveRank).toBe(1);
+    expect(parsed.fase12Summary?.bautPersonality).toBeTruthy();
+
+    const rawDirect = JSON.parse(serializeTelemetryLogs([])) as { version: string };
+    expect(rawDirect.version).toBe('1.7.0');
   });
 });

@@ -21,7 +21,7 @@ describe('Kustomisasi Teknisi, Meja & Lencana Baru v1.2', () => {
 
     const achCheck = validateAchievementsRegistry();
     expect(achCheck.valid).toBe(true);
-    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(62);
+    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(172);
   });
 
   it('membangun sprite potret teknisi dari pilihan warna/item dan mengurutkan alat meja tanpa duplikasi', () => {

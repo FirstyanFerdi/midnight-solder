@@ -6978,7 +6978,19 @@ export const useGameStore = create<GameStore>()(
             weeklyShiftsCount: s.weeklyHistory.length,
             easterEggsCount: s.easterEggsFound.length,
           },
-          s.moduleTelemetry
+          s.moduleTelemetry,
+          {
+            casesSolvedCount: s.casesSolved.length,
+            detectiveRank: s.detectiveRank,
+            rivalMatchesPlayed: s.rivalState.matchesPlayed,
+            rivalMatchesWon: s.rivalState.matchesWon,
+            rivalSeasonTitle: s.rivalState.seasonTitle,
+            exhibitionsHeld: s.exhibitionState.exhibitionsHeld,
+            photosTaken: s.photoAlbum.length,
+            skyEventsSeenCount: s.skyEventsSeen.length,
+            brewsCompleted: s.brewState.brewsCompletedTotal,
+            bautPersonality: s.bautEvolution.personality,
+          }
         );
       },
 
@@ -8221,7 +8233,11 @@ export const useGameStore = create<GameStore>()(
 
       completeBrewSession: (variant, accuracy) => {
         const state = get();
-        const buff = buildBrewBuffEffect(variant, accuracy);
+        const buff = buildBrewBuffEffect(
+          variant,
+          accuracy,
+          state.perks?.seduhan_cermat ?? 0
+        );
         const grade = gradeBrewAccuracy(accuracy);
         const xpGain = grade === 'JUARA' ? 12 : grade === 'MANTAP' ? 8 : 5;
         const xpAward = applyXpAward(state.xp, state.level, state.skillPoints, xpGain);

@@ -20,12 +20,23 @@ import {
 import { getEffectiveStats } from '../src/engine/UpgradeEngine';
 
 describe('Teknik & Penguasaan 1-5 (techniques.ts & MasteryEngine)', () => {
-  it('memiliki minimal 3 Teknik seimbang & 1 Varian Rahasia untuk setiap 12 modul utama', () => {
+  it('memiliki 48+ Teknik seimbang di seluruh 18 modul & 12+ Varian Rahasia tanpa dominasi matematis', () => {
     const val = validateTechniquesRegistry();
     expect(val.valid).toBe(true);
     expect(val.errors).toEqual([]);
-    expect(TECHNIQUES_CATALOG.length).toBeGreaterThanOrEqual(36);
+    expect(TECHNIQUES_CATALOG.length).toBeGreaterThanOrEqual(48);
     expect(SECRET_VARIANTS.length).toBeGreaterThanOrEqual(PRIMARY_TWELVE_MODULES.length);
+
+    for (const tech of TECHNIQUES_CATALOG) {
+      const xpGain = tech.modifiers.xpMultiplier;
+      const zone = tech.modifiers.goldZoneWidthScale ?? 1;
+      const strictlyDominant =
+        xpGain > 1 &&
+        zone >= 1 &&
+        (tech.modifiers.mistakeForgiveness ?? 0) >= 0 &&
+        (tech.modifiers.freeHintCount ?? 0) >= 0;
+      expect(strictlyDominant).toBe(false);
+    }
   });
 
   it('tidak ada Teknik yang mendominasi secara matematis tanpa trade-off', () => {

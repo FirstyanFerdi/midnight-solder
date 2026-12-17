@@ -108,6 +108,8 @@ export function buildTomorrowTeaser(input: {
   pendingKStoryId: string | null;
   activeCasesCount?: number;
   lastCaseOfferDay?: number;
+  pendingExhibitionShow?: boolean;
+  rivalIntroduced?: boolean;
 }): string {
   const tomorrow = input.day + 1;
   const weather = getWeatherForDay(
@@ -134,22 +136,30 @@ export function buildTomorrowTeaser(input: {
   const caseTeaserSuffix = caseHintEligible
     ? ' Kabarnya ada warga menyimpan perangkat bergelagat misterius untuk Papan Bukti.'
     : '';
+  const extraTeasers: string[] = [];
+  if (input.pendingExhibitionShow) {
+    extraTeasers.push('Pameran Gang bebas digelar besok sore untuk memamerkan karya pilihanmu.');
+  }
+  if (weekend && (tomorrow >= 7 || input.endlessMode) && input.rivalIntroduced) {
+    extraTeasers.push('Bang Jarot biasanya memanaskan solder untuk Lomba Servis Malam Minggu.');
+  }
+  const fase12Suffix = extraTeasers.length > 0 ? ` ${extraTeasers.join(' ')}` : '';
 
   if (!input.endlessMode && tomorrow <= 14) {
     const hasStoryVisit =
       STORY_CALENDAR.some((e) => e.day === tomorrow && !e.isFollowUpOnly) ||
       (Boolean(input.pendingKStoryId) && weather !== 'DRIZZLE');
     if (weekend) {
-      return `Besok (Malam Minggu · ${weatherLabel}): diperkirakan ramai pelanggan yang butuh selesai malam itu juga.`;
+      return `Besok (Malam Minggu · ${weatherLabel}): diperkirakan ramai pelanggan yang butuh selesai malam itu juga.${fase12Suffix}`;
     }
     if (hasStoryVisit) {
-      return `Besok (${weatherLabel}): seseorang dari lingkungan gang memberi sinyal akan mampir lagi.`;
+      return `Besok (${weatherLabel}): seseorang dari lingkungan gang memberi sinyal akan mampir lagi.${fase12Suffix}`;
     }
-    return `Besok diperkirakan ${weatherLabel}. Stok suku cadang bisa dicek ulang di Persiapan Pagi.${caseTeaserSuffix}`;
+    return `Besok diperkirakan ${weatherLabel}. Stok suku cadang bisa dicek ulang di Persiapan Pagi.${caseTeaserSuffix}${fase12Suffix}`;
   }
 
   if (weekend) {
-    return `Besok (Malam Minggu · ${weatherLabel}): arus bengkel bakal ramai dan serba cepat.`;
+    return `Besok (Malam Minggu · ${weatherLabel}): arus bengkel bakal ramai dan serba cepat.${fase12Suffix}`;
   }
-  return `Besok (${weatherLabel}): persiapkan komponen secukupnya dan pilih Kartu Malam yang pas.${caseTeaserSuffix}`;
+  return `Besok (${weatherLabel}): persiapkan komponen secukupnya dan pilih Kartu Malam yang pas.${caseTeaserSuffix}${fase12Suffix}`;
 }
