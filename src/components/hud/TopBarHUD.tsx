@@ -1,4 +1,4 @@
-import { BookOpen, Camera, CloudRain, Disc3, FileSearch, Flame, Layers, MapPin, Palette, Pause, Play, Settings, Sparkles, Star, Trophy, Wrench } from 'lucide-react';
+import { BookOpen, Camera, CloudRain, Disc3, FileSearch, Flame, Layers, MapPin, Palette, Pause, Play, Settings, Sparkles, Star, Swords, Trophy, Wrench } from 'lucide-react';
 import {
   ICON_CLOCK_SPRITE,
   ICON_COIN_SPRITE,
@@ -29,6 +29,7 @@ interface TopBarHUDProps {
   onOpenTapeDeck?: () => void;
   onOpenAmbience?: () => void;
   onOpenCases?: () => void;
+  onOpenRival?: () => void;
 }
 
 export function TopBarHUD({
@@ -43,6 +44,7 @@ export function TopBarHUD({
   onOpenTapeDeck,
   onOpenAmbience,
   onOpenCases,
+  onOpenRival,
 }: TopBarHUDProps) {
   const day = useGameStore((s) => s.day);
   const phase = useGameStore((s) => s.phase);
@@ -79,6 +81,7 @@ export function TopBarHUD({
   const activeTargets = useGameStore((s) => s.activeTargets);
   const unreadMailCount = useGameStore((s) => s.mailbox.unreadIds.length);
   const activeCasesCount = useGameStore((s) => s.activeCases.length);
+  const rivalPlayedCount = useGameStore((s) => s.rivalState.matchesPlayed);
   const showAll = Boolean(settings.showAllFeatures) || endlessMode || ngPlusCount > 0;
   const bookHasCalmDot =
     unreadMailCount > 0 || activeTargets.some((t) => t.completed && !t.claimed);
@@ -89,6 +92,8 @@ export function TopBarHUD({
   const canShowCases = showAll || day >= 4 || activeCasesCount > 0;
   const canShowGangMap = showAll || day >= 6;
   const canShowTapeDeck = showAll || day >= 7;
+  const canShowRival =
+    settings.rivalryEnabled !== false && (showAll || day >= 7 || rivalPlayedCount > 0);
   const flowBonusPercent = Math.round(getFlowTipMultiplierBonus(flow, settings.zenMode) * 100);
   const queueCount = useGameStore((s) => s.queue.length);
   const readyCount = useGameStore(
@@ -363,6 +368,19 @@ export function TopBarHUD({
                   {activeCasesCount}
                 </span>
               )}
+            </button>
+          )}
+
+          {onOpenRival && canShowRival && (
+            <button
+              type="button"
+              onClick={onOpenRival}
+              title="Lomba Servis · Bengkel Bang Jarot"
+              aria-label="Buka Lomba Servis Bang Jarot"
+              className="min-h-[30px] px-2 py-1 rounded text-xs inline-flex items-center gap-1 hover:bg-[#1A3B3A] text-[#4EF0D0] transition-colors"
+            >
+              <Swords className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden 2xl:inline">Lomba</span>
             </button>
           )}
 

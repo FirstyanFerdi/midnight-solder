@@ -107,6 +107,11 @@ const EvidenceBoardModal = lazy(() =>
     default: m.EvidenceBoardModal,
   }))
 );
+const RivalMatchModal = lazy(() =>
+  import('./components/shop/RivalMatchModal').then((m) => ({
+    default: m.RivalMatchModal,
+  }))
+);
 
 const TOOL_ORDER: readonly WorkbenchTool[] = [
   'SCREWDRIVER',
@@ -250,6 +255,7 @@ export function App() {
   const [tapeDeckOpen, setTapeDeckOpen] = useState(false);
   const [ambienceOpen, setAmbienceOpen] = useState(false);
   const [evidenceBoardOpen, setEvidenceBoardOpen] = useState(false);
+  const [rivalMatchOpen, setRivalMatchOpen] = useState(false);
 
   const openBookTab = (
     targetTab: import('./components/shop/TechnicianBookModal').TechnicianBookTab
@@ -573,6 +579,7 @@ export function App() {
           onOpenTapeDeck={() => setTapeDeckOpen(true)}
           onOpenAmbience={() => setAmbienceOpen(true)}
           onOpenCases={() => setEvidenceBoardOpen(true)}
+          onOpenRival={() => setRivalMatchOpen(true)}
         />
       )}
 
@@ -997,6 +1004,19 @@ export function App() {
             <EvidenceBoardModal
               isOpen={evidenceBoardOpen}
               onClose={() => setEvidenceBoardOpen(false)}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
+      )}
+      {rivalMatchOpen && (
+        <ViewErrorBoundary
+          viewName="MODAL_RIVAL_MATCH"
+          onRecoverToMenu={() => setRivalMatchOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <RivalMatchModal
+              isOpen={rivalMatchOpen}
+              onClose={() => setRivalMatchOpen(false)}
             />
           </Suspense>
         </ViewErrorBoundary>

@@ -305,6 +305,9 @@ import {
 import { MEMORIES_BY_ID } from '../data/memories';
 import { MYSTERY_CASES_BY_ID } from '../data/cases';
 import {
+  evaluateRivalMatchOutcome,
+} from '../engine/RivalEngine';
+import {
   activateTrialAndErrorFallback,
   computeDetectiveRank,
   createActiveMysteryCase,
@@ -333,6 +336,9 @@ import {
   MiniGameResult,
   MiniGameType,
   MixtapeParams,
+  RivalMatchRecord,
+  RivalRoundComparison,
+  RivalStyleProfile,
   MixtapeStickerId,
   MusicTrackId,
   PerkId,
@@ -687,6 +693,13 @@ export interface GameActions {
   useMysteryCaseTrialPath: (caseId: string) => boolean;
   launchMysteryCaseToWorkbench: (caseId: string) => boolean;
   dismissNightCaseOffer: () => void;
+  // Fase 12: Rivalitas & Lomba Servis (Bang Jarot)
+  startRivalrySeason: () => boolean;
+  recordRivalMatchResult: (params: {
+    rounds: RivalRoundComparison[];
+    style: RivalStyleProfile;
+    isSeasonMatch: boolean;
+  }) => RivalMatchRecord;
 }
 
 export type GameStore = GameState & GameActions;
@@ -882,6 +895,8 @@ function extractGameState(store: GameStore): GameState {
 function buildEffectiveStatsForState(
   state: Pick<
     GameState,
+    | 'day'
+    | 'rivalState'
     | 'ownedUpgrades'
     | 'coffeeBuffDaysRemaining'
     | 'perks'
@@ -893,6 +908,9 @@ function buildEffectiveStatsForState(
   >,
   decorBuffs?: { startingFocusBonus?: number; patienceBonus?: number }
 ) {
+  const jarotTrialTipActive =
+    state.rivalState?.trialTechniqueId === 'tech_jarot_saran' &&
+    state.day <= state.rivalState.trialTechniqueExpiresDay;
   return getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
     perks: state.perks,
     difficultyPreset: state.difficultyPreset,
@@ -902,6 +920,7 @@ function buildEffectiveStatsForState(
     toolLoadouts: state.toolLoadouts,
     decorStartingFocusBonus: decorBuffs?.startingFocusBonus,
     decorPatienceBonus: decorBuffs?.patienceBonus,
+    jarotTrialTipActive,
   });
 }
 
@@ -7807,6 +7826,96 @@ export const useGameStore = create<GameStore>()(
         }));
         saveStateToLocalStorage(extractGameState(get()));
         get().pushFeedback('Penawaran kasus dilewati dengan ramah (nol penalti).', 'info');
+      },
+
+      startRivalrySeason: () => {
+        const state = get();
+        if (state.rivalState.seasonActive) return false;
+        SoundEngine.playSwitchClick();
+        set((s) => ({
+          rivalState: {
+            ...s.rivalState,
+            introduced: true,
+            seasonActive: true,
+            seasonMatchesPlayed: 0,
+            seasonWins: 0,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          'Musim Rivalitas 5 lomba melawan Bang Jarot dimulai — selesaikan kapan saja.',
+          'info'
+        );
+        return true;
+      },
+
+      recordRivalMatchResult: ({ rounds, style, isSeasonMatch }) => {
+        const state = get();
+        const evalRes = evaluateRivalMatchOutcome({
+          stateBefore: state.rivalState,
+          rounds,
+          style,
+          day: state.day,
+          seed: state.seed,
+          isSeasonMatch,
+        });
+        const xpAward = applyXpAward(
+          state.xp,
+          state.level,
+          state.skillPoints,
+          evalRes.xpGain
+        );
+        const unlockedMem =
+          evalRes.memoryUnlockedId && MEMORIES_BY_ID[evalRes.memoryUnlockedId]
+            ? MEMORIES_BY_ID[evalRes.memoryUnlockedId]
+            : null;
+
+        if (evalRes.record.overallWinner === 'PLAYER') {
+          SoundEngine.playSuccessTing();
+        } else {
+          SoundEngine.playSwitchClick();
+        }
+
+        set((s) => {
+          const nextMemories =
+            unlockedMem && !s.memoriesUnlocked.includes(unlockedMem.id)
+              ? [...s.memoriesUnlocked, unlockedMem.id]
+              : s.memoriesUnlocked;
+          const nextCosmetics =
+            evalRes.stickerUnlockedId &&
+            !s.cosmeticsUnlocked.includes(evalRes.stickerUnlockedId)
+              ? [...s.cosmeticsUnlocked, evalRes.stickerUnlockedId]
+              : s.cosmeticsUnlocked;
+          const didWin = evalRes.record.overallWinner === 'PLAYER';
+
+          return {
+            rivalState: evalRes.nextRivalState,
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
+            memoriesUnlocked: nextMemories,
+            activeMemoryToast:
+              unlockedMem && !s.memoriesUnlocked.includes(unlockedMem.id)
+                ? unlockedMem
+                : s.activeMemoryToast,
+            newMemoriesTonight:
+              unlockedMem && !s.memoriesUnlocked.includes(unlockedMem.id)
+                ? [...s.newMemoriesTonight, unlockedMem]
+                : s.newMemoriesTonight,
+            cosmeticsUnlocked: nextCosmetics,
+            ladderPoints: s.ladderPoints + (didWin ? 12 : 6),
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              rivalMatchesPlayed: (s.featureTelemetry.rivalMatchesPlayed ?? 0) + 1,
+              rivalMatchesWon:
+                (s.featureTelemetry.rivalMatchesWon ?? 0) + (didWin ? 1 : 0),
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(evalRes.record.rewardLabel, 'success');
+        return evalRes.record;
       },
     }),
     {

@@ -30,6 +30,7 @@ export interface EffectiveStatsExtras {
   workshopStyle?: WorkshopStyleId | null;
   level?: number;
   toolLoadouts?: Partial<Record<WorkbenchTool, ToolLoadoutConfig>>;
+  jarotTrialTipActive?: boolean;
 }
 
 export interface EffectiveStats {
@@ -112,12 +113,14 @@ export function getEffectiveStats(
     ? TECHNIQUES_BY_ID[extras.equippedTechniques.OSCILLOSCOPE] ??
       getLegacyTechniqueById(extras.equippedTechniques.OSCILLOSCOPE)
     : undefined;
+  const jarotTip = extras?.jarotTrialTipActive === true;
 
   const baseSolderGold =
     (1 +
       (has('solder_digital') ? UPGRADE_EFFECTS.solderDigitalGoldBonus : 0) +
       rank('tangan_dingin') * PERK_EFFECTS.solderGoldZonePerRank +
-      styleMods.solderGoldZoneDelta) *
+      styleMods.solderGoldZoneDelta +
+      (jarotTip ? 0.04 : 0)) *
     preset.goldZoneMultiplier *
     (solderTech?.modifiers.goldZoneWidthScale ?? 1);
 
@@ -130,7 +133,8 @@ export function getEffectiveStats(
   const oscMult =
     (1 +
       rank('gelombang_jinak') * PERK_EFFECTS.oscTolerancePerRank +
-      styleMods.oscToleranceDelta) *
+      styleMods.oscToleranceDelta +
+      (jarotTip ? 0.05 : 0)) *
     (oscTech?.modifiers.goldZoneWidthScale ?? 1) *
     (1 + (oscTech?.modifiers.assistToleranceBonus ?? 0));
 
@@ -141,7 +145,8 @@ export function getEffectiveStats(
       Math.round(
         ((has('obeng_elektrik') ? UPGRADE_EFFECTS.electricScrewdriverSpeed : 1) +
           rank('obeng_sakti') * PERK_EFFECTS.screwSpeedPerRank +
-          styleMods.screwSpeedDelta) *
+          styleMods.screwSpeedDelta +
+          (jarotTip ? 0.06 : 0)) *
           1000
       ) / 1000
     ),
@@ -213,7 +218,7 @@ export function getEffectiveStats(
     craftSellBonusMultiplier: Math.round((1 + styleMods.craftSellBonusRate) * 1000) / 1000,
     commissionPayBonusMultiplier: Math.round((1 + styleMods.commissionBonusRate) * 1000) / 1000,
     heirloomStageBonus: styleMods.heirloomStageBonus,
-    styleXpBonusMultiplier: Math.round((1 + styleMods.xpBonusRate) * 1000) / 1000,
+    styleXpBonusMultiplier: Math.round((1 + styleMods.xpBonusRate + (jarotTip ? 0.05 : 0)) * 1000) / 1000,
     solderSpeedMultiplier: Math.max(
       0.7,
       Math.round((1 + styleMods.solderSpeedScaleDelta) * 1000) / 1000

@@ -124,6 +124,8 @@ export interface MiniGameShellProps<TInstance = unknown, TRawInput = never> {
   orderSeedOffset?: number;
   isPractice?: boolean;
   ghostEligible?: boolean;
+  externalGhostReplay?: GhostReplayData | null;
+  externalGhostLabel?: string;
   feelOverride?: Partial<FeelPreset>;
   onComplete?: (result: MiniGameResult) => void;
   onClose: () => void;
@@ -135,6 +137,8 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
   orderSeedOffset = 0,
   isPractice = false,
   ghostEligible = false,
+  externalGhostReplay = null,
+  externalGhostLabel,
   feelOverride,
   onComplete,
   onClose,
@@ -253,6 +257,11 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
   ]);
 
   useEffect(() => {
+    if (externalGhostReplay) {
+      ghostRecorderRef.current = null;
+      ghostReplayRef.current = externalGhostReplay;
+      return;
+    }
     if (!ghostEligible) {
       ghostRecorderRef.current = null;
       ghostReplayRef.current = null;
@@ -269,17 +278,18 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
     ghostReplayRef.current = ghostSettings.enabled
       ? loadGhostForPlayback(gKey, ghostSettings.mode)
       : null;
-  }, [day, definition.id, ghostEligible, ghostSettings.enabled, ghostSettings.mode, resetNonce, spec.seed, spec.variant]);
+  }, [day, definition.id, externalGhostReplay, ghostEligible, ghostSettings.enabled, ghostSettings.mode, resetNonce, spec.seed, spec.variant]);
 
   useEffect(() => {
-    if (!ghostEligible || !ghostSettings.enabled || !ghostReplayRef.current || isPaused || resultState) {
+    const hasReplay = Boolean(externalGhostReplay) || (ghostEligible && ghostSettings.enabled && Boolean(ghostReplayRef.current));
+    if (!hasReplay || isPaused || resultState) {
       return;
     }
     const id = window.setInterval(() => {
       setGhostTickMs(Math.max(0, Date.now() - mountedAtRef.current));
     }, 80);
     return () => window.clearInterval(id);
-  }, [ghostEligible, ghostSettings.enabled, isPaused, resetNonce, resultState]);
+  }, [externalGhostReplay, ghostEligible, ghostSettings.enabled, isPaused, resetNonce, resultState]);
 
   // Binding keyboard terpadu pada shell (Arrow/WASD, Enter/Space, Q/E, Escape)
   useEffect(() => {
@@ -695,7 +705,8 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
         {/* Area Interaksi Modul */}
         {(() => {
           const activeGhost =
-            ghostEligible && ghostSettings.enabled ? ghostReplayRef.current : null;
+            externalGhostReplay ??
+            (ghostEligible && ghostSettings.enabled ? ghostReplayRef.current : null);
           const ghostSample = activeGhost
             ? sampleGhostAtTime(activeGhost, ghostTickMs)
             : null;
@@ -748,7 +759,9 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                   }`}
                 >
                   <span>
-                    👻 Hantu ({ghostSettings.mode === 'BEST' ? 'Rekor' : 'Terakhir'}):{' '}
+                    {externalGhostLabel
+                      ? `Hantu ${externalGhostLabel}: `
+                      : `Hantu (${ghostSettings.mode === 'BEST' ? 'Rekor' : 'Terakhir'}): `}
                     <strong>{ghostDelta.label}</strong>
                   </span>
                   {settings.captionsEnabled && (

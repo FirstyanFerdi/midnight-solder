@@ -51,6 +51,11 @@ const OtherNightsModal = lazy(() =>
     default: m.OtherNightsModal,
   }))
 );
+const RivalMatchModal = lazy(() =>
+  import('./RivalMatchModal').then((m) => ({
+    default: m.RivalMatchModal,
+  }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -100,6 +105,8 @@ export function MorningPrepModal() {
   const [mailboxOpen, setMailboxOpen] = useState(false);
   const [heirloomOpen, setHeirloomOpen] = useState(false);
   const [otherNightsOpen, setOtherNightsOpen] = useState(false);
+  const [rivalOpen, setRivalOpen] = useState(false);
+  const rivalState = useGameStore((s) => s.rivalState);
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -123,6 +130,8 @@ export function MorningPrepModal() {
   const showStyle = isFeatureUnlocked('TECHNICIAN_STYLE', unlockCheckState);
   const showMail = isFeatureUnlocked('MAILBOX', unlockCheckState);
   const showOtherNights = isFeatureUnlocked('OTHER_NIGHTS', unlockCheckState);
+  const showRival =
+    settings.rivalryEnabled !== false && isFeatureUnlocked('RIVAL_MATCH', unlockCheckState);
   const unseenFeatures = getUnseenUnlockedFeatures(unlockCheckState);
   const eligibleMomenOffer = pickEligibleMomenOrCrossScene({
     day,
@@ -415,6 +424,21 @@ export function MorningPrepModal() {
                   <span className="text-[10px] text-[#4EF0D0]">Terpisah</span>
                 </button>
               )}
+
+              {showRival && (
+                <button
+                  type="button"
+                  onClick={() => setRivalOpen(true)}
+                  className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#192238] border border-[#4EF0D0]/35 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors col-span-2"
+                >
+                  <span className="text-[#4EF0D0] font-bold">⚔️ Lomba Servis · Bang Jarot</span>
+                  <span className="text-[10px] text-[#F5A623]">
+                    {rivalState.seasonActive
+                      ? `Musim ${rivalState.seasonMatchesPlayed}/5`
+                      : `${rivalState.matchesWon}M-${rivalState.matchesLost}K`}
+                  </span>
+                </button>
+              )}
             </div>
 
             {showNightCards && offeredCards.length > 0 && (
@@ -566,6 +590,14 @@ export function MorningPrepModal() {
           <OtherNightsModal
             isOpen={otherNightsOpen}
             onClose={() => setOtherNightsOpen(false)}
+          />
+        </Suspense>
+      )}
+      {rivalOpen && (
+        <Suspense fallback={null}>
+          <RivalMatchModal
+            isOpen={rivalOpen}
+            onClose={() => setRivalOpen(false)}
           />
         </Suspense>
       )}

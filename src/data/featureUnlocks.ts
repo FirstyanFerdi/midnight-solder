@@ -23,7 +23,8 @@ export type FeatureId =
   | 'ENDLESS_CARDS'
   | 'DAILY_SHIFT'
   | 'SEASONS'
-  | 'MYSTERY_CASES';
+  | 'MYSTERY_CASES'
+  | 'RIVAL_MATCH';
 
 export interface FeatureUnlockRule {
   id: FeatureId;
@@ -182,6 +183,13 @@ export const FEATURE_UNLOCK_RULES: readonly FeatureUnlockRule[] = [
     minDay: 7,
     category: 'KOTA',
     introHint: 'Warga gang yang akrab akan membuka kisah kecil dan hadiah kenalan.',
+  },
+  {
+    id: 'RIVAL_MATCH',
+    title: 'Lomba Servis (Bang Jarot)',
+    minDay: 7,
+    category: 'KOTA',
+    introHint: 'Tantang Bang Jarot di Lomba Servis 3 ronde tiap Malam Minggu atau kapan pun di Mode Santai — kalah tetap mendapat trik gratis!',
   },
   {
     id: 'INTERN',
