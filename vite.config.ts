@@ -42,6 +42,7 @@ export default defineConfig({
             normalized.includes('/src/data/dayEvents.ts') ||
             normalized.includes('/src/data/exams.ts') ||
             normalized.includes('/src/data/teguhComments.ts') ||
+            normalized.includes('/src/data/nightGuests.ts') ||
             normalized.includes('/src/data/exhibitionTaste.ts') ||
             normalized.includes('/src/data/skyEvents.ts') ||
             normalized.includes('/src/data/bautEvolution.ts') ||
@@ -58,6 +59,7 @@ export default defineConfig({
             normalized.includes('/src/engine/LayoutEngine.ts') ||
             normalized.includes('/src/engine/DayPhaseEngine.ts') ||
             normalized.includes('/src/engine/ExamEngine.ts') ||
+            normalized.includes('/src/engine/NightGuestEngine.ts') ||
             normalized.includes('/src/engine/ExhibitionEngine.ts') ||
             normalized.includes('/src/engine/SkyEventEngine.ts') ||
             normalized.includes('/src/engine/PhotoStorage.ts') ||

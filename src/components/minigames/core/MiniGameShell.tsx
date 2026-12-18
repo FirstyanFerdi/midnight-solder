@@ -28,6 +28,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GAS_TERUS_BALANCE, MINIGAME_SHELL_BALANCE } from '../../../data/balance';
 import { FeelPreset, getModuleFeelPreset } from '../../../data/feelPresets';
+import { NIGHT_GUEST_MUTATOR_CATALOG } from '../../../engine/NightGuestEngine';
 import { formatDateKey } from '../../../engine/DailyShiftEngine';
 import { resolveTechniqueById } from '../../../engine/WorkshopStyleEngine';
 import {
@@ -198,6 +199,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
   const [gasTimerSec, setGasTimerSec] = useState<number>(GAS_TERUS_BALANCE.bonusDurationSec);
   const [gasWon, setGasWon] = useState<boolean | null>(null);
   const [untangledWire, setUntangledWire] = useState(false);
+  const [untangledCrossWire, setUntangledCrossWire] = useState(false);
   const [spotlightPos, setSpotlightPos] = useState({ x: 50, y: 50 });
   const [ghostOutcomeBadge, setGhostOutcomeBadge] = useState<{
     isNewBest: boolean;
@@ -230,6 +232,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
     setGasTerusPhase('IDLE');
     setGasWon(null);
     setUntangledWire(false);
+    setUntangledCrossWire(false);
     setGhostOutcomeBadge(null);
     setGhostTickMs(0);
     if (!isPractice) {
@@ -238,6 +241,9 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
   }, [definition, module.id, resetNonce, isPractice, markModuleSeen]);
 
   // Spec deterministik per modul & seed
+  const activeNightGuestMutator =
+    settings.zenMode || localAssist ? undefined : module.nightGuestMutator;
+
   const spec: ModuleSpec = useMemo(() => {
     const resolvedSeed =
       module.moduleSeed ?? seed + orderSeedOffset + hashString(module.id) + module.difficulty * 97;
@@ -247,9 +253,11 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
       difficulty: module.difficulty,
       seed: resolvedSeed,
       mutator: settings.zenMode ? undefined : module.mutator,
+      nightGuestMutator: activeNightGuestMutator,
       partsRequired: module.requiredPart ? [module.requiredPart] : undefined,
     };
   }, [
+    activeNightGuestMutator,
     definition.id,
     definition.variants,
     module.difficulty,
@@ -555,6 +563,14 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                   Kondisi: {spec.mutator}
                 </span>
               )}
+              {spec.nightGuestMutator && (
+                <span
+                  className="px-1.5 py-0.5 rounded bg-[#1E2346] border border-[#89DCEB]/60 text-[10px] text-[#89DCEB]"
+                  title={NIGHT_GUEST_MUTATOR_CATALOG[spec.nightGuestMutator].captionText}
+                >
+                  02:00: {NIGHT_GUEST_MUTATOR_CATALOG[spec.nightGuestMutator].label}
+                </span>
+              )}
               <span className="px-1.5 py-0.5 rounded bg-[#161B2C] border border-[#EAE4D3]/20 text-[10px] text-[#EAE4D3]/80">
                 Peringkat {modMasteryRank}/5
               </span>
@@ -701,10 +717,16 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
           </div>
         )}
 
-        {settings.captionsEnabled && audioCaption && (
+        {settings.captionsEnabled && (audioCaption || spec.nightGuestMutator === 'SENYAP') && (
           <div className="px-2.5 py-1 rounded bg-[#19223B] border border-[#4EF0D0]/35 text-[11px] font-mono text-[#4EF0D0] flex items-center gap-1.5">
             <Volume2 className="w-3.5 h-3.5 shrink-0" />
-            <span>[Audio] {audioCaption}</span>
+            <span>
+              [Audio]{' '}
+              {audioCaption ||
+                (spec.nightGuestMutator
+                  ? NIGHT_GUEST_MUTATOR_CATALOG[spec.nightGuestMutator].captionText
+                  : '')}
+            </span>
           </div>
         )}
 
@@ -754,6 +776,16 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                 spec.mutator === 'MEJA_GOYANG' && !settings.reduceMotion && !isPaused
                   ? 'animate-wobble-subtle'
                   : ''
+              } ${
+                spec.nightGuestMutator === 'NOCTURNE_RINGAN'
+                  ? 'ring-1 ring-[#89DCEB]/45 rounded-lg'
+                  : spec.nightGuestMutator === 'DETAK_LAMPU'
+                    ? settings.reduceMotion
+                      ? 'ring-1 ring-[#FFE099]/40 rounded-lg'
+                      : 'ring-1 ring-[#FFE099]/55 rounded-lg transition-shadow duration-1000'
+                    : spec.nightGuestMutator === 'REKAMAN_USANG'
+                      ? 'ring-1 ring-[#D8A47F]/45 rounded-lg'
+                      : ''
               }`}
             >
               {ghostDelta && (
@@ -896,6 +928,63 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
               aria-hidden="true"
             />
           )}
+
+          {spec.nightGuestMutator === 'KABEL_SILANG' && !untangledCrossWire && !resultState && (
+            <div className="absolute inset-0 z-15 rounded-lg bg-[#080B14]/82 flex flex-col items-center justify-center gap-2 p-4 text-center border border-[#89DCEB]/55">
+              <div className="font-mono text-xs text-[#89DCEB] font-bold">
+                Nuansa 02:00: Kabel Silang
+              </div>
+              <p className="text-[11px] text-[#EAE4D3]/80 max-w-xs">
+                Rapikan 1 simpul kabel pelindung terlebih dahulu (otomatis dilewati jika Assist aktif).
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  SoundEngine.playSnapPart(2);
+                  setUntangledCrossWire(true);
+                }}
+                className="px-4 py-1.5 rounded-lg bg-[#89DCEB] text-[#0F1423] font-bold text-xs hover:brightness-110"
+              >
+                Urutkan Kabel Malam
+              </button>
+            </div>
+          )}
+
+          {spec.nightGuestMutator === 'KABUT' && !settings.highContrast && !resultState && (
+            <div
+              className="absolute inset-0 pointer-events-none rounded-lg z-10"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 50%, transparent 56%, rgba(167, 184, 216, 0.24) 100%)',
+              }}
+              aria-hidden="true"
+            />
+          )}
+
+          {spec.nightGuestMutator &&
+            spec.nightGuestMutator !== 'KABEL_SILANG' &&
+            spec.nightGuestMutator !== 'KABUT' &&
+            !resultState && (
+              <div
+                className="mt-1 px-2 py-0.5 rounded bg-[#141B30]/90 border border-[#89DCEB]/35 text-[10px] font-mono text-[#89DCEB]/90 flex items-center justify-between gap-2"
+                aria-hidden="true"
+              >
+                <span>
+                  {spec.nightGuestMutator === 'EMBUN_TETES' && '💧 '}
+                  {spec.nightGuestMutator === 'GEMA' && '〰 '}
+                  {spec.nightGuestMutator === 'CERMIN' && '⇄ '}
+                  {spec.nightGuestMutator === 'WAKTU_LAMBAT' && '◔ '}
+                  {spec.nightGuestMutator === 'SENYAP' && '◌ '}
+                  {spec.nightGuestMutator === 'DETAK_LAMPU' && '💡 '}
+                  {spec.nightGuestMutator === 'REKAMAN_USANG' && '▥ '}
+                  {spec.nightGuestMutator === 'NOCTURNE_RINGAN' && '☾ '}
+                  {NIGHT_GUEST_MUTATOR_CATALOG[spec.nightGuestMutator].label}
+                </span>
+                <span className="truncate opacity-80">
+                  {NIGHT_GUEST_MUTATOR_CATALOG[spec.nightGuestMutator].captionText}
+                </span>
+              </div>
+            )}
 
           {spec.mutator === 'KOPI_TUMPAH' && !resultState && (
             <div

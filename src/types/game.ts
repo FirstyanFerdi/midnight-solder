@@ -44,6 +44,7 @@ export interface ModuleSpec {
   difficulty: 1 | 2 | 3;
   seed: number;
   mutator?: ModuleMutatorId;
+  nightGuestMutator?: NightGuestMutatorId;
   partsRequired?: ComponentKey[];
   tuning?: Record<string, number | boolean | string>;
 }
@@ -177,6 +178,7 @@ export interface RepairModule {
   type: MiniGameType;
   variant?: string;
   mutator?: ModuleMutatorId;
+  nightGuestMutator?: NightGuestMutatorId;
   moduleSeed?: number;
   position: { x: number; y: number }; // % pada PCB
   requiredPart?: ComponentKey;
@@ -317,6 +319,8 @@ export interface RepairOrder {
   };
   mysteryCaseId?: string;
   mysteryCaseEfficient?: boolean;
+  nightGuestId?: string;
+  nightGuestMutator?: NightGuestMutatorId;
 }
 
 // === FASE 7 (v1.2): Wawancara Gejala, Pasar Loak, Rakitan, Event, Gang, Radio, Magang, Musim, Kosmetik ===

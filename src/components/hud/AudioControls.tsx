@@ -214,7 +214,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
         </div>
 
         <div className="mt-4 space-y-4 overflow-y-auto pr-1 flex-1">
-          {sectionVisible('GAMEPLAY', 'zen mode kualitas grafis film grain fitur bertahap tampilkan semua rekomendasi buku teknisi') && (
+          {sectionVisible('GAMEPLAY', 'zen mode kualitas grafis film grain fitur bertahap tampilkan semua rekomendasi buku teknisi tanpa unsur supranatural jam hantu') && (
             <>
               <div className="rounded-lg border border-[#4EF0D0]/30 bg-[#12192B] p-3 space-y-2.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
@@ -346,6 +346,23 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                   checked={settings.showNeutralRecommendation !== false}
                   onChange={(e) => updateSettings({ showNeutralRecommendation: e.target.checked })}
                   className="mt-1 h-4 w-4 accent-[#F5A623]"
+                />
+              </label>
+
+              <label className="flex items-start justify-between gap-4 cursor-pointer border-t border-[#EAE4D3]/15 pt-3">
+                <div>
+                  <div className="font-semibold text-xs text-[#EAE4D3]">
+                    Tanpa Unsur Supranatural (Tamu 02:00 Realistis)
+                  </div>
+                  <div className="text-[11px] text-[#EAE4D3]/70">
+                    Mengubah seluruh sapaan, nama peran, dan catatan tamu pukul 02:00 menjadi pendatang malam realistis tanpa nuansa mistis.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.noSupernatural)}
+                  onChange={(e) => updateSettings({ noSupernatural: e.target.checked })}
+                  className="mt-1 h-4 w-4 accent-[#4EF0D0]"
                 />
               </label>
 
