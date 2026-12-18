@@ -27,7 +27,8 @@ export type MiniGameType =
   | 'LENS_WIPE'
   | 'RUST_SCRUB'
   | 'COIL_WINDING'
-  | 'BREW';
+  | 'BREW'
+  | 'SCAVENGE';
 
 export type ModuleMutatorId =
   | 'REMANG'

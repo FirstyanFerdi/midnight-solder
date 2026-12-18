@@ -45,10 +45,19 @@ import {
   LEGACY_UPGRADE_TO_FURNITURE_ID,
 } from '../data/furniture';
 import {
+  buildDayHangoutOutcome,
+  buildDayPhotoPayload,
   buildDaySummaryLog,
+  canSpendDaySlot,
+  computeDayDeliveryReward,
+  computeDayNeighborHelpReward,
+  computeLocalShopPrice,
+  consumeDaySlot,
+  DAY_LOCATION_TO_GANG_SPOT,
   initializeDayPhaseForDay,
   visitDayLocation,
 } from '../engine/DayPhaseEngine';
+import { rollScavengeLoot, ScavengeVariantId } from '../engine/games/ScavengeEngine';
 import {
   applyPresetToOwnedLayout,
   autoArrangeLayout,
@@ -777,6 +786,32 @@ export interface GameActions {
   visitDayNode: (locationId: DayLocationId) => boolean;
   skipDayPhaseToMorningPrep: () => void;
   reenterDayPhaseFromMorningPrep: () => void;
+  completeDayScavengeActivity: (
+    locationId: DayLocationId,
+    accuracy: number,
+    variant: ScavengeVariantId
+  ) => { parts: ComponentKey[]; summary: string } | null;
+  deliverOrderDuringDay: (
+    locationId: DayLocationId,
+    orderId: string
+  ) => { earnedMoney: number; summary: string } | null;
+  completeDayNeighborHelp: (
+    locationId: DayLocationId,
+    accuracy: number
+  ) => { earnedMoney: number; summary: string } | null;
+  performDayHangout: (
+    locationId: DayLocationId
+  ) => { quote: string; rumor: string } | null;
+  buyLocalDayComponent: (locationId: DayLocationId, key: ComponentKey) => boolean;
+  captureDayPhotoSpot: (
+    locationId: DayLocationId,
+    previewDataUrl?: string
+  ) => { ok: boolean; newlyCompletedRequests: string[]; summary: string };
+  searchCaseClueDuringDay: (
+    locationId: DayLocationId,
+    caseId: string
+  ) => { ok: boolean; summary: string };
+  markJarotDayChallengeUsed: (locationId: DayLocationId) => boolean;
 }
 
 export type GameStore = GameState & GameActions;
@@ -8897,6 +8932,458 @@ export const useGameStore = create<GameStore>()(
         }
         SoundEngine.playSwitchClick();
         set({ phase: 'DAY_PHASE' });
+      },
+
+      completeDayScavengeActivity: (locationId, accuracy, variant) => {
+        const state = get();
+        if (state.phase !== 'DAY_PHASE' || !canSpendDaySlot(state.dayPhase)) {
+          return null;
+        }
+        const loot = rollScavengeLoot({
+          day: state.day,
+          seed: state.seed + state.dayPhase.slotsUsed * 31,
+          accuracy,
+          variant,
+        });
+        const slotRes = consumeDaySlot(state.dayPhase, {
+          locationId,
+          activity: 'SCAVENGE',
+          summary: loot.summaryText,
+        });
+        if (!slotRes.ok) return null;
+
+        const modXpGain = computeModuleMasteryXpGain(
+          { accuracy, flawless: accuracy >= 92, skipped: false },
+          false,
+          1
+        );
+        const xpAward = applyXpAward(state.xp, state.level, state.skillPoints, accuracy >= 85 ? 9 : 6);
+        const prevScvStat = state.masteryStats.SCAVENGE ?? {
+          completions: 0,
+          masterworks: 0,
+          flawlessCount: 0,
+          bestAccuracy: 0,
+        };
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const nextInv = { ...s.inventory };
+          for (const k of loot.parts) {
+            nextInv[k] = (nextInv[k] ?? 0) + 1;
+          }
+          const nextTel = s.featureTelemetry;
+          const prevCount = nextTel.dayActivitiesByType?.SCAVENGE ?? 0;
+          return {
+            dayPhase: slotRes.nextDayPhase,
+            inventory: nextInv,
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
+            modulesSeen: s.modulesSeen.includes('SCAVENGE')
+              ? s.modulesSeen
+              : [...s.modulesSeen, 'SCAVENGE'],
+            masteryStats: {
+              ...s.masteryStats,
+              SCAVENGE: {
+                completions: prevScvStat.completions + 1,
+                masterworks: (prevScvStat.masterworks ?? 0) + (accuracy >= 90 ? 1 : 0),
+                flawlessCount: prevScvStat.flawlessCount + (accuracy >= 92 ? 1 : 0),
+                bestAccuracy: Math.max(prevScvStat.bestAccuracy, accuracy),
+              },
+            },
+            masteryXp: {
+              ...s.masteryXp,
+              SCAVENGE: (s.masteryXp.SCAVENGE ?? 0) + modXpGain,
+            },
+            featureTelemetry: {
+              ...nextTel,
+              daySlotsTotalUsed: (nextTel.daySlotsTotalUsed ?? 0) + 1,
+              dayActivitiesByType: {
+                ...(nextTel.dayActivitiesByType ?? {}),
+                SCAVENGE: prevCount + 1,
+              },
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(loot.summaryText, 'success');
+        return { parts: loot.parts, summary: loot.summaryText };
+      },
+
+      deliverOrderDuringDay: (locationId, orderId) => {
+        const state = get();
+        if (state.phase !== 'DAY_PHASE' || !canSpendDaySlot(state.dayPhase)) {
+          return null;
+        }
+        const order = state.activeOrders.find(
+          (o) => o.orderId === orderId && o.status === 'READY'
+        );
+        if (!order) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Barang Titip status READY belum tersedia untuk diantar.', 'warn');
+          return null;
+        }
+        const reward = computeDayDeliveryReward(
+          order,
+          state.dayPhase.dayEarningsCapRemaining,
+          state.day,
+          state.seed
+        );
+        const totalEarned = reward.basePay + reward.tip;
+        const summary = `Mengantar ${order.deviceName} milik ${order.customerName} (+${totalEarned.toLocaleString('id-ID')}).`;
+        const slotRes = consumeDaySlot(state.dayPhase, {
+          locationId,
+          activity: 'DELIVER_ORDER',
+          summary,
+          moneyEarned: reward.tip,
+        });
+        if (!slotRes.ok) return null;
+
+        const xpAward = applyXpAward(state.xp, state.level, state.skillPoints, reward.xpGain);
+        const spot = DAY_LOCATION_TO_GANG_SPOT[locationId];
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const prevCust = s.customers[order.customerId];
+          const nextWarmth = applySpotWarmth(s.neighborhoodWarmth, spot, 1);
+          const nextVisitedCust = s.dayPhase.preVisitedCustomerIdsTonight.includes(order.customerId)
+            ? s.dayPhase.preVisitedCustomerIdsTonight
+            : [...s.dayPhase.preVisitedCustomerIdsTonight, order.customerId];
+          const nextDeliveriesToday = [...slotRes.nextDayPhase.deliveriesDoneToday, order.orderId];
+          const prevCount = s.featureTelemetry.dayActivitiesByType?.DELIVER_ORDER ?? 0;
+
+          return {
+            money: s.money + totalEarned,
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
+            reputation: s.reputation + (reward.isQualityGood ? 1 : 0),
+            activeOrders: s.activeOrders.filter((o) => o.orderId !== order.orderId),
+            selectedOrderId:
+              s.selectedOrderId === order.orderId ? null : s.selectedOrderId,
+            storyFlags: {
+              ...s.storyFlags,
+              [STORY_FLAGS.DAY_FIRST_DELIVERY]: true,
+            },
+            neighborhoodWarmth: nextWarmth,
+            customers: prevCust
+              ? {
+                  ...s.customers,
+                  [order.customerId]: {
+                    ...prevCust,
+                    affinity: prevCust.affinity + 1,
+                  },
+                }
+              : s.customers,
+            dayPhase: {
+              ...slotRes.nextDayPhase,
+              deliveriesDoneToday: nextDeliveriesToday,
+              preVisitedCustomerIdsTonight: nextVisitedCust,
+            },
+            runStats: {
+              ...s.runStats,
+              totalRevenue: s.runStats.totalRevenue + reward.basePay,
+              totalTips: s.runStats.totalTips + reward.tip,
+            },
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              daySlotsTotalUsed: (s.featureTelemetry.daySlotsTotalUsed ?? 0) + 1,
+              dayActivitiesByType: {
+                ...(s.featureTelemetry.dayActivitiesByType ?? {}),
+                DELIVER_ORDER: prevCount + 1,
+              },
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(`${summary} Antrean malam berkurang 1!`, 'success');
+        return { earnedMoney: totalEarned, summary };
+      },
+
+      completeDayNeighborHelp: (locationId, accuracy) => {
+        const state = get();
+        if (state.phase !== 'DAY_PHASE' || !canSpendDaySlot(state.dayPhase)) {
+          return null;
+        }
+        const reward = computeDayNeighborHelpReward(
+          accuracy,
+          state.dayPhase.dayEarningsCapRemaining
+        );
+        const summary = `Membantu servis ringan warga di gang (${accuracy}% · +Rp${reward.pay.toLocaleString('id-ID')}).`;
+        const slotRes = consumeDaySlot(state.dayPhase, {
+          locationId,
+          activity: 'HELP_NEIGHBOR',
+          summary,
+          moneyEarned: reward.pay,
+        });
+        if (!slotRes.ok) return null;
+
+        const xpAward = applyXpAward(state.xp, state.level, state.skillPoints, reward.xpGain);
+        const spot = DAY_LOCATION_TO_GANG_SPOT[locationId];
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const prevCount = s.featureTelemetry.dayActivitiesByType?.HELP_NEIGHBOR ?? 0;
+          return {
+            money: s.money + reward.pay,
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
+            neighborhoodWarmth: applySpotWarmth(s.neighborhoodWarmth, spot, 1),
+            dayPhase: slotRes.nextDayPhase,
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              daySlotsTotalUsed: (s.featureTelemetry.daySlotsTotalUsed ?? 0) + 1,
+              dayActivitiesByType: {
+                ...(s.featureTelemetry.dayActivitiesByType ?? {}),
+                HELP_NEIGHBOR: prevCount + 1,
+              },
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(summary, 'success');
+        return { earnedMoney: reward.pay, summary };
+      },
+
+      performDayHangout: (locationId) => {
+        const state = get();
+        if (state.phase !== 'DAY_PHASE' || !canSpendDaySlot(state.dayPhase)) {
+          return null;
+        }
+        const outcome = buildDayHangoutOutcome(locationId, state.day, state.seed);
+        const summary = `Ngopi & ngobrol di gang: +1 Kehangatan & +${outcome.focusBonus} Fokus awal.`;
+        const slotRes = consumeDaySlot(state.dayPhase, {
+          locationId,
+          activity: 'HANGOUT',
+          summary,
+        });
+        if (!slotRes.ok) return null;
+
+        const xpAward = applyXpAward(state.xp, state.level, state.skillPoints, 5);
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const cust = outcome.targetCustomerId ? s.customers[outcome.targetCustomerId] : undefined;
+          const prevCount = s.featureTelemetry.dayActivitiesByType?.HANGOUT ?? 0;
+          return {
+            focus: clamp(
+              s.focus + outcome.focusBonus,
+              FOCUS_BALANCE.minFocus,
+              FOCUS_BALANCE.maxFocus
+            ),
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
+            marketRumor: outcome.rumor,
+            neighborhoodWarmth: applySpotWarmth(s.neighborhoodWarmth, outcome.warmthSpot, 1),
+            customers:
+              cust && outcome.targetCustomerId
+                ? {
+                    ...s.customers,
+                    [outcome.targetCustomerId]: {
+                      ...cust,
+                      affinity: cust.affinity + 1,
+                    },
+                  }
+                : s.customers,
+            dayPhase: slotRes.nextDayPhase,
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              daySlotsTotalUsed: (s.featureTelemetry.daySlotsTotalUsed ?? 0) + 1,
+              dayActivitiesByType: {
+                ...(s.featureTelemetry.dayActivitiesByType ?? {}),
+                HANGOUT: prevCount + 1,
+              },
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(outcome.rumor, 'info');
+        return { quote: outcome.quote, rumor: outcome.rumor };
+      },
+
+      buyLocalDayComponent: (locationId, key) => {
+        const state = get();
+        if (state.phase !== 'DAY_PHASE' || !canSpendDaySlot(state.dayPhase)) {
+          return false;
+        }
+        const availQty = state.dayPhase.localStockOffers[key] ?? 0;
+        if (availQty <= 0) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Stok lokal komponen ini sudah habis hari ini.', 'warn');
+          return false;
+        }
+        const price = computeLocalShopPrice(key, state.marketPriceMultiplier);
+        if (state.money < price) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Kas tidak cukup untuk membeli stok lokal ini.', 'error', true);
+          return false;
+        }
+        const item = COMPONENT_CATALOG[key];
+        const summary = `Belanja lokal ${item.shortName} (+${item.packSize} unit) hemat -18%.`;
+        const slotRes = consumeDaySlot(state.dayPhase, {
+          locationId,
+          activity: 'LOCAL_SHOP',
+          summary,
+        });
+        if (!slotRes.ok) return false;
+
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const prevCount = s.featureTelemetry.dayActivitiesByType?.LOCAL_SHOP ?? 0;
+          return {
+            money: s.money - price,
+            inventory: {
+              ...s.inventory,
+              [key]: s.inventory[key] + item.packSize,
+            },
+            dayPhase: {
+              ...slotRes.nextDayPhase,
+              localStockOffers: {
+                ...slotRes.nextDayPhase.localStockOffers,
+                [key]: Math.max(0, availQty - 1),
+              },
+            },
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              daySlotsTotalUsed: (s.featureTelemetry.daySlotsTotalUsed ?? 0) + 1,
+              dayActivitiesByType: {
+                ...(s.featureTelemetry.dayActivitiesByType ?? {}),
+                LOCAL_SHOP: prevCount + 1,
+              },
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(summary, 'success');
+        return true;
+      },
+
+      captureDayPhotoSpot: (locationId, previewDataUrl) => {
+        const state = get();
+        if (state.phase !== 'DAY_PHASE' || !canSpendDaySlot(state.dayPhase)) {
+          return { ok: false, newlyCompletedRequests: [], summary: 'Slot siang sudah habis.' };
+        }
+        const built = buildDayPhotoPayload({
+          locationId,
+          day: state.day,
+          weather: state.dayPhase.weather,
+          shopTheme: state.shopTheme,
+          hasCatBaut: state.ownedUpgrades.includes('kucing_baut'),
+        });
+        const dataUrl =
+          previewDataUrl ||
+          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="36"><rect width="64" height="36" fill="%2319223B"/><rect x="8" y="8" width="48" height="20" fill="%23F5A623"/></svg>';
+        const saveRes = get().saveCapturedPhoto(built.metadata, dataUrl);
+        if (!saveRes.ok) {
+          return { ok: false, newlyCompletedRequests: [], summary: saveRes.message };
+        }
+        const curr = get();
+        const slotRes = consumeDaySlot(curr.dayPhase, {
+          locationId,
+          activity: 'PHOTO_SPOT',
+          summary: built.ariaNote,
+        });
+        if (!slotRes.ok) {
+          return { ok: false, newlyCompletedRequests: saveRes.newlyCompletedRequests, summary: built.ariaNote };
+        }
+        const spot = DAY_LOCATION_TO_GANG_SPOT[locationId];
+        set((s) => {
+          const prevCount = s.featureTelemetry.dayActivitiesByType?.PHOTO_SPOT ?? 0;
+          return {
+            dayPhase: slotRes.nextDayPhase,
+            neighborhoodWarmth: applySpotWarmth(s.neighborhoodWarmth, spot, 1),
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              daySlotsTotalUsed: (s.featureTelemetry.daySlotsTotalUsed ?? 0) + 1,
+              dayActivitiesByType: {
+                ...(s.featureTelemetry.dayActivitiesByType ?? {}),
+                PHOTO_SPOT: prevCount + 1,
+              },
+            },
+          };
+        });
+        saveStateToLocalStorage(extractGameState(get()));
+        return {
+          ok: true,
+          newlyCompletedRequests: saveRes.newlyCompletedRequests,
+          summary: built.ariaNote,
+        };
+      },
+
+      searchCaseClueDuringDay: (locationId, caseId) => {
+        const state = get();
+        if (state.phase !== 'DAY_PHASE' || !canSpendDaySlot(state.dayPhase)) {
+          return { ok: false, summary: 'Slot siang sudah habis.' };
+        }
+        let toolRes = get().runMysteryCaseTool(caseId, 'HISTORY');
+        if (!toolRes.ok) {
+          toolRes = get().runMysteryCaseTool(caseId, 'INTERVIEW');
+        }
+        if (!toolRes.ok) {
+          toolRes = get().runMysteryCaseTool(caseId, 'ISOLATION_TEST');
+        }
+        if (!toolRes.ok) {
+          return {
+            ok: false,
+            summary: 'Semua petunjuk lapangan untuk kasus ini sudah tercatat di Papan Bukti!',
+          };
+        }
+        const curr = get();
+        const summary = `Petunjuk kasus ditemukan di siang hari: ${toolRes.message}`;
+        const slotRes = consumeDaySlot(curr.dayPhase, {
+          locationId,
+          activity: 'CASE_CLUE',
+          summary,
+        });
+        if (!slotRes.ok) return { ok: false, summary };
+        set((s) => {
+          const prevCount = s.featureTelemetry.dayActivitiesByType?.CASE_CLUE ?? 0;
+          return {
+            dayPhase: slotRes.nextDayPhase,
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              daySlotsTotalUsed: (s.featureTelemetry.daySlotsTotalUsed ?? 0) + 1,
+              dayActivitiesByType: {
+                ...(s.featureTelemetry.dayActivitiesByType ?? {}),
+                CASE_CLUE: prevCount + 1,
+              },
+            },
+          };
+        });
+        saveStateToLocalStorage(extractGameState(get()));
+        return { ok: true, summary };
+      },
+
+      markJarotDayChallengeUsed: (locationId) => {
+        const state = get();
+        if (state.phase !== 'DAY_PHASE' || !canSpendDaySlot(state.dayPhase)) {
+          return false;
+        }
+        const slotRes = consumeDaySlot(state.dayPhase, {
+          locationId,
+          activity: 'CHALLENGE_JAROT',
+          summary: 'Mampir beradu cepat ringan di Bengkel Kilat Bang Jarot.',
+        });
+        if (!slotRes.ok) return false;
+        set((s) => {
+          const prevCount = s.featureTelemetry.dayActivitiesByType?.CHALLENGE_JAROT ?? 0;
+          return {
+            dayPhase: slotRes.nextDayPhase,
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              daySlotsTotalUsed: (s.featureTelemetry.daySlotsTotalUsed ?? 0) + 1,
+              dayActivitiesByType: {
+                ...(s.featureTelemetry.dayActivitiesByType ?? {}),
+                CHALLENGE_JAROT: prevCount + 1,
+              },
+            },
+          };
+        });
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
       },
     }),
     {

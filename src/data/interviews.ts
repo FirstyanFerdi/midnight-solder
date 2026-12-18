@@ -364,6 +364,13 @@ function moduleClueSentence(type: MiniGameType, part?: ComponentKey): {
         burnLine: 'Aroma kopi sangrai, melati, dan jahe bakar tanpa bau hangus.',
         historyLine: 'Ritual hangat sebelum menjaga konter tengah malam hujan.',
       };
+    case 'SCAVENGE':
+      return {
+        hintLine: `Ada komponen kecil terselip di sudut tumpukan boks dan perlu dipindai pelan${partTxt}.`,
+        soundLine: 'Terdengar bunyi gemerincing halus saat boks digoyang.',
+        burnLine: 'Bau kardus kering dan sedikit debu sudut kios.',
+        historyLine: 'Tumpukan barang simpanan warga yang masih menyimpan suku cadang utuh.',
+      };
   }
 }
 

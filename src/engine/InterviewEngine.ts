@@ -44,6 +44,8 @@ export function mapModuleTypeToGuessCategory(type: MiniGameType): DiagnosticGues
     case 'RUST_SCRUB':
     case 'BREW':
       return 'THERMAL_OPTIC';
+    case 'SCAVENGE':
+      return 'COMPONENT_FAIL';
   }
 }
 

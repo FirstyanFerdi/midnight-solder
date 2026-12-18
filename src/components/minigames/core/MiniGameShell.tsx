@@ -3,6 +3,7 @@ import {
   Cable,
   Coffee,
   Cog,
+  Compass,
   Cpu,
   Disc,
   Flame,
@@ -102,6 +103,8 @@ function getModuleIcon(type: MiniGameType) {
       return Disc;
     case 'BREW':
       return Coffee;
+    case 'SCAVENGE':
+      return Compass;
   }
 }
 

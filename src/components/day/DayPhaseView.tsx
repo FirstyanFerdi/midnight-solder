@@ -1,39 +1,79 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import {
   ArrowRight,
+  CheckCircle2,
   CloudRain,
   Compass,
   Lock,
   MapPin,
+  Package,
+  ShoppingBag,
   Sparkles,
   Sun,
   Users,
 } from 'lucide-react';
-import { DAY_PHASE_BALANCE } from '../../data/balance';
+import { COMPONENT_CATALOG } from '../../data/components';
 import { DAY_LOCATIONS_BY_ID } from '../../data/dayLocations';
 import {
+  computeLocalShopPrice,
   DAY_ACTIVITY_META,
+  DAY_LOCATION_SCAVENGE_VARIANT,
+  DAY_NEIGHBOR_QUICK_TASK,
   DAY_WEATHER_META,
   getAvailableDayLocations,
+  getDeliveryLocationForCustomer,
 } from '../../engine/DayPhaseEngine';
 import { useGameStore } from '../../store/useGameStore';
-import { DayActivityType, DayLocationId } from '../../types/game';
+import {
+  ComponentKey,
+  DayActivityType,
+  DayLocationId,
+  MiniGameType,
+} from '../../types/game';
 import { formatRupiah } from '../../utils/format';
+import { getMiniGameDefinition } from '../minigames/core/MiniGameRegistry';
+import { MiniGameShell } from '../minigames/core/MiniGameShell';
 import { LocationSceneCanvas } from './LocationSceneCanvas';
+
+const RivalMatchModal = lazy(() =>
+  import('../shop/RivalMatchModal').then((m) => ({
+    default: m.RivalMatchModal,
+  }))
+);
 
 export function DayPhaseView() {
   const day = useGameStore((s) => s.day);
   const seed = useGameStore((s) => s.seed);
+  const money = useGameStore((s) => s.money);
   const settings = useGameStore((s) => s.settings);
   const endlessMode = useGameStore((s) => s.endlessMode);
   const seasonsProgress = useGameStore((s) => s.seasonsProgress);
+  const marketPriceMultiplier = useGameStore((s) => s.marketPriceMultiplier);
+  const activeOrders = useGameStore((s) => s.activeOrders);
+  const activeCases = useGameStore((s) => s.activeCases);
   const dayPhase = useGameStore((s) => s.dayPhase);
   const visitDayNode = useGameStore((s) => s.visitDayNode);
   const skipDayPhaseToMorningPrep = useGameStore((s) => s.skipDayPhaseToMorningPrep);
+  const completeDayScavengeActivity = useGameStore((s) => s.completeDayScavengeActivity);
+  const deliverOrderDuringDay = useGameStore((s) => s.deliverOrderDuringDay);
+  const completeDayNeighborHelp = useGameStore((s) => s.completeDayNeighborHelp);
+  const performDayHangout = useGameStore((s) => s.performDayHangout);
+  const buyLocalDayComponent = useGameStore((s) => s.buyLocalDayComponent);
+  const captureDayPhotoSpot = useGameStore((s) => s.captureDayPhotoSpot);
+  const searchCaseClueDuringDay = useGameStore((s) => s.searchCaseClueDuringDay);
+  const markJarotDayChallengeUsed = useGameStore((s) => s.markJarotDayChallengeUsed);
 
   const [sceneNote, setSceneNote] = useState<string>(
     'Klik titik lokasi di peta gang atau tekan Tab + Enter. Mengunjungi lokasi gratis; hanya aktivitas memakai 1 slot.'
   );
+  const [subPanel, setSubPanel] = useState<'NONE' | 'LOCAL_SHOP' | 'DELIVER'>('NONE');
+  const [activeDayMiniGame, setActiveDayMiniGame] = useState<{
+    purpose: 'SCAVENGE' | 'HELP_NEIGHBOR';
+    moduleType: MiniGameType;
+    variant?: string;
+    label: string;
+  } | null>(null);
+  const [rivalDayOpen, setRivalDayOpen] = useState(false);
 
   const locations = getAvailableDayLocations({
     weather: dayPhase.weather,
@@ -45,13 +85,19 @@ export function DayPhaseView() {
     dayPhase.currentLocationId && DAY_LOCATIONS_BY_ID[dayPhase.currentLocationId]
       ? dayPhase.currentLocationId
       : 'kedai_sari';
-  const activeEntry =
-    locations.find((l) => l.spec.id === activeLocId) ?? locations[0];
+  const activeEntry = locations.find((l) => l.spec.id === activeLocId) ?? locations[0];
   const activeLoc = activeEntry.spec;
   const slotsLeft = Math.max(0, dayPhase.slotsMax - dayPhase.slotsUsed);
   const weatherMeta = DAY_WEATHER_META[dayPhase.weather];
 
+  const readyOrders = activeOrders.filter((o) => o.status === 'READY');
+  const unsolvedCase = activeCases.find((c) => c.status === 'OPEN') ?? null;
+  const localOfferEntries = (Object.entries(dayPhase.localStockOffers) as Array<
+    [ComponentKey, number]
+  >).filter(([, qty]) => qty > 0);
+
   const handleSelectLocation = (locId: DayLocationId) => {
+    setSubPanel('NONE');
     const ok = visitDayNode(locId);
     if (ok) {
       const meta = DAY_LOCATIONS_BY_ID[locId];
@@ -59,16 +105,99 @@ export function DayPhaseView() {
     }
   };
 
-  const handleActivityPreviewClick = (act: DayActivityType) => {
-    const meta = DAY_ACTIVITY_META[act];
-    setSceneNote(
-      `${meta.title} siap dijalankan di ${activeLoc.name} (${slotsLeft} slot tersisa hari ini).`
-    );
+  const handleRunActivity = (act: DayActivityType) => {
+    if (slotsLeft <= 0) {
+      setSceneNote('Jatah slot siang hari ini sudah terpakai semua. Tekan "Langsung ke Sore" untuk persiapan toko.');
+      return;
+    }
+
+    if (act === 'SCAVENGE') {
+      const variant = DAY_LOCATION_SCAVENGE_VARIANT[activeLoc.id];
+      setActiveDayMiniGame({
+        purpose: 'SCAVENGE',
+        moduleType: 'SCAVENGE',
+        variant,
+        label: `Cari di Tumpukan (${activeLoc.name})`,
+      });
+      return;
+    }
+
+    if (act === 'HELP_NEIGHBOR') {
+      const task = DAY_NEIGHBOR_QUICK_TASK[activeLoc.id] ?? {
+        label: 'Perbaikan Cepat Warga',
+        moduleType: 'PROBE_HUNT' as MiniGameType,
+      };
+      setActiveDayMiniGame({
+        purpose: 'HELP_NEIGHBOR',
+        moduleType: task.moduleType,
+        label: task.label,
+      });
+      return;
+    }
+
+    if (act === 'HANGOUT') {
+      const res = performDayHangout(activeLoc.id);
+      if (res) {
+        setSceneNote(`${res.quote} (${res.rumor})`);
+      }
+      return;
+    }
+
+    if (act === 'DELIVER_ORDER') {
+      if (readyOrders.length === 0) {
+        setSceneNote('Belum ada perangkat berstatus READY untuk diantar (tidak memakan slot).');
+        return;
+      }
+      setSubPanel((p) => (p === 'DELIVER' ? 'NONE' : 'DELIVER'));
+      return;
+    }
+
+    if (act === 'LOCAL_SHOP') {
+      if (localOfferEntries.length === 0) {
+        setSceneNote('Stok lokal harian gang sudah terjual habis hari ini (tidak memakan slot).');
+        return;
+      }
+      setSubPanel((p) => (p === 'LOCAL_SHOP' ? 'NONE' : 'LOCAL_SHOP'));
+      return;
+    }
+
+    if (act === 'PHOTO_SPOT') {
+      const out = captureDayPhotoSpot(activeLoc.id);
+      setSceneNote(out.summary);
+      return;
+    }
+
+    if (act === 'CASE_CLUE') {
+      if (!unsolvedCase) {
+        setSceneNote('Belum ada Berkas Gang aktif untuk diselidiki (tidak memakan slot).');
+        return;
+      }
+      const res = searchCaseClueDuringDay(activeLoc.id, unsolvedCase.caseId);
+      setSceneNote(res.summary);
+      return;
+    }
+
+    if (act === 'CHALLENGE_JAROT') {
+      if (settings.rivalryEnabled === false) {
+        setSceneNote('Fitur Lomba Rivalitas sedang dinonaktifkan di Pengaturan.');
+        return;
+      }
+      if (day < 7 && !endlessMode) {
+        setSceneNote('Bang Jarot baru membuka arena Lomba Servis mulai Hari ke-7 (atau Endless Mode).');
+        return;
+      }
+      if (markJarotDayChallengeUsed(activeLoc.id)) {
+        setRivalDayOpen(true);
+      }
+    }
   };
+
+  const activeMiniDef = activeDayMiniGame
+    ? getMiniGameDefinition(activeDayMiniGame.moduleType)
+    : undefined;
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto bg-[#0F1423] px-4 sm:px-6 lg:px-8 py-4 flex flex-col gap-4">
-      {/* Header Siang Hari + Tombol Langsung ke Sore (Selalu Tersedia) */}
       <header className="w-full max-w-6xl mx-auto rounded-xl border border-[#4EF0D0]/35 bg-[#161B2C] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -107,7 +236,6 @@ export function DayPhaseView() {
         </div>
       </header>
 
-      {/* Grid Utama: Peta Simpul Gang (Kiri) + Adegan Lokasi & Aktivitas (Kanan) */}
       <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[330px_1fr] gap-4 items-start">
         <aside
           aria-label="Simpul lokasi gang siang hari"
@@ -125,6 +253,9 @@ export function DayPhaseView() {
             {locations.map(({ spec, accessible, closedReason }) => {
               const isSelected = spec.id === activeLoc.id;
               const visited = dayPhase.visitedLocationIds.includes(spec.id);
+              const hasDeliveryTarget = readyOrders.some(
+                (o) => getDeliveryLocationForCustomer(o.customerId) === spec.id
+              );
               return (
                 <button
                   key={spec.id}
@@ -149,11 +280,18 @@ export function DayPhaseView() {
                       )}
                       <span className="truncate">{spec.name}</span>
                     </span>
-                    {visited && (
-                      <span className="text-[10px] font-mono text-[#4EF0D0] shrink-0">
-                        Dikunjungi
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1 shrink-0">
+                      {hasDeliveryTarget && (
+                        <span className="text-[9px] font-mono px-1 rounded bg-[#F5A623] text-[#0F1423] font-bold">
+                          Antar
+                        </span>
+                      )}
+                      {visited && (
+                        <span className="text-[10px] font-mono text-[#4EF0D0]">
+                          ✓
+                        </span>
+                      )}
+                    </span>
                   </div>
                   <div className="text-[10px] font-mono text-[#EAE4D3]/65 mt-0.5 truncate">
                     {!accessible ? 'Berteduh saat hujan deras' : spec.subtitle}
@@ -164,7 +302,6 @@ export function DayPhaseView() {
           </div>
         </aside>
 
-        {/* Panggung Kanvas Lokasi Siang + Aktivitas */}
         <section className="space-y-3 min-w-0">
           <div className="rounded-xl border border-[#F5A623]/35 bg-[#161B2C] overflow-hidden">
             <div
@@ -194,7 +331,9 @@ export function DayPhaseView() {
                 </div>
                 <div className="text-[11px] font-mono text-[#4EF0D0] inline-flex items-center gap-1 shrink-0">
                   <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Batas kas siang: {formatRupiah(DAY_PHASE_BALANCE.dailyEarningsCap)}</span>
+                  <span>
+                    Sisa batas kas siang: {formatRupiah(dayPhase.dayEarningsCapRemaining)}
+                  </span>
                 </div>
               </div>
 
@@ -205,7 +344,6 @@ export function DayPhaseView() {
                 {sceneNote}
               </div>
 
-              {/* Aktivitas di Lokasi Terpilih */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {activeLoc.activities.map((act) => {
                   const meta = DAY_ACTIVITY_META[act];
@@ -214,7 +352,7 @@ export function DayPhaseView() {
                       key={act}
                       type="button"
                       disabled={slotsLeft <= 0}
-                      onClick={() => handleActivityPreviewClick(act)}
+                      onClick={() => handleRunActivity(act)}
                       className="text-left p-3 rounded-lg bg-[#19223B] border border-[#4EF0D0]/35 hover:border-[#F5A623] flex flex-col justify-between gap-2 transition-colors disabled:opacity-45"
                     >
                       <div>
@@ -233,10 +371,175 @@ export function DayPhaseView() {
                   );
                 })}
               </div>
+
+              {/* Subpanel Belanja Lokal (-18%) */}
+              {subPanel === 'LOCAL_SHOP' && (
+                <div className="rounded-lg border border-[#4EF0D0]/45 bg-[#0F1423] p-3 space-y-2 text-xs font-mono">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#4EF0D0] font-bold inline-flex items-center gap-1.5">
+                      <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Stok Lokal Gang Diskon 18% (1 Slot per Pembelian)</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSubPanel('NONE')}
+                      className="text-[#EAE4D3]/70 hover:text-[#F5A623]"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {localOfferEntries.map(([key, qty]) => {
+                      const comp = COMPONENT_CATALOG[key];
+                      const price = computeLocalShopPrice(key, marketPriceMultiplier);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          disabled={slotsLeft <= 0 || money < price}
+                          onClick={() => {
+                            if (buyLocalDayComponent(activeLoc.id, key)) {
+                              setSceneNote(
+                                `Membeli ${comp.shortName} (+${comp.packSize} unit) seharga ${formatRupiah(price)}.`
+                              );
+                            }
+                          }}
+                          className="text-left p-2.5 rounded bg-[#161B2C] border border-[#EAE4D3]/20 hover:border-[#4EF0D0] disabled:opacity-45"
+                        >
+                          <div className="font-bold text-[#EAE4D3]">{comp.shortName}</div>
+                          <div className="text-[10px] text-[#4EF0D0]">
+                            +{comp.packSize} unit · Sisa {qty}×
+                          </div>
+                          <div className="text-[#F5A623] font-bold mt-1">
+                            {formatRupiah(price)}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Subpanel Rute Antar Barang Titip */}
+              {subPanel === 'DELIVER' && (
+                <div className="rounded-lg border border-[#F5A623]/45 bg-[#0F1423] p-3 space-y-2 text-xs font-mono">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#F5A623] font-bold inline-flex items-center gap-1.5">
+                      <Package className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Pilih Urutan Rute Barang READY untuk Diantar</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSubPanel('NONE')}
+                      className="text-[#EAE4D3]/70 hover:text-[#4EF0D0]"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  <div className="space-y-1.5">
+                    {readyOrders.map((ord) => {
+                      const destId = getDeliveryLocationForCustomer(ord.customerId);
+                      const destName = DAY_LOCATIONS_BY_ID[destId]?.name ?? destId;
+                      return (
+                        <div
+                          key={ord.orderId}
+                          className="flex flex-wrap items-center justify-between gap-2 p-2 rounded bg-[#161B2C] border border-[#EAE4D3]/15"
+                        >
+                          <div>
+                            <strong className="text-[#EAE4D3]">
+                              {ord.deviceName} ({ord.customerName})
+                            </strong>
+                            <div className="text-[10px] text-[#4EF0D0]">
+                              Tujuan alami: {destName} · Bayar dasar {formatRupiah(ord.basePay)}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={slotsLeft <= 0}
+                            onClick={() => {
+                              const out = deliverOrderDuringDay(activeLoc.id, ord.orderId);
+                              if (out) {
+                                setSceneNote(out.summary);
+                                setSubPanel('NONE');
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded bg-[#4EF0D0] text-[#0F1423] font-bold hover:brightness-110 disabled:opacity-45"
+                          >
+                            Antar Sekarang
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Log Aktivitas Hari Ini */}
+              {dayPhase.activitiesCompletedToday.length > 0 && (
+                <div className="pt-2 border-t border-[#EAE4D3]/10 space-y-1">
+                  <div className="text-[11px] font-mono text-[#4EF0D0] font-bold">
+                    Catatan Siang Hari Ini ({dayPhase.activitiesCompletedToday.length}):
+                  </div>
+                  <ul className="space-y-1 text-[11px] font-mono text-[#EAE4D3]/80">
+                    {dayPhase.activitiesCompletedToday.map((actLog, idx) => (
+                      <li key={idx} className="flex items-start gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0 mt-0.5" />
+                        <span>{actLog.summary}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
         </section>
       </div>
+
+      {/* Mini-game Siang (SCAVENGE / HELP_NEIGHBOR) */}
+      {activeDayMiniGame && activeMiniDef && (
+        <MiniGameShell
+          key={`day_mg_${activeDayMiniGame.purpose}_${dayPhase.slotsUsed}`}
+          definition={activeMiniDef}
+          module={{
+            id: `day_${activeDayMiniGame.purpose}_${day}_${dayPhase.slotsUsed}`,
+            label: activeDayMiniGame.label,
+            type: activeDayMiniGame.moduleType,
+            variant: activeDayMiniGame.variant,
+            moduleSeed: seed + day * 107 + dayPhase.slotsUsed * 29,
+            position: { x: 50, y: 50 },
+            difficulty: 1,
+            isDiagnosed: true,
+            isCompleted: false,
+            accuracyScore: 0,
+          }}
+          isPractice={true}
+          ghostEligible={false}
+          onComplete={(res) => {
+            if (activeDayMiniGame.purpose === 'SCAVENGE') {
+              const scvOut = completeDayScavengeActivity(
+                activeLoc.id,
+                res.accuracy,
+                (activeDayMiniGame.variant as 'TUMPUKAN_KARDUS' | 'GOT_KERING' | 'LACI_KIOS') ??
+                  'TUMPUKAN_KARDUS'
+              );
+              if (scvOut) setSceneNote(scvOut.summary);
+            } else {
+              const helpOut = completeDayNeighborHelp(activeLoc.id, res.accuracy);
+              if (helpOut) setSceneNote(helpOut.summary);
+            }
+          }}
+          onClose={() => setActiveDayMiniGame(null)}
+        />
+      )}
+
+      {rivalDayOpen && (
+        <Suspense fallback={null}>
+          <RivalMatchModal
+            isOpen={rivalDayOpen}
+            onClose={() => setRivalDayOpen(false)}
+          />
+        </Suspense>
+      )}
     </main>
   );
 }

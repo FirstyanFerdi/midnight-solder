@@ -175,10 +175,24 @@ export function generateDailyArrivals(
     });
   }
 
-  const genericSlots = Math.max(0, totalTargetCount - storyEntries.length);
-  const genericPool = state?.nostalgiaCustomerUnlocked
+  const baseGenericPool = state?.nostalgiaCustomerUnlocked
     ? [...GENERIC_CUSTOMERS, NOSTALGIA_CUSTOMER_PROFILE]
     : GENERIC_CUSTOMERS;
+  const preVisited = new Set(
+    state?.dayPhase && state.dayPhase.day === day
+      ? state.dayPhase.preVisitedCustomerIdsTonight
+      : []
+  );
+  const filteredPool = baseGenericPool.filter((c) => !preVisited.has(c.id));
+  const genericPool = filteredPool.length >= 2 ? filteredPool : baseGenericPool;
+  const daytimeDeliveryCount =
+    state?.dayPhase && state.dayPhase.day === day
+      ? state.dayPhase.deliveriesDoneToday.length
+      : 0;
+  const genericSlots = Math.max(
+    storyEntries.length === 0 ? 2 : 0,
+    totalTargetCount - storyEntries.length - Math.min(1, daytimeDeliveryCount)
+  );
 
   if (genericSlots > 0) {
     // Cek kelayakan menawarkan maks 1 Pesanan Khusus mulai Hari 5 tanpa menggeser slot cerita

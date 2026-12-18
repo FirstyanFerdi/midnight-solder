@@ -157,6 +157,10 @@ export const TECHNICIAN_TIPS: Record<
     title: 'Ritual Seduh Bengkel',
     dryTip: 'Air yang terlalu mendidih cuma membakar aroma kopi. Jaga ketel tenang agar Fokus dan pelanggan ikut santai.',
   },
+  SCAVENGE: {
+    title: 'Cari di Tumpukan (Pemindai)',
+    dryTip: 'Di tumpukan rongsok gang, bunyi bip paling tinggi bukan selalu resistor langka—kadang sekrup bekas, tapi tetap lumayan buat stok.',
+  },
 };
 
 export function computeModuleMasteryStars(stat?: MasteryStatEntry): 0 | 1 | 2 | 3 {

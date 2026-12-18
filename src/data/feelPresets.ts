@@ -17,7 +17,7 @@ export interface FeelPreset {
 
 /**
  * Konfigurasi rasa (juice, audio, partikel, hitstop, microcopy)
- * untuk SELURUH 17 modul mini-game di Midnight Solder.
+ * untuk SELURUH 19 modul mini-game di Midnight Solder.
  */
 export const FEEL_PRESETS_BY_MODULE: Record<MiniGameType, FeelPreset> = {
   SOLDERING: {
@@ -254,6 +254,19 @@ export const FEEL_PRESETS_BY_MODULE: Record<MiniGameType, FeelPreset> = {
     sfxPair: ['playLedgerTick', 'playSuccessTing'],
     microcopyHint: 'Sesuaikan suhu ketel, takaran tuang, dan aduk berirama tanpa terburu-buru.',
   },
+  SCAVENGE: {
+    moduleType: 'SCAVENGE',
+    hitstopMs: 30,
+    shakeIntensity: 2,
+    particleCount: 12,
+    particleKind: 'TIN_SPARKLE',
+    audioMixScale: 1.0,
+    introDurationMs: 160,
+    outroSuccessStyle: 'Tarik Komponen Utuh dengan Magnet',
+    softFailCue: 'Tarikan cuma menangkap tutup botol — geser magnet mengikuti nada bip tercepat.',
+    sfxPair: ['playProbeBeep', 'playSnapPart'],
+    microcopyHint: 'Ikuti bunyi bip panas-dingin lalu tarik tepat saat sinyal menyentuh PAS!.',
+  },
 };
 
 export function getModuleFeelPreset(moduleType: MiniGameType): FeelPreset {
@@ -306,8 +319,8 @@ export function auditAllModulesJuiceChecklist(): ModuleJuiceAuditRow[] {
 export function validateFeelPresetsRegistry(): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   const audit = auditAllModulesJuiceChecklist();
-  if (audit.length !== 18) {
-    errors.push(`Diharapkan 18 modul diaudit, hanya ada ${audit.length}.`);
+  if (audit.length !== 19) {
+    errors.push(`Diharapkan 19 modul diaudit, hanya ada ${audit.length}.`);
   }
   const seenOutro = new Set<string>();
   for (const row of audit) {
