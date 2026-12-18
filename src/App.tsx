@@ -780,7 +780,7 @@ export function App() {
         </ViewErrorBoundary>
       )}
 
-      {phase === 'MORNING_PREP' && (
+      {(phase === 'DAY_PHASE' || phase === 'MORNING_PREP') && (
         <ViewErrorBoundary
           viewName="MORNING_PREP"
           onRecoverToMenu={() => useGameStore.getState().saveAndExitToTitle()}

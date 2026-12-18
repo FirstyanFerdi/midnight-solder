@@ -889,4 +889,33 @@ describe('SaveManager', () => {
     expect(res.save?.state.brewState.recipesUnlocked).toEqual(['KOPI_TUBRUK']);
     expect(res.save?.state.bautEvolution.personality).toBe('PEMALAS');
   });
+
+  it('migrates save v13 -> v14 cleanly populating Fase 13 defaults without data loss', () => {
+    const base = createInitialGameState(13014);
+    const {
+      dayPhase: _dp,
+      layout: _ly,
+      examState: _ex,
+      nightGuestState: _ng,
+      ...v13Body
+    } = base;
+
+    const raw = JSON.stringify({
+      version: 13,
+      savedAt: '2026-12-17T20:00:00.000Z',
+      state: {
+        ...v13Body,
+        day: 12,
+        level: 4,
+      },
+    });
+    const res = parseAndValidateSave(raw);
+    expect(res.ok).toBe(true);
+    expect(res.save?.version).toBe(SAVE_VERSION);
+    expect(res.save?.state.day).toBe(12);
+    expect(res.save?.state.dayPhase.slotsMax).toBe(4);
+    expect(res.save?.state.layout.unlockedRooms).toEqual(['RUANG_DEPAN']);
+    expect(res.save?.state.examState.records).toEqual({});
+    expect(res.save?.state.nightGuestState.guestsMetIds).toEqual([]);
+  });
 });

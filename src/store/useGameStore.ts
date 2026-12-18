@@ -919,6 +919,10 @@ function extractGameState(store: GameStore): GameState {
     lastSkyEventDay: store.lastSkyEventDay,
     brewState: store.brewState,
     bautEvolution: store.bautEvolution,
+    dayPhase: store.dayPhase,
+    layout: store.layout,
+    examState: store.examState,
+    nightGuestState: store.nightGuestState,
   };
 }
 

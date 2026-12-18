@@ -63,6 +63,12 @@ export const STORY_FLAGS = {
   JAROT_ARC_3_DONE: 'Jarot_Arc3Done',
   JAROT_RIVAL_RESPECT: 'Jarot_RivalRespect',
   CASE_COLD_UNLOCKED: 'Case_ColdUnlocked',
+  // Fase 13: Pak Haji Teguh, Keliling Gang & Jam Hantu
+  TEGUH_MET: 'Teguh_Met',
+  TEGUH_ARC_1_DONE: 'Teguh_Arc1Done',
+  TEGUH_ARC_2_DONE: 'Teguh_Arc2Done',
+  DAY_FIRST_DELIVERY: 'Day_FirstDelivery',
+  NIGHT_GUEST_SEEN: 'NightGuest_Seen',
 } as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[keyof typeof STORY_FLAGS];

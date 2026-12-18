@@ -1,4 +1,12 @@
-# Progress Log — Fase 12 (`v1.7`: Misteri, Rivalitas & Pameran)
+# Progress Log — Fase 13 (`v1.8`: Siang Hari, Tata Ruang, Ujian & Jam Hantu)
+
+- **[Selesai] M1**: Menulis Kontrak Fitur A–D & jadwal `M1–M12` di [PLAN.md](PLAN.md); menambahkan tipe domain Fase 13 ([types/game.ts](src/types/game.ts)), konstanta keseimbangan ([balance.ts](src/data/balance.ts)), `STORY_FLAGS` Teguh/Siang/Seberang ([storyFlags.ts](src/data/storyFlags.ts)), aturan fitur bertahap ([featureUnlocks.ts](src/data/featureUnlocks.ts)), serta fondasi migrasi berantai **Save `v14`** ([SaveManager.ts](src/engine/SaveManager.ts)); terverifikasi `pnpm run build` (`20,65s`) & `77/77` file / `321/321` test lulus.
+- **[Berjalan] M2**: Mengimplementasikan katalog **44 furnitur** (`furniture.ts`), **14 sinergi berbatas** (`synergies.ts`), mesin murni [LayoutEngine.ts](src/engine/LayoutEngine.ts) (konektivitas BFS, *Susun Otomatis*, kode `MSROOM-` + fuzz 1.000, konversi dekorasi/Etalase/upgrade lama ke denah sah saat migrasi `v14`), serta unit test `LayoutEngine.test.ts` (simulasi penelusuran 5.000 tata letak).
+- **[Tertunda] M3–M12**: Dikerjakan berurutan per milestone sesuai [PLAN.md](PLAN.md).
+
+---
+
+## Arsip Fase 12 (`v1.7`) — SELESAI (`M1–M12`)
 
 - **[Selesai] M1**: Menulis Kontrak Fitur A–D & jadwal `M1–M12` di [PLAN.md](PLAN.md); menambahkan tipe domain Fase 12 (`types/game.ts`), angka keseimbangan (`balance.ts`), `STORY_FLAGS` Bang Jarot/Kasus Dingin, titik Peta Gang ke-9 `bengkel_jarot` (`neighborhood.ts`), serta migrasi berantai **Save `v13`** (`SaveManager.ts`) yang terverifikasi `pnpm run build` (`6,73s`) & `73/73` file / `297/297` test lulus.
 - **[Selesai] M2**: Mengimplementasikan `src/engine/CaseEngine.ts` (constraint solver tunggal anti-kontradiksi & anti-spoiler, 5 alat penyelidikan, bonus *Pembaca Gejala* & *Telinga Multimeter*, jalur efisien vs *Trial & Error* lunak, penawaran seeded per kehangatan gang), `src/data/cases/audioLibrary.ts` (6 profil bunyi & bau), format & 4 contoh kasus lintas tier/dingin di `src/data/cases/index.ts`, serta `tests/CaseEngine.test.ts` (`build` `5,96s`; `74/74` file / `301/301` test lulus).

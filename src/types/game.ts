@@ -1,6 +1,12 @@
 import { StoryFlag } from '../data/storyFlags';
 
-export type GamePhase = 'TITLE' | 'MORNING_PREP' | 'NIGHT_SHIFT' | 'DAILY_LEDGER' | 'ENDING';
+export type GamePhase =
+  | 'TITLE'
+  | 'DAY_PHASE'
+  | 'MORNING_PREP'
+  | 'NIGHT_SHIFT'
+  | 'DAILY_LEDGER'
+  | 'ENDING';
 export type ViewMode = 'COUNTER' | 'WORKBENCH';
 export type WeatherType = 'DRIZZLE' | 'HEAVY_RAIN' | 'THUNDERSTORM';
 export type MiniGameType =
@@ -548,6 +554,14 @@ export interface FeatureTelemetryCounters {
   photosExported?: number;
   skyEventsObserved?: number;
   brewsCompleted?: number;
+  // Fase 13 (Siang Hari, Tata Ruang, Ujian & Jam Hantu)
+  dayActivitiesByType?: Partial<Record<DayActivityType, number>>;
+  daySlotsTotalUsed?: number;
+  layoutEditsCount?: number;
+  layoutSynergiesPeak?: number;
+  examAttemptsTotal?: number;
+  examPassesTotal?: number;
+  nightGuestsServed?: number;
 }
 
 // ============================================================
@@ -1189,6 +1203,9 @@ export interface GameSettings {
   showNeutralRecommendation?: boolean;
   rivalryEnabled?: boolean;
   photosLowFlashMode?: boolean;
+  showDaytime?: boolean;
+  noSupernatural?: boolean;
+  examFriendlyMode?: boolean;
 }
 
 export interface DailyStats {
@@ -1442,6 +1459,11 @@ export interface GameState {
   lastSkyEventDay: number;
   brewState: BrewState;
   bautEvolution: BautEvolutionState;
+  // Save v14 (Fase 13 - Siang Hari, Tata Ruang, Ujian & Jam Hantu)
+  dayPhase: DayPhaseRuntimeState;
+  layout: WorkshopLayoutState;
+  examState: ExamRuntimeState;
+  nightGuestState: NightGuestRuntimeState;
 }
 
 export type ShopThemeId =
@@ -1800,4 +1822,288 @@ export interface BautEvolutionState {
   lastTrickDay: number;
   kittenVisitCount: number;
   kittenPresentTonight: boolean;
+}
+
+// ============================================================
+// Fase 13 (v1.8): Siang Hari, Tata Ruang, Ujian & Jam Hantu
+// ============================================================
+
+export type DayWeatherType = 'CERAH' | 'MENDUNG' | 'GERIMIS' | 'HUJAN_DERAS';
+
+export type DayLocationId =
+  | 'kedai_sari'
+  | 'pos_ronda'
+  | 'warung_rokok'
+  | 'kios_fotokopi'
+  | 'bengkel_jarot'
+  | 'rumah_hendra'
+  | 'kos_mira'
+  | 'menara_raka'
+  | 'lapak_musiman';
+
+export type DayActivityType =
+  | 'SCAVENGE'
+  | 'DELIVER_ORDER'
+  | 'HELP_NEIGHBOR'
+  | 'HANGOUT'
+  | 'LOCAL_SHOP'
+  | 'PHOTO_SPOT'
+  | 'CASE_CLUE'
+  | 'CHALLENGE_JAROT';
+
+export interface DayLocationSpec {
+  id: DayLocationId;
+  name: string;
+  subtitle: string;
+  description: string;
+  activities: DayActivityType[];
+  npcIds: string[];
+  closedInHeavyRain?: boolean;
+  requiresSeasonOrEndless?: boolean;
+  palettePrimaryHex: string;
+  paletteAccentHex: string;
+}
+
+export interface DayEventChoice {
+  id: string;
+  label: string;
+  outcomeText: string;
+  warmthSpot?: GangSpotId;
+  warmthDelta?: number;
+  moneyDelta?: number;
+  partReward?: ComponentKey;
+  focusBonus?: number;
+  memoryId?: string;
+  rumorText?: string;
+}
+
+export interface DayEventSpec {
+  id: string;
+  locationId: DayLocationId;
+  title: string;
+  description: string;
+  weatherFilter?: DayWeatherType[];
+  minDay?: number;
+  minWarmth?: number;
+  seasonOnly?: boolean;
+  choices: [DayEventChoice, DayEventChoice];
+}
+
+export interface DaySummaryLog {
+  day: number;
+  weather: DayWeatherType;
+  slotsUsed: number;
+  slotsMax: number;
+  visitedCount: number;
+  deliveriesDone: number;
+  earnedMoney: number;
+  partsFoundCount: number;
+  highlights: string[];
+}
+
+export interface DayPhaseRuntimeState {
+  day: number;
+  weather: DayWeatherType;
+  slotsMax: number;
+  slotsUsed: number;
+  currentLocationId: DayLocationId | null;
+  visitedLocationIds: DayLocationId[];
+  activitiesCompletedToday: Array<{
+    locationId: DayLocationId;
+    activity: DayActivityType;
+    summary: string;
+  }>;
+  eventsTriggeredTodayByLocation: Partial<Record<DayLocationId, string>>;
+  dayEventsSeenHistory: string[];
+  deliveriesDoneToday: string[];
+  preVisitedCustomerIdsTonight: string[];
+  dayEarningsCapRemaining: number;
+  scavengedCountTotal: number;
+  neighborHelpsTotal: number;
+  deliveriesTotal: number;
+  fourSlotDaysCount: number;
+  hangoutsTotal: number;
+  localStockOffers: Partial<Record<ComponentKey, number>>;
+  lastCompletedDayLog: DaySummaryLog | null;
+}
+
+export type WorkshopRoomId = 'RUANG_DEPAN' | 'RUANG_BELAKANG' | 'GUDANG' | 'LOTENG';
+
+export type FurnitureCategory =
+  | 'KERJA'
+  | 'PENYIMPANAN'
+  | 'SANTAI'
+  | 'PAJANGAN'
+  | 'DAPUR'
+  | 'HIASAN';
+
+export interface FurnitureSpec {
+  id: string;
+  name: string;
+  description: string;
+  category: FurnitureCategory;
+  width: number;
+  height: number;
+  allowedRooms?: WorkshopRoomId[];
+  cost: number;
+  starsCost?: number;
+  themeTag: ShopThemeId;
+  unlockHint: string;
+  ambienceBonus: number;
+  focusBonus?: number;
+  patienceBonus?: number;
+  legacyDecorId?: string;
+  legacyUpgradeId?: UpgradeId;
+  isHeirloomShowcase?: boolean;
+  isExamCertificate?: ExamTierId;
+  colorPrimary: string;
+  colorAccent: string;
+  spriteKind: string;
+}
+
+export interface PlacedFurnitureItem {
+  uid: string;
+  furnitureId: string;
+  roomId: WorkshopRoomId;
+  x: number;
+  y: number;
+  rotation: 0 | 90;
+}
+
+export interface SavedLayoutSlot {
+  name: string;
+  placements: PlacedFurnitureItem[];
+}
+
+export interface SynergyRuleSpec {
+  id: string;
+  name: string;
+  description: string;
+  categoryA: FurnitureCategory;
+  categoryB: FurnitureCategory;
+  itemIdA?: string;
+  itemIdB?: string;
+  nearFixedFeature?: 'COUNTER' | 'WORKBENCH' | 'WINDOW' | 'DOOR';
+  maxDistance: number;
+  effectType:
+    | 'AMBIENCE'
+    | 'FOCUS_RECOVERY'
+    | 'PART_SPEED'
+    | 'RAIN_PATIENCE'
+    | 'BAUT_CHEER'
+    | 'STORY_CHANCE';
+  bonusValue: number;
+  effectLabel: string;
+}
+
+export interface WorkshopLayoutState {
+  unlockedRooms: WorkshopRoomId[];
+  ownedFurnitureIds: string[];
+  placements: PlacedFurnitureItem[];
+  savedSlots: Array<SavedLayoutSlot | null>;
+  historyPast: PlacedFurnitureItem[][];
+  historyFuture: PlacedFurnitureItem[][];
+  activeSynergyIdsSeen: string[];
+  shareImportCount: number;
+}
+
+export type ExamTierId = 'DASAR' | 'PRESISI' | 'TELITI' | 'WARISAN' | 'MASTER';
+
+export type ExamGrade = 'BELUM_LULUS' | 'LULUS' | 'CUM_LAUDE' | 'SEMPURNA';
+
+export type TechnicianTitle = 'Pratama' | 'Madya' | 'Utama' | 'Ahli' | 'Master';
+
+export interface ExamSpec {
+  id: ExamTierId;
+  orderIndex: number;
+  name: string;
+  grantedTitle: TechnicianTitle;
+  unlockLevel: number;
+  requireMastery3AllPrimary?: boolean;
+  fixedSeed: number;
+  modules: Array<{
+    moduleType: MiniGameType;
+    variant: string;
+    difficulty: 1 | 2 | 3;
+  }>;
+  includesMiniCase?: boolean;
+  rewardCertificateFurnitureId: string;
+  rewardBlueprintId?: string;
+  rewardToolSkinId?: string;
+  grantsExtraTechniqueSlot?: boolean;
+  letterId: string;
+}
+
+export interface ExamAttemptRecord {
+  examId: ExamTierId;
+  bestScore: number;
+  bestGrade: ExamGrade;
+  attempts: number;
+  passedDay: number | null;
+  friendlyAssistUsed: boolean;
+}
+
+export interface ExamRuntimeState {
+  records: Partial<Record<ExamTierId, ExamAttemptRecord>>;
+  highestTitle: TechnicianTitle | null;
+  teguhArcStage: 0 | 1 | 2;
+  teguhAffinity: number;
+  teguhMet: boolean;
+  extraTechniqueSlotFromExam: number;
+  unlockedCertificates: ExamTierId[];
+  teguhCommentsSeen: string[];
+}
+
+export type NightGuestMutatorId =
+  | 'WAKTU_LAMBAT'
+  | 'GEMA'
+  | 'KABUT'
+  | 'CERMIN'
+  | 'SENYAP'
+  | 'EMBUN_TETES'
+  | 'DETAK_LAMPU'
+  | 'REKAMAN_USANG'
+  | 'KABEL_SILANG'
+  | 'NOCTURNE_RINGAN';
+
+export interface NightGuestSpec {
+  id: string;
+  supernaturalName: string;
+  realisticName: string;
+  supernaturalRole: string;
+  realisticRole: string;
+  deviceId: string;
+  mutatorId: NightGuestMutatorId;
+  mutatorName: string;
+  mutatorDescSupernatural: string;
+  mutatorDescRealistic: string;
+  greetingSupernatural: string;
+  greetingRealistic: string;
+  act1TextSupernatural: string;
+  act1TextRealistic: string;
+  act2TextSupernatural: string;
+  act2TextRealistic: string;
+  closingSupernatural: string;
+  closingRealistic: string;
+  rewardMemoryIds: string[];
+  rewardBlueprintId?: string;
+  rewardCosmeticId?: string;
+  rewardLetterId?: string;
+  accentHex: string;
+}
+
+export interface NightGuestRuntimeState {
+  guestsMetIds: string[];
+  guestArcStages: Record<string, 0 | 1 | 2>;
+  activeGuestIdTonight: string | null;
+  activeGuestCueActive: boolean;
+  lastGuestDay: number;
+  guestsServedTotal: number;
+  twistsCompletedCount: number;
+  arsipSeberangUnlocked: string[];
+  guestHistory: Array<{
+    guestId: string;
+    day: number;
+    qualityTier: QualityTier;
+  }>;
 }

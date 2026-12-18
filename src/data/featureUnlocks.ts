@@ -26,7 +26,11 @@ export type FeatureId =
   | 'MYSTERY_CASES'
   | 'RIVAL_MATCH'
   | 'PHOTO_MODE'
-  | 'EXHIBITION';
+  | 'EXHIBITION'
+  | 'DAY_PHASE'
+  | 'WORKSHOP_LAYOUT'
+  | 'CERTIFICATION_EXAM'
+  | 'NIGHT_GUESTS';
 
 export interface FeatureUnlockRule {
   id: FeatureId;
@@ -242,6 +246,35 @@ export const FEATURE_UNLOCK_RULES: readonly FeatureUnlockRule[] = [
     minDay: 14,
     category: 'MODE',
     introHint: 'Tiga musim bertema dengan tokoh khusus terbuka di penghujung dua minggu.',
+  },
+  {
+    id: 'DAY_PHASE',
+    title: 'Keliling Gang (Siang Hari)',
+    minDay: 2,
+    category: 'KOTA',
+    introHint: 'Kunjungi sudut gang di siang hari sebelum buka toko untuk ngobrol, cari rongsok, atau antar barang Titip.',
+  },
+  {
+    id: 'WORKSHOP_LAYOUT',
+    title: 'Tata Ruang Denah Bengkel',
+    minDay: 3,
+    category: 'BENGKEL',
+    introHint: 'Atur posisi meja, sofa, rak, dan dekorasi di denah grid untuk membuka bonus sinergi hangat.',
+  },
+  {
+    id: 'CERTIFICATION_EXAM',
+    title: 'Ujian Sertifikasi Teknisi',
+    minDay: 4,
+    altMinLevel: 3,
+    category: 'BENGKEL',
+    introHint: 'Uji kecekatan berurutan di hadapan Pak Haji Teguh untuk meraih gelar dan sertifikat pajangan.',
+  },
+  {
+    id: 'NIGHT_GUESTS',
+    title: 'Jam Hantu (Pukul 02:00)',
+    minDay: 9,
+    category: 'KOTA',
+    introHint: 'Pelanggan bernostalgia dari pukul 02:00 sesekali mampir di malam hujan (bisa diatur tanpa unsur supranatural).',
   },
 ];
 

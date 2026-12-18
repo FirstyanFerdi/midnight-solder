@@ -1,5 +1,6 @@
 import {
   BACKUP_SLOTS_STORAGE_KEY,
+  DAY_PHASE_BALANCE,
   DEFAULT_KEYBINDINGS,
   DEFAULT_SETTINGS,
   ECONOMY_BALANCE,
@@ -379,6 +380,13 @@ export function createInitialGameState(seed = 20261201): GameState {
       photosExported: 0,
       skyEventsObserved: 0,
       brewsCompleted: 0,
+      dayActivitiesByType: {},
+      daySlotsTotalUsed: 0,
+      layoutEditsCount: 0,
+      layoutSynergiesPeak: 0,
+      examAttemptsTotal: 0,
+      examPassesTotal: 0,
+      nightGuestsServed: 0,
     },
     activeCommissions: [],
     commissionHistory: [],
@@ -494,6 +502,59 @@ export function createInitialGameState(seed = 20261201): GameState {
       lastTrickDay: 0,
       kittenVisitCount: 0,
       kittenPresentTonight: false,
+    },
+    // Save v14 (Fase 13 - Siang Hari, Tata Ruang, Ujian & Jam Hantu)
+    dayPhase: {
+      day: 1,
+      weather: 'CERAH',
+      slotsMax: DAY_PHASE_BALANCE.baseSlots,
+      slotsUsed: 0,
+      currentLocationId: null,
+      visitedLocationIds: [],
+      activitiesCompletedToday: [],
+      eventsTriggeredTodayByLocation: {},
+      dayEventsSeenHistory: [],
+      deliveriesDoneToday: [],
+      preVisitedCustomerIdsTonight: [],
+      dayEarningsCapRemaining: DAY_PHASE_BALANCE.dailyEarningsCap,
+      scavengedCountTotal: 0,
+      neighborHelpsTotal: 0,
+      deliveriesTotal: 0,
+      fourSlotDaysCount: 0,
+      hangoutsTotal: 0,
+      localStockOffers: {},
+      lastCompletedDayLog: null,
+    },
+    layout: {
+      unlockedRooms: ['RUANG_DEPAN'],
+      ownedFurnitureIds: [],
+      placements: [],
+      savedSlots: [null, null, null],
+      historyPast: [],
+      historyFuture: [],
+      activeSynergyIdsSeen: [],
+      shareImportCount: 0,
+    },
+    examState: {
+      records: {},
+      highestTitle: null,
+      teguhArcStage: 0,
+      teguhAffinity: 0,
+      teguhMet: false,
+      extraTechniqueSlotFromExam: 0,
+      unlockedCertificates: [],
+      teguhCommentsSeen: [],
+    },
+    nightGuestState: {
+      guestsMetIds: [],
+      guestArcStages: {},
+      activeGuestIdTonight: null,
+      activeGuestCueActive: false,
+      lastGuestDay: 0,
+      guestsServedTotal: 0,
+      twistsCompletedCount: 0,
+      arsipSeberangUnlocked: [],
+      guestHistory: [],
     },
   };
 }
@@ -1410,6 +1471,89 @@ export function migrateSave(raw: SaveFile): SaveFile {
             : [],
         }
       : { ...base.bautEvolution },
+    dayPhase: isPlainObject(state.dayPhase)
+      ? {
+          ...base.dayPhase,
+          ...(state.dayPhase as Partial<GameState['dayPhase']>),
+          visitedLocationIds: Array.isArray(state.dayPhase.visitedLocationIds)
+            ? [...state.dayPhase.visitedLocationIds]
+            : [],
+          activitiesCompletedToday: Array.isArray(state.dayPhase.activitiesCompletedToday)
+            ? [...state.dayPhase.activitiesCompletedToday]
+            : [],
+          dayEventsSeenHistory: Array.isArray(state.dayPhase.dayEventsSeenHistory)
+            ? [...state.dayPhase.dayEventsSeenHistory]
+            : [],
+          deliveriesDoneToday: Array.isArray(state.dayPhase.deliveriesDoneToday)
+            ? [...state.dayPhase.deliveriesDoneToday]
+            : [],
+          preVisitedCustomerIdsTonight: Array.isArray(state.dayPhase.preVisitedCustomerIdsTonight)
+            ? [...state.dayPhase.preVisitedCustomerIdsTonight]
+            : [],
+          eventsTriggeredTodayByLocation: isPlainObject(state.dayPhase.eventsTriggeredTodayByLocation)
+            ? { ...state.dayPhase.eventsTriggeredTodayByLocation }
+            : {},
+          localStockOffers: isPlainObject(state.dayPhase.localStockOffers)
+            ? { ...state.dayPhase.localStockOffers }
+            : {},
+        }
+      : { ...base.dayPhase },
+    layout: isPlainObject(state.layout)
+      ? {
+          ...base.layout,
+          ...(state.layout as Partial<GameState['layout']>),
+          unlockedRooms:
+            Array.isArray(state.layout.unlockedRooms) && state.layout.unlockedRooms.length > 0
+              ? [...state.layout.unlockedRooms]
+              : [...base.layout.unlockedRooms],
+          ownedFurnitureIds: Array.isArray(state.layout.ownedFurnitureIds)
+            ? [...state.layout.ownedFurnitureIds]
+            : [],
+          placements: Array.isArray(state.layout.placements) ? [...state.layout.placements] : [],
+          savedSlots:
+            Array.isArray(state.layout.savedSlots) && state.layout.savedSlots.length === 3
+              ? [...state.layout.savedSlots]
+              : [null, null, null],
+          historyPast: Array.isArray(state.layout.historyPast) ? [...state.layout.historyPast] : [],
+          historyFuture: Array.isArray(state.layout.historyFuture)
+            ? [...state.layout.historyFuture]
+            : [],
+          activeSynergyIdsSeen: Array.isArray(state.layout.activeSynergyIdsSeen)
+            ? [...state.layout.activeSynergyIdsSeen]
+            : [],
+        }
+      : { ...base.layout },
+    examState: isPlainObject(state.examState)
+      ? {
+          ...base.examState,
+          ...(state.examState as Partial<GameState['examState']>),
+          records: isPlainObject(state.examState.records) ? { ...state.examState.records } : {},
+          unlockedCertificates: Array.isArray(state.examState.unlockedCertificates)
+            ? [...state.examState.unlockedCertificates]
+            : [],
+          teguhCommentsSeen: Array.isArray(state.examState.teguhCommentsSeen)
+            ? [...state.examState.teguhCommentsSeen]
+            : [],
+        }
+      : { ...base.examState },
+    nightGuestState: isPlainObject(state.nightGuestState)
+      ? {
+          ...base.nightGuestState,
+          ...(state.nightGuestState as Partial<GameState['nightGuestState']>),
+          guestsMetIds: Array.isArray(state.nightGuestState.guestsMetIds)
+            ? [...state.nightGuestState.guestsMetIds]
+            : [],
+          guestArcStages: isPlainObject(state.nightGuestState.guestArcStages)
+            ? { ...state.nightGuestState.guestArcStages }
+            : {},
+          arsipSeberangUnlocked: Array.isArray(state.nightGuestState.arsipSeberangUnlocked)
+            ? [...state.nightGuestState.arsipSeberangUnlocked]
+            : [],
+          guestHistory: Array.isArray(state.nightGuestState.guestHistory)
+            ? [...state.nightGuestState.guestHistory]
+            : [],
+        }
+      : { ...base.nightGuestState },
   };
 
   return {
@@ -1495,7 +1639,14 @@ export function parseAndValidateSave(jsonText: string): SaveValidationResult & {
     }
   }
 
-  const validPhases = ['TITLE', 'MORNING_PREP', 'NIGHT_SHIFT', 'DAILY_LEDGER', 'ENDING'];
+  const validPhases = [
+    'TITLE',
+    'DAY_PHASE',
+    'MORNING_PREP',
+    'NIGHT_SHIFT',
+    'DAILY_LEDGER',
+    'ENDING',
+  ];
   if (typeof stateObj.phase !== 'string' || !validPhases.includes(stateObj.phase)) {
     return { ok: false, error: 'Fase permainan pada save tidak valid.' };
   }

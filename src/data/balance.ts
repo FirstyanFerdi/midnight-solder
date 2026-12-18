@@ -31,7 +31,7 @@ export const REGISTERED_MINI_GAME_TYPES: readonly MiniGameType[] = [
   'BREW',
 ] as const;
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 export const LEGACY_STORAGE_KEY = 'korslet_kenangan_save_v1';
 export const STORAGE_KEY = 'midnight_solder_save_v1';
 export const LEGACY_SHIFT_BACKUP_KEY = 'korslet_kenangan_shift_backup_v1';
@@ -353,6 +353,9 @@ export const DEFAULT_SETTINGS = {
   showNeutralRecommendation: true,
   rivalryEnabled: true,
   photosLowFlashMode: true,
+  showDaytime: true,
+  noSupernatural: false,
+  examFriendlyMode: false,
 } as const;
 
 export const FLOW_BALANCE = {
@@ -823,4 +826,96 @@ export const BAUT_EVOLUTION_BALANCE = {
   kittenRequiredAmbience: 75,
   kittenRequiredGangWarmth: 20,
   maxTricksPerNight: 1,
+} as const;
+
+// ============================================================
+// Fase 13 (v1.8): Siang Hari, Tata Ruang, Ujian & Jam Hantu
+// ============================================================
+
+export const DAY_PHASE_BALANCE = {
+  unlockDay: 2,
+  baseSlots: 4,
+  maxBonusSlots: 2,
+  dailyEarningsCap: 48_000,
+  deliveryTipMin: 6_000,
+  deliveryTipMax: 12_000,
+  neighborHelpPay: 8_000,
+  localShopDiscountRate: 0.18,
+  localDailyPartCap: 4,
+  minLocationsCount: 8,
+  minActivitiesCount: 8,
+  minDayEventsCount: 30,
+} as const;
+
+export const LAYOUT_BALANCE = {
+  roomDimensions: {
+    RUANG_DEPAN: { width: 10, height: 6 },
+    RUANG_BELAKANG: { width: 8, height: 5 },
+    GUDANG: { width: 6, height: 4 },
+    LOTENG: { width: 6, height: 4 },
+  },
+  maxSavedSlots: 3,
+  maxHistorySteps: 20,
+  sharePrefix: 'MSROOM-',
+  maxSynergyRules: 14,
+  synergyCaps: {
+    ambience: 12,
+    focusRecovery: 0.25,
+    partSpeed: 0.2,
+    rainPatience: 0.12,
+    bautCheer: 2,
+    storyChance: 0.15,
+  },
+  categoryCaps: {
+    KERJA: 4,
+    PENYIMPANAN: 4,
+    SANTAI: 4,
+    PAJANGAN: 6,
+    DAPUR: 3,
+    HIASAN: 8,
+  },
+  unlockConditions: {
+    backRoomMinLevel: 3,
+    gudangMinStars: 1,
+    gudangAltLevel: 5,
+    lotengMinHeirlooms: 1,
+    lotengAltGangWarmth: 15,
+  },
+} as const;
+
+export const EXAM_BALANCE = {
+  passThreshold: 70,
+  cumLaudeThreshold: 84,
+  sempurnaThreshold: 93,
+  friendlyAssistMultiplier: 0.88,
+  weights: {
+    accuracy: 0.65,
+    cleanliness: 0.2,
+    efficiency: 0.15,
+  },
+  unlockLevels: {
+    DASAR: 3,
+    PRESISI: 5,
+    TELITI: 7,
+    WARISAN: 9,
+    MASTER: 10,
+  },
+  botTargetPassRatesDasar: {
+    ahliMin: 0.95,
+    biasaMin: 0.6,
+    pemulaMin: 0.15,
+    pemulaMax: 0.35,
+  },
+  minTeguhCommentsCount: 80,
+} as const;
+
+export const NIGHT_GUEST_BALANCE = {
+  unlockAfterDay: 8,
+  minAmbienceScore: 50,
+  intervalMinNights: 10,
+  intervalMaxNights: 14,
+  startClockMinutes: 300, // 02:00 (300 menit dari 21:00)
+  totalGuestsCount: 10,
+  minArsipFragments: 25,
+  tapeId: 'jam_2_pagi',
 } as const;
