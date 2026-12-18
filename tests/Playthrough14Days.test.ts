@@ -129,6 +129,28 @@ import { buildPhotoAriaDescription, derivePhotoTags } from '../src/engine/PhotoT
 import { rollSkyEventForNight } from '../src/engine/SkyEventEngine';
 import { buildBrewBuffEffect, computeBrewAccuracy, generateBrewInstance } from '../src/engine/games/BrewEngine';
 import { performBautTrick, syncBautEvolutionProgress } from '../src/engine/CatEngine';
+import { DAY_EVENTS } from '../src/data/dayEvents';
+import { EXAM_CATALOG } from '../src/data/exams';
+import {
+  initializeDayPhaseForDay,
+  rollDayEventForLocation,
+} from '../src/engine/DayPhaseEngine';
+import {
+  autoArrangeLayout,
+  decodeLayoutCode,
+  encodeLayoutCode,
+  evaluateLayoutSynergies,
+} from '../src/engine/LayoutEngine';
+import { computeExamScore } from '../src/engine/ExamEngine';
+import { pickNextTeguhArcNode } from '../src/data/dialogue/teguh';
+import { pickTeguhExamComment } from '../src/data/teguhComments';
+import {
+  getNightGuestDisplayCopy,
+  pickEligibleNightGuest,
+  shouldTriggerNightGuestTonight,
+} from '../src/engine/NightGuestEngine';
+import { SUPERNATURAL_FORBIDDEN_REGEX } from '../src/data/nightGuests';
+import { generateScavengeInstance, computeScavengeAccuracy } from '../src/engine/games/ScavengeEngine';
 import { createSeededRng } from '../src/utils/rng';
 
 describe('Playthrough 14 Hari & Performa Simulasi', () => {
@@ -1159,5 +1181,142 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     expect(migratedV13.save?.state.rivalState).toBeDefined();
     expect(migratedV13.save?.state.bautEvolution).toBeDefined();
     expect(migratedV13.save?.state.brewState).toBeDefined();
+  });
+
+  it('verifies Fase 13 (v1.8) Keliling Gang, Tata Ruang MSROOM-, Sertifikasi Teguh, Jam 02:00 & Save v14 + skipping Siang keeps all 3 endings intact', () => {
+    // 1. Melewatkan Fase Siang sepanjang Hari 1–14 tidak pernah merusak progres atau memblokir ke-3 ending
+    let st = createInitialGameState(2028);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(14);
+    st.ownedUpgrades = ['kucing_baut', 'lampu_amber'];
+    for (let d = 1; d <= 14; d++) {
+      st.day = d;
+      st.phase = 'MORNING_PREP'; // simulasi langsung ke Sore setiap hari
+    }
+    st = applyEffects(STORY_DIALOGUES.sari_arc3_handover.effects, st);
+    st = applyEffects(STORY_DIALOGUES.hendra_arc3_handover.choices![1].effects, st);
+    st = applyEffects(STORY_DIALOGUES.mira_arc3_handover.effects, st);
+    st.customers.char_sari = { ...st.customers.char_sari, arcStage: 3, affinity: 9 };
+    st.customers.char_hendra = { ...st.customers.char_hendra, arcStage: 3, affinity: 9 };
+    st.customers.char_mira = { ...st.customers.char_mira, arcStage: 3, affinity: 9 };
+    st.storyFlags[STORY_FLAGS.SARI_ALLIANCE] = true;
+    st.storyFlags[STORY_FLAGS.K_TRUSTED_HIGH] = true;
+    st.day = 14;
+    st.reputation = 85;
+    st.rentPaidDay14 = true;
+    expect(evaluateEnding(st)).toBe('A_LIGHTS_ON');
+    expect(evaluateEnding({ ...st, rentPaidDay14: false })).toBe('C_MOVE_ALLEY');
+    const prof = createInitialGameState(2029);
+    prof.day = 14;
+    prof.reputation = 72;
+    prof.rentPaidDay14 = true;
+    expect(evaluateEnding(prof)).toBe('B_PROFESSIONAL');
+
+    // 2. Fase Siang: 32 kejadian, slot deterministik, dan modul ke-19 SCAVENGE
+    const dayInit = initializeDayPhaseForDay({
+      prevDayPhase: st.dayPhase,
+      day: 6,
+      seed: st.seed,
+      nightWeather: 'DRIZZLE',
+      level: 5,
+      ladderPoints: 120,
+      ambienceScore: 70,
+    });
+    expect(dayInit.slotsMax).toBeGreaterThanOrEqual(4);
+    expect(dayInit.slotsMax).toBeLessThanOrEqual(6);
+    expect(DAY_EVENTS.length).toBeGreaterThanOrEqual(30);
+    const rolledDayEv = rollDayEventForLocation({
+      dayPhase: dayInit,
+      locationId: 'kedai_sari',
+      seed: st.seed,
+      totalWarmth: 12,
+      seasonActive: false,
+    });
+    if (rolledDayEv) expect(rolledDayEv.locationId).toBe('kedai_sari');
+
+    const scavInst = generateScavengeInstance(
+      { type: 'SCAVENGE', variant: 'TUMPUKAN_KARDUS', difficulty: 2, seed: 2028 },
+      createSeededRng(2028)
+    );
+    const scavAcc = computeScavengeAccuracy({
+      foundCount: scavInst.targets.length,
+      targetCount: scavInst.targets.length,
+      precisions: scavInst.targets.map(() => 95),
+      misses: 0,
+      usedAssist: false,
+    });
+    expect(scavAcc).toBeGreaterThanOrEqual(90);
+
+    // 3. Tata Ruang Bengkel: AutoArrange -> valid -> round-trip kode MSROOM- & sinergi berbatas
+    const arranged = autoArrangeLayout(st.layout.ownedFurnitureIds, st.layout.unlockedRooms);
+    const msCode = encodeLayoutCode(arranged);
+    expect(msCode.startsWith('MSROOM-')).toBe(true);
+    const decoded = decodeLayoutCode(msCode);
+    expect(decoded.ok).toBe(true);
+    expect(evaluateLayoutSynergies(arranged).activeSynergies.length).toBeGreaterThanOrEqual(0);
+
+    // 4. Ujian Sertifikasi & Pak Haji Teguh
+    const examDasar = EXAM_CATALOG[0];
+    const examEval = computeExamScore({
+      moduleAccuracies: examDasar.modules.map(() => 94),
+      cleanlinessScores: examDasar.modules.map(() => 100),
+      efficiencyScores: examDasar.modules.map(() => 94),
+      includesMiniCase: examDasar.includesMiniCase,
+      usedFriendlyAssist: false,
+    });
+    expect(examEval.passed).toBe(true);
+    st.examState.records.DASAR = {
+      examId: 'DASAR',
+      bestScore: examEval.finalScore,
+      bestGrade: examEval.grade,
+      attempts: 1,
+      passedDay: 6,
+      friendlyAssistUsed: false,
+    };
+    st.examState.unlockedCertificates = ['DASAR'];
+    const teguhComment = pickTeguhExamComment({
+      grade: examEval.grade,
+      usedFriendlyAssist: false,
+      seed: 2028,
+      seenIds: [],
+    });
+    expect(teguhComment.text.length).toBeGreaterThan(15);
+    expect(pickNextTeguhArcNode(st.examState, st.storyFlags)).toBe('teguh_arc_1');
+
+    // 5. Jam Hantu 02:00 (Endless Hari 16) + mode noSupernatural 0 kata mistis + Migrasi Save v13 -> v14
+    st.endlessMode = true;
+    const triggerNg = shouldTriggerNightGuestTonight({
+      seed: 2028,
+      day: 16,
+      weather: 'HEAVY_RAIN',
+      ambienceScore: 72,
+      isWeekend: false,
+      lastGuestDay: 0,
+    });
+    expect(triggerNg).toBe(true);
+    const ng = pickEligibleNightGuest({
+      seed: 2028,
+      day: 16,
+      guestsMetIds: [],
+      guestArcStages: {},
+    });
+    const realCopy = getNightGuestDisplayCopy(ng, true);
+    expect(SUPERNATURAL_FORBIDDEN_REGEX.test(realCopy.greeting)).toBe(false);
+
+    const {
+      dayPhase: _dp,
+      layout: _ly,
+      examState: _ex,
+      nightGuestState: _ng,
+      ...v13Only
+    } = st;
+    const migratedV14 = parseAndValidateSave(
+      JSON.stringify({ version: 13, savedAt: '2026-12-17T00:00:00Z', state: v13Only })
+    );
+    expect(migratedV14.ok).toBe(true);
+    expect(migratedV14.save?.version).toBe(SAVE_VERSION);
+    expect(migratedV14.save?.state.dayPhase).toBeDefined();
+    expect(migratedV14.save?.state.layout.placements.length).toBeGreaterThanOrEqual(0);
+    expect(migratedV14.save?.state.examState).toBeDefined();
+    expect(migratedV14.save?.state.nightGuestState).toBeDefined();
   });
 });

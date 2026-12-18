@@ -29,10 +29,12 @@ Palet dasar berasal dari 7 warna resmi di `src/art/palette.ts`, masing-masing de
 - **Drop Shadow**: pada meja kerja, seluruh perangkat, alat, dan sekrup memiliki bayangan piksel konsisten ke arah kanan-bawah (`+2px, +2px`) dengan indigo transparan.
 
 ## 4. Ukuran Standar Sprite
-- **Karakter Utama (Counter View)**: `48 × 64` px (sprite badan penuh tampak atas-pinggang/counter).
+- **Karakter Utama (Counter View)**: `48 × 64` px (sprite badan penuh tampak atas-pinggang/counter), mencakup tokoh utama, Bang Jarot, **Pak Haji Teguh**, dan **10 Tamu Pukul 02:00** ([teguhAndNightSprites.ts](../src/art/sprites/teguhAndNightSprites.ts)).
 - **Potret Dialog**: `64 × 64` px (ekspresi: netral, senang, sedih/cemas).
 - **Pelanggan Generik Modular**: disusun di atas kanvas `48 × 64` px (lapisan badan + baju + rambut + aksesori).
-- **Kucing Kampung "Baut"**: `32 × 24` px (multi-state: tidur, duduk, meregang, menjilat, mengamati hujan, kaget, mendengkur, berjalan).
+- **Kucing Kampung "Baut"**: `32 × 24` px (multi-state: tidur, duduk, meregang, menjilat, mengamati hujan, kaget, mendengkur, berjalan) plus variasi kostum kosmetik.
+- **Latar Siang Hari (`LocationSceneCanvas`)**: kanvas `480 × 270` piksel siang hari hangat (`Cerah`, `Mendung`, `Gerimis`, `Hujan Deras`) untuk 9 simpul lokasi gang, menghormati `reduceMotion` & bersih `cancelAnimationFrame`.
+- **Furnitur Denah (`LayoutEditorModal`) & Pemetaan Konter (`CounterSceneCanvas`)**: 44 item furnitur berfootprint `1×1..3×2` digambar prosedural dan dipetakan langsung ke jangkar Konter & Meja Kerja.
 - **Perangkat Meja Kerja**: `160–240` px lebar/tinggi logis, wajib memiliki 2 state (*casing tertutup* dan *PCB terbuka*).
 - **Alat Workbench & Komponen Laci**: `16 × 16` hingga `32 × 32` px.
 - **Ikon HUD Kustom**: `16 × 16` px (di-render tajam via SVG/pixel grid).

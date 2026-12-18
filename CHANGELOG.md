@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.0] — Fase 13: Siang Hari, Tata Ruang, Ujian & Jam Hantu
+
+### Ditambahkan
+- **Keliling Gang *Fase Siang* (`DayPhaseEngine.ts`, `DayPhaseView.tsx`, `LocationSceneCanvas.tsx`, `data/dayLocations.ts`, `data/dayEvents.ts`)**: fase opsional sebelum Persiapan Sore berisi **9 simpul lokasi** (adegan piksel siang 480×270 ramah *Reduce Motion*), `4..6` slot harian bebas penalti (reset bersih tiap pagi), **8 aktivitas penuh** termasuk antar order *Titip* (memangkas antrean malam lewat `DayScheduler`), **32 kejadian siang** terseleksi seeded, tombol instan **"Langsung ke Sore"**, serta pembatasan kas ketat `DAY_PHASE_BALANCE.dailyEarningsCap`.
+- **Modul Pluggable Ke-19 `SCAVENGE` (*Cari di Tumpukan*: `ScavengeEngine.ts`, `ScavengeGame.tsx`, `techniques.ts`)**: 3 variasi (`TUMPUKAN_KARDUS`, `GOT_KERING`, `LACI_KIOS`), isyarat panas-dingin audio/teks/bilah, 100% keyboard + pointer (`InputAdapter`), **200 seed × 3 tingkat** teruji selalu dapat diselesaikan, **3 Teknik seimbang** (`tech_scavenge_*`) + varian rahasia `JEJAK_TERTIMBUN`, serta perluasan `scavengePrecisionBonus` di `UpgradeEngine`.
+- **Tata Ruang Bengkel *Mode Tata* (`LayoutEngine.ts`, `LayoutEditorModal.tsx`, `data/furniture.ts`, `data/synergies.ts`)**: grid 4 zona (`RUANG_DEPAN..LOTENG`), **44 furnitur**, **14 sinergi berbatas keras**, konektivitas BFS pintu→konter→meja kerja, `Undo`/`Redo`, *Susun Otomatis*, 6 preset, 3 slot tersimpan, kode berbagi **`MSROOM-1-`** (fuzz-tested `1.000` input + simulasi `5.000` tata letak), pemetaan visual ke `CounterSceneCanvas`/`WorkbenchView`, dan migrasi dekorasi/upgrade lama pada **Save `v14`**.
+- **Ujian Sertifikasi Teknisi & *Pak Haji Teguh* (`ExamEngine.ts`, `ExamModal.tsx`, `data/exams.ts`, `data/teguhComments.ts`, `data/dialogue/teguh.ts`, `teguhAndNightSprites.ts`)**: 5 ujian ber-seed tetap (`DASAR..MASTER`), bobot `65/20/15`, *Latihan Ujian* & hantu kalibrasi bot (`Pemula 15–35%` / `Biasa >= 60%` / `Ahli >= 95%`), opsi *Ujian Ramah* (`×0,88`), sprite & potret 3 ekspresi + mini-arc 2 babak `Pak Haji Teguh` (`isMainCast: false`), **84 komentar unik**, 5 surat resmi (`phase13Letters.ts`), piagam denah, skin Solder Kuningan, slot teknik ekstra, serta Kartu Nama Teknisi.
+- **Jam Hantu Pukul `02:00` (`NightGuestEngine.ts`, `data/nightGuests.ts`, `memories.ts`, `musicTracks.ts`, `CounterView.tsx`, `MiniGameShell.tsx`)**: kunjungan langka 1 per 10–14 malam setelah Hari 8 saat hujan & Suasana `>= 50` (melewati Malam Minggu & arc penuh) dari **10 tokoh × 2 babak**, 10 mutator aman aksesibilitas/fotosensitif (nonaktif otomatis bila Assist/Zen aktif), togel Pengaturan **"Tanpa unsur supranatural"** dengan validator teks `0` istilah mistis, **26 Kenangan *Arsip Seberang***, **10 surat tokoh 02:00**, sprite & potret 48×64/64×64 prosedural, **Kaset 5 *"Jam 2 Pagi"***, serta isyarat pukul `02:00` bebas kilat di Konter.
+- **Hub Buku Teknisi, Rekap Malam, +36 Lencana (`208`), +3 Rahasia Gang (`17`) & Telemetri `v1.8.0`**: 4 tab baru Buku Teknisi (*Siang*, *Denah*, *Sertifikasi*, *Seberang*), perluasan `LedgerModal` & teaser besok, togel Pengaturan `showDaytime` & `examFriendlyMode`, serta `fase13Summary` lokal anonim di `TelemetryEngine` (`v1.8.0`), menjaga **dist/ `2.547.925 byte` (`50` berkas `< 5 MB`)** dan seluruh 3 ending cerita 14 hari utuh.
+
+---
+
 ## [1.7.0] — Fase 12: Misteri, Rivalitas & Pameran
 
 ### Ditambahkan

@@ -1,6 +1,6 @@
-# Prinsip Desain & Etika — Midnight Solder (v1.7)
+# Prinsip Desain & Etika — Midnight Solder (v1.8)
 
-Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–12** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
+Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–13** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
 
 ## 1. Tiga Lapis Tujuan Pemain
 - **Detik ke Menit**: Meter Aliran (*Flow Combo*), umpan balik audio-visual hangat, serta Tantangan Opsional per order.
@@ -44,3 +44,9 @@ Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–12** agar permaina
 2. **Rivalitas Ramah Bang Jarot Tanpa Tekanan**: Lomba Servis 100% opsional tanpa taruhan uang, memakai profil *rubber-banding* adaptif (`85–105%`) yang adil, dan hasil kalah tetap memberi Teknik uji coba `"Saran dari Jarot"` + XP + dialog akrab (*fail-forward*). Karakter Jarot memakai `isMainCast: false` sehingga cerita utama & 3 ending tetap murni.
 3. **Pameran Gang & Mode Foto Bebas Eksploit**: Pameran dapat digelar kapan pun lewat Persiapan Pagi tanpa batas tanggal kalender nyata, berhadiah Pita/XP/Kehangatan Gang (bukan sumber uang berulang), sedangkan penyimpanan citra foto terpisah menjaga kuota save cerita utama tetap aman.
 4. **Paket Pemanis Ramah Kesehatan & Bebas Hukuman**: ke-8 *Peristiwa Langit* memakai pencahayaan statis/lembut tanpa kilatan keras; *Ritual Seduh `BREW`* bersifat opsional (tombol *Seduh Cepat* tetap tersedia); dan *Baut Berkembang* dilarang keras memiliki sistem lapar, sakit, pengabaian, ataupun kematian.
+
+## 8. Aturan Etika Fase 13 (Siang Hari, Tata Ruang, Ujian & Jam Hantu)
+1. **Keliling Gang 100% Opsional & Bebas Penalti**: tombol *"Langsung ke Sore"* dan togel Pengaturan `showDaytime` membiarkan pemain melewati siang sepenuhnya tanpa merugikan cerita, uang, maupun slot hari berikutnya (slot harian reset alami tanpa akumulasi/hukuman).
+2. **Tata Ruang Bebas Buntu**: `LayoutEngine` menjaga jalur BFS pintu→konter→meja kerja, menyediakan tombol *Susun Otomatis* 1 klik, serta mengonversi kepemilikan dekorasi/upgrade lama pada migrasi Save v14 tanpa kehilangan barang.
+3. **Ujian Sertifikasi Tanpa Tekanan**: 0 biaya daftar, pengulangan tak terbatas, *Latihan Ujian* berhantu gratis, serta togel *Ujian Ramah* (Assist diperbolehkan dengan penalti skala halus `×0.88`).
+4. **Jam Hantu Pukul `02:00` Berkendali Penuh Pemain**: kunjungan langka bersifat opsional, aman dilewati, twist modul langsung mati saat Assist/Zen aktif, isyarat pukul `02:00` bebas kilatan cepat, dan togel *"Tanpa unsur supranatural"* mengganti seluruh sapaan ke teks pendatang realistis dengan nol kata mistis.

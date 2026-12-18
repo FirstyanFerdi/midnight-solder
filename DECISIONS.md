@@ -348,3 +348,28 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 
 82. **Integrasi M11: +36 Lencana (`172`), +12 Teknik Modul Lanjutan (`48`), & Telemetri Lokal `v1.7.0`**
     - Seluruh 6 modul lanjutan (`REFLOW`, `TWEEZER_SALVAGE`, `LENS_WIPE`, `RUST_SCRUB`, `COIL_WINDING`, `BREW`) masing-masing memperoleh 2 Teknik seimbang (`TECHNIQUES_CATALOG` `36 -> 48`, bebas dominasi matematis); `seduhan_cermat` kini ikut memperkuat `buildBrewBuffEffect`; `ACHIEVEMENTS` bertambah 36 lencana (`136 -> 172`); dan `TelemetryEngine.serializeTelemetryLogs` (`v1.7.0`) mengekspor `fase12Summary` secara 100% lokal opt-in.
+
+---
+
+## Keputusan Fase 13 — Siang Hari, Tata Ruang, Ujian & Jam Hantu (v1.8)
+
+83. **Skema Save `v14`, Migrasi Berantai & Konverter Denah Otomatis (`SaveManager.ts`, `LayoutEngine.ts`)**
+    - `SAVE_VERSION` dinaikkan dari `13` ke `14` untuk menyimpan `dayPhase`, `layout`, `examState`, serta `nightGuestState` beserta tiga opsi Pengaturan baru (`showDaytime`, `noSupernatural`, `examFriendlyMode`). Migrasi `v1..v13 -> v14` otomatis memetakan dekorasi, Etalase, Tape Deck, sudut kopi, serta Kucing Baut lama menjadi penempatan denah sah bebas bentrok di `RUANG_DEPAN` dengan penjaga konektivitas BFS dan mencatat slot backup `Pre-Migrasi`.
+
+84. **Validasi Denah Grid Multi-Zona, 14 Sinergi Berbatas & Kode `MSROOM-` (`LayoutEngine.ts`)**
+    - Grid 4 ruangan (`RUANG_DEPAN` 10×6, `RUANG_BELAKANG` 8×5, `GUDANG` 6×4, `LOTENG` 6×4) memvalidasi jalur bebas halangan BFS dari pintu menuju konter dan meja kerja, rotasi `0°/90°`, `Undo/Redo`, *Susun Otomatis*, 3 slot simpanan, serta format kode impor/ekspor `MSROOM-1-` teruji fuzz 1.000 input. Seluruh 14 aturan sinergi berbatas keras di `LAYOUT_BALANCE` sehingga simulasi 5.000 tata letak acak membuktikan tidak ada tata letak tunggal mendominasi ekstrem.
+
+85. **Fase Siang *Keliling Gang* Opsional & Pembatasan Kas Harian (`DayPhaseEngine.ts`, `dayEvents.ts`)**
+    - `DAY_PHASE` ditempatkan sebelum `MORNING_PREP` mulai Hari 2+ dengan tombol bypassed instan *"Langsung ke Sore"* dan togel `showDaytime: false` yang menjaga seluruh cerita utama 14 hari + 3 ending 100% utuh bila dilewati. Mengunjungi 9 simpul tidak mengonsumsi slot, slot harian (`4..6`) reset tiap pagi tanpa penalti, pengantaran `DELIVER_ORDER` memangkas antrean malam lewat `DayScheduler`, serta pendapatan siang dibatasi ketat (`DAY_PHASE_BALANCE.dailyEarningsCap`) agar tidak menggantikan perbaikan malam atau Pasar Loak.
+
+86. **Modul Pluggable Ke-19 `SCAVENGE` (*Cari di Tumpukan*) & Registri 19 Modul**
+    - `SCAVENGE` mengimplementasikan penuh kontrak `MiniGameDefinition`, `InputAdapter`, `MiniGameShell`, 3 Teknik seimbang + varian rahasia `JEJAK_TERTIMBUN`, dan preset feel ke-19 (`FEEL_PRESETS_BY_MODULE`), dipetakan khusus untuk aktivitas *Cari di Tumpukan* (`TUMPUKAN_KARDUS`, `GOT_KERING`, `LACI_KIOS`) di Fase Siang tanpa mengganggu komposisi modul elektronik malam `ALL_WORKBENCH_MODULE_TYPES`.
+
+87. **Ujian Sertifikasi Teknisi, Pak Haji Teguh & Keadilan Kalibrasi (`ExamEngine.ts`, `teguh.ts`, `teguhComments.ts`)**
+    - Kelima jenjang ujian (`DASAR` Lv 3 s.d. `MASTER` Lv 10) memakai `fixedSeed`, bobot nilai `65%` akurasi / `20%` kebersihan / `15%` efisiensi, tanpa biaya masuk maupun batas percobaan, serta opsi *"Ujian Ramah"* (`×0.88` + toleransi Assist). Penguji *Pak Haji Teguh* memakai `isMainCast: false` dengan 2 babak mini-arc, `84` komentar ber-anti-ulang, 5 surat resmi, dan piagam pajangan denah.
+
+88. **Jam Hantu Pukul `02:00`, 10 Mutator Halus & Filter Teks `noSupernatural` (`NightGuestEngine.ts`, `nightGuests.ts`)**
+    - Tamu pukul `02:00` (`clockMinutes >= 300`) muncul langka tiap `10–14` malam setelah Hari 8 saat hujan dan Suasana `>= Hangat`, menghindari Malam Minggu maupun malam arc penuh (`Hari 14`, malam ganda, malam `char_k`). Ke-10 tokoh masing-masing membawa 1 dari 10 mutator aman aksesibilitas/fotosensitif (nonaktif otomatis bila Assist/Zen aktif) serta dua set narasi lengkap dengan validator otomatis `SUPERNATURAL_FORBIDDEN_REGEX` menjamin **0 istilah supranatural/mistis** ketika `noSupernatural: true`.
+
+89. **Integrasi Buku Teknisi (+4 Tab), Rekap Malam, +36 Lencana (`208`) & Telemetri `v1.8.0`**
+    - Buku Teknisi (`B`) menambahkan 4 tab terintegrasi (*Siang*, *Denah*, *Sertifikasi*, *Seberang*), `LedgerModal` merangkum aktivitas Fase 13 & teaser besok, `ACHIEVEMENTS` bertambah 36 lencana (`172 -> 208`), `EASTER_EGGS_CATALOG` bertambah 3 item (`14 -> 17`), dan `TelemetryEngine` (`v1.8.0`) menambahkan `fase13Summary` secara lokal anonim.

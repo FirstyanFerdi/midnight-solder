@@ -1,5 +1,6 @@
 import {
   COMPONENT_PACK_SIZE,
+  DAY_PHASE_BALANCE,
   ECONOMY_BALANCE,
   FOCUS_BALANCE,
   UPGRADE_COSTS,
@@ -80,6 +81,19 @@ import { getWeatherForDay, isWeekendNight } from '../src/engine/WeatherEngine';
 import { computeLiveAmbience } from '../src/engine/AmbienceEngine';
 import { getMomentumMultiplier } from '../src/engine/MasteryEngine';
 import { WORKSHOP_STYLES } from '../src/data/workshopStyles';
+import {
+  computeDayNeighborHelpReward,
+  consumeDaySlot,
+  initializeDayPhaseForDay,
+} from '../src/engine/DayPhaseEngine';
+import { evaluateLayoutSynergies } from '../src/engine/LayoutEngine';
+import { computeExamScore } from '../src/engine/ExamEngine';
+import { EXAM_CATALOG } from '../src/data/exams';
+import {
+  getNextNightGuestActStage,
+  pickEligibleNightGuest,
+  shouldTriggerNightGuestTonight,
+} from '../src/engine/NightGuestEngine';
 import { MiniGameType, UpgradeId, WorkshopStyleId } from '../src/types/game';
 import { clamp } from '../src/utils/math';
 import { createSeededRng } from '../src/utils/rng';
@@ -168,6 +182,9 @@ export interface ProfileSimulationSummary {
   avgRivalMatches21d: number;
   avgExhibitions21d: number;
   avgSkyEvents21d: number;
+  avgDayEarnings14d: number;
+  avgExamsPassed21d: number;
+  avgNightGuests21d: number;
   minEndingMoney14d: number;
   maxEndingMoney14d: number;
 }
@@ -220,6 +237,9 @@ export function simulateProfileRuns(
   let sumRivalMatches21d = 0;
   let sumExhibitions21d = 0;
   let sumSkyEvents21d = 0;
+  let sumDayEarnings14d = 0;
+  let sumExamsPassed21d = 0;
+  let sumNightGuests21d = 0;
   let minEnd = Number.POSITIVE_INFINITY;
   let maxEnd = Number.NEGATIVE_INFINITY;
   const allowedModuleSet = new Set<MiniGameType>(ALL_WORKBENCH_MODULE_TYPES);
@@ -237,6 +257,7 @@ export function simulateProfileRuns(
     let craftSold14d = 0;
     let commissionsDone14d = 0;
     let nightEvents14d = 0;
+    let dayEarnings14d = 0;
     const modulesEncountered14d = new Set<MiniGameType>();
 
     for (let day = 1; day <= 21; day++) {
@@ -249,6 +270,46 @@ export function simulateProfileRuns(
       state.focus = FOCUS_BALANCE.startingNightFocus;
       state.displaySoldTonight = 0;
       let specialsTonight = 0;
+
+      // Fase 13: Simulasi Keliling Gang Siang opsional (Biasa & Ahli) dengan cap harian
+      if (profileId !== 'pemula' && day >= 2) {
+        let daySt = initializeDayPhaseForDay({
+          prevDayPhase: state.dayPhase,
+          day,
+          seed,
+          nightWeather: state.weather,
+          level: state.level,
+          ladderPoints: state.ladderPoints,
+          ambienceScore: state.ambienceScore,
+        });
+        const helpAcc = profileId === 'ahli' ? 92 : 76;
+        const helpRew = computeDayNeighborHelpReward(
+          helpAcc,
+          daySt.dayEarningsCapRemaining
+        );
+        const slotOut = consumeDaySlot(daySt, {
+          locationId: 'pos_ronda',
+          activity: 'HELP_NEIGHBOR',
+          summary: 'Bantu senter ronda',
+          moneyEarned: helpRew.pay,
+        });
+        daySt = slotOut.nextDayPhase;
+        state.money += helpRew.pay;
+        if (day <= 14) {
+          dayEarnings14d += helpRew.pay;
+        }
+        state.dayPhase = daySt;
+      }
+
+      // Fase 13: Sinergi Tata Ruang Bengkel (berbatas keras)
+      const layoutSyn = evaluateLayoutSynergies(state.layout.placements);
+      if (layoutSyn.activeSynergies.length > 0 && day === 4 && profileId === 'ahli') {
+        for (const a of layoutSyn.activeSynergies) {
+          if (!state.layout.activeSynergyIdsSeen.includes(a.ruleId)) {
+            state.layout.activeSynergyIdsSeen.push(a.ruleId);
+          }
+        }
+      }
 
       // Interaksi Gang sore opsional (biasa/ahli menyapa 1 titik gang/hari)
       if (profileId !== 'pemula' && day % 2 === 1) {
@@ -740,7 +801,7 @@ export function simulateProfileRuns(
         state.rivalState = mOut.nextRivalState;
       }
 
-      // Fase 12: Pameran Gang Endless (H16 & H20, nol uang eksploit)
+        // Fase 12: Pameran Gang Endless (H16 & H20, nol uang eksploit)
       if (profileId !== 'pemula' && (day === 16 || day === 20)) {
         const items = collectEligibleExhibitionItems(state, state.photoAlbum);
         if (items.length > 0) {
@@ -755,6 +816,72 @@ export function simulateProfileRuns(
             state.exhibitionState.ribbonsEarned.push(exOut.entry.ribbonId);
           }
         }
+      }
+
+      // Fase 13: Ujian Sertifikasi opsional (nol hadiah uang, batas keahlian)
+      if (profileId !== 'pemula') {
+        const nextExam = EXAM_CATALOG.find(
+          (ex) =>
+            state.level >= ex.unlockLevel &&
+            !state.examState.records[ex.id]?.passedDay
+        );
+        if (nextExam && day >= 6) {
+          const baseAcc = profileId === 'ahli' ? 93 : 81;
+          const ev = computeExamScore({
+            moduleAccuracies: nextExam.modules.map(() => baseAcc),
+            cleanlinessScores: nextExam.modules.map(() => 95),
+            efficiencyScores: nextExam.modules.map(() => baseAcc),
+            includesMiniCase: nextExam.includesMiniCase,
+            miniCaseCorrect: true,
+            usedFriendlyAssist: false,
+          });
+          if (ev.passed) {
+            state.examState.records[nextExam.id] = {
+              examId: nextExam.id,
+              bestScore: ev.finalScore,
+              bestGrade: ev.grade,
+              attempts: 1,
+              passedDay: day,
+              friendlyAssistUsed: false,
+            };
+          }
+        }
+      }
+
+      // Fase 13: Jam Hantu 02:00 langka (1 per 10-14 malam setelah Hari 8 saat Suasana >= 50)
+      if (
+        shouldTriggerNightGuestTonight({
+          seed,
+          day,
+          weather: state.weather,
+          ambienceScore: Math.max(state.ambienceScore, computeLiveAmbience(state).score),
+          isWeekend: state.isWeekendRush,
+          lastGuestDay: state.nightGuestState.lastGuestDay,
+        })
+      ) {
+        const prevNg =
+          state.nightGuestState.guestHistory[state.nightGuestState.guestHistory.length - 1]
+            ?.guestId ?? null;
+        const ng = pickEligibleNightGuest({
+          seed,
+          day,
+          guestsMetIds: state.nightGuestState.guestsMetIds,
+          guestArcStages: state.nightGuestState.guestArcStages,
+          previousGuestId: prevNg,
+        });
+        if (!state.nightGuestState.guestsMetIds.includes(ng.id)) {
+          state.nightGuestState.guestsMetIds.push(ng.id);
+        }
+        state.nightGuestState.guestArcStages[ng.id] = getNextNightGuestActStage(
+          state.nightGuestState.guestArcStages[ng.id]
+        );
+        state.nightGuestState.lastGuestDay = day;
+        state.nightGuestState.guestsServedTotal += 1;
+        state.nightGuestState.guestHistory.push({
+          guestId: ng.id,
+          day,
+          qualityTier: profileId === 'ahli' ? 'MASTERWORK' : 'FUNCTIONAL',
+        });
       }
 
       if (day === 7) {
@@ -788,6 +915,7 @@ export function simulateProfileRuns(
         sumNightEvents += nightEvents14d;
         sumWarmth += computeNeighborhoodBonuses(state.neighborhoodWarmth).totalWarmth;
         sumCasesSolved14d += state.casesSolved.length;
+        sumDayEarnings14d += dayEarnings14d;
         if (state.money < minEnd) minEnd = state.money;
         if (state.money > maxEnd) maxEnd = state.money;
       }
@@ -797,6 +925,10 @@ export function simulateProfileRuns(
         sumRivalMatches21d += state.rivalState.matchesPlayed;
         sumExhibitions21d += state.exhibitionState.exhibitionsHeld;
         sumSkyEvents21d += state.skyEventsSeen.length;
+        sumExamsPassed21d += Object.values(state.examState.records).filter(
+          (r) => r && r.passedDay !== null
+        ).length;
+        sumNightGuests21d += state.nightGuestState.guestsServedTotal;
         const rent21 = calculateRentDue(21, state.debt, true, state.difficultyPreset, 0);
         if (state.money >= rent21) {
           state.money -= rent21;
@@ -829,6 +961,9 @@ export function simulateProfileRuns(
     avgRivalMatches21d: Math.round((sumRivalMatches21d / runs) * 10) / 10,
     avgExhibitions21d: Math.round((sumExhibitions21d / runs) * 10) / 10,
     avgSkyEvents21d: Math.round((sumSkyEvents21d / runs) * 10) / 10,
+    avgDayEarnings14d: Math.round(sumDayEarnings14d / runs),
+    avgExamsPassed21d: Math.round((sumExamsPassed21d / runs) * 10) / 10,
+    avgNightGuests21d: Math.round((sumNightGuests21d / runs) * 10) / 10,
     minEndingMoney14d: Number.isFinite(minEnd) ? minEnd : 0,
     maxEndingMoney14d: Number.isFinite(maxEnd) ? maxEnd : 0,
   };
@@ -894,6 +1029,8 @@ export function runAllEconomySimulations(runsPerProfile = 500) {
       ahliWithin160PctOfBiasa: ahliVsBiasaRatio <= 1.6,
       styleSpreadWithin15Pct: stylesComparison.styleSpreadWithin15Pct,
       scenariosBalanced24,
+      dayEarningsBoundedWithinCap:
+        ahli.avgDayEarnings14d <= DAY_PHASE_BALANCE.dailyEarningsCap * 14,
     },
   };
 }

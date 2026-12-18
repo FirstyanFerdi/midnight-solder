@@ -51,6 +51,20 @@ Pengukuran langsung dijalankan pada keluaran `corepack.cmd pnpm run build` (`vit
   - Lazy UI: `minigames-ui` `234,80 kB` (`76,02 kB` gzip), `TechnicianBookModal` `68,18 kB` (`16,28 kB` gzip), `EvidenceBoardModal` `18,04 kB`, `PhotoModeModal` `14,94 kB`, `RivalMatchModal` `14,43 kB`, `ExhibitionModal` `9,99 kB`.
 - **Ketahanan Kuota Penyimpanan Foto (`PhotoStorage.ts`)**: payload data URL citra foto disimpan di `PHOTO_STORAGE_KEY` (`midnight_solder_photos_v1`) + cermin IndexedDB terpisah dari `STORAGE_KEY` agar save cerita tidak pernah terblokir `QuotaExceededError`, serta melindungi foto pameran lewat `featuredInExhibition` saat pemangkasan LRU.
 
+### Pembaruan Terukur Fase 13 (`v1.8`)
+- **Total direktori `dist/` (`v1.8`)**: **2.547.925 byte (~2,43 MB)** across **50** berkas (`vite v6.4.6`, build `6,86s`, `0` TypeScript error, tetap di bawah batas `< 5 MB` tanpa satu pun chunk `>= 500 kB`).
+- **Distribusi chunk utama terukur (`v1.8`)**:
+  - `index`: `155,21 kB` (`46,50 kB` gzip)
+  - `vendor-react`: `141,49 kB` (`45,67 kB` gzip)
+  - `vendor-icons`: `53,19 kB` (`10,55 kB` gzip)
+  - `store-state`: `294,40 kB` (`96,38 kB` gzip)
+  - `engines-features` (lazy/split): `327,67 kB` (`102,08 kB` gzip)
+  - `data-world`: `453,21 kB` (`133,76 kB` gzip)
+  - `data-dialogue`: `111,29 kB` (`34,75 kB` gzip)
+  - `data-letters`: `130,48 kB` (`38,47 kB` gzip)
+  - Lazy UI baru & diperluas: `minigames-ui` `244,58 kB` (`79,05 kB` gzip), `TechnicianBookModal` `78,00 kB` (`18,29 kB` gzip), `LayoutEditorModal` `24,27 kB` (`7,18 kB` gzip), `LedgerModal` `21,44 kB` (`7,08 kB` gzip), `DayPhaseView` `19,54 kB` (`6,58 kB` gzip), `ExamModal` `11,91 kB` (`3,86 kB` gzip).
+- **Kanvas Siang & Isyarat `02:00`**: `LocationSceneCanvas` dan `CounterSceneCanvas` membersihkan seluruh `requestAnimationFrame` + event listener saat unmount serta menggunakan alpha lambat ramah fotosensitif tanpa alokasi hot-path per frame.
+
 ## 2. Audit Kebocoran Memori, Canvas & Audio
 
 1. **`requestAnimationFrame` / `cancelAnimationFrame` (`src/components/**`)**:

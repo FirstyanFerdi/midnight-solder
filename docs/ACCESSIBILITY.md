@@ -1,6 +1,6 @@
-# Audit Aksesibilitas — Midnight Solder (v1.7)
+# Audit Aksesibilitas — Midnight Solder (v1.8)
 
-Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 12 (`v1.7`)** yang mencakup seluruh UI bengkel, **18 mini-game pluggable**, **Papan Bukti Kasus Misteri**, **Lomba Servis Bang Jarot**, **Mode Foto & Pameran Gang**, **8 Peristiwa Langit ramah fotosensitif**, **Buku Teknisi (`B`) dengan 5 tab baru**, serta **4 Preset Aksesibilitas 1-Klik**.
+Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 13 (`v1.8`)** yang mencakup seluruh UI bengkel, **19 mini-game pluggable** (termasuk `SCAVENGE` *Cari di Tumpukan*), **Keliling Gang (Siang Hari)**, **Mode Tata Denah (`MSROOM-`)**, **Ujian Sertifikasi Pak Haji Teguh**, **Jam Hantu Pukul `02:00` + Togel Non-Supranatural**, **Papan Bukti Kasus Misteri**, **Lomba Servis Bang Jarot**, **Mode Foto & Pameran Gang**, **Buku Teknisi (`B`) dengan 24 tab**, serta **4 Preset Aksesibilitas 1-Klik**.
 
 ## Ringkasan Daftar Periksa Inti
 
@@ -41,3 +41,7 @@ Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 12 (`v1.7`)*
   - **`EvidenceBoardModal`**: navigasi penuh keyboard (`Panah`, `P` pin/tanda, `X` eliminasi, `1–5` ganti alat penyelidikan); setiap penguat/pelemah/eliminasi hipotesis menampilkan ikon + teks non-warna, disertai transkrip teks untuk *Pustaka Bunyi & Bau* (`audioMatchedId`).
   - **`PhotoModeModal` & `ExhibitionModal`**: kontrol sudut/filter/bingkai/stiker beroperasi penuh lewat keyboard, setiap foto otomatis memiliki deskripsi teks `ariaDescription` yang deskriptif, tombol kilat diganti kedip/glow halus tanpa flash tajam saat `reduceMotion` atau `photosLowFlashMode` aktif, serta unduh PNG lokal via `canvas.toBlob`.
   - **Peristiwa Langit & `BREW`**: 8 Peristiwa Langit dirender sebagai lapisan statis ber-alpha rendah tanpa kilatan tajam di `CounterSceneCanvas`; modul ke-18 `BREW` mendukung `Arrow`/`WASD` + `Space`/`Enter` + tombol *Lewati* tanpa penalti, dan *Baut Berkembang* beroperasi via tombol ARIA tanpa timer paksa.
+- **Fase 13 (`v1.8`) — Siang Hari, Mode Tata, Sertifikasi & Jam 02:00**:
+  - **`DayPhaseView` & `ScavengeGame`**: seluruh 9 simpul lokasi dan 8 aktivitas siang dapat dipilih via keyboard (`Tab`/`Enter`), dilengkapi tombol bypassing **"Langsung ke Sore"** kapan saja, sedangkan `SCAVENGE` menampilkan penanda panas-dingin berbasis teks/bilah (`[bip cepat/sedang/pelan]`) + suara + dukungan `Arrow`/`WASD`/`Space`/`Q`/`E`.
+  - **`LayoutEditorModal`**: setiap petak ruang memiliki sel fokus penuh via `Panah` + `Enter` taruh + `R` putar + `Delete` hapus (bukan seret mouse saja), indikator status sinergi memakai teks + label jelas di *"Kenapa bonus ini?"*, serta validator BFS mencegah jalur terblokir dengan pesan eksplisit.
+  - **`ExamModal` & Jam Hantu `02:00`**: Ujian dilengkapi mode **Ujian Ramah (Boleh Assist)** & **Latihan Ujian** gratis, isyarat pukul `02:00` di Konter bersifat statis saat `reduceMotion` aktif (bebas kilatan berbahaya + banner `aria-live`), seluruh 10 mutator 02:00 langsung nonaktif ketika Assist/Zen aktif (`KABUT` mati di Kontras Tinggi), serta togel `noSupernatural` teruji bersih dari kata mistis.
