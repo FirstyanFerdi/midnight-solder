@@ -82,6 +82,11 @@ const MorningPrepModal = lazy(() =>
     default: m.MorningPrepModal,
   }))
 );
+const DayPhaseView = lazy(() =>
+  import('./components/day/DayPhaseView').then((m) => ({
+    default: m.DayPhaseView,
+  }))
+);
 const PracticeRoomModal = lazy(() =>
   import('./components/shop/PracticeRoomModal').then((m) => ({
     default: m.PracticeRoomModal,
@@ -786,7 +791,19 @@ export function App() {
         </ViewErrorBoundary>
       )}
 
-      {(phase === 'DAY_PHASE' || phase === 'MORNING_PREP') && (
+      {phase === 'DAY_PHASE' && (
+        <ViewErrorBoundary
+          viewName="DAY_PHASE"
+          onRecoverToMenu={() => useGameStore.getState().skipDayPhaseToMorningPrep()}
+        >
+          <Suspense fallback={null}>
+            <DayPhaseView />
+          </Suspense>
+          <StorySceneOverlay />
+        </ViewErrorBoundary>
+      )}
+
+      {phase === 'MORNING_PREP' && (
         <ViewErrorBoundary
           viewName="MORNING_PREP"
           onRecoverToMenu={() => useGameStore.getState().saveAndExitToTitle()}

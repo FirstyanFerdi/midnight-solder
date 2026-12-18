@@ -1,5 +1,6 @@
 import { Suspense, lazy, useState } from 'react';
-import { Award, ClipboardList, CloudLightning, Coffee, Layers, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
+import { Award, ClipboardList, CloudLightning, Coffee, Compass, Layers, Newspaper, Power, Recycle, Sparkles } from 'lucide-react';
+import { DAY_PHASE_BALANCE } from '../../data/balance';
 import { BrewMiniGameDef } from '../minigames/BrewGame';
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
 import { BREW_RECIPES } from '../../engine/games/BrewEngine';
@@ -135,6 +136,10 @@ export function MorningPrepModal() {
   const photoCount = useGameStore((s) => s.photoAlbum.length);
   const brewState = useGameStore((s) => s.brewState);
   const completeBrewSession = useGameStore((s) => s.completeBrewSession);
+  const dayPhase = useGameStore((s) => s.dayPhase);
+  const reenterDayPhaseFromMorningPrep = useGameStore(
+    (s) => s.reenterDayPhaseFromMorningPrep
+  );
 
   const noteIndex = Math.min(day - 1, ID_STRINGS.prep.bulletinNotes.length - 1);
   const bulletinText = ID_STRINGS.prep.bulletinNotes[noteIndex] ?? ID_STRINGS.prep.bulletinNotes[0];
@@ -188,8 +193,23 @@ export function MorningPrepModal() {
         {/* Kiri: Koran/Catatan Tempel + Pasar Loak + Order Titipan + Sakelar Buka */}
         <div className="space-y-3.5">
           <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-4 sm:p-5 space-y-3">
-            <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
-              {ID_STRINGS.prep.heading}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
+                {ID_STRINGS.prep.heading}
+              </div>
+              {day >= DAY_PHASE_BALANCE.unlockDay &&
+                settings.showDaytime !== false &&
+                !dailyShiftState?.active &&
+                dayPhase.slotsUsed < dayPhase.slotsMax && (
+                  <button
+                    type="button"
+                    onClick={reenterDayPhaseFromMorningPrep}
+                    className="px-2 py-1 rounded bg-[#1A3B3A] border border-[#4EF0D0]/50 text-[#4EF0D0] text-[10px] font-mono inline-flex items-center gap-1 hover:border-[#F5A623]"
+                  >
+                    <Compass className="w-3 h-3" aria-hidden="true" />
+                    <span>Keliling Siang ({dayPhase.slotsMax - dayPhase.slotsUsed} slot)</span>
+                  </button>
+                )}
             </div>
 
             <div className="rounded-lg bg-[#F5D67B] text-[#1D1B16] p-3.5 shadow border-l-4 border-[#B88218] space-y-2">

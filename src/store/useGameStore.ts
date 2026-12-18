@@ -5,6 +5,7 @@ import {
   COMMISSION_BALANCE,
   CRAFTING_BALANCE,
   DAILY_SHIFT_BALANCE,
+  DAY_PHASE_BALANCE,
   DEFAULT_KEYBINDINGS,
   DIFFICULTY_PRESETS,
   ECONOMY_BALANCE,
@@ -43,6 +44,11 @@ import {
   LEGACY_DECOR_TO_FURNITURE_ID,
   LEGACY_UPGRADE_TO_FURNITURE_ID,
 } from '../data/furniture';
+import {
+  buildDaySummaryLog,
+  initializeDayPhaseForDay,
+  visitDayLocation,
+} from '../engine/DayPhaseEngine';
 import {
   applyPresetToOwnedLayout,
   autoArrangeLayout,
@@ -355,6 +361,7 @@ import {
   CommissionDesignDraft,
   CommissionOrder,
   CustomMixtape,
+  DayLocationId,
   DecorSlot,
   DiagnosticGuessCategory,
   DifficultyPreset,
@@ -766,6 +773,10 @@ export interface GameActions {
   saveLayoutToSlot: (slotIndex: number, name: string) => boolean;
   loadLayoutFromSlot: (slotIndex: number) => boolean;
   importLayoutShareCode: (code: string) => { ok: boolean; message: string };
+  // Fase 13: Fase Siang (Keliling Gang)
+  visitDayNode: (locationId: DayLocationId) => boolean;
+  skipDayPhaseToMorningPrep: () => void;
+  reenterDayPhaseFromMorningPrep: () => void;
 }
 
 export type GameStore = GameState & GameActions;
@@ -5271,10 +5282,25 @@ export const useGameStore = create<GameStore>()(
           mailEvalSnapshot,
           LETTERS_BY_ID
         );
+        const nextDayPhase = initializeDayPhaseForDay({
+          day: nextDay,
+          seed: state.seed,
+          nightWeather: effectiveWeather,
+          level: state.level,
+          ambienceScore: state.ambienceScore,
+          ladderPoints: state.ladderPoints,
+          prevDayPhase: state.dayPhase,
+        });
+        const enterDayPhase =
+          nextDay >= DAY_PHASE_BALANCE.unlockDay &&
+          state.settings.showDaytime !== false &&
+          !state.dailyShiftState?.active &&
+          !state.activeScenarioRunId;
 
         set((s) => ({
           day: nextDay,
-          phase: 'MORNING_PREP',
+          phase: enterDayPhase ? 'DAY_PHASE' : 'MORNING_PREP',
+          dayPhase: nextDayPhase,
           viewMode: 'COUNTER',
           nightSubState: 'COUNTER_IDLE',
           clockMinutes: 0,
@@ -8818,6 +8844,59 @@ export const useGameStore = create<GameStore>()(
             : `Kode denah berhasil diimpor (${sanitized.length} furnitur dipasang)!`;
         get().pushFeedback(msg, 'success');
         return { ok: true, message: msg };
+      },
+
+      visitDayNode: (locationId) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (state.phase !== 'DAY_PHASE') return false;
+        const res = visitDayLocation(state.dayPhase, locationId, {
+          seasonActive: Boolean(state.seasonsProgress.activeSeasonId),
+          endlessMode: state.endlessMode,
+        });
+        if (!res.ok) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback(res.reason ?? 'Lokasi tidak dapat dikunjungi saat ini.', 'warn');
+          return false;
+        }
+        SoundEngine.playSwitchClick();
+        set({ dayPhase: res.nextDayPhase });
+        return true;
+      },
+
+      skipDayPhaseToMorningPrep: () => {
+        SoundEngine.unlock();
+        SoundEngine.playSwitchClick();
+        set((s) => {
+          const summary =
+            s.dayPhase.slotsUsed > 0 || s.dayPhase.visitedLocationIds.length > 0
+              ? buildDaySummaryLog(s.dayPhase)
+              : s.dayPhase.lastCompletedDayLog;
+          return {
+            phase: 'MORNING_PREP',
+            dayPhase: {
+              ...s.dayPhase,
+              lastCompletedDayLog: summary,
+            },
+          };
+        });
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      reenterDayPhaseFromMorningPrep: () => {
+        SoundEngine.unlock();
+        const state = get();
+        if (
+          state.phase !== 'MORNING_PREP' ||
+          state.day < DAY_PHASE_BALANCE.unlockDay ||
+          state.settings.showDaytime === false ||
+          state.dailyShiftState?.active ||
+          state.activeScenarioRunId
+        ) {
+          return;
+        }
+        SoundEngine.playSwitchClick();
+        set({ phase: 'DAY_PHASE' });
       },
     }),
     {
