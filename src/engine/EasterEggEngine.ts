@@ -70,7 +70,10 @@ export function evaluatePassiveEasterEggs(
     | 'lastOrderCleanliness'
     | 'toolLoadouts'
     | 'tapeGiftHistory'
-  >,
+  > & {
+    examState?: GameState['examState'];
+    layout?: GameState['layout'];
+  },
   extra?: {
     lastQualityScore?: number;
     toolCustomName?: string;
@@ -171,6 +174,26 @@ export function evaluatePassiveEasterEggs(
 
   // 14. Koleksi >= 6 kartu pos di Kotak Surat
   grantIf('egg_kolektor_kartu_pos', state.postcardsCollected.length >= 6);
+
+  // 15. Pak Haji Teguh babak 1+ & >= 2 sertifikat ujian
+  grantIf(
+    'egg_teguh_rapi',
+    (state.examState?.teguhArcStage ?? 0) >= 1 &&
+      (state.examState?.unlockedCertificates?.length ?? 0) >= 2
+  );
+
+  // 16. Baut + minimal 8 furnitur tertata di Mode Tata
+  grantIf(
+    'egg_baut_denah_hangat',
+    state.ownedUpgrades.includes('kucing_baut') &&
+      (state.layout?.placements?.length ?? 0) >= 8
+  );
+
+  // 17. Putar kaset Jam 2 Pagi lewat 02:00
+  grantIf(
+    'egg_jam_dua_kaset',
+    state.selectedTrack === 'jam_2_pagi' && state.clockMinutes >= 300
+  );
 
   if (newlyFoundIds.length === 0) {
     return {

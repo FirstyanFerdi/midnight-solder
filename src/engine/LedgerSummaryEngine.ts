@@ -110,6 +110,9 @@ export function buildTomorrowTeaser(input: {
   lastCaseOfferDay?: number;
   pendingExhibitionShow?: boolean;
   rivalIntroduced?: boolean;
+  ambienceScore?: number;
+  eligibleExamName?: string | null;
+  dayPhaseEnabled?: boolean;
 }): string {
   const tomorrow = input.day + 1;
   const weather = getWeatherForDay(
@@ -142,6 +145,14 @@ export function buildTomorrowTeaser(input: {
   }
   if (weekend && (tomorrow >= 7 || input.endlessMode) && input.rivalIntroduced) {
     extraTeasers.push('Bang Jarot biasanya memanaskan solder untuk Lomba Servis Malam Minggu.');
+  }
+  if (input.eligibleExamName) {
+    extraTeasers.push(`Pak Haji Teguh menunggu kesediaanmu di meja ${input.eligibleExamName} (opsional).`);
+  }
+  if (tomorrow >= 9 && (input.ambienceScore ?? 0) >= 50 && !weekend) {
+    extraTeasers.push('Suasana toko sudah hangat: pintu tetap ramah bagi kunjungan larut pukul 02:00.');
+  } else if (input.dayPhaseEnabled !== false && tomorrow >= 2) {
+    extraTeasers.push('Keliling Gang siap dikunjungi siang hari atau dilewati kapan saja.');
   }
   const fase12Suffix = extraTeasers.length > 0 ? ` ${extraTeasers.join(' ')}` : '';
 

@@ -554,6 +554,37 @@ export const TECHNIQUES_CATALOG: readonly TechniqueDefinition[] = [
     tradeOffText: 'Zona suhu ideal menyempit -12%',
     modifiers: { xpMultiplier: 1.16, goldZoneWidthScale: 0.88 },
   },
+  // Fase 13: 3 Teknik seimbang untuk modul ke-19 SCAVENGE ("Cari di Tumpukan")
+  {
+    id: 'tech_scavenge_magnet_lebar',
+    moduleType: 'SCAVENGE',
+    name: 'Sapuan Magnet Lebar',
+    requiredRank: 1,
+    description: 'Memperlebar radius pemindai agar benda tersembunyi lebih mudah terasa.',
+    upsideText: 'Radius sapuan efektif +16%',
+    tradeOffText: 'XP modul -10%',
+    modifiers: { xpMultiplier: 0.9, goldZoneWidthScale: 1.16 },
+  },
+  {
+    id: 'tech_scavenge_detektor_cepat',
+    moduleType: 'SCAVENGE',
+    name: 'Ujung Tarik Kilat',
+    requiredRank: 2,
+    description: 'Mengandalkan deteksi sempit demi tarikan cepat dan poin keahlian lebih tinggi.',
+    upsideText: 'XP modul +16% & respons cepat +18%',
+    tradeOffText: 'Lebar target presisi -12%',
+    modifiers: { xpMultiplier: 1.16, speedScale: 1.18, goldZoneWidthScale: 0.88 },
+  },
+  {
+    id: 'tech_scavenge_hati_hati',
+    moduleType: 'SCAVENGE',
+    name: 'Sortir Halus Tumpukan',
+    requiredRank: 3,
+    description: 'Mengurangi risiko komponen rapuh tergores saat mengorek bagian dasar.',
+    upsideText: 'Toleransi jarak tarik +14% & tanpa getar',
+    tradeOffText: 'Kecepatan gerak -12%',
+    modifiers: { xpMultiplier: 1.0, speedScale: 0.88, goldZoneWidthScale: 1.14 },
+  },
 ];
 
 export const TECHNIQUES_BY_ID: Record<string, TechniqueDefinition> = Object.fromEntries(
@@ -654,6 +685,14 @@ export const SECRET_VARIANTS: readonly SecretVariantDefinition[] = [
     variantId: 'FREKUENSI_TENGAH_MALAM',
     label: 'Frekuensi Tengah Malam',
     hint: 'Capai Peringkat 3 Cari Stasiun & 5x Flawless.',
+    minMasteryRank: 3,
+    minFlawlessCount: 5,
+  },
+  {
+    moduleType: 'SCAVENGE',
+    variantId: 'JEJAK_TERTIMBUN',
+    label: 'Jejak Tertimbun Pagi',
+    hint: 'Capai Peringkat 3 Cari di Tumpukan & 5x Flawless.',
     minMasteryRank: 3,
     minFlawlessCount: 5,
   },

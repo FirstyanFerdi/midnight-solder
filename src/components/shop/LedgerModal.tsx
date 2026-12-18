@@ -91,6 +91,11 @@ export function LedgerModal() {
   const skyEventsSeen = useGameStore((s) => s.skyEventsSeen);
   const brewState = useGameStore((s) => s.brewState);
   const bautEvolution = useGameStore((s) => s.bautEvolution);
+  const dayPhaseState = useGameStore((s) => s.dayPhase);
+  const layout = useGameStore((s) => s.layout);
+  const examState = useGameStore((s) => s.examState);
+  const nightGuestState = useGameStore((s) => s.nightGuestState);
+  const showDaytime = useGameStore((s) => s.settings.showDaytime !== false);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const skipAnimations = useGameStore((s) => Boolean(s.settings.skipAnimations));
 
@@ -196,6 +201,9 @@ export function LedgerModal() {
     lastCaseOfferDay,
     pendingExhibitionShow: exhibitionState.pendingFreeShow,
     rivalIntroduced: rivalState.introduced,
+    ambienceScore,
+    dayPhaseEnabled: showDaytime,
+    eligibleExamName: !examState.records.DASAR && level >= 3 ? 'Ujian Dasar' : null,
   });
   const activeHeirloomCountText =
     activeHeirloomIds.length > 0
@@ -425,6 +433,18 @@ export function LedgerModal() {
                 </span>
                 <span>
                   Baut: {bautEvolution.personality} · Kostum {bautEvolution.unlockedCostumes.length}/16 · Trik {bautEvolution.unlockedTricks.length}/10{bautEvolution.kittenPresentTonight ? ' · +Kecil' : ''}
+                </span>
+                <span>
+                  Siang Gang: {dayPhaseState.slotsUsed}/{dayPhaseState.slotsMax} slot · {dayPhaseState.visitedLocationIds.length}/9 lokasi · {dayPhaseState.deliveriesTotal} antar
+                </span>
+                <span>
+                  Denah Bengkel: {layout.placements.length} furnitur · {layout.unlockedRooms.length}/4 ruang · {layout.activeSynergyIdsSeen.length} sinergi
+                </span>
+                <span>
+                  Sertifikasi: {examState.highestTitle ?? 'Belum Ada'} ({examState.unlockedCertificates.length}/5 piagam)
+                </span>
+                <span>
+                  Tamu 02:00: {nightGuestState.guestsServedTotal} layanan · {nightGuestState.arsipSeberangUnlocked.length}/26 Arsip
                 </span>
               </div>
             </div>

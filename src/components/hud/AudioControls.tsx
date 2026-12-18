@@ -214,7 +214,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
         </div>
 
         <div className="mt-4 space-y-4 overflow-y-auto pr-1 flex-1">
-          {sectionVisible('GAMEPLAY', 'zen mode kualitas grafis film grain fitur bertahap tampilkan semua rekomendasi buku teknisi tanpa unsur supranatural jam hantu') && (
+          {sectionVisible('GAMEPLAY', 'zen mode kualitas grafis film grain fitur bertahap tampilkan semua rekomendasi buku teknisi tanpa unsur supranatural jam hantu siang keliling gang ujian ramah assist') && (
             <>
               <div className="rounded-lg border border-[#4EF0D0]/30 bg-[#12192B] p-3 space-y-2.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
@@ -362,6 +362,40 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                   type="checkbox"
                   checked={Boolean(settings.noSupernatural)}
                   onChange={(e) => updateSettings({ noSupernatural: e.target.checked })}
+                  className="mt-1 h-4 w-4 accent-[#4EF0D0]"
+                />
+              </label>
+
+              <label className="flex items-start justify-between gap-4 cursor-pointer">
+                <div>
+                  <div className="font-semibold text-xs text-[#EAE4D3]">
+                    Tampilkan Fase Siang ("Keliling Gang")
+                  </div>
+                  <div className="text-[11px] text-[#EAE4D3]/70">
+                    Buka peta gang siang hari sebelum Persiapan Sore (boleh dilewati kapan saja dengan 1 klik).
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.showDaytime !== false}
+                  onChange={(e) => updateSettings({ showDaytime: e.target.checked })}
+                  className="mt-1 h-4 w-4 accent-[#F5A623]"
+                />
+              </label>
+
+              <label className="flex items-start justify-between gap-4 cursor-pointer">
+                <div>
+                  <div className="font-semibold text-xs text-[#EAE4D3]">
+                    Mode Ujian Ramah (Boleh Assist)
+                  </div>
+                  <div className="text-[11px] text-[#EAE4D3]/70">
+                    Mengizinkan bantuan Assist saat mengikuti Ujian Sertifikasi Pak Teguh dengan bobot nilai disesuaikan.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.examFriendlyMode)}
+                  onChange={(e) => updateSettings({ examFriendlyMode: e.target.checked })}
                   className="mt-1 h-4 w-4 accent-[#4EF0D0]"
                 />
               </label>

@@ -62,8 +62,8 @@ describe('Fase 11 M7: Shift Mingguan (MSW-), 14 Easter Egg & Lencana Baru', () =
   it('katalog 14 Rahasia Gang valid dan seluruh 14 pemicu Easter Egg dapat dibuka tanpa penalti', () => {
     const val = validateEasterEggsCatalog();
     expect(val.valid, val.errors.join('\n')).toBe(true);
-    expect(EASTER_EGGS_CATALOG).toHaveLength(14);
-    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(136);
+    expect(EASTER_EGGS_CATALOG.length).toBeGreaterThanOrEqual(17);
+    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(200);
 
     const base = createInitialGameState(9911);
 
@@ -284,7 +284,7 @@ describe('Fase 11 M7: Shift Mingguan (MSW-), 14 Easter Egg & Lencana Baru', () =
       fase10Summary: { weeklyShiftsCount: number; easterEggsCount: number };
       moduleTelemetrySummary: Record<string, { attempts: number; avgDurationSec: number }>;
     };
-    expect(tel.version).toBe('1.7.0');
+    expect(tel.version).toBe('1.8.0');
     expect(tel.anonymousLocalOnly).toBe(true);
     expect(tel.fase10Summary.weeklyShiftsCount).toBe(1);
     expect(tel.moduleTelemetrySummary.SOLDERING).toEqual({

@@ -244,7 +244,7 @@ describe('Paket Pemanis I: 8 Peristiwa Langit (M9)', () => {
     expect(t2.focusReward).toBe(0);
   });
 
-  it('menghubungkan seduhan_cermat ke BrewEngine, Telemetri v1.7.0, dan Teaser Rekap Malam', () => {
+  it('menghubungkan seduhan_cermat ke BrewEngine, Telemetri v1.8.0, dan Teaser Rekap Malam', () => {
     const baseBuff = buildBrewBuffEffect('KOPI_TUBRUK', 92, 0);
     const skilledBuff = buildBrewBuffEffect('KOPI_TUBRUK', 92, 3);
     expect(skilledBuff.patienceBonus).toBeGreaterThan(baseBuff.patienceBonus);
@@ -270,11 +270,11 @@ describe('Paket Pemanis I: 8 Peristiwa Langit (M9)', () => {
       fase12Summary: { detectiveRank: number; bautPersonality: string } | null;
     };
     expect(parsed.app).toBe('Midnight Solder');
-    expect(parsed.version).toBe('1.7.0');
+    expect(parsed.version).toBe('1.8.0');
     expect(parsed.fase12Summary?.detectiveRank).toBe(1);
     expect(parsed.fase12Summary?.bautPersonality).toBeTruthy();
 
     const rawDirect = JSON.parse(serializeTelemetryLogs([])) as { version: string };
-    expect(rawDirect.version).toBe('1.7.0');
+    expect(rawDirect.version).toBe('1.8.0');
   });
 });

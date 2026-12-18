@@ -120,6 +120,30 @@ export const EASTER_EGGS_CATALOG: readonly EasterEggDefinition[] = [
     discoveryText: 'Kartu pos kertas selalu kalah cepat dibanding pesan singkat, tapi jauh lebih lama dikenang.',
     ladderBonus: 5,
   },
+  {
+    id: 'egg_teguh_rapi',
+    title: 'Meja Rapi Dewan Penguji',
+    subject: 'TOKO',
+    clueText: 'Tamatkan dialog babak pertama Pak Haji Teguh sambil mengantongi minimal 2 piagam ujian.',
+    discoveryText: 'Pak Haji Teguh diam-diam mencatat sudut meja kerjamu yang bersih sebagai contoh untuk peserta baru.',
+    ladderBonus: 5,
+  },
+  {
+    id: 'egg_baut_denah_hangat',
+    title: 'Sudut Favorit Kucing Baut',
+    subject: 'BAUT',
+    clueText: 'Tata minimal 8 furnitur di Mode Tata saat Baut sudah menetap di bengkel.',
+    discoveryText: 'Begitu rak dan kursi tertata rapi, Baut memilih sendiri titik paling empuk dekat sumber hangat.',
+    ladderBonus: 5,
+  },
+  {
+    id: 'egg_jam_dua_kaset',
+    title: 'Nada Tepat Pukul Dua',
+    subject: 'RADIO',
+    clueText: 'Putar kaset khusus "Jam 2 Pagi" ketika jam dinding toko melewati 02:00.',
+    discoveryText: 'Lagu G Dorian lembut berpadu dengan langkah tamu larut malam terasa seperti penutup shift yang pas.',
+    ladderBonus: 5,
+  },
 ];
 
 export const EASTER_EGGS_BY_ID: Record<string, EasterEggDefinition> =

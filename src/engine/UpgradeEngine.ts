@@ -80,6 +80,7 @@ export interface EffectiveStats {
   styleXpBonusMultiplier: number;
   solderSpeedMultiplier: number;
   styleStartingFocusBonus: number;
+  scavengePrecisionBonus: number;
 }
 
 /**
@@ -284,6 +285,15 @@ export function getEffectiveStats(
       Math.round((1 + styleMods.solderSpeedScaleDelta) * 1000) / 1000
     ),
     styleStartingFocusBonus: styleMods.startingFocusDelta,
+    scavengePrecisionBonus: Math.min(
+      0.18,
+      Math.round(
+        (rank('kuas_lembut') * 0.03 +
+          rank('mata_elang') * 0.03 +
+          layoutPartSpeedBonus * 0.5) *
+          1000
+      ) / 1000
+    ),
   };
 }
 

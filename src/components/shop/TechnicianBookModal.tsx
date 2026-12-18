@@ -36,20 +36,30 @@ import { POSTCARD_TEMPLATES } from '../../art/sprites/postcardSprites';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../../data/customers';
 import { MICRO_STORIES } from '../../data/dialogue/microStories';
 import { FeatureId } from '../../data/featureUnlocks';
+import { DAY_EVENTS } from '../../data/dayEvents';
+import { DAY_LOCATIONS } from '../../data/dayLocations';
 import { EASTER_EGGS_CATALOG } from '../../data/easterEggs';
+import { EXAM_CATALOG } from '../../data/exams';
+import { FURNITURE_CATALOG } from '../../data/furniture';
 import { HEIRLOOMS_CATALOG } from '../../data/heirlooms';
 import { LETTERS_BY_ID, LETTERS_CATALOG } from '../../data/letters';
+import { MEMORIES_BY_ID } from '../../data/memories';
 import { NIGHT_EVENTS } from '../../data/nightEvents';
+import { NIGHT_GUESTS_CATALOG } from '../../data/nightGuests';
 import { MYSTERY_CASES_BY_ID, MYSTERY_CASES_CATALOG } from '../../data/cases';
 import { EXHIBITION_RIBBON_META } from '../../data/exhibitionTaste';
 import { SKY_EVENTS_CATALOG } from '../../data/skyEvents';
+import { SYNERGY_RULES } from '../../data/synergies';
 import { SCENARIOS_CATALOG } from '../../data/scenarios';
+import { TEGUH_EXAM_COMMENTS } from '../../data/teguhComments';
 import { LADDER_RANKS } from '../../data/targets';
 import { FLEA_STALL_META, FLEA_VENDORS } from '../../data/vendors';
 import { getDetectiveRankTitle } from '../../engine/CaseEngine';
 import { getFeatureLockHint, isFeatureUnlocked } from '../../engine/FeatureUnlockEngine';
 import { computeHeirloomPassiveFocusBonus } from '../../engine/HeirloomEngine';
+import { evaluateLayoutSynergies, WORKSHOP_ROOMS } from '../../engine/LayoutEngine';
 import { TECHNICIAN_TIPS, TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
+import { getNightGuestDisplayCopy } from '../../engine/NightGuestEngine';
 import { loadPhotoBlob } from '../../engine/PhotoStorage';
 import {
   PHOTO_ANGLE_LABELS,
@@ -95,7 +105,11 @@ export type TechnicianBookTab =
   | 'RIVAL'
   | 'EXHIBITION'
   | 'PHOTOS'
-  | 'SKY';
+  | 'SKY'
+  | 'DAY_PHASE'
+  | 'LAYOUT'
+  | 'EXAMS'
+  | 'NIGHT_GUESTS';
 
 export type TechnicianBookCategory = 'ALL' | 'TARGET' | 'PEOPLE' | 'COLLECTION' | 'MODES';
 
@@ -119,11 +133,15 @@ const BOOK_TABS: readonly TabMeta[] = [
   { id: 'PHOTOS', label: 'Album Foto', category: 'COLLECTION', requiresFeature: 'PHOTO_MODE', icon: ImageIcon },
   { id: 'SKY', label: 'Pengamat Langit', category: 'COLLECTION', icon: Moon },
   { id: 'CASES', label: 'Berkas Gang', category: 'PEOPLE', requiresFeature: 'MYSTERY_CASES', icon: FileSearch },
+  { id: 'DAY_PHASE', label: 'Siang', category: 'PEOPLE', requiresFeature: 'DAY_PHASE', icon: Compass },
+  { id: 'NIGHT_GUESTS', label: 'Seberang', category: 'PEOPLE', requiresFeature: 'NIGHT_GUESTS', icon: Moon },
   { id: 'LETTERS', label: 'Surat', category: 'PEOPLE', requiresFeature: 'MAILBOX', icon: Mail },
   { id: 'EVENTS', label: 'Buku Gang', category: 'PEOPLE', requiresFeature: 'NIGHT_EVENTS', icon: Bell },
   { id: 'GANG_MAP', label: 'Peta Gang', category: 'PEOPLE', requiresFeature: 'NEIGHBORHOOD_MAP', icon: MapPin },
   { id: 'VENDORS', label: 'Pedagang', category: 'PEOPLE', requiresFeature: 'FLEA_MARKET', icon: Store },
+  { id: 'LAYOUT', label: 'Denah', category: 'COLLECTION', requiresFeature: 'WORKSHOP_LAYOUT', icon: Store },
   { id: 'TIPS', label: 'Catatan Modul', category: 'MODES', icon: Wrench },
+  { id: 'EXAMS', label: 'Sertifikasi', category: 'MODES', requiresFeature: 'CERTIFICATION_EXAM', icon: Award },
   { id: 'RIVAL', label: 'Rivalitas', category: 'MODES', requiresFeature: 'RIVAL_MATCH', icon: Swords },
   { id: 'RECORDS', label: 'Rekor & Hantu', category: 'MODES', icon: Trophy },
   { id: 'ACHIEVEMENTS', label: 'Lencana & Stats', category: 'MODES', icon: Award },
@@ -194,6 +212,9 @@ export function TechnicianBookModal({
   const photoAlbum = useGameStore((s) => s.photoAlbum);
   const skyEventsSeen = useGameStore((s) => s.skyEventsSeen);
   const examState = useGameStore((s) => s.examState);
+  const dayPhaseState = useGameStore((s) => s.dayPhase);
+  const layout = useGameStore((s) => s.layout);
+  const nightGuestState = useGameStore((s) => s.nightGuestState);
 
   const refreshTargetBoardOffers = useGameStore((s) => s.refreshTargetBoardOffers);
   const acceptTargetOffer = useGameStore((s) => s.acceptTargetOffer);
@@ -456,7 +477,8 @@ export function TechnicianBookModal({
               const showDot =
                 (t.id === 'TARGETS' && hasClaimableTarget) ||
                 (t.id === 'LETTERS' && hasUnreadLetters) ||
-                (t.id === 'CASES' && activeCases.length > 0);
+                (t.id === 'CASES' && activeCases.length > 0) ||
+                (t.id === 'NIGHT_GUESTS' && nightGuestState.activeGuestCueActive);
               const active = tab === t.id;
               return (
                 <button
@@ -1151,6 +1173,276 @@ export function TechnicianBookModal({
                             Baut: {ev.bautReaction}
                           </div>
                         )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {tab === 'DAY_PHASE' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <div>
+                    <div className="text-[#F5A623] font-bold">
+                      Keliling Gang · Fase Siang Hari
+                    </div>
+                    <div className="text-[#EAE4D3]/75">
+                      Slot hari ini: {dayPhaseState.slotsUsed}/{dayPhaseState.slotsMax} · Cuaca: {dayPhaseState.weather} · Antar Titip: {dayPhaseState.deliveriesTotal} · Bantu Tetangga: {dayPhaseState.neighborHelpsTotal}
+                    </div>
+                  </div>
+                  <div className="text-[#4EF0D0] font-bold">
+                    Simpul Dikunjungi: {dayPhaseState.visitedLocationIds.length}/{DAY_LOCATIONS.length} · Kejadian: {dayPhaseState.dayEventsSeenHistory.length}/{DAY_EVENTS.length}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {DAY_LOCATIONS.filter(
+                    (loc) =>
+                      !qLower ||
+                      `${loc.name} ${loc.subtitle} ${loc.description}`.toLowerCase().includes(qLower)
+                  ).map((loc) => {
+                    const visited = dayPhaseState.visitedLocationIds.includes(loc.id);
+                    const locEventsSeen = DAY_EVENTS.filter(
+                      (ev) => ev.locationId === loc.id && dayPhaseState.dayEventsSeenHistory.includes(ev.id)
+                    ).length;
+                    const locEventsTotal = DAY_EVENTS.filter((ev) => ev.locationId === loc.id).length;
+                    return (
+                      <div
+                        key={loc.id}
+                        className={`rounded-lg border p-3.5 space-y-1.5 ${
+                          visited
+                            ? 'bg-[#161B2C] border-[#4EF0D0]/45'
+                            : 'bg-[#0F1423] border-[#EAE4D3]/15 opacity-80'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-[#F5A623]">{loc.name}</span>
+                          <span className="text-[11px] font-mono text-[#4EF0D0]">
+                            {visited ? 'Pernah Mampir' : 'Belum Dikunjungi'}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-mono text-[#EAE4D3]/60">{loc.subtitle}</div>
+                        <p className="text-xs text-[#EAE4D3]/85 leading-relaxed">{loc.description}</p>
+                        <div className="text-[11px] font-mono text-[#EAE4D3]/70 pt-1 border-t border-[#EAE4D3]/10">
+                          Aktivitas: {loc.activities.join(', ')} · Kejadian {locEventsSeen}/{locEventsTotal}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {tab === 'LAYOUT' && (() => {
+              const activeSynergies = evaluateLayoutSynergies(layout.placements);
+              return (
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                    <div>
+                      <div className="text-[#F5A623] font-bold">
+                        Denah &amp; Tata Ruang Bengkel
+                      </div>
+                      <div className="text-[#EAE4D3]/75">
+                        Furnitur Dimiliki: {layout.ownedFurnitureIds.length}/{FURNITURE_CATALOG.length} · Terpasang: {layout.placements.length} · Impor MSROOM-: {layout.shareImportCount}
+                      </div>
+                    </div>
+                    <div className="text-[#4EF0D0] font-bold">
+                      Zona Terbuka: {layout.unlockedRooms.length}/4 · Sinergi Aktif: {activeSynergies.activeSynergies.length}/14
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {Object.values(WORKSHOP_ROOMS).map((room) => {
+                      const unlocked = layout.unlockedRooms.includes(room.id);
+                      const countInRoom = layout.placements.filter((p) => p.roomId === room.id).length;
+                      return (
+                        <div
+                          key={room.id}
+                          className={`rounded-lg border p-2.5 text-xs font-mono ${
+                            unlocked
+                              ? 'bg-[#161B2C] border-[#4EF0D0]/45'
+                              : 'bg-[#0F1423] border-[#EAE4D3]/15 opacity-60'
+                          }`}
+                        >
+                          <div className="font-bold text-[#F5A623]">{room.name}</div>
+                          <div className="text-[11px] text-[#EAE4D3]/75">
+                            {room.width}×{room.height} · {unlocked ? `${countInRoom} item` : 'Terkunci'}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
+                      Katalog 14 Sinergi Adjacency ({layout.activeSynergyIdsSeen.length}/14 ditemukan)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {SYNERGY_RULES.filter(
+                        (syn) =>
+                          !qLower ||
+                          `${syn.name} ${syn.description} ${syn.effectLabel}`.toLowerCase().includes(qLower)
+                      ).map((syn) => {
+                        const isLive = activeSynergies.activeSynergies.some((a) => a.ruleId === syn.id);
+                        const everSeen = layout.activeSynergyIdsSeen.includes(syn.id);
+                        return (
+                          <div
+                            key={syn.id}
+                            className={`rounded-lg border p-3 text-xs space-y-1 ${
+                              isLive
+                                ? 'bg-[#14292E] border-[#4EF0D0]/70'
+                                : everSeen
+                                  ? 'bg-[#161B2C] border-[#F5A623]/40'
+                                  : 'bg-[#0F1423] border-[#EAE4D3]/15 opacity-75'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 font-mono">
+                              <span className="font-bold text-[#F5A623]">{syn.name}</span>
+                              <span className="text-[10px] text-[#4EF0D0]">
+                                {isLive ? 'AKTIF' : everSeen ? 'TERCATAT' : 'BELUM'}
+                              </span>
+                            </div>
+                            <p className="text-[#EAE4D3]/80">{syn.description}</p>
+                            <div className="text-[11px] font-mono text-[#4EF0D0]">{syn.effectLabel}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {tab === 'EXAMS' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#F5A623]/45 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+                  <div>
+                    <div className="text-[#F5A623] font-bold">
+                      Dewan Sertifikasi · Pak Haji Teguh
+                    </div>
+                    <div className="text-[#EAE4D3]/75">
+                      Gelar Tertinggi: {examState.highestTitle ?? 'Belum Bersertifikat'} · Kedekatan Pak Teguh: {examState.teguhAffinity} · Komentar Tercatat: {examState.teguhCommentsSeen.length}/{TEGUH_EXAM_COMMENTS.length}
+                    </div>
+                  </div>
+                  <div className="text-[#4EF0D0] font-bold">
+                    Piagam Resmi: {examState.unlockedCertificates.length}/{EXAM_CATALOG.length} · Slot Teknik Ekstra: +{examState.extraTechniqueSlotFromExam}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {EXAM_CATALOG.filter(
+                    (ex) =>
+                      !qLower ||
+                      `${ex.name} ${ex.grantedTitle}`.toLowerCase().includes(qLower)
+                  ).map((ex) => {
+                    const rec = examState.records[ex.id];
+                    const passed = Boolean(rec && rec.passedDay !== null);
+                    return (
+                      <div
+                        key={ex.id}
+                        className={`rounded-lg border p-3.5 space-y-1.5 ${
+                          passed
+                            ? 'bg-[#161B2C] border-[#4EF0D0]/55'
+                            : 'bg-[#0F1423] border-[#EAE4D3]/15'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-[#F5A623]">{ex.name}</span>
+                          <span className="text-xs font-mono text-[#4EF0D0]">
+                            Gelar: {ex.grantedTitle}
+                          </span>
+                        </div>
+                        <div className="text-xs font-mono text-[#EAE4D3]/80">
+                          {rec
+                            ? `Skor Terbaik: ${rec.bestScore}/100 (${rec.bestGrade}) · Percobaan: ${rec.attempts}×${rec.passedDay ? ` · Lulus Hari ${rec.passedDay}` : ''}`
+                            : `Belum dicoba (Minimal Level ${ex.unlockLevel})`}
+                        </div>
+                        <div className="text-[11px] font-mono text-[#EAE4D3]/65">
+                          Modul uji: {ex.modules.map((m) => m.moduleType).join(' + ')}
+                          {ex.includesMiniCase ? ' + Kasus Mini' : ''}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {tab === 'NIGHT_GUESTS' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#89DCEB]/45 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <div>
+                    <div className="text-[#89DCEB] font-bold">
+                      {settings.noSupernatural
+                        ? 'Buku Tamu 02:00 (Mode Realistis Aktif)'
+                        : 'Buku Tamu Seberang · Kunjungan Pukul 02:00'}
+                    </div>
+                    <div className="text-[#EAE4D3]/75">
+                      Total Layanan 02:00: {nightGuestState.guestsServedTotal} · Mutator Tanpa Assist: {nightGuestState.twistsCompletedCount}
+                    </div>
+                  </div>
+                  <div className="text-[#F5A623] font-bold">
+                    Tokoh: {nightGuestState.guestsMetIds.length}/{NIGHT_GUESTS_CATALOG.length} · Arsip Seberang: {nightGuestState.arsipSeberangUnlocked.length}/26
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {NIGHT_GUESTS_CATALOG.map((guest) => {
+                    const copy = getNightGuestDisplayCopy(guest, Boolean(settings.noSupernatural));
+                    const stage = nightGuestState.guestArcStages[guest.id] ?? 0;
+                    const met = nightGuestState.guestsMetIds.includes(guest.id) || stage > 0;
+                    if (
+                      qLower &&
+                      !`${copy.name} ${copy.role} ${copy.mutatorName}`.toLowerCase().includes(qLower)
+                    ) {
+                      return null;
+                    }
+                    return (
+                      <div
+                        key={guest.id}
+                        className={`rounded-lg border p-3.5 space-y-1.5 ${
+                          met
+                            ? 'bg-[#161B2C] border-[#89DCEB]/50'
+                            : 'bg-[#0F1423] border-[#EAE4D3]/15 opacity-75'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-[#89DCEB]">
+                            {met ? copy.name : 'Tamu Larut Belum Terkenal'}
+                          </span>
+                          <span className="text-[11px] font-mono text-[#F5A623]">
+                            Babak {stage}/2
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-mono text-[#EAE4D3]/65">
+                          {met ? copy.role : 'Tunggu lewat pukul 02:00 saat suasana toko Hangat (50+).'}
+                        </div>
+                        {met && (
+                          <p className="text-xs text-[#EAE4D3]/85 leading-relaxed">
+                            {stage >= 2 ? copy.act2Text : copy.act1Text}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-1 pt-1 border-t border-[#EAE4D3]/10">
+                          {guest.rewardMemoryIds.map((mId) => {
+                            const unlocked =
+                              nightGuestState.arsipSeberangUnlocked.includes(mId) ||
+                              memoriesUnlocked.includes(mId);
+                            const mem = MEMORIES_BY_ID[mId];
+                            return (
+                              <span
+                                key={mId}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-mono border ${
+                                  unlocked
+                                    ? 'bg-[#1A3B3A] border-[#4EF0D0]/50 text-[#4EF0D0]'
+                                    : 'bg-[#080B14] border-[#EAE4D3]/15 text-[#EAE4D3]/45'
+                                }`}
+                              >
+                                {unlocked && mem ? mem.title : 'Arsip Terkunci'}
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
                     );
                   })}

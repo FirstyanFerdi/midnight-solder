@@ -7457,6 +7457,18 @@ export const useGameStore = create<GameStore>()(
             skyEventsSeenCount: s.skyEventsSeen.length,
             brewsCompleted: s.brewState.brewsCompletedTotal,
             bautPersonality: s.bautEvolution.personality,
+          },
+          {
+            dayActivitiesDone: s.featureTelemetry.daySlotsTotalUsed ?? 0,
+            dayVisitedCount: s.dayPhase.visitedLocationIds.length,
+            furniturePlacedCount: s.layout.placements.length,
+            activeSynergiesCount: s.layout.activeSynergyIdsSeen.length,
+            examsPassedCount: Object.values(s.examState.records).filter(
+              (r) => r && r.passedDay !== null
+            ).length,
+            highestExamTitle: s.examState.highestTitle,
+            nightGuestsServedCount: s.nightGuestState.guestsServedTotal,
+            arsipSeberangCount: s.nightGuestState.arsipSeberangUnlocked.length,
           }
         );
       },
