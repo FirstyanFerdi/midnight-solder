@@ -45,6 +45,8 @@ import {
   LEGACY_UPGRADE_TO_FURNITURE_ID,
 } from '../data/furniture';
 import { DAY_EVENTS_BY_ID } from '../data/dayEvents';
+import { EXAM_BY_ID } from '../data/exams';
+import { compareTechnicianTitles, computeExamScore } from '../engine/ExamEngine';
 import {
   buildDayHangoutOutcome,
   buildDayPhotoPayload,
@@ -376,6 +378,8 @@ import {
   DecorSlot,
   DiagnosticGuessCategory,
   DifficultyPreset,
+  ExamGrade,
+  ExamTierId,
   GameSettings,
   GameState,
   InterviewAnswerEntry,
@@ -819,6 +823,19 @@ export interface GameActions {
     eventId: string,
     choiceId: string
   ) => { outcomeText: string } | null;
+  // Fase 13: Ujian Sertifikasi Teknisi
+  recordExamAttemptResult: (params: {
+    examId: ExamTierId;
+    moduleAccuracies: number[];
+    cleanlinessScores: number[];
+    efficiencyScores: number[];
+    miniCaseCorrect?: boolean;
+    usedFriendlyAssist: boolean;
+  }) => {
+    finalScore: number;
+    grade: ExamGrade;
+    passed: boolean;
+  };
 }
 
 export type GameStore = GameState & GameActions;
@@ -9487,6 +9504,126 @@ export const useGameStore = create<GameStore>()(
         saveStateToLocalStorage(extractGameState(get()));
         get().pushFeedback(choice.outcomeText, 'success');
         return { outcomeText: choice.outcomeText };
+      },
+
+      recordExamAttemptResult: (params) => {
+        const state = get();
+        const spec = EXAM_BY_ID[params.examId];
+        const evaluated = computeExamScore({
+          moduleAccuracies: params.moduleAccuracies,
+          cleanlinessScores: params.cleanlinessScores,
+          efficiencyScores: params.efficiencyScores,
+          includesMiniCase: spec.includesMiniCase,
+          miniCaseCorrect: params.miniCaseCorrect,
+          usedFriendlyAssist: params.usedFriendlyAssist,
+        });
+        const prevRec = state.examState.records[params.examId];
+        const firstPass = evaluated.passed && (!prevRec || prevRec.bestGrade === 'BELUM_LULUS');
+        const xpGain = firstPass ? 28 : evaluated.passed ? 8 : 4;
+        const xpAward = applyXpAward(state.xp, state.level, state.skillPoints, xpGain);
+
+        if (evaluated.passed) {
+          SoundEngine.playMemoryUnlock();
+        } else {
+          SoundEngine.playSwitchClick();
+        }
+
+        set((s) => {
+          const prevBest = s.examState.records[params.examId]?.bestScore ?? 0;
+          const prevBestGrade = s.examState.records[params.examId]?.bestGrade ?? 'BELUM_LULUS';
+          const gradeRank: Record<ExamGrade, number> = {
+            BELUM_LULUS: 0,
+            LULUS: 1,
+            CUM_LAUDE: 2,
+            SEMPURNA: 3,
+          };
+          const bestScore = Math.max(prevBest, evaluated.finalScore);
+          const bestGrade =
+            gradeRank[evaluated.grade] >= gradeRank[prevBestGrade]
+              ? evaluated.grade
+              : prevBestGrade;
+
+          const nextCerts =
+            evaluated.passed && !s.examState.unlockedCertificates.includes(params.examId)
+              ? [...s.examState.unlockedCertificates, params.examId]
+              : s.examState.unlockedCertificates;
+
+          const extraSlotCount = nextCerts.reduce(
+            (sum, eid) => sum + (EXAM_BY_ID[eid]?.grantsExtraTechniqueSlot ? 1 : 0),
+            0
+          );
+
+          const certFurnId = spec.rewardCertificateFurnitureId;
+          const nextOwnedFurn =
+            evaluated.passed && !s.layout.ownedFurnitureIds.includes(certFurnId)
+              ? [...s.layout.ownedFurnitureIds, certFurnId]
+              : s.layout.ownedFurnitureIds;
+
+          const nextBlueprints =
+            evaluated.passed &&
+            spec.rewardBlueprintId &&
+            !s.blueprintsUnlocked.includes(spec.rewardBlueprintId)
+              ? [...s.blueprintsUnlocked, spec.rewardBlueprintId]
+              : s.blueprintsUnlocked;
+
+          const nextHighestTitle = evaluated.passed
+            ? compareTechnicianTitles(s.examState.highestTitle, spec.grantedTitle)
+            : s.examState.highestTitle;
+
+          return {
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
+            blueprintsUnlocked: nextBlueprints,
+            layout: {
+              ...s.layout,
+              ownedFurnitureIds: nextOwnedFurn,
+            },
+            storyFlags: {
+              ...s.storyFlags,
+              [STORY_FLAGS.TEGUH_MET]: true,
+            },
+            examState: {
+              ...s.examState,
+              teguhMet: true,
+              highestTitle: nextHighestTitle,
+              unlockedCertificates: nextCerts,
+              extraTechniqueSlotFromExam: extraSlotCount,
+              records: {
+                ...s.examState.records,
+                [params.examId]: {
+                  examId: params.examId,
+                  bestScore,
+                  bestGrade,
+                  attempts: (s.examState.records[params.examId]?.attempts ?? 0) + 1,
+                  passedDay:
+                    s.examState.records[params.examId]?.passedDay ??
+                    (evaluated.passed ? s.day : null),
+                  friendlyAssistUsed: params.usedFriendlyAssist,
+                },
+              },
+            },
+            featureTelemetry: {
+              ...s.featureTelemetry,
+              examAttemptsTotal: (s.featureTelemetry.examAttemptsTotal ?? 0) + 1,
+              examPassesTotal:
+                (s.featureTelemetry.examPassesTotal ?? 0) + (evaluated.passed ? 1 : 0),
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          evaluated.passed
+            ? `Selamat! Lulus ${spec.name} (${evaluated.grade} · ${evaluated.finalScore}/100)!`
+            : `Skor Ujian ${evaluated.finalScore}/100 — boleh latihan dan ulang kapan saja gratis!`,
+          evaluated.passed ? 'success' : 'info'
+        );
+        return {
+          finalScore: evaluated.finalScore,
+          grade: evaluated.grade,
+          passed: evaluated.passed,
+        };
       },
     }),
     {

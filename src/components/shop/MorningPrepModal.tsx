@@ -76,6 +76,11 @@ const LayoutEditorModal = lazy(() =>
     default: m.LayoutEditorModal,
   }))
 );
+const ExamModal = lazy(() =>
+  import('./ExamModal').then((m) => ({
+    default: m.ExamModal,
+  }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -129,8 +134,10 @@ export function MorningPrepModal() {
   const [photoOpen, setPhotoOpen] = useState(false);
   const [exhibitionOpen, setExhibitionOpen] = useState(false);
   const [layoutOpen, setLayoutOpen] = useState(false);
+  const [examOpen, setExamOpen] = useState(false);
   const [brewOpenVariant, setBrewOpenVariant] = useState<BrewVariantId | null>(null);
   const layout = useGameStore((s) => s.layout);
+  const examState = useGameStore((s) => s.examState);
   const rivalState = useGameStore((s) => s.rivalState);
   const exhibitionHeld = useGameStore((s) => s.exhibitionState.exhibitionsHeld);
   const photoCount = useGameStore((s) => s.photoAlbum.length);
@@ -168,6 +175,7 @@ export function MorningPrepModal() {
   const showPhotoMode = isFeatureUnlocked('PHOTO_MODE', unlockCheckState);
   const showExhibition = isFeatureUnlocked('EXHIBITION', unlockCheckState);
   const showLayout = isFeatureUnlocked('WORKSHOP_LAYOUT', unlockCheckState);
+  const showExam = isFeatureUnlocked('CERTIFICATION_EXAM', unlockCheckState);
   const unseenFeatures = getUnseenUnlockedFeatures(unlockCheckState);
   const eligibleMomenOffer = pickEligibleMomenOrCrossScene({
     day,
@@ -526,6 +534,19 @@ export function MorningPrepModal() {
                 </button>
               )}
 
+              {showExam && (
+                <button
+                  type="button"
+                  onClick={() => setExamOpen(true)}
+                  className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#192238] border border-[#F5A623]/45 text-[#EAE4D3] font-mono text-xs hover:border-[#F5A623] flex items-center justify-between gap-2 transition-colors col-span-2"
+                >
+                  <span className="text-[#F5A623] font-bold truncate">📜 Ujian Sertifikasi · Pak Teguh</span>
+                  <span className="text-[10px] text-[#4EF0D0]">
+                    {examState.highestTitle ?? `${examState.unlockedCertificates.length}/5 Lulus`}
+                  </span>
+                </button>
+              )}
+
               {/* Ritual Seduh (BREW) sore hari */}
               <div className="col-span-2 rounded-lg border border-[#F5A623]/35 bg-[#151D31] p-2.5 space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-mono">
@@ -745,6 +766,14 @@ export function MorningPrepModal() {
           <LayoutEditorModal
             isOpen={layoutOpen}
             onClose={() => setLayoutOpen(false)}
+          />
+        </Suspense>
+      )}
+      {examOpen && (
+        <Suspense fallback={null}>
+          <ExamModal
+            isOpen={examOpen}
+            onClose={() => setExamOpen(false)}
           />
         </Suspense>
       )}
