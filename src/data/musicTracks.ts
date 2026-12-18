@@ -67,6 +67,19 @@ export const MUSIC_CASSETTES: readonly MusicCassetteSpec[] = [
     majorScale: [0, 2, 3, 5, 7, 8, 10], // F Minor
     minorScale: [0, 2, 3, 5, 7, 8, 10],
   },
+  {
+    id: 'jam_2_pagi',
+    title: 'Kaset 5 — Jam 2 Pagi',
+    subtitle: 'Akord teduh G Dorian menemani langkah pelanggan larut malam.',
+    unlockHint: 'Layani tamu pukul 02:00 (Jam Hantu) atau kumpulkan 5 Arsip Seberang.',
+    themeTag: 'NEON_BASAH',
+    preferredWeather: ['DRIZZLE', 'HEAVY_RAIN', 'THUNDERSTORM'],
+    baseBpm: 70,
+    swingRatio: 0.55,
+    rootMidi: 55, // G3
+    majorScale: [0, 2, 3, 5, 7, 9, 10], // G Dorian
+    minorScale: [0, 2, 3, 5, 7, 8, 10], // G Minor
+  },
 ];
 
 export const MUSIC_CASSETTES_BY_ID: Record<MusicTrackId, MusicCassetteSpec> =

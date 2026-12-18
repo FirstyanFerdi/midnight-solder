@@ -230,7 +230,10 @@ export function evaluateShopAmbience(input: AmbienceEvalInput): AmbienceEvaluati
       musicPoints += 5;
     }
     if (
-      (isLateNight && (input.selectedTrack === 'jam_3_pagi' || input.selectedTrack === 'neon_basah')) ||
+      (isLateNight &&
+        (input.selectedTrack === 'jam_3_pagi' ||
+          input.selectedTrack === 'jam_2_pagi' ||
+          input.selectedTrack === 'neon_basah')) ||
       (!isLateNight && (input.selectedTrack === 'hujan_pertama' || input.selectedTrack === 'kopi_tubruk'))
     ) {
       musicPoints += 4;

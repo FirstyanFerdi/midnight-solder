@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import {
+  getNightGuestCharacterSprite,
+  getNightGuestPortraitSprite,
+} from '../src/art/sprites/teguhAndNightSprites';
 import { getMiniGameDefinition } from '../src/components/minigames/core/MiniGameRegistry';
 import { NIGHT_GUEST_BALANCE } from '../src/data/balance';
 import { DEVICES } from '../src/data/devices';
+import { LETTERS_BY_ID, validateLettersRegistry } from '../src/data/letters';
+import { MEMORIES_BY_ID, validateMemoriesRegistry } from '../src/data/memories';
+import { MUSIC_CASSETTES_BY_ID } from '../src/data/musicTracks';
 import {
   NIGHT_GUESTS_CATALOG,
   SUPERNATURAL_FORBIDDEN_REGEX,
   validateNightGuestsCatalog,
 } from '../src/data/nightGuests';
+import { STORY_FLAGS } from '../src/data/storyFlags';
+import { generateProgression } from '../src/engine/MusicGenerator';
 import {
   buildNightGuestOrder,
   getNextNightGuestActStage,
@@ -17,6 +26,7 @@ import {
   shouldTriggerNightGuestTonight,
 } from '../src/engine/NightGuestEngine';
 import { isWeekendNight } from '../src/engine/WeatherEngine';
+import { useGameStore } from '../src/store/useGameStore';
 import { NightGuestMutatorId } from '../src/types/game';
 import { createSeededRng } from '../src/utils/rng';
 
@@ -227,5 +237,108 @@ describe('M9: NightGuestEngine & Jam Hantu Catalog', () => {
         }
       }
     }
+  });
+
+  it('M10: memvalidasi 26 Arsip Seberang, 10 surat tokoh 02:00, Kaset Jam 2 Pagi, sprite prosedural & alur lengkap di store', () => {
+    const memVal = validateMemoriesRegistry();
+    expect(memVal.valid, memVal.errors.join('; ')).toBe(true);
+    expect(validateLettersRegistry()).toEqual([]);
+
+    for (const guest of NIGHT_GUESTS_CATALOG) {
+      expect(getNightGuestCharacterSprite(guest.id)).not.toBeNull();
+      expect(getNightGuestPortraitSprite(guest.id)).not.toBeNull();
+      if (guest.rewardLetterId) {
+        expect(LETTERS_BY_ID[guest.rewardLetterId]).toBeDefined();
+      }
+      for (const mId of guest.rewardMemoryIds) {
+        const mem = MEMORIES_BY_ID[mId];
+        expect(mem).toBeDefined();
+        expect(SUPERNATURAL_FORBIDDEN_REGEX.test(mem.text)).toBe(false);
+        expect(SUPERNATURAL_FORBIDDEN_REGEX.test(mem.title)).toBe(false);
+      }
+    }
+
+    expect(MUSIC_CASSETTES_BY_ID.jam_2_pagi).toBeDefined();
+    const prog = generateProgression(2026, 'jam_2_pagi', 'DRIZZLE');
+    expect(prog.bars.length).toBe(4);
+    for (const bar of prog.bars) {
+      for (const midi of bar) {
+        expect(prog.scalePitchClasses).toContain(((midi % 12) + 12) % 12);
+      }
+    }
+
+    // Uji alur end-to-end kunjungan tamu 02:00 lewat useGameStore
+    const store = useGameStore.getState();
+    store.startNewGame('NORMAL');
+    useGameStore.setState((s) => ({
+      day: 16,
+      phase: 'NIGHT_SHIFT',
+      viewMode: 'COUNTER',
+      nightSubState: 'COUNTER_IDLE',
+      clockMinutes: 305,
+      ambienceScore: 75,
+      settings: { ...s.settings, noSupernatural: true },
+    }));
+
+    expect(useGameStore.getState().triggerNightGuestVisit('guest_10')).toBe(true);
+    const queued = useGameStore.getState().queue.find((q) => q.customerId === 'guest_10');
+    expect(queued).toBeDefined();
+    expect(useGameStore.getState().nightGuestState.activeGuestCueActive).toBe(true);
+    expect(SUPERNATURAL_FORBIDDEN_REGEX.test(queued!.customerName)).toBe(false);
+
+    useGameStore.getState().openCustomerInspection(queued!.queueId);
+    useGameStore.getState().acceptCustomerOrder('NOW');
+
+    const activeOrder = useGameStore
+      .getState()
+      .activeOrders.find((o) => o.nightGuestId === 'guest_10');
+    expect(activeOrder).toBeDefined();
+    expect(activeOrder!.nightGuestMutator).toBe('NOCTURNE_RINGAN');
+
+    // Selesaikan baut, kebersihan, & modul hingga Masterwork lalu serahkan
+    useGameStore.setState((s) => ({
+      activeOrders: s.activeOrders.map((o) =>
+        o.orderId === activeOrder!.orderId
+          ? {
+              ...o,
+              screwsRemoved: o.screwsTotal,
+              dustLevel: 0,
+              modules: o.modules.map((m) => ({
+                ...m,
+                isDiagnosed: true,
+                isCompleted: true,
+                accuracyScore: 95,
+                partQuality: 95,
+                resultSummary: {
+                  accuracy: 95,
+                  durationMs: 12000,
+                  attempts: 1,
+                  mistakes: 0,
+                  usedAssist: false,
+                  skipped: false,
+                  flawless: true,
+                },
+              })),
+            }
+          : o
+      ),
+    }));
+    useGameStore.getState().runPowerTestOnSelected();
+    useGameStore.getState().openCustomerInspection(queued!.queueId);
+    useGameStore.getState().completeHandover();
+
+    const after = useGameStore.getState();
+    expect(after.storyFlags[STORY_FLAGS.NIGHT_GUEST_SEEN]).toBe(true);
+    expect(after.nightGuestState.activeGuestCueActive).toBe(false);
+    expect(after.nightGuestState.guestArcStages.guest_10).toBe(1);
+    expect(after.nightGuestState.guestsServedTotal).toBe(1);
+    expect(after.nightGuestState.twistsCompletedCount).toBe(1);
+    expect(after.nightGuestState.arsipSeberangUnlocked.length).toBeGreaterThanOrEqual(1);
+    expect(after.unlockedTracks).toContain('jam_2_pagi');
+    expect(after.blueprintsUnlocked).toContain('bp_kompas_hujan');
+    expect(after.cosmeticsUnlocked).toContain('acc_pin_baut');
+    expect(
+      after.mailbox.scheduledDeliveries.some((d) => d.letterId === 'letter_ng_10')
+    ).toBe(true);
   });
 });

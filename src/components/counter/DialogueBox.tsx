@@ -6,7 +6,10 @@ import {
   getMainPortraitSprite,
 } from '../../art/sprites/characterSprites';
 import { getJarotPortraitSprite } from '../../art/sprites/jarotSprites';
-import { getTeguhPortraitSprite } from '../../art/sprites/teguhAndNightSprites';
+import {
+  getNightGuestPortraitSprite,
+  getTeguhPortraitSprite,
+} from '../../art/sprites/teguhAndNightSprites';
 import { useGameStore } from '../../store/useGameStore';
 import { DialogueChoice } from '../../types/game';
 
@@ -43,7 +46,8 @@ function PortraitFrame({
         ? getJarotPortraitSprite(expression)
         : customerId === 'char_teguh'
           ? getTeguhPortraitSprite(expression)
-          : getMainPortraitSprite(customerId, expression),
+          : getNightGuestPortraitSprite(customerId) ??
+            getMainPortraitSprite(customerId, expression),
     [customerId, expression]
   );
 

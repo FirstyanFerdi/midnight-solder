@@ -65,7 +65,7 @@ export type GraphicsQuality = 'LOW' | 'MEDIUM' | 'HIGH';
 export type ColorBlindMode = 'NORMAL' | 'PROTAN_DEUTAN' | 'TRITAN' | 'HIGH_CONTRAST';
 export type FontMode = 'PIXEL' | 'SIMPLE';
 export type DifficultyPreset = 'SANTAI' | 'NORMAL' | 'TEKNISI_SEJATI';
-export type MusicTrackId = 'hujan_pertama' | 'kopi_tubruk' | 'neon_basah' | 'jam_3_pagi';
+export type MusicTrackId = 'hujan_pertama' | 'kopi_tubruk' | 'neon_basah' | 'jam_3_pagi' | 'jam_2_pagi';
 export type PerkBranch = 'TANGAN' | 'MATA' | 'HATI';
 export type PerkId =
   | 'tangan_dingin'

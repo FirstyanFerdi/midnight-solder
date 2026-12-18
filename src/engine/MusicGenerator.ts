@@ -80,9 +80,13 @@ export function generateProgression(
   const trackHash = trackId.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const rng = createSeededRng(seed + trackHash * 131 + (isStorm ? 77 : 13));
 
-  const templatePool = isStorm || trackId === 'neon_basah' || trackId === 'jam_3_pagi'
-    ? MINOR_PROGRESSIONS
-    : MAJOR_PROGRESSIONS;
+  const templatePool =
+    isStorm ||
+    trackId === 'neon_basah' ||
+    trackId === 'jam_3_pagi' ||
+    trackId === 'jam_2_pagi'
+      ? MINOR_PROGRESSIONS
+      : MAJOR_PROGRESSIONS;
   const chosenTemplate = templatePool[Math.floor(rng() * templatePool.length) % templatePool.length];
 
   // Bangun voicing akord 7th (root, 3rd, 5th, 7th) seluruhnya di dalam tangga nada

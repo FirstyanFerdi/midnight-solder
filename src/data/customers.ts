@@ -1,4 +1,5 @@
 import { CustomerTrait, GangSpotId, QualityTier } from '../types/game';
+import { NIGHT_GUESTS_BY_ID } from './nightGuests';
 
 export interface GenericCustomerProfile {
   id: string;
@@ -447,6 +448,24 @@ export const WARGA_TETAP_PROFILES: GenericCustomerProfile[] = GENERIC_CUSTOMERS.
 );
 
 export function getCustomerProfile(customerId: string): GenericCustomerProfile {
+  const nightGuest = NIGHT_GUESTS_BY_ID[customerId];
+  if (nightGuest) {
+    return {
+      id: nightGuest.id,
+      name: nightGuest.realisticName,
+      role: nightGuest.realisticRole,
+      coatColor: '#1E2538',
+      accentColor: nightGuest.accentHex,
+      greetings: [nightGuest.greetingRealistic],
+      pickupLines: [nightGuest.act2TextRealistic],
+      handoverLines: {
+        MASTERWORK: nightGuest.closingRealistic,
+        FUNCTIONAL: nightGuest.act2TextRealistic,
+        SHODDY: 'Pelan-pelan saja, yang penting masih sempat menyala malam ini.',
+        BOTCHED: 'Tidak masalah—terima kasih sudah mau memeriksanya jam segini.',
+      },
+    };
+  }
   return (
     MAIN_CHARACTER_PROFILES.find((c) => c.id === customerId) ??
     (customerId === JAROT_CUSTOMER_PROFILE.id ? JAROT_CUSTOMER_PROFILE : undefined) ??

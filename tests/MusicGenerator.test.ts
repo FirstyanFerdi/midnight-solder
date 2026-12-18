@@ -3,9 +3,10 @@ import { MUSIC_CASSETTES } from '../src/data/musicTracks';
 import { generateBar, generateProgression } from '../src/engine/MusicGenerator';
 
 describe('MusicGenerator (Lo-Fi Pure Engine)', () => {
-  it('provides 4 distinct music cassettes', () => {
-    expect(MUSIC_CASSETTES.length).toBe(4);
+  it('provides 5 distinct music cassettes including Jam 2 Pagi', () => {
+    expect(MUSIC_CASSETTES.length).toBe(5);
     expect(MUSIC_CASSETTES[0].id).toBe('hujan_pertama');
+    expect(MUSIC_CASSETTES.some((c) => c.id === 'jam_2_pagi')).toBe(true);
   });
 
   it('produces deterministic progressions and all chord/melody/bass notes strictly inside the track scale', () => {

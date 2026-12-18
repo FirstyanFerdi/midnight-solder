@@ -24,6 +24,7 @@ import {
   MIXTAPE_BALANCE,
   MYSTERY_CASE_BALANCE,
   NG_PLUS_BALANCE,
+  NIGHT_GUEST_BALANCE,
   PART_QUALITY_SCORES,
   REGISTERED_MINI_GAME_TYPES,
   SAVE_VERSION,
@@ -356,6 +357,13 @@ import {
 } from '../engine/RivalEngine';
 import { evaluateExhibitionShow } from '../engine/ExhibitionEngine';
 import { rollSkyEventForNight } from '../engine/SkyEventEngine';
+import {
+  getNextNightGuestActStage,
+  getNightGuestById,
+  getNightGuestDisplayCopy,
+  pickEligibleNightGuest,
+  shouldTriggerNightGuestTonight,
+} from '../engine/NightGuestEngine';
 import { getFeaturedPhotoIdSet, savePhotoBlob } from '../engine/PhotoStorage';
 import { evaluatePhotoRequests } from '../engine/PhotoTagger';
 import {
@@ -840,6 +848,8 @@ export interface GameActions {
     teguhComment: string;
   };
   triggerTeguhArcIfPending: () => boolean;
+  // Fase 13 (M10): Jam Hantu (Kunjungan 02:00)
+  triggerNightGuestVisit: (forcedGuestId?: string) => boolean;
 }
 
 export type GameStore = GameState & GameActions;
@@ -2807,6 +2817,11 @@ export const useGameStore = create<GameStore>()(
             },
             bautEvolution: syncedBaut,
             activeSkyEventId: rolledSky ? rolledSky.id : null,
+            nightGuestState: {
+              ...s.nightGuestState,
+              activeGuestIdTonight: null,
+              activeGuestCueActive: false,
+            },
           lastSkyEventDay: rolledSky ? s.day : s.lastSkyEventDay,
           skyEventsSeen:
             rolledSky && !s.skyEventsSeen.includes(rolledSky.id)
@@ -3105,6 +3120,64 @@ export const useGameStore = create<GameStore>()(
           });
         }
 
+        let nextNightGuestState = state.nightGuestState;
+        let ngDoorChime = false;
+        if (
+          nextMinutes >= NIGHT_GUEST_BALANCE.startClockMinutes &&
+          nextMinutes < TIME_BALANCE.nightDurationMinutes &&
+          !nextNightGuestState.activeGuestIdTonight &&
+          canEnqueueCustomer(nextQueue) &&
+          shouldTriggerNightGuestTonight({
+            seed: state.seed,
+            day: state.day,
+            weather: state.weather,
+            ambienceScore: ambienceEval.score,
+            isWeekend: state.isWeekendRush,
+            lastGuestDay: nextNightGuestState.lastGuestDay,
+            isSafeMode: isCorruptSaveOverwriteBlocked(),
+            isBusyStoryNight: state.pendingKStoryId ? true : undefined,
+          })
+        ) {
+          const prevNgId =
+            nextNightGuestState.guestHistory[nextNightGuestState.guestHistory.length - 1]
+              ?.guestId ?? null;
+          const pickedNg = pickEligibleNightGuest({
+            seed: state.seed,
+            day: state.day,
+            guestsMetIds: nextNightGuestState.guestsMetIds,
+            guestArcStages: nextNightGuestState.guestArcStages,
+            previousGuestId: prevNgId,
+          });
+          const ngCopy = getNightGuestDisplayCopy(
+            pickedNg,
+            Boolean(state.settings.noSupernatural)
+          );
+          const ngQueueItem: QueueCustomer = {
+            queueId: `q_ng_${state.day}_${pickedNg.id}`,
+            customerId: pickedNg.id,
+            customerName: ngCopy.name,
+            deviceId: pickedNg.deviceId,
+            patience: 240,
+            maxPatience: 240,
+            arrivalMinute: Math.round(nextMinutes),
+            isStoryCustomer: false,
+            isPickup: false,
+            requiresSameNight: false,
+            greetingLine: ngCopy.greeting,
+          };
+          nextQueue = [...nextQueue, ngQueueItem];
+          nextNightGuestState = {
+            ...nextNightGuestState,
+            guestsMetIds: nextNightGuestState.guestsMetIds.includes(pickedNg.id)
+              ? nextNightGuestState.guestsMetIds
+              : [...nextNightGuestState.guestsMetIds, pickedNg.id],
+            activeGuestIdTonight: pickedNg.id,
+            activeGuestCueActive: true,
+            lastGuestDay: state.day,
+          };
+          ngDoorChime = true;
+        }
+
         const patienceTick = tickPatienceQueue(
           nextQueue,
           clampedDelta * counterSpeedScale,
@@ -3135,7 +3208,9 @@ export const useGameStore = create<GameStore>()(
           }
         }
 
-        if (spawnedAny) {
+        if (ngDoorChime) {
+          SoundEngine.playNightGuestChime();
+        } else if (spawnedAny) {
           SoundEngine.playDoorBell();
         }
         if (state.telemetryOptIn && Math.floor(nextMinutes / 15) !== Math.floor(state.clockMinutes / 15)) {
@@ -3184,6 +3259,7 @@ export const useGameStore = create<GameStore>()(
           activeQueueCustomerId: nextActiveQueueCustomerId,
           nightSubState: nextNightSubState,
           radioState: nextRadio,
+          nightGuestState: nextNightGuestState,
           featureTelemetry: nextRadioPlayInc
             ? {
                 ...state.featureTelemetry,
@@ -3591,16 +3667,20 @@ export const useGameStore = create<GameStore>()(
           state.activeCraftBuffIds,
           state.craftedItems
         );
+        const acceptNightGuestSpec = getNightGuestById(qc.customerId);
         const mutatedModules = (rolledMutator
           ? baseOrder.modules.map((m, idx) =>
               idx === 0 ? { ...m, mutator: rolledMutator } : m
             )
           : baseOrder.modules
-        ).map((m, idx) =>
-          craftBuffs.autoDiagnosisHint && idx === 0
-            ? { ...m, isDiagnosed: true }
-            : m
-        );
+        ).map((m, idx) => ({
+          ...m,
+          isDiagnosed: craftBuffs.autoDiagnosisHint && idx === 0 ? true : m.isDiagnosed,
+          nightGuestMutator:
+            acceptNightGuestSpec && idx === 0
+              ? acceptNightGuestSpec.mutatorId
+              : m.nightGuestMutator,
+        }));
 
         const nextVarietyHistory = [
           ...state.varietyHistory,
@@ -3615,9 +3695,17 @@ export const useGameStore = create<GameStore>()(
 
         const newOrderBase: RepairOrder = {
           ...baseOrder,
+          symptomText: acceptNightGuestSpec
+            ? getNightGuestDisplayCopy(
+                acceptNightGuestSpec,
+                Boolean(state.settings.noSupernatural)
+              ).greeting
+            : baseOrder.symptomText,
           modules: mutatedModules,
           challenge: rolledChallenge,
           mutator: rolledMutator,
+          nightGuestId: acceptNightGuestSpec?.id,
+          nightGuestMutator: acceptNightGuestSpec?.mutatorId,
           startedAtRealMs: Date.now(),
           usedMultimeter: false,
           tinUsedCount: 0,
@@ -3976,6 +4064,137 @@ export const useGameStore = create<GameStore>()(
             customers: nextCustomers,
           });
 
+          const ngSpec = order.nightGuestId ? getNightGuestById(order.nightGuestId) : null;
+          let nextNightGuestStateAfter = s.nightGuestState;
+          let nextStoryFlagsAfter = s.storyFlags;
+          let nextCosmeticsUnlocked = s.cosmeticsUnlocked;
+          let nextMailboxAfter =
+            payout.resultTier === 'MASTERWORK' || payout.resultTier === 'FUNCTIONAL'
+              ? scheduleMatchingLetterForTrigger(
+                  s.mailbox,
+                  LETTERS_CATALOG,
+                  s,
+                  payout.resultTier === 'MASTERWORK'
+                    ? 'repair_masterwork'
+                    : 'repair_good',
+                  order.customerId
+                )
+              : s.mailbox;
+          const nextMemIds = [...memEval.nextUnlockedIds];
+          const nextNewMemTonight = [...s.newMemoriesTonight, ...memEval.newlyUnlocked];
+          let nextLastToastMem =
+            memEval.newlyUnlocked[memEval.newlyUnlocked.length - 1] ?? s.activeMemoryToast;
+          let nightGuestDialogueMsg: string | null = null;
+
+          if (ngSpec) {
+            const ngCopy = getNightGuestDisplayCopy(
+              ngSpec,
+              Boolean(s.settings.noSupernatural)
+            );
+            const curStage = s.nightGuestState.guestArcStages[ngSpec.id] ?? 0;
+            const nextStage =
+              payout.resultTier !== 'BOTCHED'
+                ? getNextNightGuestActStage(curStage)
+                : curStage;
+            const arsipUnlockLimit = payout.resultTier === 'MASTERWORK' ? 2 : 1;
+            let arsipAdded = 0;
+            const nextArsip = [...s.nightGuestState.arsipSeberangUnlocked];
+            if (payout.resultTier !== 'BOTCHED') {
+              for (const remId of ngSpec.rewardMemoryIds) {
+                if (arsipAdded >= arsipUnlockLimit) break;
+                const memObj = MEMORIES_BY_ID[remId];
+                if (!memObj) continue;
+                if (!nextArsip.includes(remId)) {
+                  nextArsip.push(remId);
+                }
+                if (!nextMemIds.includes(remId)) {
+                  nextMemIds.push(remId);
+                  nextNewMemTonight.push(memObj);
+                  nextLastToastMem = memObj;
+                  newlyUnlockedCount += 1;
+                  arsipAdded += 1;
+                }
+              }
+              if (
+                ngSpec.rewardBlueprintId &&
+                !nextBlueprintsUnlocked.includes(ngSpec.rewardBlueprintId)
+              ) {
+                nextBlueprintsUnlocked.push(ngSpec.rewardBlueprintId);
+              }
+              if (
+                ngSpec.rewardCosmeticId &&
+                !nextCosmeticsUnlocked.includes(ngSpec.rewardCosmeticId)
+              ) {
+                nextCosmeticsUnlocked = [...nextCosmeticsUnlocked, ngSpec.rewardCosmeticId];
+              }
+              if (
+                nextArsip.length >= 3 ||
+                nextStage >= 2 ||
+                ngSpec.id === 'guest_10'
+              ) {
+                unlockTrack(NIGHT_GUEST_BALANCE.tapeId);
+              }
+              if (
+                ngSpec.rewardLetterId &&
+                LETTERS_BY_ID[ngSpec.rewardLetterId] &&
+                !nextMailboxAfter.deliveredLetterIds.includes(ngSpec.rewardLetterId) &&
+                !nextMailboxAfter.scheduledDeliveries.some(
+                  (d) => d.letterId === ngSpec.rewardLetterId
+                )
+              ) {
+                nextMailboxAfter = {
+                  ...nextMailboxAfter,
+                  scheduledDeliveries: [
+                    ...nextMailboxAfter.scheduledDeliveries,
+                    {
+                      letterId: ngSpec.rewardLetterId,
+                      deliverOnDay: s.day + 1,
+                      contextLabel: 'night_guest_serve',
+                    },
+                  ],
+                };
+              }
+            }
+
+            const twistDone =
+              payout.resultTier !== 'BOTCHED' &&
+              !order.modules.some((m) => m.resultSummary?.usedAssist || m.resultSummary?.skipped);
+
+            nextStoryFlagsAfter = {
+              ...s.storyFlags,
+              [STORY_FLAGS.NIGHT_GUEST_SEEN]: true,
+            };
+            nextNightGuestStateAfter = {
+              ...s.nightGuestState,
+              guestsMetIds: s.nightGuestState.guestsMetIds.includes(ngSpec.id)
+                ? s.nightGuestState.guestsMetIds
+                : [...s.nightGuestState.guestsMetIds, ngSpec.id],
+              guestArcStages: {
+                ...s.nightGuestState.guestArcStages,
+                [ngSpec.id]: nextStage,
+              },
+              activeGuestCueActive: false,
+              guestsServedTotal: s.nightGuestState.guestsServedTotal + 1,
+              twistsCompletedCount:
+                s.nightGuestState.twistsCompletedCount + (twistDone ? 1 : 0),
+              arsipSeberangUnlocked: nextArsip,
+              guestHistory: [
+                ...s.nightGuestState.guestHistory,
+                {
+                  guestId: ngSpec.id,
+                  day: s.day,
+                  qualityTier: payout.resultTier,
+                },
+              ],
+            };
+            nightGuestDialogueMsg =
+              payout.resultTier === 'BOTCHED'
+                ? `${ngCopy.name}: "Tidak apa-apa—terima kasih sudah memeriksa barang ini tengah malam."`
+                : nextStage === 1
+                  ? `${ngCopy.name}: "${ngCopy.act1Text}"`
+                  : `${ngCopy.name}: "${ngCopy.act2Text} ${ngCopy.closing}"`;
+          }
+
           return {
             money: Math.max(
               0,
@@ -3991,28 +4210,22 @@ export const useGameStore = create<GameStore>()(
             coffeeBuffDaysRemaining: nextCoffeeBuff,
             microStoriesSeen: nextMicroSeen,
             blueprintsUnlocked: nextBlueprintsUnlocked,
+            cosmeticsUnlocked: nextCosmeticsUnlocked,
+            storyFlags: nextStoryFlagsAfter,
+            nightGuestState: nextNightGuestStateAfter,
             displayShelf: nextDisplayShelf,
             craftedItems: nextCraftedItems,
             displaySoldTonight: nextDisplaySoldTonight,
             featureTelemetry:
-              shelfSaleBonus > 0
+              shelfSaleBonus > 0 || ngSpec
                 ? {
                     ...s.featureTelemetry,
-                    craftSoldCount: s.featureTelemetry.craftSoldCount + 1,
+                    craftSoldCount: s.featureTelemetry.craftSoldCount + (shelfSaleBonus > 0 ? 1 : 0),
+                    nightGuestsServed:
+                      (s.featureTelemetry.nightGuestsServed ?? 0) + (ngSpec ? 1 : 0),
                   }
                 : s.featureTelemetry,
-            mailbox:
-              payout.resultTier === 'MASTERWORK' || payout.resultTier === 'FUNCTIONAL'
-                ? scheduleMatchingLetterForTrigger(
-                    s.mailbox,
-                    LETTERS_CATALOG,
-                    s,
-                    payout.resultTier === 'MASTERWORK'
-                      ? 'repair_masterwork'
-                      : 'repair_good',
-                    order.customerId
-                  )
-                : s.mailbox,
+            mailbox: nextMailboxAfter,
             flow: nextFlow,
             momentumStreak: 0,
             lastOrderCleanliness: clamp(100 - order.dustLevel, 0, 100),
@@ -4021,18 +4234,17 @@ export const useGameStore = create<GameStore>()(
               flow: nextFlow,
               lastOrderCleanliness: clamp(100 - order.dustLevel, 0, 100),
               displayShelf: nextDisplayShelf,
-              memoriesUnlocked: memEval.nextUnlockedIds,
+              memoriesUnlocked: nextMemIds,
             }).score,
             unlockedToolMods: computeUnlockedToolMods(s.unlockedToolMods, xpAward.nextLevel),
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
             skillPoints: xpAward.nextSkillPoints,
-            memoriesUnlocked: memEval.nextUnlockedIds,
+            memoriesUnlocked: nextMemIds,
             unlockedTracks: nextTracks,
             ownedDecor: nextDecor,
-            activeMemoryToast:
-              memEval.newlyUnlocked[memEval.newlyUnlocked.length - 1] ?? s.activeMemoryToast,
-            newMemoriesTonight: [...s.newMemoriesTonight, ...memEval.newlyUnlocked],
+            activeMemoryToast: nextLastToastMem,
+            newMemoriesTonight: nextNewMemTonight,
             consecutiveBotched:
               payout.resultTier === 'BOTCHED' ? s.consecutiveBotched + 1 : 0,
             nightChallengeCount: s.nightChallengeCount + (challengeSuccess ? 1 : 0),
@@ -4044,11 +4256,13 @@ export const useGameStore = create<GameStore>()(
             activeQueueCustomerId: null,
             nightSubState: 'COUNTER_IDLE',
             lastPayoutPreview: null,
-            lastHandoverMessage: shelfSoldItemName
-              ? `${profile.name}: "${line}" (Juga membeli "${shelfSoldItemName}" dari Rak Pajangan!)`
-              : tapeComplimentTitle
-                ? `${profile.name}: "${line}" (Suka kaset "${tapeComplimentTitle}" · +Tip Musik!)`
-                : `${profile.name}: "${line}"`,
+            lastHandoverMessage: nightGuestDialogueMsg
+              ? nightGuestDialogueMsg
+              : shelfSoldItemName
+                ? `${profile.name}: "${line}" (Juga membeli "${shelfSoldItemName}" dari Rak Pajangan!)`
+                : tapeComplimentTitle
+                  ? `${profile.name}: "${line}" (Suka kaset "${tapeComplimentTitle}" · +Tip Musik!)`
+                  : `${profile.name}: "${line}"`,
             dailyStats: {
               ...s.dailyStats,
               revenue:
@@ -4104,7 +4318,7 @@ export const useGameStore = create<GameStore>()(
                 s.stats.totalChallengesCompleted + (challengeSuccess ? 1 : 0),
               closeTimeChallengeCount:
                 s.stats.closeTimeChallengeCount + (isCloseTimeFast ? 1 : 0),
-              memoriesUnlockedCount: memEval.nextUnlockedIds.length,
+              memoriesUnlockedCount: nextMemIds.length,
             },
             dailyShiftState: s.dailyShiftState?.active
               ? {
@@ -9677,6 +9891,52 @@ export const useGameStore = create<GameStore>()(
         if (!nodeId) return false;
         SoundEngine.playDoorBell();
         get().triggerStoryScene(nodeId);
+        return true;
+      },
+
+      triggerNightGuestVisit: (forcedGuestId) => {
+        const state = get();
+        if (!canEnqueueCustomer(state.queue)) return false;
+        const prevNgId =
+          state.nightGuestState.guestHistory[state.nightGuestState.guestHistory.length - 1]
+            ?.guestId ?? null;
+        const spec = forcedGuestId
+          ? getNightGuestById(forcedGuestId)
+          : pickEligibleNightGuest({
+              seed: state.seed,
+              day: state.day,
+              guestsMetIds: state.nightGuestState.guestsMetIds,
+              guestArcStages: state.nightGuestState.guestArcStages,
+              previousGuestId: prevNgId,
+            });
+        if (!spec) return false;
+        const copy = getNightGuestDisplayCopy(spec, Boolean(state.settings.noSupernatural));
+        const ngQueueItem: QueueCustomer = {
+          queueId: `q_ng_${state.day}_${spec.id}`,
+          customerId: spec.id,
+          customerName: copy.name,
+          deviceId: spec.deviceId,
+          patience: 240,
+          maxPatience: 240,
+          arrivalMinute: Math.round(state.clockMinutes),
+          isStoryCustomer: false,
+          isPickup: false,
+          requiresSameNight: false,
+          greetingLine: copy.greeting,
+        };
+        SoundEngine.playNightGuestChime();
+        set({
+          queue: [...state.queue, ngQueueItem],
+          nightGuestState: {
+            ...state.nightGuestState,
+            guestsMetIds: state.nightGuestState.guestsMetIds.includes(spec.id)
+              ? state.nightGuestState.guestsMetIds
+              : [...state.nightGuestState.guestsMetIds, spec.id],
+            activeGuestIdTonight: spec.id,
+            activeGuestCueActive: true,
+            lastGuestDay: state.day,
+          },
+        });
         return true;
       },
     }),

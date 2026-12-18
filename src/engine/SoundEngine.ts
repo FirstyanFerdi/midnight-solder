@@ -986,6 +986,32 @@ class SoundEngineClass {
     }
   }
 
+  public playNightGuestChime(): void {
+    this.emitCaption('[Isyarat 02:00: lonceng pintu & desis radio berbunyi pelan]');
+    if (!this.canPlaySfx() || !this.ctx || !this.sfxMasterGain) return;
+    const now = this.ctx.currentTime;
+    const notes = [659.25, 493.88]; // E5 -> B4 tenang
+    notes.forEach((freq, idx) => {
+      if (!this.ctx || !this.sfxMasterGain) return;
+      const start = now + idx * 0.16;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.09, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.36);
+      osc.connect(gain);
+      gain.connect(this.sfxMasterGain);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
+      osc.start(start);
+      osc.stop(start + 0.38);
+    });
+  }
+
   public dispose(): void {
     this.sfxDuckCallback = null;
     for (const id of this.pendingTimeouts) {

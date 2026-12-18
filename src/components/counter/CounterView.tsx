@@ -28,6 +28,11 @@ import { DEVICES } from '../../data/devices';
 import { buildTechnicianPortraitSprite } from '../../engine/CosmeticEngine';
 import { mapLayoutToVisualAnchorSlots } from '../../engine/LayoutEngine';
 import { computeNeighborhoodBonuses } from '../../engine/NeighborhoodEngine';
+import {
+  getNightGuestById,
+  getNightGuestDisplayCopy,
+  NIGHT_GUEST_MUTATOR_CATALOG,
+} from '../../engine/NightGuestEngine';
 import { getSkyEventMeta } from '../../engine/SkyEventEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
@@ -75,6 +80,7 @@ export function CounterView() {
   const shopTheme = useGameStore((s) => s.shopTheme);
   const ambienceScore = useGameStore((s) => s.ambienceScore);
   const activeSkyEventId = useGameStore((s) => s.activeSkyEventId);
+  const nightGuestState = useGameStore((s) => s.nightGuestState);
   const skyEventMeta = getSkyEventMeta(activeSkyEventId);
   const equippedCosmetics = useGameStore((s) => s.equippedCosmetics);
   const lastHandoverMessage = useGameStore((s) => s.lastHandoverMessage);
@@ -96,6 +102,16 @@ export function CounterView() {
 
   const frontCustomer = queue[0] ?? null;
   const frontProfile = frontCustomer ? getCustomerProfile(frontCustomer.customerId) : null;
+  const frontNightGuestSpec = frontCustomer ? getNightGuestById(frontCustomer.customerId) : null;
+  const frontNightGuestCopy = frontNightGuestSpec
+    ? getNightGuestDisplayCopy(frontNightGuestSpec, Boolean(settings.noSupernatural))
+    : null;
+  const activeNightGuestSpec = nightGuestState.activeGuestIdTonight
+    ? getNightGuestById(nightGuestState.activeGuestIdTonight)
+    : null;
+  const activeNightGuestCopy = activeNightGuestSpec
+    ? getNightGuestDisplayCopy(activeNightGuestSpec, Boolean(settings.noSupernatural))
+    : null;
   const techPortrait = buildTechnicianPortraitSprite(equippedCosmetics);
   const gangBonuses = computeNeighborhoodBonuses(neighborhoodWarmth);
   const hasStoryArcTonight =
@@ -158,6 +174,7 @@ export function CounterView() {
           hasCoffeeCornerPlaced={layoutMapped.hasCoffeeCornerPlaced}
           hasTapeDeckPlaced={layoutMapped.hasTapeDeckPlaced}
           layoutPlacedCount={layoutMapped.placedIds.length}
+          activeNightGuestCue={Boolean(nightGuestState.activeGuestCueActive)}
           onLightning={() => {
             SoundEngine.playThunder();
             advanceCatBehavior(true);
@@ -195,6 +212,24 @@ export function CounterView() {
                     Langit Malam: {skyEventMeta.name}
                   </div>
                   <div className="text-[10px] text-[#F5A623]">{skyEventMeta.bautReaction}</div>
+                </div>
+              )}
+              {activeNightGuestSpec && activeNightGuestCopy && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="pointer-events-auto max-w-xs rounded-lg border border-[#89DCEB]/55 bg-[#0F1423]/88 px-2.5 py-1.5 text-[11px] font-mono text-[#EAE4D3]"
+                >
+                  <div className="font-bold text-[#89DCEB]">
+                    {settings.noSupernatural
+                      ? `Tamu 02:00 · ${activeNightGuestCopy.name}`
+                      : `Jam Hantu 02:00 · ${activeNightGuestCopy.name}`}
+                  </div>
+                  <div className="text-[10px] text-[#EAE4D3]/80">
+                    {nightGuestState.activeGuestCueActive
+                      ? '[Isyarat 02:00: radio berdesis pelan & Si Baut menoleh ke pintu]'
+                      : `Mutator modul: ${activeNightGuestCopy.mutatorName}`}
+                  </div>
                 </div>
               )}
             </div>
@@ -332,17 +367,30 @@ export function CounterView() {
                       isTalking={idx === 0}
                     />
 
-                    <div className="text-center w-full min-w-0">
-                      <div className="text-sm font-bold text-[#EAE4D3] truncate">
-                        {qc.customerName}
-                      </div>
-                      <div className="text-xs font-mono text-[#F5A623] truncate">{deviceName}</div>
-                      {qc.requiresSameNight && (
-                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[#F5A623]/20 text-[#F5A623] text-[10px] font-mono">
-                          Same-Night
-                        </span>
-                      )}
-                    </div>
+                    {(() => {
+                      const qNightSpec = getNightGuestById(qc.customerId);
+                      const qNightCopy = qNightSpec
+                        ? getNightGuestDisplayCopy(qNightSpec, Boolean(settings.noSupernatural))
+                        : null;
+                      return (
+                        <div className="text-center w-full min-w-0">
+                          <div className="text-sm font-bold text-[#EAE4D3] truncate">
+                            {qNightCopy ? qNightCopy.name : qc.customerName}
+                          </div>
+                          <div className="text-xs font-mono text-[#F5A623] truncate">{deviceName}</div>
+                          {qNightSpec && (
+                            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[#1E2346] border border-[#89DCEB]/45 text-[#89DCEB] text-[10px] font-mono">
+                              02:00 · {NIGHT_GUEST_MUTATOR_CATALOG[qNightSpec.mutatorId].label}
+                            </span>
+                          )}
+                          {qc.requiresSameNight && (
+                            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-[#F5A623]/20 text-[#F5A623] text-[10px] font-mono">
+                              Same-Night
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Bar kesabaran */}
                     <div className="w-full">
@@ -403,8 +451,8 @@ export function CounterView() {
         <div className="flex-1 min-w-0 max-w-3xl">
           {frontCustomer && frontProfile ? (
             <DialogueBox
-              speaker={frontProfile.name}
-              role={frontProfile.role}
+              speaker={frontNightGuestCopy ? frontNightGuestCopy.name : frontProfile.name}
+              role={frontNightGuestCopy ? frontNightGuestCopy.role : frontProfile.role}
               portraitCustomerId={frontProfile.id}
               expression={
                 frontCustomer.patience / frontCustomer.maxPatience < 0.35
@@ -413,7 +461,7 @@ export function CounterView() {
                     ? 'happy'
                     : 'neutral'
               }
-              text={frontCustomer.greetingLine}
+              text={frontNightGuestCopy ? frontNightGuestCopy.greeting : frontCustomer.greetingLine}
               reduceMotion={settings.reduceMotion}
             />
           ) : lastHandoverMessage ? (

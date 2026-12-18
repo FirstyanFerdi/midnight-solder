@@ -52,6 +52,7 @@ export interface CounterSceneCanvasProps {
   hasCoffeeCornerPlaced?: boolean;
   hasTapeDeckPlaced?: boolean;
   layoutPlacedCount?: number;
+  activeNightGuestCue?: boolean;
   onLightning?: () => void;
 }
 
@@ -132,6 +133,7 @@ export function CounterSceneCanvas({
   hasCoffeeCornerPlaced = false,
   hasTapeDeckPlaced = false,
   layoutPlacedCount = 0,
+  activeNightGuestCue = false,
   onLightning,
 }: CounterSceneCanvasProps) {
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -163,6 +165,7 @@ export function CounterSceneCanvas({
     hasCoffeeCornerPlaced,
     hasTapeDeckPlaced,
     layoutPlacedCount,
+    activeNightGuestCue,
   });
   propsRef.current = {
     weather,
@@ -185,6 +188,7 @@ export function CounterSceneCanvas({
     hasCoffeeCornerPlaced,
     hasTapeDeckPlaced,
     layoutPlacedCount,
+    activeNightGuestCue,
   };
 
   const onLightningRef = useRef(onLightning);
@@ -991,6 +995,18 @@ export function CounterSceneCanvas({
           const sy = Math.round(st.y);
           ctx.fillStyle = `rgba(234, 228, 211, ${(lifeRatio * 0.45).toFixed(3)})`;
           ctx.fillRect(sx, sy, 1, 2);
+        }
+      }
+
+      // Isyarat atmosferik pukul 02:00+ (Jam Hantu): sinar bulan & lentera teduh, statis bila reduceMotion / bebas kilat
+      if (cur.clockMinutes >= 300 && !cur.blackoutActive) {
+        const pulse = motionAllowed ? 0.5 + 0.5 * Math.sin(elapsed * 1.1) : 0.5;
+        const beamAlpha = cur.activeNightGuestCue ? 0.08 + pulse * 0.05 : 0.05;
+        ctx.fillStyle = `rgba(137, 220, 235, ${beamAlpha.toFixed(3)})`;
+        ctx.fillRect(102, 28, 128, 66);
+        if (cur.activeNightGuestCue) {
+          ctx.fillStyle = `rgba(166, 209, 255, ${(0.12 + pulse * 0.08).toFixed(3)})`;
+          ctx.fillRect(210, 42, 18, 28);
         }
       }
 
