@@ -70,6 +70,11 @@ const ExhibitionModal = lazy(() =>
     default: m.ExhibitionModal,
   }))
 );
+const LayoutEditorModal = lazy(() =>
+  import('./LayoutEditorModal').then((m) => ({
+    default: m.LayoutEditorModal,
+  }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -122,7 +127,9 @@ export function MorningPrepModal() {
   const [rivalOpen, setRivalOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [exhibitionOpen, setExhibitionOpen] = useState(false);
+  const [layoutOpen, setLayoutOpen] = useState(false);
   const [brewOpenVariant, setBrewOpenVariant] = useState<BrewVariantId | null>(null);
+  const layout = useGameStore((s) => s.layout);
   const rivalState = useGameStore((s) => s.rivalState);
   const exhibitionHeld = useGameStore((s) => s.exhibitionState.exhibitionsHeld);
   const photoCount = useGameStore((s) => s.photoAlbum.length);
@@ -155,6 +162,7 @@ export function MorningPrepModal() {
     settings.rivalryEnabled !== false && isFeatureUnlocked('RIVAL_MATCH', unlockCheckState);
   const showPhotoMode = isFeatureUnlocked('PHOTO_MODE', unlockCheckState);
   const showExhibition = isFeatureUnlocked('EXHIBITION', unlockCheckState);
+  const showLayout = isFeatureUnlocked('WORKSHOP_LAYOUT', unlockCheckState);
   const unseenFeatures = getUnseenUnlockedFeatures(unlockCheckState);
   const eligibleMomenOffer = pickEligibleMomenOrCrossScene({
     day,
@@ -485,6 +493,19 @@ export function MorningPrepModal() {
                 </button>
               )}
 
+              {showLayout && (
+                <button
+                  type="button"
+                  onClick={() => setLayoutOpen(true)}
+                  className="w-full min-h-[34px] py-1.5 px-2.5 rounded-lg bg-[#192238] border border-[#4EF0D0]/45 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] flex items-center justify-between gap-2 transition-colors col-span-2"
+                >
+                  <span className="text-[#4EF0D0] font-bold truncate">📐 Mode Tata Bengkel (Denah)</span>
+                  <span className="text-[10px] text-[#F5A623]">
+                    {layout.placements.length} item · {layout.unlockedRooms.length} ruang
+                  </span>
+                </button>
+              )}
+
               {/* Ritual Seduh (BREW) sore hari */}
               <div className="col-span-2 rounded-lg border border-[#F5A623]/35 bg-[#151D31] p-2.5 space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-mono">
@@ -696,6 +717,14 @@ export function MorningPrepModal() {
           <ExhibitionModal
             isOpen={exhibitionOpen}
             onClose={() => setExhibitionOpen(false)}
+          />
+        </Suspense>
+      )}
+      {layoutOpen && (
+        <Suspense fallback={null}>
+          <LayoutEditorModal
+            isOpen={layoutOpen}
+            onClose={() => setLayoutOpen(false)}
           />
         </Suspense>
       )}

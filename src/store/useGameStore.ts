@@ -14,6 +14,7 @@ import {
   HEIRLOOM_BALANCE,
   INTERVIEW_BALANCE,
   JUNK_BIN_BALANCE,
+  LAYOUT_BALANCE,
   LEGACY_SCENARIO_BACKUP_KEY,
   LEGACY_SHIFT_BACKUP_KEY,
   LEGACY_STORAGE_KEY,
@@ -37,6 +38,24 @@ import { COMPONENT_CATALOG } from '../data/components';
 import { AchievementDefinition } from '../data/achievements';
 import { getCustomerProfile } from '../data/customers';
 import { DECOR_BY_ID, PRESTIGE_SHOP_ITEMS } from '../data/decorations';
+import {
+  FURNITURE_BY_ID,
+  LEGACY_DECOR_TO_FURNITURE_ID,
+  LEGACY_UPGRADE_TO_FURNITURE_ID,
+} from '../data/furniture';
+import {
+  applyPresetToOwnedLayout,
+  autoArrangeLayout,
+  decodeLayoutCode,
+  evaluateLayoutSynergies,
+  getUnlockedWorkshopRooms,
+  placeFurnitureInLayout,
+  redoLayoutEdit,
+  removeFurnitureFromLayout,
+  rotateFurnitureInLayout,
+  sanitizeLayoutPlacements,
+  undoLayoutEdit,
+} from '../engine/LayoutEngine';
 import { STORY_DIALOGUES } from '../data/dialogue';
 import { NIGHT_CARDS_BY_ID } from '../data/nightCards';
 import { STORY_CALENDAR } from '../data/storyCalendar';
@@ -357,13 +376,17 @@ import {
   MixtapeStickerId,
   MusicTrackId,
   PerkId,
+  PlacedFurnitureItem,
   QueueCustomer,
   RepairOrder,
   ShopThemeId,
   TutorialProgress,
   UpgradeId,
   ViewMode,
+  WeatherType,
   WorkbenchTool,
+  WorkshopLayoutState,
+  WorkshopRoomId,
   WorkshopStyleId,
 } from '../types/game';
 import { clamp } from '../utils/math';
@@ -730,6 +753,19 @@ export interface GameActions {
   completeBrewSession: (variant: BrewVariantId, accuracy: number) => void;
   equipBautCostume: (costumeId: string | null) => void;
   triggerBautTrick: () => { performed: boolean; line: string; trickName: string };
+  // Fase 13: Tata Ruang Bengkel (Mode Tata)
+  syncLayoutUnlockedRooms: () => WorkshopRoomId[];
+  buyFurniture: (furnitureId: string) => boolean;
+  placeLayoutItem: (item: PlacedFurnitureItem) => { ok: boolean; reason?: string };
+  removeLayoutItem: (uid: string) => void;
+  rotateLayoutItem: (uid: string) => { ok: boolean; reason?: string };
+  undoLayout: () => boolean;
+  redoLayout: () => boolean;
+  applyLayoutPreset: (presetId: string) => { ok: boolean; placedCount: number; message: string };
+  autoArrangeShopLayout: () => { placedCount: number };
+  saveLayoutToSlot: (slotIndex: number, name: string) => boolean;
+  loadLayoutFromSlot: (slotIndex: number) => boolean;
+  importLayoutShareCode: (code: string) => { ok: boolean; message: string };
 }
 
 export type GameStore = GameState & GameActions;
@@ -926,6 +962,49 @@ function extractGameState(store: GameStore): GameState {
   };
 }
 
+function buildLayoutTransitionPatch(
+  s: GameStore,
+  nextLayout: WorkshopLayoutState,
+  options?: { countEdit?: boolean; pushHistory?: boolean; shareImported?: boolean }
+) {
+  const baseLayout: WorkshopLayoutState = options?.pushHistory
+    ? {
+        ...nextLayout,
+        historyPast: [
+          ...s.layout.historyPast,
+          s.layout.placements.map((p) => ({ ...p })),
+        ].slice(-LAYOUT_BALANCE.maxHistorySteps),
+        historyFuture: [],
+      }
+    : nextLayout;
+  const syn = evaluateLayoutSynergies(baseLayout.placements, s.shopTheme);
+  const finalLayout: WorkshopLayoutState = {
+    ...baseLayout,
+    shareImportCount: options?.shareImported
+      ? (baseLayout.shareImportCount ?? 0) + 1
+      : baseLayout.shareImportCount,
+    activeSynergyIdsSeen: Array.from(
+      new Set([
+        ...s.layout.activeSynergyIdsSeen,
+        ...syn.activeSynergies.map((sy) => sy.ruleId),
+      ])
+    ),
+  };
+  return {
+    layout: finalLayout,
+    ambienceScore: computeLiveAmbience({ ...extractGameState(s), layout: finalLayout }).score,
+    featureTelemetry: {
+      ...s.featureTelemetry,
+      layoutEditsCount:
+        (s.featureTelemetry.layoutEditsCount ?? 0) + (options?.countEdit ? 1 : 0),
+      layoutSynergiesPeak: Math.max(
+        s.featureTelemetry.layoutSynergiesPeak ?? 0,
+        syn.activeSynergies.length
+      ),
+    },
+  };
+}
+
 function buildEffectiveStatsForState(
   state: Pick<
     GameState,
@@ -940,7 +1019,11 @@ function buildEffectiveStatsForState(
     | 'workshopStyle'
     | 'level'
     | 'toolLoadouts'
-  >,
+  > & {
+    layout?: WorkshopLayoutState;
+    shopTheme?: ShopThemeId;
+    weather?: WeatherType;
+  },
   decorBuffs?: { startingFocusBonus?: number; patienceBonus?: number }
 ) {
   const jarotTrialTipActive =
@@ -949,6 +1032,10 @@ function buildEffectiveStatsForState(
   const activeBrew =
     state.brewState?.activeBuff && state.brewState.activeBuff.remainingNights > 0
       ? state.brewState.activeBuff
+      : null;
+  const layoutSyn =
+    state.layout && state.layout.placements.length > 0
+      ? evaluateLayoutSynergies(state.layout.placements, state.shopTheme)
       : null;
   return getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
     perks: state.perks,
@@ -962,6 +1049,12 @@ function buildEffectiveStatsForState(
     jarotTrialTipActive,
     brewFocusDecayScale: activeBrew?.focusDecayScale,
     brewPatienceBonus: activeBrew?.patienceBonus,
+    layoutFocusBonus: layoutSyn?.focusBonus ?? 0,
+    layoutPatienceBonus: layoutSyn?.patienceBonus ?? 0,
+    layoutFocusRecoveryBonus: layoutSyn?.focusRecoveryBonus ?? 0,
+    layoutPartSpeedBonus: layoutSyn?.partSpeedBonus ?? 0,
+    layoutRainPatienceBonus: layoutSyn?.rainPatienceBonus ?? 0,
+    weather: state.weather,
   });
 }
 
@@ -1138,6 +1231,21 @@ export const useGameStore = create<GameStore>()(
         fresh.achievements = [...prev.achievements];
         fresh.decorSlots = { ...prev.decorSlots };
         fresh.ownedDecor = [...prev.ownedDecor];
+        const prevUnlockedRooms = getUnlockedWorkshopRooms({
+          level: carriedLevel,
+          starsWorkshop: prev.starsWorkshop,
+          completedHeirloomsCount: 0,
+          gangWarmthTotal: 0,
+        });
+        fresh.layout = {
+          ...fresh.layout,
+          unlockedRooms: prevUnlockedRooms,
+          ownedFurnitureIds: [
+            ...(prev.layout?.ownedFurnitureIds ?? fresh.layout.ownedFurnitureIds),
+          ],
+          placements: sanitizeLayoutPlacements(prev.layout?.placements ?? [], prevUnlockedRooms),
+          savedSlots: [...(prev.layout?.savedSlots ?? [null, null, null])],
+        };
         fresh.unlockedTracks = [...prev.unlockedTracks];
         fresh.selectedTrack = prev.selectedTrack;
         fresh.seenEndings = [...prev.seenEndings];
@@ -1358,14 +1466,27 @@ export const useGameStore = create<GameStore>()(
         }
 
         SoundEngine.playSuccessTing();
-        set((s) => ({
-          money: s.money - blueprint.cost,
-          ownedUpgrades: [...s.ownedUpgrades, upgradeId],
-          dailyStats: {
-            ...s.dailyStats,
-            expenses: s.dailyStats.expenses + blueprint.cost,
-          },
-        }));
+        set((s) => {
+          const nextOwnedUpgrades = [...s.ownedUpgrades, upgradeId];
+          const extraFurnId = LEGACY_UPGRADE_TO_FURNITURE_ID[upgradeId];
+          const nextOwnedFurn =
+            extraFurnId && !s.layout.ownedFurnitureIds.includes(extraFurnId)
+              ? [...s.layout.ownedFurnitureIds, extraFurnId]
+              : s.layout.ownedFurnitureIds;
+          const nextLayout = {
+            ...s.layout,
+            ownedFurnitureIds: nextOwnedFurn,
+          };
+          return {
+            money: s.money - blueprint.cost,
+            ownedUpgrades: nextOwnedUpgrades,
+            layout: nextLayout,
+            dailyStats: {
+              ...s.dailyStats,
+              expenses: s.dailyStats.expenses + blueprint.cost,
+            },
+          };
+        });
         saveStateToLocalStorage(extractGameState(get()));
         get().pushFeedback(`Upgrade aktif: ${blueprint.name}!`, 'success');
         get().refreshAchievements();
@@ -2553,6 +2674,7 @@ export const useGameStore = create<GameStore>()(
             20,
             FOCUS_BALANCE.startingNightFocus +
               stats.decorStartingFocusBonus +
+              stats.layoutFocusBonus +
               craftBuffs.focusStartBonus +
               heirloomFocusBonus +
               internRun.focusBonusApplied +
@@ -5532,14 +5654,25 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.playSuccessTing();
         set((s) => {
           const nextSlots = eq.ok ? eq.nextSlots : s.decorSlots;
+          const mappedFurnId = LEGACY_DECOR_TO_FURNITURE_ID[itemId];
+          const nextOwnedFurn =
+            mappedFurnId && !s.layout.ownedFurnitureIds.includes(mappedFurnId)
+              ? [...s.layout.ownedFurnitureIds, mappedFurnId]
+              : s.layout.ownedFurnitureIds;
+          const nextLayout = {
+            ...s.layout,
+            ownedFurnitureIds: nextOwnedFurn,
+          };
           return {
             money: s.money - item.cost,
             ownedDecor: nextOwned,
             decorSlots: nextSlots,
+            layout: nextLayout,
             ambienceScore: computeLiveAmbience({
               ...extractGameState(s),
               decorSlots: nextSlots,
               ownedDecor: nextOwned,
+              layout: nextLayout,
             }).score,
             dailyStats: {
               ...s.dailyStats,
@@ -5618,12 +5751,24 @@ export const useGameStore = create<GameStore>()(
             const eq = equipDecorItem(nextSlots, nextOwned, item.rewardId, decorDef.slot);
             if (eq.ok) nextSlots = eq.nextSlots;
           }
-          set((s) => ({
-            starsWorkshop: s.starsWorkshop - item.costStars,
-            unlockedPrestigeItems: [...s.unlockedPrestigeItems, prestigeId],
-            ownedDecor: nextOwned,
-            decorSlots: nextSlots,
-          }));
+          set((s) => {
+            const mappedFurnId = LEGACY_DECOR_TO_FURNITURE_ID[item.rewardId];
+            const nextOwnedFurn =
+              mappedFurnId && !s.layout.ownedFurnitureIds.includes(mappedFurnId)
+                ? [...s.layout.ownedFurnitureIds, mappedFurnId]
+                : s.layout.ownedFurnitureIds;
+            const nextLayout = {
+              ...s.layout,
+              ownedFurnitureIds: nextOwnedFurn,
+            };
+            return {
+              starsWorkshop: s.starsWorkshop - item.costStars,
+              unlockedPrestigeItems: [...s.unlockedPrestigeItems, prestigeId],
+              ownedDecor: nextOwned,
+              decorSlots: nextSlots,
+              layout: nextLayout,
+            };
+          });
         } else {
           const trackId = item.rewardId as MusicTrackId;
           set((s) => ({
@@ -5817,6 +5962,21 @@ export const useGameStore = create<GameStore>()(
         fresh.achievements = [...prev.achievements];
         fresh.decorSlots = { ...prev.decorSlots };
         fresh.ownedDecor = [...prev.ownedDecor];
+        const shiftUnlockedRooms = getUnlockedWorkshopRooms({
+          level: fresh.level,
+          starsWorkshop: prev.starsWorkshop,
+          completedHeirloomsCount: 0,
+          gangWarmthTotal: 0,
+        });
+        fresh.layout = {
+          ...fresh.layout,
+          unlockedRooms: shiftUnlockedRooms,
+          ownedFurnitureIds: [
+            ...(prev.layout?.ownedFurnitureIds ?? fresh.layout.ownedFurnitureIds),
+          ],
+          placements: sanitizeLayoutPlacements(prev.layout?.placements ?? [], shiftUnlockedRooms),
+          savedSlots: [...(prev.layout?.savedSlots ?? [null, null, null])],
+        };
         fresh.unlockedTracks = [...prev.unlockedTracks];
         fresh.selectedTrack = prev.selectedTrack;
         fresh.seenEndings = [...prev.seenEndings];
@@ -8341,6 +8501,323 @@ export const useGameStore = create<GameStore>()(
           'success'
         );
         return { performed: true, line: res.line, trickName: res.trickName };
+      },
+
+      syncLayoutUnlockedRooms: () => {
+        const state = get();
+        const completedHeirloomsCount = Object.values(state.heirlooms).filter(
+          (h) => h.status === 'COMPLETED'
+        ).length;
+        const unlockedRooms = getUnlockedWorkshopRooms({
+          level: state.level,
+          starsWorkshop: state.starsWorkshop,
+          completedHeirloomsCount,
+          gangWarmthTotal: getTotalGangWarmth(state.neighborhoodWarmth),
+        });
+        const extraOwned = new Set(state.layout.ownedFurnitureIds);
+        if (completedHeirloomsCount > 0 || state.etalaseHeirloomIds.length > 0) {
+          extraOwned.add('furn_etalase_pusaka');
+        }
+        if (state.craftedItems.length > 0 || state.exhibitionState.exhibitionsHeld > 0) {
+          extraOwned.add('furn_papan_pameran_modular');
+        }
+        for (const decId of state.ownedDecor) {
+          const fid = LEGACY_DECOR_TO_FURNITURE_ID[decId];
+          if (fid) extraOwned.add(fid);
+        }
+        for (const upgId of state.ownedUpgrades) {
+          const fid = LEGACY_UPGRADE_TO_FURNITURE_ID[upgId];
+          if (fid) extraOwned.add(fid);
+        }
+        const nextOwnedArr = Array.from(extraOwned);
+        const sameRooms =
+          unlockedRooms.length === state.layout.unlockedRooms.length &&
+          unlockedRooms.every((r, idx) => state.layout.unlockedRooms[idx] === r);
+        const sameOwned = nextOwnedArr.length === state.layout.ownedFurnitureIds.length;
+        if (!sameRooms || !sameOwned) {
+          set((s) => ({
+            layout: {
+              ...s.layout,
+              unlockedRooms,
+              ownedFurnitureIds: nextOwnedArr,
+            },
+          }));
+        }
+        return unlockedRooms;
+      },
+
+      buyFurniture: (furnitureId) => {
+        SoundEngine.unlock();
+        const state = get();
+        const spec = FURNITURE_BY_ID[furnitureId];
+        if (!spec) return false;
+        if (state.layout.ownedFurnitureIds.includes(furnitureId)) {
+          return true;
+        }
+        if (spec.starsCost && spec.starsCost > 0) {
+          if (state.starsWorkshop < spec.starsCost) {
+            SoundEngine.playErrorBuzz();
+            get().pushFeedback(`Butuh ${spec.starsCost} Bintang Bengkel (★).`, 'warn', true);
+            return false;
+          }
+        } else if (spec.cost > 0) {
+          if (state.money < spec.cost) {
+            SoundEngine.playErrorBuzz();
+            get().pushFeedback('Kas tidak cukup untuk membeli furnitur ini.', 'error', true);
+            return false;
+          }
+        } else {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback(
+            spec.unlockHint || 'Furnitur terbuka lewat progres tertentu.',
+            'info'
+          );
+          return false;
+        }
+
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const nextOwnedFurn = [...s.layout.ownedFurnitureIds, furnitureId];
+          const nextOwnedDecor =
+            spec.legacyDecorId && !s.ownedDecor.includes(spec.legacyDecorId)
+              ? [...s.ownedDecor, spec.legacyDecorId]
+              : s.ownedDecor;
+          const nextLayout = {
+            ...s.layout,
+            ownedFurnitureIds: nextOwnedFurn,
+          };
+          const spentMoney = spec.starsCost && spec.starsCost > 0 ? 0 : spec.cost;
+          const spentStars = spec.starsCost && spec.starsCost > 0 ? spec.starsCost : 0;
+          const patch = buildLayoutTransitionPatch(s, nextLayout);
+          return {
+            ...patch,
+            money: s.money - spentMoney,
+            starsWorkshop: s.starsWorkshop - spentStars,
+            ownedDecor: nextOwnedDecor,
+            dailyStats: {
+              ...s.dailyStats,
+              expenses: s.dailyStats.expenses + spentMoney,
+            },
+          };
+        });
+        get().pushFeedback(`Furnitur dibeli: ${spec.name}!`, 'success');
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      placeLayoutItem: (item) => {
+        SoundEngine.unlock();
+        const state = get();
+        if (state.phase === 'NIGHT_SHIFT' && state.nightSubState !== 'COUNTER_IDLE') {
+          SoundEngine.playErrorBuzz();
+          return { ok: false, reason: 'Selesaikan dulu interaksi di konter sebelum menata ulang.' };
+        }
+        if (!state.layout.ownedFurnitureIds.includes(item.furnitureId)) {
+          SoundEngine.playErrorBuzz();
+          return { ok: false, reason: 'Furnitur belum dimiliki.' };
+        }
+        const unlockedRooms = get().syncLayoutUnlockedRooms();
+        const res = placeFurnitureInLayout({
+          layout: state.layout,
+          item,
+          unlockedRooms,
+        });
+        if (!res.ok) {
+          SoundEngine.playErrorBuzz();
+          return { ok: false, reason: res.reason };
+        }
+        SoundEngine.playSwitchClick();
+        set((s) => buildLayoutTransitionPatch(s, res.nextLayout, { countEdit: true }));
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return { ok: true };
+      },
+
+      removeLayoutItem: (uid) => {
+        const state = get();
+        if (state.phase === 'NIGHT_SHIFT' && state.nightSubState !== 'COUNTER_IDLE') {
+          SoundEngine.playErrorBuzz();
+          return;
+        }
+        const nextLayout = removeFurnitureFromLayout(state.layout, uid);
+        SoundEngine.playSwitchClick();
+        set((s) => buildLayoutTransitionPatch(s, nextLayout, { countEdit: true }));
+        saveStateToLocalStorage(extractGameState(get()));
+      },
+
+      rotateLayoutItem: (uid) => {
+        const state = get();
+        if (state.phase === 'NIGHT_SHIFT' && state.nightSubState !== 'COUNTER_IDLE') {
+          SoundEngine.playErrorBuzz();
+          return { ok: false, reason: 'Selesaikan interaksi konter terlebih dahulu.' };
+        }
+        const unlockedRooms = get().syncLayoutUnlockedRooms();
+        const res = rotateFurnitureInLayout({
+          layout: state.layout,
+          uid,
+          unlockedRooms,
+        });
+        if (!res.ok) {
+          SoundEngine.playErrorBuzz();
+          return { ok: false, reason: res.reason };
+        }
+        SoundEngine.playSwitchClick();
+        set((s) => buildLayoutTransitionPatch(s, res.nextLayout, { countEdit: true }));
+        saveStateToLocalStorage(extractGameState(get()));
+        return { ok: true };
+      },
+
+      undoLayout: () => {
+        const state = get();
+        if (state.layout.historyPast.length === 0) return false;
+        const unlockedRooms = get().syncLayoutUnlockedRooms();
+        const nextLayout = undoLayoutEdit({ ...state.layout, unlockedRooms });
+        SoundEngine.playSwitchClick();
+        set((s) => buildLayoutTransitionPatch(s, nextLayout));
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      redoLayout: () => {
+        const state = get();
+        if (state.layout.historyFuture.length === 0) return false;
+        const unlockedRooms = get().syncLayoutUnlockedRooms();
+        const nextLayout = redoLayoutEdit({ ...state.layout, unlockedRooms });
+        SoundEngine.playSwitchClick();
+        set((s) => buildLayoutTransitionPatch(s, nextLayout));
+        saveStateToLocalStorage(extractGameState(get()));
+        return true;
+      },
+
+      applyLayoutPreset: (presetId) => {
+        const state = get();
+        if (state.phase === 'NIGHT_SHIFT' && state.nightSubState !== 'COUNTER_IDLE') {
+          SoundEngine.playErrorBuzz();
+          return { ok: false, placedCount: 0, message: 'Konter sedang sibuk.' };
+        }
+        const unlockedRooms = get().syncLayoutUnlockedRooms();
+        const currentOwned = get().layout.ownedFurnitureIds;
+        const placements = applyPresetToOwnedLayout({
+          presetId,
+          ownedFurnitureIds: currentOwned,
+          unlockedRooms,
+        });
+        SoundEngine.playSuccessTing();
+        set((s) =>
+          buildLayoutTransitionPatch(
+            s,
+            { ...s.layout, unlockedRooms, placements },
+            { countEdit: true, pushHistory: true }
+          )
+        );
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return {
+          ok: true,
+          placedCount: placements.length,
+          message: `Preset diterapkan (${placements.length} furnitur terpasang sesuai milikmu).`,
+        };
+      },
+
+      autoArrangeShopLayout: () => {
+        const state = get();
+        if (state.phase === 'NIGHT_SHIFT' && state.nightSubState !== 'COUNTER_IDLE') {
+          SoundEngine.playErrorBuzz();
+          return { placedCount: state.layout.placements.length };
+        }
+        const unlockedRooms = get().syncLayoutUnlockedRooms();
+        const owned = get().layout.ownedFurnitureIds;
+        const placements = autoArrangeLayout(owned, unlockedRooms);
+        SoundEngine.playSuccessTing();
+        set((s) =>
+          buildLayoutTransitionPatch(
+            s,
+            { ...s.layout, unlockedRooms, placements },
+            { countEdit: true, pushHistory: true }
+          )
+        );
+        get().pushFeedback(
+          `Susun Otomatis selesai: ${placements.length} furnitur tertata rapi tanpa halangan jalur.`,
+          'success'
+        );
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        return { placedCount: placements.length };
+      },
+
+      saveLayoutToSlot: (slotIndex, name) => {
+        if (slotIndex < 0 || slotIndex >= LAYOUT_BALANCE.maxSavedSlots) return false;
+        const state = get();
+        const cleanName = name.trim().slice(0, 24) || `Denah ${slotIndex + 1}`;
+        const nextSlots = [...state.layout.savedSlots];
+        nextSlots[slotIndex] = {
+          name: cleanName,
+          placements: state.layout.placements.map((p) => ({ ...p })),
+        };
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          layout: {
+            ...s.layout,
+            savedSlots: nextSlots,
+          },
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(`Denah tersimpan ke Slot ${slotIndex + 1} (${cleanName}).`, 'success');
+        return true;
+      },
+
+      loadLayoutFromSlot: (slotIndex) => {
+        if (slotIndex < 0 || slotIndex >= LAYOUT_BALANCE.maxSavedSlots) return false;
+        const state = get();
+        const slot = state.layout.savedSlots[slotIndex];
+        if (!slot) return false;
+        const unlockedRooms = get().syncLayoutUnlockedRooms();
+        const ownedSet = new Set(get().layout.ownedFurnitureIds);
+        const filtered = sanitizeLayoutPlacements(
+          slot.placements.filter((p) => ownedSet.has(p.furnitureId)),
+          unlockedRooms
+        );
+        SoundEngine.playSwitchClick();
+        set((s) =>
+          buildLayoutTransitionPatch(
+            s,
+            { ...s.layout, unlockedRooms, placements: filtered },
+            { pushHistory: true }
+          )
+        );
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(`Slot ${slotIndex + 1} (${slot.name}) dimuat.`, 'info');
+        return true;
+      },
+
+      importLayoutShareCode: (code) => {
+        const decoded = decodeLayoutCode(code);
+        if (!decoded.ok || !decoded.placements) {
+          SoundEngine.playErrorBuzz();
+          return { ok: false, message: decoded.error ?? 'Kode denah tidak valid.' };
+        }
+        const unlockedRooms = get().syncLayoutUnlockedRooms();
+        const ownedSet = new Set(get().layout.ownedFurnitureIds);
+        const ownedOnly = decoded.placements.filter((p) => ownedSet.has(p.furnitureId));
+        const sanitized = sanitizeLayoutPlacements(ownedOnly, unlockedRooms);
+        const skippedCount = decoded.placements.length - sanitized.length;
+
+        SoundEngine.playSuccessTing();
+        set((s) =>
+          buildLayoutTransitionPatch(
+            s,
+            { ...s.layout, unlockedRooms, placements: sanitized },
+            { countEdit: true, pushHistory: true, shareImported: true }
+          )
+        );
+        saveStateToLocalStorage(extractGameState(get()));
+        const msg =
+          skippedCount > 0
+            ? `Kode denah diimpor (${sanitized.length} dipasang, ${skippedCount} belum dimiliki/ruang belum terbuka).`
+            : `Kode denah berhasil diimpor (${sanitized.length} furnitur dipasang)!`;
+        get().pushFeedback(msg, 'success');
+        return { ok: true, message: msg };
       },
     }),
     {

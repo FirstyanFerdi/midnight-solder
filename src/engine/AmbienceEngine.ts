@@ -3,6 +3,7 @@ import { COSMETICS_BY_ID } from '../data/cosmetics';
 import { DECOR_BY_ID } from '../data/decorations';
 import { MUSIC_CASSETTES_BY_ID } from '../data/musicTracks';
 import { SHOP_THEMES_BY_ID } from '../data/themes';
+import { evaluateLayoutSynergies } from './LayoutEngine';
 import {
   AmbienceTierId,
   CatRuntimeState,
@@ -73,6 +74,7 @@ export interface AmbienceEvalInput {
   displayShelf: readonly DisplayShelfEntry[];
   activeSkyEventId?: SkyEventId | null;
   brewAmbienceBonus?: number;
+  layoutAmbienceBonus?: number;
   zenMode?: boolean;
 }
 
@@ -297,7 +299,8 @@ export function evaluateShopAmbience(input: AmbienceEvalInput): AmbienceEvaluati
     flowScore +
     craftShelfScore +
     getSkyEventAmbienceContribution(input.activeSkyEventId) +
-    clamp(input.brewAmbienceBonus ?? 0, 0, 10);
+    clamp(input.brewAmbienceBonus ?? 0, 0, 10) +
+    clamp(input.layoutAmbienceBonus ?? 0, 0, 12);
 
   const totalScore = clamp(Math.round(rawTotal), 0, AMBIENCE_BALANCE.maxTotalScore);
   const tierId = classifyAmbienceTier(totalScore);
@@ -435,6 +438,10 @@ export function computeLiveAmbience(s: GameState): AmbienceEvaluation {
       s.brewState?.activeBuff && s.brewState.activeBuff.remainingNights > 0
         ? s.brewState.activeBuff.ambienceBonus
         : 0,
+    layoutAmbienceBonus: Math.min(
+      12,
+      evaluateLayoutSynergies(s.layout?.placements ?? [], s.shopTheme).ambienceBonus
+    ),
     zenMode: s.settings.zenMode,
   });
 }

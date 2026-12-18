@@ -49,6 +49,9 @@ export interface CounterSceneCanvasProps {
   ambienceScore?: number;
   shopTheme?: ShopThemeId;
   activeSkyEventId?: SkyEventId | null;
+  hasCoffeeCornerPlaced?: boolean;
+  hasTapeDeckPlaced?: boolean;
+  layoutPlacedCount?: number;
   onLightning?: () => void;
 }
 
@@ -126,6 +129,9 @@ export function CounterSceneCanvas({
   ambienceScore = 38,
   shopTheme = 'AMBER_KLASIK',
   activeSkyEventId = null,
+  hasCoffeeCornerPlaced = false,
+  hasTapeDeckPlaced = false,
+  layoutPlacedCount = 0,
   onLightning,
 }: CounterSceneCanvasProps) {
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -154,6 +160,9 @@ export function CounterSceneCanvas({
     ambienceScore,
     shopTheme,
     activeSkyEventId,
+    hasCoffeeCornerPlaced,
+    hasTapeDeckPlaced,
+    layoutPlacedCount,
   });
   propsRef.current = {
     weather,
@@ -173,6 +182,9 @@ export function CounterSceneCanvas({
     ambienceScore,
     shopTheme,
     activeSkyEventId,
+    hasCoffeeCornerPlaced,
+    hasTapeDeckPlaced,
+    layoutPlacedCount,
   };
 
   const onLightningRef = useRef(onLightning);
@@ -898,6 +910,28 @@ export function CounterSceneCanvas({
       SpriteFactory.drawSprite(ctx, PROP_COFFEE_MUG_SPRITE, 336, 186, {
         variant: cur.blackoutActive ? 'cold' : 'default',
       });
+
+      // Elemen visual denah: pemutar kaset & sudut seduh kopi jika terpasang
+      if (cur.hasTapeDeckPlaced) {
+        ctx.fillStyle = PALETTE.indigo1;
+        ctx.fillRect(62, 180, 26, 14);
+        ctx.strokeStyle = PALETTE.cyan3;
+        ctx.strokeRect(62.5, 180.5, 25, 13);
+        ctx.fillStyle = PALETTE.amber3;
+        ctx.fillRect(66, 185, 6, 4);
+        ctx.fillRect(75, 185, 6, 4);
+      }
+      if (cur.hasCoffeeCornerPlaced) {
+        ctx.fillStyle = PALETTE.wood1;
+        ctx.fillRect(318, 187, 14, 7);
+        ctx.fillStyle = cur.blackoutActive ? PALETTE.cream1 : PALETTE.amber3;
+        ctx.fillRect(321, 183, 7, 5);
+      }
+      if (cur.layoutPlacedCount > 0 && !cur.blackoutActive) {
+        ctx.fillStyle = PALETTE.amber4;
+        ctx.fillRect(236, 18, 3, 2);
+        ctx.fillRect(243, 18, 3, 2);
+      }
 
       // Rak pajangan hasil rakitan di atas meja konter (maks 3 item)
       for (let ci = 0; ci < Math.min(3, cur.displayCraftSpriteIds.length); ci += 1) {

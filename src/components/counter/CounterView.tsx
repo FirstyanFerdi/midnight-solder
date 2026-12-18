@@ -26,6 +26,7 @@ import { getCustomerProfile } from '../../data/customers';
 import { DECOR_BY_ID } from '../../data/decorations';
 import { DEVICES } from '../../data/devices';
 import { buildTechnicianPortraitSprite } from '../../engine/CosmeticEngine';
+import { mapLayoutToVisualAnchorSlots } from '../../engine/LayoutEngine';
 import { computeNeighborhoodBonuses } from '../../engine/NeighborhoodEngine';
 import { getSkyEventMeta } from '../../engine/SkyEventEngine';
 import { SoundEngine } from '../../engine/SoundEngine';
@@ -64,6 +65,7 @@ export function CounterView() {
   const [mailboxModalOpen, setMailboxModalOpen] = useState(false);
   const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
   const decorSlots = useGameStore((s) => s.decorSlots);
+  const layout = useGameStore((s) => s.layout);
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
   const displayShelf = useGameStore((s) => s.displayShelf);
   const craftedItems = useGameStore((s) => s.craftedItems);
@@ -127,6 +129,8 @@ export function CounterView() {
   )
     .map((id) => heirlooms[id])
     .filter((h): h is NonNullable<typeof h> => Boolean(h));
+  const layoutMapped = mapLayoutToVisualAnchorSlots(layout.placements, decorSlots);
+  const activeDecorSlots = layoutMapped.resolvedDecorSlots;
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col justify-between overflow-hidden bg-[#080B14]">
@@ -151,6 +155,9 @@ export function CounterView() {
           ambienceScore={ambienceScore}
           shopTheme={shopTheme}
           activeSkyEventId={activeSkyEventId}
+          hasCoffeeCornerPlaced={layoutMapped.hasCoffeeCornerPlaced}
+          hasTapeDeckPlaced={layoutMapped.hasTapeDeckPlaced}
+          layoutPlacedCount={layoutMapped.placedIds.length}
           onLightning={() => {
             SoundEngine.playThunder();
             advanceCatBehavior(true);
@@ -194,7 +201,7 @@ export function CounterView() {
 
             {/* Rak dekorasi ringkas & Kucing Baut di sudut kanan */}
             <div className="flex items-start gap-2 pointer-events-auto">
-              {Object.values(decorSlots).some(Boolean) && (
+              {Object.values(activeDecorSlots).some(Boolean) && (
                 <div
                   className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg bg-[#0F1423]/80 border border-[#F5A623]/35 backdrop-blur-sm"
                   aria-label="Dekorasi terpasang"
@@ -202,7 +209,7 @@ export function CounterView() {
                   {(
                     ['CEILING', 'WALL_SHELF', 'WINDOW', 'SIDE_TABLE', 'FLOOR', 'COUNTER'] as DecorSlot[]
                   ).map((slot) => {
-                    const itemId = decorSlots[slot];
+                    const itemId = activeDecorSlots[slot];
                     if (!itemId) return null;
                     const sprite = DECOR_SPRITE_BY_ID[itemId];
                     const meta = DECOR_BY_ID[itemId];

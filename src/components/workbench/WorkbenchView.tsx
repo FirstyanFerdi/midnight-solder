@@ -30,6 +30,7 @@ import {
   isOrderAutoCompleteEligible,
 } from '../../engine/AutoCompleteEngine';
 import { getFlowDeskWarmthIntensity } from '../../engine/FlowEngine';
+import { evaluateLayoutSynergies } from '../../engine/LayoutEngine';
 import { MUTATOR_CATALOG } from '../../engine/MutatorEngine';
 import { getEffectiveStats } from '../../engine/UpgradeEngine';
 import { ID_STRINGS } from '../../i18n/id';
@@ -524,6 +525,21 @@ export function WorkbenchView() {
                     Modul: {order.modules.filter((m) => m.isCompleted).length}/
                     {order.modules.length}
                   </span>
+                  {(() => {
+                    const layoutSyn = evaluateLayoutSynergies(
+                      useGameStore.getState().layout.placements,
+                      useGameStore.getState().shopTheme
+                    );
+                    if (layoutSyn.activeSynergies.length === 0) return null;
+                    return (
+                      <span
+                        className="px-1.5 py-0.5 rounded bg-[#1E5631]/25 border border-[#1E5631]/40 text-[#1E5631] font-bold"
+                        title={layoutSyn.explanationLines.join('\n')}
+                      >
+                        Denah: {layoutSyn.activeSynergies.length} Sinergi
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
 

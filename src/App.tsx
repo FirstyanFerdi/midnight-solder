@@ -52,6 +52,11 @@ const DecorModal = lazy(() =>
     default: m.DecorModal,
   }))
 );
+const LayoutEditorModal = lazy(() =>
+  import('./components/shop/LayoutEditorModal').then((m) => ({
+    default: m.LayoutEditorModal,
+  }))
+);
 const DailyShiftModal = lazy(() =>
   import('./components/shop/DailyShiftModal').then((m) => ({
     default: m.DailyShiftModal,
@@ -254,6 +259,7 @@ export function App() {
   >('TARGETS');
   const [specOpen, setSpecOpen] = useState(false);
   const [decorOpen, setDecorOpen] = useState(false);
+  const [layoutOpen, setLayoutOpen] = useState(false);
   const [dailyShiftOpen, setDailyShiftOpen] = useState(false);
   const lastScenarioOutcome = useGameStore((s) => s.lastScenarioOutcome);
   const [practiceOpen, setPracticeOpen] = useState(false);
@@ -952,7 +958,21 @@ export function App() {
       {decorOpen && (
         <ViewErrorBoundary viewName="MODAL_DECOR" onRecoverToMenu={() => setDecorOpen(false)}>
           <Suspense fallback={null}>
-            <DecorModal isOpen={decorOpen} onClose={() => setDecorOpen(false)} />
+            <DecorModal
+              isOpen={decorOpen}
+              onClose={() => setDecorOpen(false)}
+              onOpenLayoutEditor={() => setLayoutOpen(true)}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
+      )}
+      {layoutOpen && (
+        <ViewErrorBoundary viewName="MODAL_LAYOUT" onRecoverToMenu={() => setLayoutOpen(false)}>
+          <Suspense fallback={null}>
+            <LayoutEditorModal
+              isOpen={layoutOpen}
+              onClose={() => setLayoutOpen(false)}
+            />
           </Suspense>
         </ViewErrorBoundary>
       )}

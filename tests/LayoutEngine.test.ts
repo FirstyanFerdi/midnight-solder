@@ -27,6 +27,9 @@ import {
   WORKSHOP_ROOM_ORDER,
 } from '../src/engine/LayoutEngine';
 import { PlacedFurnitureItem, WorkshopLayoutState } from '../src/types/game';
+import { getEffectiveStats } from '../src/engine/UpgradeEngine';
+import { computeLiveAmbience } from '../src/engine/AmbienceEngine';
+import { useGameStore } from '../src/store/useGameStore';
 import { createSeededRng } from '../src/utils/rng';
 
 function createEmptyLayout(): WorkshopLayoutState {
@@ -287,5 +290,65 @@ describe('LayoutEngine & Katalog Furnitur / Sinergi (M2)', () => {
     expect(maxScore).toBeGreaterThan(avgScore);
     // Pastikan batas bonus menjaga celah antara skor acak maksimum & rata-rata tetap sehat (tidak meledak tak terhingga)
     expect(maxScore - avgScore).toBeLessThanOrEqual(65);
+  });
+
+  it('integrasi Store Mode Tata, UpgradeEngine & AmbienceEngine memperbarui efek secara konsisten dan berbatas', () => {
+    const store = useGameStore.getState();
+    store.startNewGame('NORMAL');
+    useGameStore.setState({ money: 500_000, starsWorkshop: 5, level: 6 });
+
+    expect(store.buyFurniture('furn_meja_aux_solder')).toBe(true);
+    expect(store.buyFurniture('furn_sofa_sudut_l')).toBe(true);
+
+    const placeRes = store.placeLayoutItem({
+      uid: 'test_aux',
+      furnitureId: 'furn_meja_aux_solder',
+      roomId: 'RUANG_DEPAN',
+      x: 6,
+      y: 2,
+      rotation: 0,
+    });
+    expect(placeRes.ok).toBe(true);
+
+    const rotRes = store.rotateLayoutItem('test_aux');
+    expect(rotRes.ok).toBe(true);
+    expect(useGameStore.getState().layout.placements.find((p) => p.uid === 'test_aux')?.rotation).toBe(90);
+
+    expect(store.undoLayout()).toBe(true);
+    expect(useGameStore.getState().layout.placements.find((p) => p.uid === 'test_aux')?.rotation).toBe(0);
+    expect(store.redoLayout()).toBe(true);
+    expect(useGameStore.getState().layout.placements.find((p) => p.uid === 'test_aux')?.rotation).toBe(90);
+
+    expect(store.saveLayoutToSlot(0, 'Malam Tenang')).toBe(true);
+    store.removeLayoutItem('test_aux');
+    expect(useGameStore.getState().layout.placements.some((p) => p.uid === 'test_aux')).toBe(false);
+    expect(store.loadLayoutFromSlot(0)).toBe(true);
+    expect(useGameStore.getState().layout.placements.some((p) => p.uid === 'test_aux')).toBe(true);
+
+    const autoOut = store.autoArrangeShopLayout();
+    expect(autoOut.placedCount).toBeGreaterThanOrEqual(2);
+    const code = encodeLayoutCode(useGameStore.getState().layout.placements);
+    const impOut = store.importLayoutShareCode(code);
+    expect(impOut.ok).toBe(true);
+
+    const stateAfter = useGameStore.getState();
+    const ambEval = computeLiveAmbience(stateAfter);
+    expect(stateAfter.ambienceScore).toBe(ambEval.score);
+
+    const effRain = getEffectiveStats(stateAfter.ownedUpgrades, 0, {
+      layoutFocusRecoveryBonus: 0.99, // harus ter-cap oleh LAYOUT_BALANCE.synergyCaps.focusRecovery
+      layoutPartSpeedBonus: 0.99,
+      layoutRainPatienceBonus: 0.99,
+      weather: 'HEAVY_RAIN',
+    });
+    const effClear = getEffectiveStats(stateAfter.ownedUpgrades, 0, {
+      layoutFocusRecoveryBonus: 0.99,
+      layoutPartSpeedBonus: 0.99,
+      layoutRainPatienceBonus: 0.99,
+      weather: undefined,
+    });
+    expect(effRain.layoutFocusRecoveryBonus).toBe(LAYOUT_BALANCE.synergyCaps.focusRecovery);
+    expect(effRain.layoutPartSpeedBonus).toBe(LAYOUT_BALANCE.synergyCaps.partSpeed);
+    expect(effRain.customerPatienceMultiplier).toBeGreaterThan(effClear.customerPatienceMultiplier);
   });
 });

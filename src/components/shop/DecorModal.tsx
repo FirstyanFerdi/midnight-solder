@@ -14,6 +14,7 @@ import { SpriteIcon } from '../common/SpriteIcon';
 interface DecorModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenLayoutEditor?: () => void;
 }
 
 const SLOTS: readonly DecorSlot[] = [
@@ -25,7 +26,7 @@ const SLOTS: readonly DecorSlot[] = [
   'COUNTER',
 ];
 
-export function DecorModal({ isOpen, onClose }: DecorModalProps) {
+export function DecorModal({ isOpen, onClose, onOpenLayoutEditor }: DecorModalProps) {
   const money = useGameStore((s) => s.money);
   const ownedDecor = useGameStore((s) => s.ownedDecor);
   const decorSlots = useGameStore((s) => s.decorSlots);
@@ -111,6 +112,18 @@ export function DecorModal({ isOpen, onClose }: DecorModalProps) {
                 <span>Toko Bintang (★ {starsWorkshop})</span>
               </button>
             </div>
+            {onOpenLayoutEditor && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenLayoutEditor();
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#1E5631] border border-[#4EF0D0] text-[#4EF0D0] font-bold text-xs hover:brightness-110"
+              >
+                📐 Buka Mode Tata (Denah)
+              </button>
+            )}
 
             <span className="text-[#4EF0D0]">
               Bonus Fokus Awal: +{buffs.startingFocusBonus} / +{DECOR_BALANCE.maxStartingFocusBonus}

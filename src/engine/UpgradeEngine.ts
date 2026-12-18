@@ -3,6 +3,7 @@ import {
   DIFFICULTY_PRESETS,
   FOCUS_BALANCE,
   HIGH_POWER_CONFIG,
+  LAYOUT_BALANCE,
   PERK_EFFECTS,
   STORY_BALANCE,
   UPGRADE_EFFECTS,
@@ -13,6 +14,7 @@ import {
   PerkRanks,
   ToolLoadoutConfig,
   UpgradeId,
+  WeatherType,
   WorkbenchTool,
   WorkshopStyleId,
 } from '../types/game';
@@ -33,6 +35,12 @@ export interface EffectiveStatsExtras {
   jarotTrialTipActive?: boolean;
   brewFocusDecayScale?: number;
   brewPatienceBonus?: number;
+  layoutFocusBonus?: number;
+  layoutPatienceBonus?: number;
+  layoutFocusRecoveryBonus?: number;
+  layoutPartSpeedBonus?: number;
+  layoutRainPatienceBonus?: number;
+  weather?: WeatherType;
 }
 
 export interface EffectiveStats {
@@ -57,6 +65,10 @@ export interface EffectiveStats {
   negotiationDiscountReduction: number;
   secretMemoryChance: number;
   decorStartingFocusBonus: number;
+  layoutFocusBonus: number;
+  layoutPatienceBonus: number;
+  layoutFocusRecoveryBonus: number;
+  layoutPartSpeedBonus: number;
   commissionExtraClarifications: number;
   commissionJelasBonus: number;
   rustScrubRadiusMultiplier: number;
@@ -100,6 +112,33 @@ export function getEffectiveStats(
     0,
     DECOR_BALANCE.maxStartingFocusBonus
   );
+  const layoutFocusBonus = clamp(extras?.layoutFocusBonus ?? 0, 0, 10);
+  const layoutPatienceBonus = clamp(
+    extras?.layoutPatienceBonus ?? 0,
+    0,
+    DECOR_BALANCE.maxPatienceBonus
+  );
+  const layoutFocusRecoveryBonus = clamp(
+    extras?.layoutFocusRecoveryBonus ?? 0,
+    0,
+    LAYOUT_BALANCE.synergyCaps.focusRecovery
+  );
+  const layoutPartSpeedBonus = clamp(
+    extras?.layoutPartSpeedBonus ?? 0,
+    0,
+    LAYOUT_BALANCE.synergyCaps.partSpeed
+  );
+  const isRainWeather =
+    extras?.weather === 'DRIZZLE' ||
+    extras?.weather === 'HEAVY_RAIN' ||
+    extras?.weather === 'THUNDERSTORM';
+  const layoutRainPatience = isRainWeather
+    ? clamp(
+        extras?.layoutRainPatienceBonus ?? 0,
+        0,
+        LAYOUT_BALANCE.synergyCaps.rainPatience
+      )
+    : 0;
 
   const styleMods = computeWorkshopStyleAndLoadoutModifiers({
     workshopStyle: extras?.workshopStyle,
@@ -130,6 +169,8 @@ export function getEffectiveStats(
     (has('kucing_baut') ? UPGRADE_EFFECTS.catPatienceMultiplier : 1) +
     rank('obrolan_hangat') * PERK_EFFECTS.patiencePerRank +
     decorPatienceBonus +
+    layoutPatienceBonus +
+    layoutRainPatience +
     styleMods.patienceDelta +
     (extras?.brewPatienceBonus ?? 0);
 
@@ -148,6 +189,7 @@ export function getEffectiveStats(
       Math.round(
         ((has('obeng_elektrik') ? UPGRADE_EFFECTS.electricScrewdriverSpeed : 1) +
           rank('obeng_sakti') * PERK_EFFECTS.screwSpeedPerRank +
+          layoutPartSpeedBonus * 0.5 +
           styleMods.screwSpeedDelta +
           (jarotTip ? 0.06 : 0)) *
           1000
@@ -171,6 +213,7 @@ export function getEffectiveStats(
       Math.round(
         lofiFactor *
           coffeeBuffFactor *
+          (1 - layoutFocusRecoveryBonus * 0.4) *
           (1 + styleMods.focusDecayDelta) *
           (extras?.brewFocusDecayScale ?? 1) *
           1000
@@ -207,8 +250,12 @@ export function getEffectiveStats(
     oscToleranceMultiplier: Math.round(oscMult * 1000) / 1000,
     symptomDetailRank: rank('pembaca_gejala') + styleMods.symptomDetailBonus,
     coffeeRestoreMultiplier:
-      Math.round((1 + rank('seduhan_cermat') * PERK_EFFECTS.coffeeRestorePerRank) * 1000) /
-      1000,
+      Math.round(
+        (1 +
+          rank('seduhan_cermat') * PERK_EFFECTS.coffeeRestorePerRank +
+          layoutFocusRecoveryBonus) *
+          1000
+      ) / 1000,
     negotiationDiscountReduction: rank('tawar_menawar') * 0.02,
     secretMemoryChance:
       Math.round(
@@ -218,6 +265,10 @@ export function getEffectiveStats(
           1000
       ) / 1000,
     decorStartingFocusBonus: decorStartingFocusBonus + styleMods.startingFocusDelta,
+    layoutFocusBonus,
+    layoutPatienceBonus,
+    layoutFocusRecoveryBonus,
+    layoutPartSpeedBonus,
     commissionExtraClarifications: rank('obrolan_hangat') > 0 ? 1 : 0,
     commissionJelasBonus: rank('gelombang_jinak') * 3 + styleMods.commissionJelasBonus,
     rustScrubRadiusMultiplier:

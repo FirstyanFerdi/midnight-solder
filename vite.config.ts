@@ -36,6 +36,8 @@ export default defineConfig({
           if (
             normalized.includes('/src/data/scenarios/') ||
             normalized.includes('/src/data/cases/') ||
+            normalized.includes('/src/data/furniture.ts') ||
+            normalized.includes('/src/data/synergies.ts') ||
             normalized.includes('/src/data/exhibitionTaste.ts') ||
             normalized.includes('/src/data/skyEvents.ts') ||
             normalized.includes('/src/data/bautEvolution.ts') ||
@@ -49,6 +51,7 @@ export default defineConfig({
             return 'data-world';
           }
           if (
+            normalized.includes('/src/engine/LayoutEngine.ts') ||
             normalized.includes('/src/engine/ExhibitionEngine.ts') ||
             normalized.includes('/src/engine/SkyEventEngine.ts') ||
             normalized.includes('/src/engine/PhotoStorage.ts') ||
