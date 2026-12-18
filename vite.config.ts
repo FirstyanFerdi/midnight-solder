@@ -41,6 +41,7 @@ export default defineConfig({
             normalized.includes('/src/data/dayLocations.ts') ||
             normalized.includes('/src/data/dayEvents.ts') ||
             normalized.includes('/src/data/exams.ts') ||
+            normalized.includes('/src/data/teguhComments.ts') ||
             normalized.includes('/src/data/exhibitionTaste.ts') ||
             normalized.includes('/src/data/skyEvents.ts') ||
             normalized.includes('/src/data/bautEvolution.ts') ||

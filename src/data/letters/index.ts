@@ -8,6 +8,7 @@ import { CASE_THANK_YOU_LETTERS } from './caseLetters';
 import { GENERIC_AND_SEASONAL_LETTERS } from './genericAndSeasonal';
 import { JAROT_LETTERS } from './jarotLetters';
 import { MAIN_CAST_LETTERS } from './mainCast';
+import { PHASE13_EXAM_LETTERS } from './phase13Letters';
 
 const MEMORY_ID_SET = new Set(MEMORY_FRAGMENTS.map((m) => m.id));
 
@@ -16,6 +17,7 @@ export const LETTERS_CATALOG: MailLetterDefinition[] = [
   ...GENERIC_AND_SEASONAL_LETTERS,
   ...CASE_THANK_YOU_LETTERS,
   ...JAROT_LETTERS,
+  ...PHASE13_EXAM_LETTERS,
 ];
 
 export const LETTERS_BY_ID: Record<string, MailLetterDefinition> = Object.fromEntries(

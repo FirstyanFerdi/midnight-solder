@@ -45,7 +45,9 @@ import {
   LEGACY_UPGRADE_TO_FURNITURE_ID,
 } from '../data/furniture';
 import { DAY_EVENTS_BY_ID } from '../data/dayEvents';
+import { pickNextTeguhArcNode } from '../data/dialogue/teguh';
 import { EXAM_BY_ID } from '../data/exams';
+import { pickTeguhExamComment } from '../data/teguhComments';
 import { compareTechnicianTitles, computeExamScore } from '../engine/ExamEngine';
 import {
   buildDayHangoutOutcome,
@@ -835,7 +837,9 @@ export interface GameActions {
     finalScore: number;
     grade: ExamGrade;
     passed: boolean;
+    teguhComment: string;
   };
+  triggerTeguhArcIfPending: () => boolean;
 }
 
 export type GameStore = GameState & GameActions;
@@ -9521,6 +9525,16 @@ export const useGameStore = create<GameStore>()(
         const firstPass = evaluated.passed && (!prevRec || prevRec.bestGrade === 'BELUM_LULUS');
         const xpGain = firstPass ? 28 : evaluated.passed ? 8 : 4;
         const xpAward = applyXpAward(state.xp, state.level, state.skillPoints, xpGain);
+        const pickedComment = pickTeguhExamComment({
+          grade: evaluated.grade,
+          usedFriendlyAssist: params.usedFriendlyAssist,
+          seed:
+            state.seed +
+            state.day * 97 +
+            (state.examState.records[params.examId]?.attempts ?? 0) * 19 +
+            evaluated.finalScore,
+          seenIds: state.examState.teguhCommentsSeen,
+        });
 
         if (evaluated.passed) {
           SoundEngine.playMemoryUnlock();
@@ -9566,15 +9580,42 @@ export const useGameStore = create<GameStore>()(
               ? [...s.blueprintsUnlocked, spec.rewardBlueprintId]
               : s.blueprintsUnlocked;
 
+          const nextToolSkins = { ...s.toolSkins };
+          if (evaluated.passed && spec.rewardToolSkinId) {
+            const skinMeta = TOOL_SKIN_CATALOG.find((sk) => sk.id === spec.rewardToolSkinId);
+            if (skinMeta) {
+              nextToolSkins[skinMeta.tool] = skinMeta.id;
+            }
+          }
+
+          const nextMailbox = evaluated.passed
+            ? scheduleMatchingLetterForTrigger(
+                s.mailbox,
+                LETTERS_CATALOG,
+                s,
+                `exam_pass_${params.examId.toLowerCase()}`,
+                'char_teguh'
+              )
+            : s.mailbox;
+
           const nextHighestTitle = evaluated.passed
             ? compareTechnicianTitles(s.examState.highestTitle, spec.grantedTitle)
             : s.examState.highestTitle;
+
+          const nextCommentsSeen = s.examState.teguhCommentsSeen.includes(pickedComment.id)
+            ? s.examState.teguhCommentsSeen
+            : [...s.examState.teguhCommentsSeen, pickedComment.id];
+
+          const nextArcStage: 0 | 1 | 2 =
+            nextCerts.length >= 3 ? 2 : nextCerts.length >= 1 ? 1 : 0;
 
           return {
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
             skillPoints: xpAward.nextSkillPoints,
             blueprintsUnlocked: nextBlueprints,
+            toolSkins: nextToolSkins,
+            mailbox: nextMailbox,
             layout: {
               ...s.layout,
               ownedFurnitureIds: nextOwnedFurn,
@@ -9586,9 +9627,12 @@ export const useGameStore = create<GameStore>()(
             examState: {
               ...s.examState,
               teguhMet: true,
+              teguhArcStage: Math.max(s.examState.teguhArcStage, nextArcStage) as 0 | 1 | 2,
+              teguhAffinity: s.examState.teguhAffinity + (evaluated.passed ? 1 : 0),
               highestTitle: nextHighestTitle,
               unlockedCertificates: nextCerts,
               extraTechniqueSlotFromExam: extraSlotCount,
+              teguhCommentsSeen: nextCommentsSeen,
               records: {
                 ...s.examState.records,
                 [params.examId]: {
@@ -9623,7 +9667,17 @@ export const useGameStore = create<GameStore>()(
           finalScore: evaluated.finalScore,
           grade: evaluated.grade,
           passed: evaluated.passed,
+          teguhComment: pickedComment.text,
         };
+      },
+
+      triggerTeguhArcIfPending: () => {
+        const s = get();
+        const nodeId = pickNextTeguhArcNode(s.examState, s.storyFlags);
+        if (!nodeId) return false;
+        SoundEngine.playDoorBell();
+        get().triggerStoryScene(nodeId);
+        return true;
       },
     }),
     {

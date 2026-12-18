@@ -14,6 +14,7 @@ import { RAKA_DIALOGUES } from './raka';
 import { SARI_DIALOGUES } from './sari';
 import { SEASON_DIALOGUES } from './seasons';
 import { TAPE_GIFT_DIALOGUES } from './tapeGifts';
+import { TEGUH_DIALOGUES } from './teguh';
 
 export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...SARI_DIALOGUES,
@@ -31,4 +32,5 @@ export const STORY_DIALOGUES: Record<string, DialogueNode> = {
   ...SEASON_DIALOGUES,
   ...TAPE_GIFT_DIALOGUES,
   ...MOMENTS_AND_CROSSOVERS_DIALOGUES,
+  ...TEGUH_DIALOGUES,
 };

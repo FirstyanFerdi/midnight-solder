@@ -193,6 +193,7 @@ export function TechnicianBookModal({
   const exhibitionState = useGameStore((s) => s.exhibitionState);
   const photoAlbum = useGameStore((s) => s.photoAlbum);
   const skyEventsSeen = useGameStore((s) => s.skyEventsSeen);
+  const examState = useGameStore((s) => s.examState);
 
   const refreshTargetBoardOffers = useGameStore((s) => s.refreshTargetBoardOffers);
   const acceptTargetOffer = useGameStore((s) => s.acceptTargetOffer);
@@ -531,6 +532,29 @@ export function TechnicianBookModal({
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
             {tab === 'TARGETS' && (
               <div className="space-y-5">
+                {/* Kartu Nama Teknisi Resmi Bengkel */}
+                <div className="rounded-xl border-2 border-[#4EF0D0]/60 bg-gradient-to-r from-[#121C2E] to-[#1A293A] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#4EF0D0]">
+                      KARTU NAMA TEKNISI · MIDNIGHT SOLDER
+                    </div>
+                    <div className="text-base font-bold text-[#F5A623]">
+                      Bengkel Gang Selatan · {ladderInfo.current.title}
+                    </div>
+                    <div className="text-xs font-mono text-[#EAE4D3]/80">
+                      Gelar Ujian Pak Teguh:{' '}
+                      <strong className="text-[#4EF0D0]">
+                        {examState.highestTitle ?? 'Belum Bersertifikat'}
+                      </strong>{' '}
+                      · {examState.unlockedCertificates.length}/5 Piagam · Level {level}
+                    </div>
+                  </div>
+                  <div className="text-right text-[11px] font-mono text-[#F5D67B]">
+                    <div>Slot Teknik Bonus Ujian: +{examState.extraTechniqueSlotFromExam}</div>
+                    <div>Hari Operasi: Ke-{day}</div>
+                  </div>
+                </div>
+
                 {/* Tangga Teknisi */}
                 <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">

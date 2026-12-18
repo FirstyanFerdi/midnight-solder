@@ -6,6 +6,7 @@ import {
 } from '../../art/sprites/characterSprites';
 import { getGenericCustomerSprite } from '../../art/sprites/genericCustomerSprites';
 import { getJarotCharacterSprite } from '../../art/sprites/jarotSprites';
+import { getTeguhCharacterSprite } from '../../art/sprites/teguhAndNightSprites';
 import { getCustomerProfile } from '../../data/customers';
 import { useGameStore } from '../../store/useGameStore';
 
@@ -35,8 +36,10 @@ export function CustomerSprite({
     () =>
       customerId === 'char_jarot'
         ? getJarotCharacterSprite(expression)
-        : getMainCharacterSprite(customerId, expression) ??
-          getGenericCustomerSprite(customerId),
+        : customerId === 'char_teguh'
+          ? getTeguhCharacterSprite(expression)
+          : getMainCharacterSprite(customerId, expression) ??
+            getGenericCustomerSprite(customerId),
     [customerId, expression]
   );
 

@@ -8,6 +8,10 @@ import {
   JAROT_CHARACTER_SPRITES,
   JAROT_PORTRAIT_SPRITES,
 } from './jarotSprites';
+import {
+  TEGUH_CHARACTER_SPRITES,
+  TEGUH_PORTRAIT_SPRITES,
+} from './teguhAndNightSprites';
 import { COUNTER_SPRITES } from './counterSprites';
 import { CRAFT_SPRITES } from './craftSprites';
 import { DECOR_SPRITES } from './decorSprites';
@@ -27,6 +31,8 @@ export const ALL_SPRITES: readonly SpriteDefinition[] = [
   ...MAIN_PORTRAIT_SPRITES,
   ...JAROT_CHARACTER_SPRITES,
   ...JAROT_PORTRAIT_SPRITES,
+  ...TEGUH_CHARACTER_SPRITES,
+  ...TEGUH_PORTRAIT_SPRITES,
   ...GENERIC_CHARACTER_SPRITES,
   ...DEVICE_SPRITES,
 ];
@@ -43,5 +49,7 @@ export {
   MAIN_PORTRAIT_SPRITES,
   JAROT_CHARACTER_SPRITES,
   JAROT_PORTRAIT_SPRITES,
+  TEGUH_CHARACTER_SPRITES,
+  TEGUH_PORTRAIT_SPRITES,
   WORKBENCH_SPRITES,
 };

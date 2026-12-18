@@ -12,6 +12,7 @@ import {
 import { useGameStore } from '../../store/useGameStore';
 import { ExamGrade, ExamSpec, ExamTierId } from '../../types/game';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
+import { DialogueBox } from '../counter/DialogueBox';
 import { getMiniGameDefinition } from '../minigames/core/MiniGameRegistry';
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
 
@@ -34,6 +35,7 @@ export function ExamModal({ isOpen, onClose }: ExamModalProps) {
   const examState = useGameStore((s) => s.examState);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const recordExamAttemptResult = useGameStore((s) => s.recordExamAttemptResult);
+  const triggerTeguhArcIfPending = useGameStore((s) => s.triggerTeguhArcIfPending);
 
   const [practiceGhostMode, setPracticeGhostMode] = useState<'NONE' | 'BIASA' | 'AHLI'>('BIASA');
   const [session, setSession] = useState<{
@@ -46,6 +48,7 @@ export function ExamModal({ isOpen, onClose }: ExamModalProps) {
     usedFriendlyAssist: boolean;
     stage: 'RUNNING_MODULES' | 'MINI_CASE' | 'SUMMARY';
     miniCaseCorrect?: boolean;
+    teguhComment?: string;
     lastResult?: ReturnType<typeof computeExamScore>;
   } | null>(null);
 
@@ -92,6 +95,8 @@ export function ExamModal({ isOpen, onClose }: ExamModalProps) {
         cleanlinessScores: nextClean,
         efficiencyScores: nextEff,
         miniCaseCorrect: miniCorrect,
+        teguhComment:
+          'Latihan selesai! Bila sudah siap, coba langsung mode Ujian Resmi untuk mengunci sertifikat dan komentar Pak Teguh.',
         lastResult: evalRes,
         stage: 'SUMMARY',
       });
@@ -112,6 +117,7 @@ export function ExamModal({ isOpen, onClose }: ExamModalProps) {
       cleanlinessScores: nextClean,
       efficiencyScores: nextEff,
       miniCaseCorrect: miniCorrect,
+      teguhComment: res.teguhComment,
       lastResult: {
         finalScore: res.finalScore,
         grade: res.grade,
@@ -294,6 +300,17 @@ export function ExamModal({ isOpen, onClose }: ExamModalProps) {
                 </div>
               </div>
 
+              {session.teguhComment && (
+                <DialogueBox
+                  speaker="Pak Haji Teguh"
+                  role="Ketua Dewan Penguji"
+                  portraitCustomerId="char_teguh"
+                  expression={session.lastResult.passed ? 'happy' : 'anxious'}
+                  text={session.teguhComment}
+                  reduceMotion={settings.reduceMotion}
+                />
+              )}
+
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -304,7 +321,10 @@ export function ExamModal({ isOpen, onClose }: ExamModalProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSession(null)}
+                  onClick={() => {
+                    setSession(null);
+                    triggerTeguhArcIfPending();
+                  }}
                   className="px-4 py-2 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/45 text-[#4EF0D0] font-mono text-xs"
                 >
                   Kembali ke Daftar Ujian
