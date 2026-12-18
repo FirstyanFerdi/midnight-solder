@@ -907,6 +907,9 @@ describe('SaveManager', () => {
         ...v13Body,
         day: 12,
         level: 4,
+        ownedDecor: ['decor_bantal_baut', 'decor_monstera_jendela'],
+        decorSlots: { FLOOR: 'decor_bantal_baut', WINDOW: 'decor_monstera_jendela' },
+        ownedUpgrades: ['kucing_baut'],
       },
     });
     const res = parseAndValidateSave(raw);
@@ -914,8 +917,35 @@ describe('SaveManager', () => {
     expect(res.save?.version).toBe(SAVE_VERSION);
     expect(res.save?.state.day).toBe(12);
     expect(res.save?.state.dayPhase.slotsMax).toBe(4);
-    expect(res.save?.state.layout.unlockedRooms).toEqual(['RUANG_DEPAN']);
+    expect(res.save?.state.layout.unlockedRooms).toEqual(['RUANG_DEPAN', 'RUANG_BELAKANG']);
+    expect(res.save?.state.layout.ownedFurnitureIds).toContain('furn_bantal_baut');
+    expect(res.save?.state.layout.ownedFurnitureIds).toContain('furn_monstera_jendela');
+    expect(res.save?.state.layout.ownedFurnitureIds).toContain('furn_kasur_baut');
+    expect(res.save?.state.layout.placements.length).toBeGreaterThanOrEqual(3);
     expect(res.save?.state.examState.records).toEqual({});
     expect(res.save?.state.nightGuestState.guestsMetIds).toEqual([]);
+
+    // Verifikasi tata letak rusak / bertumpuk dibersihkan otomatis tanpa kehilangan ownedFurnitureIds
+    const corruptedLayoutSave = JSON.stringify({
+      version: 14,
+      savedAt: '2026-12-18T00:00:00.000Z',
+      state: {
+        ...base,
+        ownedDecor: ['decor_poster_hujan'],
+        layout: {
+          ...base.layout,
+          ownedFurnitureIds: ['furn_poster_hujan', 'furn_meja_aux_solder'],
+          placements: [
+            { uid: 'bad_1', furnitureId: 'furn_poster_hujan', roomId: 'RUANG_DEPAN', x: 99, y: 99, rotation: 0 },
+            { uid: 'bad_2', furnitureId: 'furn_meja_aux_solder', roomId: 'RUANG_DEPAN', x: 0, y: 5, rotation: 0 },
+          ],
+        },
+      },
+    });
+    const cleanedRes = parseAndValidateSave(corruptedLayoutSave);
+    expect(cleanedRes.ok).toBe(true);
+    expect(cleanedRes.save?.state.layout.ownedFurnitureIds).toContain('furn_poster_hujan');
+    expect(cleanedRes.save?.state.layout.ownedFurnitureIds).toContain('furn_meja_aux_solder');
+    expect(cleanedRes.save?.state.layout.placements).toEqual([]);
   });
 });

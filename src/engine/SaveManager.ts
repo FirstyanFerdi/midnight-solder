@@ -13,6 +13,7 @@ import {
   STORAGE_KEY,
 } from '../data/balance';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../data/customers';
+import { convertLegacyDecorToLayout } from './LayoutEngine';
 import {
   BackupSlotMeta,
   CustomerState,
@@ -1555,6 +1556,26 @@ export function migrateSave(raw: SaveFile): SaveFile {
         }
       : { ...base.nightGuestState },
   };
+
+  const completedHeirloomsCount = Object.values(mergedState.heirlooms ?? {}).filter(
+    (h) => h.status === 'COMPLETED' || h.completedDay !== null
+  ).length;
+  const gangWarmthTotal = Object.values(mergedState.neighborhoodWarmth ?? {}).reduce(
+    (sum, v) => sum + (typeof v === 'number' ? v : 0),
+    0
+  );
+  mergedState.layout = convertLegacyDecorToLayout({
+    existingLayout: state.layout,
+    decorSlots: mergedState.decorSlots,
+    ownedDecor: mergedState.ownedDecor,
+    ownedUpgrades: mergedState.ownedUpgrades,
+    etalaseHeirloomIds: mergedState.etalaseHeirloomIds,
+    unlockedCertificates: mergedState.examState.unlockedCertificates,
+    level: mergedState.level,
+    starsWorkshop: mergedState.starsWorkshop,
+    completedHeirloomsCount,
+    gangWarmthTotal,
+  });
 
   return {
     version: SAVE_VERSION,

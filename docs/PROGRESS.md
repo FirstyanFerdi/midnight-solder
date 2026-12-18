@@ -1,8 +1,9 @@
 # Progress Log — Fase 13 (`v1.8`: Siang Hari, Tata Ruang, Ujian & Jam Hantu)
 
 - **[Selesai] M1**: Menulis Kontrak Fitur A–D & jadwal `M1–M12` di [PLAN.md](PLAN.md); menambahkan tipe domain Fase 13 ([types/game.ts](src/types/game.ts)), konstanta keseimbangan ([balance.ts](src/data/balance.ts)), `STORY_FLAGS` Teguh/Siang/Seberang ([storyFlags.ts](src/data/storyFlags.ts)), aturan fitur bertahap ([featureUnlocks.ts](src/data/featureUnlocks.ts)), serta fondasi migrasi berantai **Save `v14`** ([SaveManager.ts](src/engine/SaveManager.ts)); terverifikasi `pnpm run build` (`20,65s`) & `77/77` file / `321/321` test lulus.
-- **[Berjalan] M2**: Mengimplementasikan katalog **44 furnitur** (`furniture.ts`), **14 sinergi berbatas** (`synergies.ts`), mesin murni [LayoutEngine.ts](src/engine/LayoutEngine.ts) (konektivitas BFS, *Susun Otomatis*, kode `MSROOM-` + fuzz 1.000, konversi dekorasi/Etalase/upgrade lama ke denah sah saat migrasi `v14`), serta unit test `LayoutEngine.test.ts` (simulasi penelusuran 5.000 tata letak).
-- **[Tertunda] M3–M12**: Dikerjakan berurutan per milestone sesuai [PLAN.md](PLAN.md).
+- **[Selesai] M2**: Mengimplementasikan katalog **44 furnitur** ([furniture.ts](src/data/furniture.ts)), **14 sinergi berbatas** ([synergies.ts](src/data/synergies.ts)), mesin murni [LayoutEngine.ts](src/engine/LayoutEngine.ts) (konektivitas BFS, *Susun Otomatis*, 6 preset, kode `MSROOM-` + uji fuzz 1.000 input, pemeta visual Konter, serta konversi dekorasi/Etalase/upgrade lama ke denah sah + sanitasi penempatan rusak pada migrasi `v14` di [SaveManager.ts](src/engine/SaveManager.ts)), dan [LayoutEngine.test.ts](tests/LayoutEngine.test.ts) (simulasi 5.000 tata letak acak); terverifikasi `pnpm run build` (`6,23s`) & `78/78` file / `326/326` test lulus.
+- **[Berjalan] M3**: Membangun UI **Mode Tata** (`LayoutEditorModal.tsx` — seret & keyboard penuh, Undo/Redo, 6 Preset, Susun Otomatis, 3 slot tersimpan, kode `MSROOM-`, panel *"Kenapa bonus ini?"*), aksi store tata ruang, serta pemeta render ke `CounterSceneCanvas` & `WorkbenchView`.
+- **[Tertunda] M4–M12**: Dikerjakan berurutan per milestone sesuai [PLAN.md](PLAN.md).
 
 ---
 
