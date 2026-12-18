@@ -22,6 +22,7 @@ import {
   DAY_WEATHER_META,
   getAvailableDayLocations,
   getDeliveryLocationForCustomer,
+  getUnresolvedDayEventForLocation,
 } from '../../engine/DayPhaseEngine';
 import { useGameStore } from '../../store/useGameStore';
 import {
@@ -62,6 +63,7 @@ export function DayPhaseView() {
   const captureDayPhotoSpot = useGameStore((s) => s.captureDayPhotoSpot);
   const searchCaseClueDuringDay = useGameStore((s) => s.searchCaseClueDuringDay);
   const markJarotDayChallengeUsed = useGameStore((s) => s.markJarotDayChallengeUsed);
+  const resolveDayEventChoice = useGameStore((s) => s.resolveDayEventChoice);
 
   const [sceneNote, setSceneNote] = useState<string>(
     'Klik titik lokasi di peta gang atau tekan Tab + Enter. Mengunjungi lokasi gratis; hanya aktivitas memakai 1 slot.'
@@ -91,6 +93,7 @@ export function DayPhaseView() {
   const weatherMeta = DAY_WEATHER_META[dayPhase.weather];
 
   const readyOrders = activeOrders.filter((o) => o.status === 'READY');
+  const activeLocationEvent = getUnresolvedDayEventForLocation(dayPhase, activeLoc.id);
   const unsolvedCase = activeCases.find((c) => c.status === 'OPEN') ?? null;
   const localOfferEntries = (Object.entries(dayPhase.localStockOffers) as Array<
     [ComponentKey, number]
@@ -343,6 +346,41 @@ export function DayPhaseView() {
               >
                 {sceneNote}
               </div>
+
+              {/* Kejadian Siang Terbuka (maks 1/lokasi/hari, tanpa memakan slot) */}
+              {activeLocationEvent && (
+                <div className="rounded-lg border-2 border-[#F5A623]/65 bg-[#19223B] p-3.5 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#F5A623] inline-flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Momen Siang: {activeLocationEvent.title}</span>
+                    </span>
+                    <span className="text-[10px] font-mono text-[#4EF0D0]">Tanpa Pakai Slot</span>
+                  </div>
+                  <p className="text-[#EAE4D3]/90 leading-relaxed">
+                    {activeLocationEvent.description}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {activeLocationEvent.choices.map((ch) => (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => {
+                          const out = resolveDayEventChoice(
+                            activeLoc.id,
+                            activeLocationEvent.id,
+                            ch.id
+                          );
+                          if (out) setSceneNote(out.outcomeText);
+                        }}
+                        className="text-left px-3 py-2 rounded bg-[#0F1423] border border-[#4EF0D0]/45 hover:border-[#F5A623] text-[#4EF0D0] font-semibold transition-colors"
+                      >
+                        {ch.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {activeLoc.activities.map((act) => {

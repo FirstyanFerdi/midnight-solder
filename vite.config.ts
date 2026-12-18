@@ -39,6 +39,7 @@ export default defineConfig({
             normalized.includes('/src/data/furniture.ts') ||
             normalized.includes('/src/data/synergies.ts') ||
             normalized.includes('/src/data/dayLocations.ts') ||
+            normalized.includes('/src/data/dayEvents.ts') ||
             normalized.includes('/src/data/exhibitionTaste.ts') ||
             normalized.includes('/src/data/skyEvents.ts') ||
             normalized.includes('/src/data/bautEvolution.ts') ||

@@ -1,11 +1,13 @@
 import { DAY_PHASE_BALANCE } from '../data/balance';
 import { COMPONENT_CATALOG, MVP_SHOP_COMPONENTS } from '../data/components';
+import { DAY_EVENTS, DAY_EVENTS_BY_ID } from '../data/dayEvents';
 import { DAY_LOCATIONS, DAY_LOCATIONS_BY_ID } from '../data/dayLocations';
 import { getCurrentLadderRank } from './TargetEngine';
 import { ScavengeVariantId } from './games/ScavengeEngine';
 import {
   ComponentKey,
   DayActivityType,
+  DayEventSpec,
   DayLocationId,
   DayLocationSpec,
   DayPhaseRuntimeState,
@@ -564,4 +566,51 @@ export function buildDayPhotoPayload(params: {
     ariaNote: `Foto siang di ${loc.name} tersimpan ke Album Foto.`,
   };
 }
+
+/**
+ * Memilih maksimal 1 kejadian siang hari per lokasi secara deterministik.
+ */
+export function rollDayEventForLocation(params: {
+  dayPhase: DayPhaseRuntimeState;
+  locationId: DayLocationId;
+  seed: number;
+  totalWarmth: number;
+  seasonActive: boolean;
+  forceRoll?: boolean;
+}): DayEventSpec | null {
+  if (params.dayPhase.eventsTriggeredTodayByLocation[params.locationId]) {
+    return null;
+  }
+  const rng = createSeededRng(
+    params.seed + params.dayPhase.day * 541 + params.locationId.length * 43
+  );
+  if (!params.forceRoll && rng() > 0.65) {
+    return null;
+  }
+
+  const eligible = DAY_EVENTS.filter((ev) => {
+    if (ev.locationId !== params.locationId) return false;
+    if (ev.weatherFilter && !ev.weatherFilter.includes(params.dayPhase.weather)) return false;
+    if (ev.minDay && params.dayPhase.day < ev.minDay) return false;
+    if (ev.minWarmth && params.totalWarmth < ev.minWarmth) return false;
+    if (ev.seasonOnly && !params.seasonActive) return false;
+    return true;
+  });
+  if (eligible.length === 0) return null;
+
+  const seenSet = new Set(params.dayPhase.dayEventsSeenHistory);
+  const freshPool = eligible.filter((e) => !seenSet.has(e.id));
+  const pool = freshPool.length > 0 ? freshPool : eligible;
+  return pool[Math.floor(rng() * pool.length)] ?? pool[0];
+}
+
+export function getUnresolvedDayEventForLocation(
+  dayPhase: DayPhaseRuntimeState,
+  locationId: DayLocationId
+): DayEventSpec | null {
+  const token = dayPhase.eventsTriggeredTodayByLocation[locationId];
+  if (!token || token.startsWith('RESOLVED:')) return null;
+  return DAY_EVENTS_BY_ID[token] ?? null;
+}
+
 

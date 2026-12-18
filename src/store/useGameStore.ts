@@ -44,6 +44,7 @@ import {
   LEGACY_DECOR_TO_FURNITURE_ID,
   LEGACY_UPGRADE_TO_FURNITURE_ID,
 } from '../data/furniture';
+import { DAY_EVENTS_BY_ID } from '../data/dayEvents';
 import {
   buildDayHangoutOutcome,
   buildDayPhotoPayload,
@@ -55,6 +56,7 @@ import {
   consumeDaySlot,
   DAY_LOCATION_TO_GANG_SPOT,
   initializeDayPhaseForDay,
+  rollDayEventForLocation,
   visitDayLocation,
 } from '../engine/DayPhaseEngine';
 import { rollScavengeLoot, ScavengeVariantId } from '../engine/games/ScavengeEngine';
@@ -812,6 +814,11 @@ export interface GameActions {
     caseId: string
   ) => { ok: boolean; summary: string };
   markJarotDayChallengeUsed: (locationId: DayLocationId) => boolean;
+  resolveDayEventChoice: (
+    locationId: DayLocationId,
+    eventId: string,
+    choiceId: string
+  ) => { outcomeText: string } | null;
 }
 
 export type GameStore = GameState & GameActions;
@@ -8885,8 +8892,9 @@ export const useGameStore = create<GameStore>()(
         SoundEngine.unlock();
         const state = get();
         if (state.phase !== 'DAY_PHASE') return false;
+        const seasonActive = Boolean(state.seasonsProgress.activeSeasonId);
         const res = visitDayLocation(state.dayPhase, locationId, {
-          seasonActive: Boolean(state.seasonsProgress.activeSeasonId),
+          seasonActive,
           endlessMode: state.endlessMode,
         });
         if (!res.ok) {
@@ -8894,8 +8902,24 @@ export const useGameStore = create<GameStore>()(
           get().pushFeedback(res.reason ?? 'Lokasi tidak dapat dikunjungi saat ini.', 'warn');
           return false;
         }
+        const rolledEv = rollDayEventForLocation({
+          dayPhase: res.nextDayPhase,
+          locationId,
+          seed: state.seed,
+          totalWarmth: getTotalGangWarmth(state.neighborhoodWarmth),
+          seasonActive: seasonActive || state.endlessMode,
+        });
+        const finalDayPhase = rolledEv
+          ? {
+              ...res.nextDayPhase,
+              eventsTriggeredTodayByLocation: {
+                ...res.nextDayPhase.eventsTriggeredTodayByLocation,
+                [locationId]: rolledEv.id,
+              },
+            }
+          : res.nextDayPhase;
         SoundEngine.playSwitchClick();
-        set({ dayPhase: res.nextDayPhase });
+        set({ dayPhase: finalDayPhase });
         return true;
       },
 
@@ -9384,6 +9408,85 @@ export const useGameStore = create<GameStore>()(
         });
         saveStateToLocalStorage(extractGameState(get()));
         return true;
+      },
+
+      resolveDayEventChoice: (locationId, eventId, choiceId) => {
+        const state = get();
+        if (state.phase !== 'DAY_PHASE') return null;
+        const currentToken = state.dayPhase.eventsTriggeredTodayByLocation[locationId];
+        if (currentToken !== eventId) return null;
+        const ev = DAY_EVENTS_BY_ID[eventId];
+        const choice = ev?.choices.find((c) => c.id === choiceId);
+        if (!ev || !choice) return null;
+
+        const rawMoneyDelta = choice.moneyDelta ?? 0;
+        const appliedMoneyDelta =
+          rawMoneyDelta > 0
+            ? Math.min(state.dayPhase.dayEarningsCapRemaining, rawMoneyDelta)
+            : -Math.min(state.money, Math.abs(rawMoneyDelta));
+        const unlockedMem =
+          choice.memoryId && MEMORIES_BY_ID[choice.memoryId]
+            ? MEMORIES_BY_ID[choice.memoryId]
+            : null;
+
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const nextWarmth =
+            choice.warmthSpot && choice.warmthDelta
+              ? applySpotWarmth(s.neighborhoodWarmth, choice.warmthSpot, choice.warmthDelta)
+              : s.neighborhoodWarmth;
+          const nextInv = choice.partReward
+            ? {
+                ...s.inventory,
+                [choice.partReward]: (s.inventory[choice.partReward] ?? 0) + 1,
+              }
+            : s.inventory;
+          const nextFocus = choice.focusBonus
+            ? clamp(
+                s.focus + choice.focusBonus,
+                FOCUS_BALANCE.minFocus,
+                FOCUS_BALANCE.maxFocus
+              )
+            : s.focus;
+          const nextMemories =
+            unlockedMem && !s.memoriesUnlocked.includes(unlockedMem.id)
+              ? [...s.memoriesUnlocked, unlockedMem.id]
+              : s.memoriesUnlocked;
+          return {
+            money: Math.max(0, s.money + appliedMoneyDelta),
+            inventory: nextInv,
+            focus: nextFocus,
+            neighborhoodWarmth: nextWarmth,
+            marketRumor: choice.rumorText ?? s.marketRumor,
+            memoriesUnlocked: nextMemories,
+            activeMemoryToast:
+              unlockedMem && !s.memoriesUnlocked.includes(unlockedMem.id)
+                ? unlockedMem
+                : s.activeMemoryToast,
+            newMemoriesTonight:
+              unlockedMem && !s.memoriesUnlocked.includes(unlockedMem.id)
+                ? [...s.newMemoriesTonight, unlockedMem]
+                : s.newMemoriesTonight,
+            dayPhase: {
+              ...s.dayPhase,
+              dayEarningsCapRemaining:
+                appliedMoneyDelta > 0
+                  ? Math.max(0, s.dayPhase.dayEarningsCapRemaining - appliedMoneyDelta)
+                  : s.dayPhase.dayEarningsCapRemaining,
+              eventsTriggeredTodayByLocation: {
+                ...s.dayPhase.eventsTriggeredTodayByLocation,
+                [locationId]: `RESOLVED:${eventId}`,
+              },
+              dayEventsSeenHistory: s.dayPhase.dayEventsSeenHistory.includes(eventId)
+                ? s.dayPhase.dayEventsSeenHistory
+                : [...s.dayPhase.dayEventsSeenHistory, eventId],
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(choice.outcomeText, 'success');
+        return { outcomeText: choice.outcomeText };
       },
     }),
     {
