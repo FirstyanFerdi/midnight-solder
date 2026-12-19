@@ -399,3 +399,8 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Menutup celah focus-trap terakhir pada `ClosingRitualOverlay.tsx` via `useModalFocusTrap`, mengganti `z-[...]` liar pada overlay sistem/cerita (`SafeModeModal`, `NightEventModal`, `StorySceneOverlay`, `TutorialOverlay`) menjadi `Z_LAYERS`, dan menyatukan tombol/tipografi modal sekunder (`PhotoModeModal`, `ExhibitionModal`, `LayoutEditorModal`, `EvidenceBoardModal`, `ExamModal`, `OtherNightsModal`, `TapeDeckModal`, `EndingScene`, `DayPhaseView`, `ViewErrorBoundary`) ke kelas `--ms-*` (`MISSING_TRAP = 0`).
     - Menambahkan utilitas murni `pseudolocalizeText(input, 0.4)` (`src/ui/pseudoloc.ts`) beserta kontrak batas panjang teks di `tests/DesignTokensAndUiContract.test.ts` tanpa mengubah isi cerita atau mekanik mini-game.
 
+97. **Laboratorium Riset Bercabang Eksklusif & Batas Keras `+20%` (`src/data/research.ts`, `src/engine/ResearchEngine.ts`)**
+    - Merancang **45 simpul** (`9` simpul × `5` cabang: *Presisi*, *Diagnostik*, *Sumber & Suku Cadang*, *Ergonomi Meja*, *Komunitas & Arsip*) dalam struktur DAG 6 tingkat berpasangan eksklusif pada tingkat genap (`t2`, `t4`, `t6`) dengan prasyarat `ANY` pada simpul penggabung (`t3`, `t5`) sehingga pemain dapat melanjutkan cabang tanpa jalan buntu sekaligus bebas menukar jalur lewat **Riset Ulang gratis `1×/hari`** (tanpa menghilangkan Skema & penemuan *"Eureka!"* yang sudah didapat).
+    - Menyematkan pembatasan keras `RESEARCH_BALANCE.maxStatContributionCap = 0.2` (`+20%`) di `aggregateResearchEffects` dan `UpgradeEngine.getEffectiveStats`, sehingga seluruh sumber pasif tetap terkendali dan tidak mendominasi cabang lain.
+
+

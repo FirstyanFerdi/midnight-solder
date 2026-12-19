@@ -5,6 +5,7 @@ import {
   HIGH_POWER_CONFIG,
   LAYOUT_BALANCE,
   PERK_EFFECTS,
+  RESEARCH_BALANCE,
   STORY_BALANCE,
   UPGRADE_EFFECTS,
 } from '../data/balance';
@@ -20,6 +21,7 @@ import {
 } from '../types/game';
 import { TECHNIQUES_BY_ID } from '../data/techniques';
 import { getLegacyTechniqueById } from '../data/workshopStyles';
+import { aggregateResearchEffects } from './ResearchEngine';
 import { computeWorkshopStyleAndLoadoutModifiers } from './WorkshopStyleEngine';
 import { clamp } from '../utils/math';
 
@@ -41,6 +43,7 @@ export interface EffectiveStatsExtras {
   layoutPartSpeedBonus?: number;
   layoutRainPatienceBonus?: number;
   weather?: WeatherType;
+  researchUnlockedNodeIds?: readonly string[];
 }
 
 export interface EffectiveStats {
@@ -146,6 +149,7 @@ export function getEffectiveStats(
     level: extras?.level,
     toolLoadouts: extras?.toolLoadouts,
   });
+  const resFx = aggregateResearchEffects(extras?.researchUnlockedNodeIds ?? []);
 
   const solderTech = extras?.equippedTechniques?.SOLDERING
     ? TECHNIQUES_BY_ID[extras.equippedTechniques.SOLDERING] ??
@@ -162,6 +166,7 @@ export function getEffectiveStats(
       (has('solder_digital') ? UPGRADE_EFFECTS.solderDigitalGoldBonus : 0) +
       rank('tangan_dingin') * PERK_EFFECTS.solderGoldZonePerRank +
       styleMods.solderGoldZoneDelta +
+      clamp(resFx.solderGoldZoneDelta, 0, RESEARCH_BALANCE.maxStatContributionCap) +
       (jarotTip ? 0.04 : 0)) *
     preset.goldZoneMultiplier *
     (solderTech?.modifiers.goldZoneWidthScale ?? 1);
@@ -173,12 +178,14 @@ export function getEffectiveStats(
     layoutPatienceBonus +
     layoutRainPatience +
     styleMods.patienceDelta +
+    clamp(resFx.patienceDelta, 0, RESEARCH_BALANCE.maxStatContributionCap) +
     (extras?.brewPatienceBonus ?? 0);
 
   const oscMult =
     (1 +
       rank('gelombang_jinak') * PERK_EFFECTS.oscTolerancePerRank +
       styleMods.oscToleranceDelta +
+      clamp(resFx.oscToleranceDelta, 0, RESEARCH_BALANCE.maxStatContributionCap) +
       (jarotTip ? 0.05 : 0)) *
     (oscTech?.modifiers.goldZoneWidthScale ?? 1) *
     (1 + (oscTech?.modifiers.assistToleranceBonus ?? 0));
@@ -192,6 +199,7 @@ export function getEffectiveStats(
           rank('obeng_sakti') * PERK_EFFECTS.screwSpeedPerRank +
           layoutPartSpeedBonus * 0.5 +
           styleMods.screwSpeedDelta +
+          clamp(resFx.screwSpeedDelta, 0, RESEARCH_BALANCE.maxStatContributionCap) +
           (jarotTip ? 0.06 : 0)) *
           1000
       ) / 1000
@@ -204,7 +212,8 @@ export function getEffectiveStats(
       Math.round(
         ((has('blower_kompresor') ? UPGRADE_EFFECTS.blowerRadiusMultiplier : 1) +
           rank('kuas_lembut') * PERK_EFFECTS.brushRadiusPerRank +
-          styleMods.brushCleanDelta) *
+          styleMods.brushCleanDelta +
+          clamp(resFx.brushCleanDelta, 0, RESEARCH_BALANCE.maxStatContributionCap)) *
           1000
       ) / 1000
     ),
@@ -215,6 +224,7 @@ export function getEffectiveStats(
         lofiFactor *
           coffeeBuffFactor *
           (1 - layoutFocusRecoveryBonus * 0.4) *
+          (1 - clamp(resFx.focusDecayReduction, 0, RESEARCH_BALANCE.maxStatContributionCap)) *
           (1 + styleMods.focusDecayDelta) *
           (extras?.brewFocusDecayScale ?? 1) *
           1000
@@ -235,21 +245,25 @@ export function getEffectiveStats(
     tinSaveChance: Math.max(
       0,
       Math.round(
-        (rank('hemat_timah') * PERK_EFFECTS.tinSaveChancePerRank + styleMods.tinSaveDelta) * 1000
+        (rank('hemat_timah') * PERK_EFFECTS.tinSaveChancePerRank +
+          styleMods.tinSaveDelta +
+          clamp(resFx.tinSaveDelta, 0, RESEARCH_BALANCE.maxStatContributionCap)) *
+          1000
       ) / 1000
     ),
     falseReadingMultiplier: Math.max(
       0.15,
       Math.round(
         (1 -
-          rank('telinga_multimeter') * PERK_EFFECTS.falseReadingReductionPerRank +
+          rank('telinga_multimeter') * PERK_EFFECTS.falseReadingReductionPerRank -
+          clamp(resFx.falseReadingReduction, 0, RESEARCH_BALANCE.maxStatContributionCap) +
           styleMods.falseReadingMultiplierDelta) *
           1000
       ) / 1000
     ),
     showRoutingObstacleHints: rank('mata_elang') >= 2,
     oscToleranceMultiplier: Math.round(oscMult * 1000) / 1000,
-    symptomDetailRank: rank('pembaca_gejala') + styleMods.symptomDetailBonus,
+    symptomDetailRank: rank('pembaca_gejala') + styleMods.symptomDetailBonus + resFx.symptomDetailDelta,
     coffeeRestoreMultiplier:
       Math.round(
         (1 +
@@ -262,7 +276,8 @@ export function getEffectiveStats(
       Math.round(
         (PERK_EFFECTS.baseSecretMemoryChance +
           rank('kenangan_tajam') * PERK_EFFECTS.secretMemoryChancePerRank +
-          styleMods.secretMemoryChanceDelta) *
+          styleMods.secretMemoryChanceDelta +
+          clamp(resFx.secretMemoryChanceDelta, 0, RESEARCH_BALANCE.maxStatContributionCap * 0.6)) *
           1000
       ) / 1000,
     decorStartingFocusBonus: decorStartingFocusBonus + styleMods.startingFocusDelta,
@@ -271,18 +286,47 @@ export function getEffectiveStats(
     layoutFocusRecoveryBonus,
     layoutPartSpeedBonus,
     commissionExtraClarifications: rank('obrolan_hangat') > 0 ? 1 : 0,
-    commissionJelasBonus: rank('gelombang_jinak') * 3 + styleMods.commissionJelasBonus,
+    commissionJelasBonus:
+      rank('gelombang_jinak') * 3 + styleMods.commissionJelasBonus + resFx.commissionJelasBonus,
     rustScrubRadiusMultiplier:
-      Math.round((1 + rank('kuas_lembut') * 0.1 + styleMods.rustScrubRadiusDelta) * 100) / 100,
-    coilWindingToleranceBonus: Math.round(rank('tangan_dingin') * 0.035 * 1000) / 1000,
+      Math.round(
+        (1 +
+          rank('kuas_lembut') * 0.1 +
+          styleMods.rustScrubRadiusDelta +
+          clamp(resFx.rustScrubRadiusDelta, 0, RESEARCH_BALANCE.maxStatContributionCap)) *
+          100
+      ) / 100,
+    coilWindingToleranceBonus:
+      Math.round(
+        (rank('tangan_dingin') * 0.035 +
+          clamp(resFx.coilWindingToleranceDelta, 0, RESEARCH_BALANCE.maxStatContributionCap * 0.5)) *
+          1000
+      ) / 1000,
     styleTipBonusRate: styleMods.tipBonusRate,
-    craftSellBonusMultiplier: Math.round((1 + styleMods.craftSellBonusRate) * 1000) / 1000,
-    commissionPayBonusMultiplier: Math.round((1 + styleMods.commissionBonusRate) * 1000) / 1000,
+    craftSellBonusMultiplier:
+      Math.round(
+        (1 +
+          styleMods.craftSellBonusRate +
+          clamp(resFx.craftSellBonusDelta, 0, RESEARCH_BALANCE.maxStatContributionCap)) *
+          1000
+      ) / 1000,
+    commissionPayBonusMultiplier:
+      Math.round(
+        (1 +
+          styleMods.commissionBonusRate +
+          clamp(resFx.commissionBonusDelta, 0, RESEARCH_BALANCE.maxStatContributionCap)) *
+          1000
+      ) / 1000,
     heirloomStageBonus: styleMods.heirloomStageBonus,
     styleXpBonusMultiplier: Math.round((1 + styleMods.xpBonusRate + (jarotTip ? 0.05 : 0)) * 1000) / 1000,
     solderSpeedMultiplier: Math.max(
       0.7,
-      Math.round((1 + styleMods.solderSpeedScaleDelta) * 1000) / 1000
+      Math.round(
+        (1 +
+          styleMods.solderSpeedScaleDelta +
+          clamp(resFx.solderSpeedDelta, 0, RESEARCH_BALANCE.maxStatContributionCap)) *
+          1000
+      ) / 1000
     ),
     styleStartingFocusBonus: styleMods.startingFocusDelta,
     scavengePrecisionBonus: Math.min(
@@ -290,7 +334,8 @@ export function getEffectiveStats(
       Math.round(
         (rank('kuas_lembut') * 0.03 +
           rank('mata_elang') * 0.03 +
-          layoutPartSpeedBonus * 0.5) *
+          layoutPartSpeedBonus * 0.5 +
+          clamp(resFx.scavengePrecisionDelta, 0, RESEARCH_BALANCE.maxStatContributionCap * 0.6)) *
           1000
       ) / 1000
     ),

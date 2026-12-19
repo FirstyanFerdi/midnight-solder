@@ -11,6 +11,9 @@
 - **Buku Teknisi 2-Tingkat + `Ctrl+K`, Meja Pagi, Pengaturan & Papan Pintasan `?` (`QuickJumpPalette.tsx`, `ShortcutHelpModal.tsx`, `ToastQueueView.tsx`, `TechnicianBookModal.tsx`, `MorningPrepModal.tsx`, `AudioControls.tsx`, `LedgerModal.tsx`)**: mengelompokkan navigasi Buku Teknisi menjadi 2 tingkat dengan **Lompat Cepat `Ctrl+K`**, merombak *Meja Pagi* menjadi 3 tab + tujuan terakhir + 1 tombol primer buka toko, menambahkan kartu pratinjau kepadatan/skala + tombol *Kembalikan Default* per kategori di Pengaturan, **Papan Pintasan `?`** kontekstual, antrean `ToastQueueView` (`<= 3`), & perapian teks `LedgerModal`.
 - **Standarisasi Modal/Overlay Sekunder, Penutupan Celah Focus-Trap & Pseudolokalisasi `+40%` (`ClosingRitualOverlay.tsx`, `SafeModeModal.tsx`, `ViewErrorBoundary.tsx`, `NightEventModal.tsx`, `StorySceneOverlay.tsx`, `TutorialOverlay.tsx`, `src/ui/pseudoloc.ts`, `docs/UI_AUDIT.md`)**: memigrasikan overlay & modal sekunder ke `Z_LAYERS` + kelas `--ms-*`, menutup celah terakhir `useModalFocusTrap` (`MISSING_TRAP = 0` di seluruh `98` berkas UI, `0` pelanggaran token di `src/ui/**`), serta menambahkan `pseudolocalizeText` (`+40%`) pada uji kontrak UI.
 
+### Laboratorium Riset, Festival Gang & Kelas Malam
+- **Logika Laboratorium Riset & Skema (`src/data/research.ts`, `src/engine/ResearchEngine.ts`, `UpgradeEngine.ts`, `ResearchEngine.test.ts`)**: menambahkan **45 simpul riset** dalam **5 cabang** dengan pilihan berpasangan eksklusif, **Riset Ulang gratis `1×/hari`**, **15 Skema tercetak**, **10 Eksperimen Kecil**, **125 catatan penemuan *"Eureka!"*** unik, perolehan organik *Catatan & Jam Riset* dari servis/wawancara/kasus/ujian, serta pembatasan keras efek `<= +20%` (`RESEARCH_BALANCE.maxStatContributionCap`) tervalidasi asiklik DAG + jangkauan `<= 30` hari.
+
 ---
 
 ## [1.8.0] — Fase 13: Siang Hari, Tata Ruang, Ujian & Jam Hantu

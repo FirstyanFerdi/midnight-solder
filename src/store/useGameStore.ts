@@ -27,6 +27,7 @@ import {
   NIGHT_GUEST_BALANCE,
   PART_QUALITY_SCORES,
   REGISTERED_MINI_GAME_TYPES,
+  RESEARCH_BALANCE,
   SAVE_VERSION,
   SCENARIO_BACKUP_KEY,
   SHIFT_BACKUP_KEY,
@@ -323,6 +324,18 @@ import { evaluateGenericCustomerLoyalty } from '../engine/LoyaltyEngine';
 import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEngine';
 import { isTutorialPracticeMode } from '../engine/TutorialEngine';
 import { getEffectiveStats } from '../engine/UpgradeEngine';
+import {
+  RESEARCH_EXPERIMENTS_BY_ID,
+  RESEARCH_NODES_BY_ID,
+  ResearchExperimentSpec,
+} from '../data/research';
+import {
+  awardResearchResources,
+  completeResearchExperiment,
+  respecResearchTree,
+  startResearchExperiment,
+  unlockResearchNode,
+} from '../engine/ResearchEngine';
 import {
   getWeatherForDay,
   isWeekendNight,
@@ -850,6 +863,11 @@ export interface GameActions {
   triggerTeguhArcIfPending: () => boolean;
   // Fase 13 (M10): Jam Hantu (Kunjungan 02:00)
   triggerNightGuestVisit: (forcedGuestId?: string) => boolean;
+  // Fase 14: Laboratorium Riset & Skema
+  unlockResearchNodeById: (nodeId: string) => boolean;
+  respecResearch: () => boolean;
+  startResearchExperimentAction: (experimentId: string) => ResearchExperimentSpec | null;
+  completeResearchExperimentAction: (experimentId: string, accuracy: number) => boolean;
 }
 
 export type GameStore = GameState & GameActions;
@@ -1106,6 +1124,7 @@ function buildEffectiveStatsForState(
     | 'workshopStyle'
     | 'level'
     | 'toolLoadouts'
+    | 'researchState'
   > & {
     layout?: WorkshopLayoutState;
     shopTheme?: ShopThemeId;
@@ -1142,6 +1161,7 @@ function buildEffectiveStatsForState(
     layoutPartSpeedBonus: layoutSyn?.partSpeedBonus ?? 0,
     layoutRainPatienceBonus: layoutSyn?.rainPatienceBonus ?? 0,
     weather: state.weather,
+    researchUnlockedNodeIds: state.researchState?.unlockedNodeIds ?? [],
   });
 }
 
@@ -3538,6 +3558,14 @@ export const useGameStore = create<GameStore>()(
           skillPoints: xpAwarded.nextSkillPoints,
           flow: nextFlow,
           inventory: nextInventory,
+          researchState: evalRes.correct
+            ? awardResearchResources(state.researchState, {
+                notesDelta: 1,
+                branchHint: 'DIAGNOSTIK',
+                seed: state.seed,
+                day: state.day,
+              }).nextState
+            : state.researchState,
           guessStats: {
             ...state.guessStats,
             totalGuesses: state.guessStats.totalGuesses + 1,
@@ -4198,6 +4226,17 @@ export const useGameStore = create<GameStore>()(
                   : `${ngCopy.name}: "${ngCopy.act2Text} ${ngCopy.closing}"`;
           }
 
+          const handoverResAward =
+            payout.resultTier !== 'BOTCHED'
+              ? awardResearchResources(s.researchState, {
+                  notesDelta: payout.resultTier === 'MASTERWORK' ? 2 : 1,
+                  hoursDelta: 1,
+                  rollEureka: payout.resultTier === 'MASTERWORK',
+                  seed: s.seed,
+                  day: s.day,
+                })
+              : { nextState: s.researchState, unlockedEureka: null };
+
           return {
             money: Math.max(
               0,
@@ -4216,6 +4255,7 @@ export const useGameStore = create<GameStore>()(
             cosmeticsUnlocked: nextCosmeticsUnlocked,
             storyFlags: nextStoryFlagsAfter,
             nightGuestState: nextNightGuestStateAfter,
+            researchState: handoverResAward.nextState,
             displayShelf: nextDisplayShelf,
             craftedItems: nextCraftedItems,
             displaySoldTonight: nextDisplaySoldTonight,
@@ -5058,6 +5098,15 @@ export const useGameStore = create<GameStore>()(
                   )
                 : s.mailbox;
 
+            const caseResAward = awardResearchResources(s.researchState, {
+              notesDelta: 1,
+              hoursDelta: 1,
+              rollEureka: Boolean(order.mysteryCaseEfficient),
+              branchHint: 'DIAGNOSTIK',
+              seed: s.seed,
+              day: s.day,
+            });
+
             return {
               money: Math.max(0, s.money + payout.netDelta),
               reputation: clamp(s.reputation + Math.max(0, payout.reputationDelta), 0, 100),
@@ -5065,6 +5114,7 @@ export const useGameStore = create<GameStore>()(
               xp: xpAward.nextXp,
               level: xpAward.nextLevel,
               skillPoints: xpAward.nextSkillPoints,
+              researchState: caseResAward.nextState,
               detectiveXp: nextDetectiveXp,
               detectiveRank: nextDetectiveRank,
               memoriesUnlocked: nextMemories,
@@ -5604,6 +5654,10 @@ export const useGameStore = create<GameStore>()(
           rareParts:
             completedSeasonDef?.id === 'MATI_LAMPU' ? s.rareParts + 1 : s.rareParts,
           flow: getNextDayStartingFlow(s.flow),
+          researchState:
+            nextDay >= RESEARCH_BALANCE.unlockDay
+              ? awardResearchResources(s.researchState, { hoursDelta: 1 }).nextState
+              : s.researchState,
           nightChallengeCount: 0,
           displaySoldTonight: 0,
           heirlooms: resetHeirloomNightRetries(s.heirlooms),
@@ -9702,6 +9756,7 @@ export const useGameStore = create<GameStore>()(
             unlockedMem && !s.memoriesUnlocked.includes(unlockedMem.id)
               ? [...s.memoriesUnlocked, unlockedMem.id]
               : s.memoriesUnlocked;
+
           return {
             money: Math.max(0, s.money + appliedMoneyDelta),
             inventory: nextInv,
@@ -9838,10 +9893,22 @@ export const useGameStore = create<GameStore>()(
           const nextArcStage: 0 | 1 | 2 =
             nextCerts.length >= 3 ? 2 : nextCerts.length >= 1 ? 1 : 0;
 
+          const examResAward = evaluated.passed
+            ? awardResearchResources(s.researchState, {
+                notesDelta: 2,
+                hoursDelta: 2,
+                rollEureka: true,
+                branchHint: 'PRESISI',
+                seed: s.seed,
+                day: s.day,
+              })
+            : { nextState: s.researchState, unlockedEureka: null };
+
           return {
             xp: xpAward.nextXp,
             level: xpAward.nextLevel,
             skillPoints: xpAward.nextSkillPoints,
+            researchState: examResAward.nextState,
             blueprintsUnlocked: nextBlueprints,
             toolSkins: nextToolSkins,
             mailbox: nextMailbox,
@@ -9952,6 +10019,81 @@ export const useGameStore = create<GameStore>()(
             lastGuestDay: state.day,
           },
         });
+        return true;
+      },
+
+      unlockResearchNodeById: (nodeId) => {
+        const state = get();
+        const res = unlockResearchNode(state.researchState, nodeId, state.day);
+        if (!res.unlocked) {
+          SoundEngine.playErrorBuzz();
+          if (res.reason) get().pushFeedback(res.reason, 'warn');
+          return false;
+        }
+        const node = RESEARCH_NODES_BY_ID[nodeId];
+        SoundEngine.playSuccessTing();
+        set({ researchState: res.nextState });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        const extras: string[] = [];
+        if (res.unlockedSchema) extras.push(`Skema ${res.unlockedSchema.code}`);
+        if (res.unlockedEureka) extras.push(`Eureka: "${res.unlockedEureka.title}"`);
+        get().pushFeedback(
+          `Riset terbuka: ${node?.name ?? nodeId}${extras.length > 0 ? ` · ${extras.join(' · ')}` : ''}`,
+          'success'
+        );
+        return true;
+      },
+
+      respecResearch: () => {
+        const state = get();
+        const res = respecResearchTree(state.researchState, state.day);
+        if (!res.respecced) {
+          SoundEngine.playErrorBuzz();
+          if (res.reason) get().pushFeedback(res.reason, 'warn');
+          return false;
+        }
+        SoundEngine.playSwitchClick();
+        set({ researchState: res.nextState });
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          `Riset Ulang gratis berhasil: +${res.refundedNotes} Catatan & +${res.refundedHours} Jam dikembalikan.`,
+          'info'
+        );
+        return true;
+      },
+
+      startResearchExperimentAction: (experimentId) => {
+        const state = get();
+        const expSpec = RESEARCH_EXPERIMENTS_BY_ID[experimentId];
+        if (!expSpec) return null;
+        const res = startResearchExperiment(state.researchState, experimentId);
+        if (!res.started) return null;
+        SoundEngine.playSwitchClick();
+        set({ researchState: res.nextState });
+        return res.experiment;
+      },
+
+      completeResearchExperimentAction: (experimentId, accuracy) => {
+        const state = get();
+        const res = completeResearchExperiment(
+          state.researchState,
+          experimentId,
+          accuracy,
+          state.seed,
+          state.day
+        );
+        if (!res.completed) return false;
+        SoundEngine.playSuccessTing();
+        set({ researchState: res.nextState });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          `Eksperimen selesai! +${res.notesEarned} Catatan · +${res.hoursEarned} Jam Riset${
+            res.unlockedEureka ? ` · Eureka: "${res.unlockedEureka.title}"` : ''
+          }.`,
+          'success'
+        );
         return true;
       },
     }),
