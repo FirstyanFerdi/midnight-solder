@@ -82,6 +82,11 @@ const ExamModal = lazy(() =>
     default: m.ExamModal,
   }))
 );
+const ResearchBoardModal = lazy(() =>
+  import('../workbench/ResearchBoardModal').then((m) => ({
+    default: m.ResearchBoardModal,
+  }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -147,6 +152,9 @@ export function MorningPrepModal() {
   const [exhibitionOpen, setExhibitionOpen] = useState(false);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [examOpen, setExamOpen] = useState(false);
+  const [researchOpen, setResearchOpen] = useState(false);
+  const researchNotes = useGameStore((s) => s.researchState.notes);
+  const researchUnlockedCount = useGameStore((s) => s.researchState.unlockedNodeIds.length);
   const [brewOpenVariant, setBrewOpenVariant] = useState<BrewVariantId | null>(null);
   const layout = useGameStore((s) => s.layout);
   const examState = useGameStore((s) => s.examState);
@@ -188,6 +196,7 @@ export function MorningPrepModal() {
   const showExhibition = isFeatureUnlocked('EXHIBITION', unlockCheckState);
   const showLayout = isFeatureUnlocked('WORKSHOP_LAYOUT', unlockCheckState);
   const showExam = isFeatureUnlocked('CERTIFICATION_EXAM', unlockCheckState);
+  const showResearchLab = isFeatureUnlocked('RESEARCH_LAB', unlockCheckState);
   const unseenFeatures = getUnseenUnlockedFeatures(unlockCheckState);
   const eligibleMomenOffer = pickEligibleMomenOrCrossScene({
     day,
@@ -235,6 +244,7 @@ export function MorningPrepModal() {
                     else if (id === 'HEIRLOOM') setHeirloomOpen(true);
                     else if (id === 'LAYOUT') setLayoutOpen(true);
                     else if (id === 'MAIL') setMailboxOpen(true);
+                    else if (id === 'RESEARCH') setResearchOpen(true);
                   };
                   return (
                     <button
@@ -573,6 +583,21 @@ export function MorningPrepModal() {
                 </button>
               )}
 
+              {showResearchLab && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    pushRecentDest('RESEARCH', 'Lab Riset', () => setResearchOpen(true))
+                  }
+                  className="ms-btn ms-btn-ghost justify-between w-full ms-text-body"
+                >
+                  <span className="ms-text-cyan font-bold">🔬 Lab &amp; Papan Riset</span>
+                  <span className="ms-text-caption ms-text-amber">
+                    {researchUnlockedCount}/45 · {researchNotes}C
+                  </span>
+                </button>
+              )}
+
               {showLayout && (
                 <button
                   type="button"
@@ -845,6 +870,14 @@ export function MorningPrepModal() {
           <ExamModal
             isOpen={examOpen}
             onClose={() => setExamOpen(false)}
+          />
+        </Suspense>
+      )}
+      {researchOpen && (
+        <Suspense fallback={null}>
+          <ResearchBoardModal
+            isOpen={researchOpen}
+            onClose={() => setResearchOpen(false)}
           />
         </Suspense>
       )}

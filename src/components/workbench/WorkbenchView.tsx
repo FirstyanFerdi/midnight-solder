@@ -55,6 +55,9 @@ const HeirloomStationModal = lazy(() =>
 const EvidenceBoardModal = lazy(() =>
   import('./EvidenceBoardModal').then((m) => ({ default: m.EvidenceBoardModal }))
 );
+const ResearchBoardModal = lazy(() =>
+  import('./ResearchBoardModal').then((m) => ({ default: m.ResearchBoardModal }))
+);
 import { KeyHint } from '../../ui/kit';
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
 import { ComponentDrawer } from './ComponentDrawer';
@@ -194,6 +197,7 @@ export function WorkbenchView() {
   const [commissionBenchOpen, setCommissionBenchOpen] = useState(false);
   const [heirloomBenchOpen, setHeirloomBenchOpen] = useState(false);
   const [evidenceBoardOpen, setEvidenceBoardOpen] = useState(false);
+  const [researchBoardOpen, setResearchBoardOpen] = useState(false);
   const closeMiniGame = useCallback(() => setActiveMiniGameModule(null), []);
 
   // Bersihkan rAF hold dan timer percikan jika unmount atau ganti order
@@ -481,6 +485,14 @@ export function WorkbenchView() {
                 >
                   <FileSearch className="w-4 h-4" />
                   <span>Berkas Gang ({activeCasesCount})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResearchBoardOpen(true)}
+                  className="ms-btn ms-btn-ghost ms-text-body"
+                >
+                  <Sparkles className="w-4 h-4 ms-text-cyan" aria-hidden="true" />
+                  <span>Papan Riset</span>
                 </button>
               </div>
             </div>
@@ -856,6 +868,14 @@ export function WorkbenchView() {
           <EvidenceBoardModal
             isOpen={evidenceBoardOpen}
             onClose={() => setEvidenceBoardOpen(false)}
+          />
+        </Suspense>
+      )}
+      {researchBoardOpen && (
+        <Suspense fallback={null}>
+          <ResearchBoardModal
+            isOpen={researchBoardOpen}
+            onClose={() => setResearchBoardOpen(false)}
           />
         </Suspense>
       )}

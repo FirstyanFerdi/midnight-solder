@@ -48,6 +48,7 @@ import {
 } from '../data/furniture';
 import { DAY_EVENTS_BY_ID } from '../data/dayEvents';
 import { pickNextTeguhArcNode } from '../data/dialogue/teguh';
+import { pickNextLarasArcNode } from '../data/dialogue/laras';
 import { EXAM_BY_ID } from '../data/exams';
 import { pickTeguhExamComment } from '../data/teguhComments';
 import { compareTechnicianTitles, computeExamScore } from '../engine/ExamEngine';
@@ -868,6 +869,7 @@ export interface GameActions {
   respecResearch: () => boolean;
   startResearchExperimentAction: (experimentId: string) => ResearchExperimentSpec | null;
   completeResearchExperimentAction: (experimentId: string, accuracy: number) => boolean;
+  triggerLarasArcIfPending: () => boolean;
 }
 
 export type GameStore = GameState & GameActions;
@@ -10094,6 +10096,25 @@ export const useGameStore = create<GameStore>()(
           }.`,
           'success'
         );
+        return true;
+      },
+
+      triggerLarasArcIfPending: () => {
+        const state = get();
+        const nodeId = pickNextLarasArcNode(state.researchState, state.storyFlags);
+        if (!nodeId) return false;
+        const stage = nodeId === 'laras_arc_3' ? 3 : nodeId === 'laras_arc_2' ? 2 : 1;
+        SoundEngine.playDoorBell();
+        set((s) => ({
+          researchState: {
+            ...s.researchState,
+            larasMet: true,
+            larasArcStage: Math.max(s.researchState.larasArcStage, stage) as 0 | 1 | 2 | 3,
+            larasAffinity: s.researchState.larasAffinity + 1,
+            notes: s.researchState.notes + 1,
+          },
+        }));
+        get().triggerStoryScene(nodeId);
         return true;
       },
     }),

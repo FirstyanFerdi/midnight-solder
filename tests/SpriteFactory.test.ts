@@ -11,6 +11,10 @@ import {
   getMainCharacterSprite,
   getMainPortraitSprite,
 } from '../src/art/sprites/characterSprites';
+import {
+  getLarasCharacterSprite,
+  getLarasPortraitSprite,
+} from '../src/art/sprites/larasSprites';
 import { getDeviceSprite } from '../src/art/sprites/deviceSprites';
 import { getGenericCustomerSprite } from '../src/art/sprites/genericCustomerSprites';
 import { GENERIC_CUSTOMERS } from '../src/data/customers';
@@ -38,6 +42,18 @@ describe('SpriteFactory & Palette', () => {
         expect(portrait?.width).toBe(64);
         expect(portrait?.height).toBe(64);
       }
+    }
+
+    for (const expr of exprs) {
+      const larasSp = getLarasCharacterSprite(expr);
+      const larasPt = getLarasPortraitSprite(expr);
+      expect(larasSp.width).toBe(48);
+      expect(larasSp.height).toBe(64);
+      expect(larasSp.frames.length).toBeGreaterThanOrEqual(4);
+      expect(larasPt.width).toBe(64);
+      expect(larasPt.height).toBe(64);
+      expect(validateSpriteDefinition(larasSp)).toEqual([]);
+      expect(validateSpriteDefinition(larasPt)).toEqual([]);
     }
   });
 

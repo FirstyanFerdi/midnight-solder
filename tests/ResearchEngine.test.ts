@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { RESEARCH_BALANCE } from '../src/data/balance';
+import { LARAS_DIALOGUES, pickNextLarasArcNode } from '../src/data/dialogue/laras';
+import { STORY_DIALOGUES } from '../src/data/dialogue';
+import { STORY_FLAGS } from '../src/data/storyFlags';
 import {
   EUREKA_CATALOG,
   RESEARCH_BRANCH_META,
@@ -22,6 +27,7 @@ import {
   validateResearchGraph,
 } from '../src/engine/ResearchEngine';
 import { getEffectiveStats } from '../src/engine/UpgradeEngine';
+import { ResearchBoardModal } from '../src/components/workbench/ResearchBoardModal';
 import { ResearchBranchId } from '../src/types/game';
 
 describe('ResearchEngine & Katalog Riset (M7)', () => {
@@ -198,5 +204,43 @@ describe('ResearchEngine & Katalog Riset (M7)', () => {
     expect(finished.unlockedEureka?.id).toBe(exp.eurekaId);
     expect(finished.nextState.activeExperimentId).toBeNull();
     expect(finished.nextState.experimentsCompleted).toContain(exp.id);
+  });
+
+  it('memicu mini-arc 3 babak Bu Dokter Laras secara progresif dan merender Papan Riset lewat SSR tanpa crash (M8)', () => {
+    const rs0 = createDefaultResearchState();
+    const flags: Record<string, boolean> = {};
+    expect(pickNextLarasArcNode(rs0, flags)).toBeNull();
+
+    const rs1 = { ...rs0, unlockedNodeIds: ['res_pres_1'] };
+    expect(pickNextLarasArcNode(rs1, flags)).toBe('laras_arc_1');
+    flags[STORY_FLAGS.LARAS_ARC_1_DONE] = true;
+
+    const rs2 = {
+      ...rs1,
+      unlockedNodeIds: ['res_pres_1', 'res_pres_2a', 'res_pres_3', 'res_diag_1', 'res_diag_2a', 'res_diag_3'],
+    };
+    expect(pickNextLarasArcNode(rs2, flags)).toBe('laras_arc_2');
+    flags[STORY_FLAGS.LARAS_ARC_2_DONE] = true;
+
+    const rs3 = {
+      ...rs2,
+      experimentsCompleted: ['exp_pres_solder', 'exp_diag_probe', 'exp_ekon_flow'],
+    };
+    expect(pickNextLarasArcNode(rs3, flags)).toBe('laras_arc_3');
+
+    for (const id of ['laras_arc_1', 'laras_arc_2', 'laras_arc_3'] as const) {
+      expect(LARAS_DIALOGUES[id]).toBeDefined();
+      expect(STORY_DIALOGUES[id]).toBeDefined();
+    }
+
+    const html = renderToStaticMarkup(
+      createElement(ResearchBoardModal, {
+        isOpen: true,
+        onClose: () => {},
+      })
+    );
+    expect(html).toContain('Laboratorium Riset');
+    expect(html).toContain('Riset Ulang Gratis');
+    expect(html).toContain('Bu Dokter Laras');
   });
 });
