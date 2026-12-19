@@ -24,7 +24,7 @@ export function ClockWidget({
   const isStopped = isPaused || (zenMode && viewMode === 'WORKBENCH');
   const isHalfSpeed = !isStopped && viewMode === 'WORKBENCH';
 
-  const dim = size === 'lg' ? 76 : size === 'pill' ? 28 : 42;
+  const dim = size === 'lg' ? 76 : size === 'pill' ? 30 : 42;
 
   return (
     <div className="flex items-center gap-2 shrink-0">
@@ -39,8 +39,8 @@ export function ClockWidget({
           cx="32"
           cy="32"
           r="29"
-          fill="#0F1423"
-          stroke="#F5A623"
+          fill="var(--ms-bg-indigo)"
+          stroke="var(--ms-amber)"
           strokeWidth="2.5"
         />
         {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
@@ -50,53 +50,51 @@ export function ClockWidget({
             y1="6"
             x2="32"
             y2={deg % 90 === 0 ? '11' : '9'}
-            stroke="#EAE4D3"
+            stroke="var(--ms-cream)"
             strokeOpacity={deg % 90 === 0 ? 0.9 : 0.45}
             strokeWidth={deg % 90 === 0 ? 2 : 1}
             transform={`rotate(${deg} 32 32)`}
           />
         ))}
-        {/* Jarum jam */}
         <line
           x1="32"
           y1="32"
           x2="32"
           y2="16"
-          stroke="#EAE4D3"
+          stroke="var(--ms-cream)"
           strokeWidth="2.8"
           strokeLinecap="round"
           transform={`rotate(${hourAngle} 32 32)`}
         />
-        {/* Jarum menit */}
         <line
           x1="32"
           y1="32"
           x2="32"
           y2="10"
-          stroke="#4EF0D0"
+          stroke="var(--ms-cyan)"
           strokeWidth="1.8"
           strokeLinecap="round"
           transform={`rotate(${minuteAngle} 32 32)`}
         />
-        <circle cx="32" cy="32" r="2.5" fill="#F5A623" />
+        <circle cx="32" cy="32" r="2.5" fill="var(--ms-amber)" />
       </svg>
 
       <div className="leading-tight">
         <div
-          className={`font-mono font-bold text-[#EAE4D3] tracking-wider ${
-            size === 'pill' ? 'text-xs' : 'text-base'
+          className={`font-mono font-bold ms-text-cream tracking-wider ${
+            size === 'pill' ? 'ms-text-hud' : 'ms-text-subtitle'
           }`}
         >
           {formatGameTime(clockMinutes)}
         </div>
-        <div className="text-[10px] font-mono text-[#EAE4D3]/70">
+        <div className="ms-text-caption font-mono ms-text-secondary">
           {isPaused
             ? ID_STRINGS.hud.paused
             : isStopped
               ? 'ZEN'
               : isHalfSpeed
-                ? '0.5x MEJA'
-                : '1.0x KONTER'}
+                ? '0.5× MEJA'
+                : '1.0× KONTER'}
         </div>
       </div>
     </div>

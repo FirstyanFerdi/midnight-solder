@@ -55,6 +55,9 @@ import {
 } from '../../../types/game';
 import { clamp } from '../../../utils/math';
 import { createSeededRng } from '../../../utils/rng';
+import { useModalFocusTrap } from '../../../utils/useModalFocusTrap';
+import { KeyHint } from '../../../ui/kit';
+import { Z_LAYERS } from '../../../ui/tokens';
 import { UnifiedInputController } from './InputAdapter';
 import type { MiniGameDefinition } from './types';
 
@@ -168,6 +171,8 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
   const activeTechId = equippedTechniques?.[definition.id];
   const activeTech = resolveTechniqueById(activeTechId);
   const modMasteryRank = computeModuleMasteryRank(masteryXpMap?.[definition.id] ?? 0);
+  const shellDialogRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(true, shellDialogRef, () => onCloseRef.current());
   const dailySpotlight = useMemo(() => getDailySpotlightModule(formatDateKey()), []);
   const isSpotlightModule = dailySpotlight.moduleType === definition.id;
   const activeFeel = useMemo(
@@ -531,14 +536,16 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${definition.displayName}: ${module.label}`}
+      className="ms-modal-backdrop"
+      style={{ zIndex: Z_LAYERS.modalTop }}
       data-color-mode={settings.colorMode}
     >
       <div
-        className={`w-full max-w-xl max-h-[94vh] overflow-y-auto rounded-xl border-2 border-[#F5A623] bg-[#0F1423] p-4 sm:p-5 shadow-2xl space-y-3 ${
+        ref={shellDialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${definition.displayName}: ${module.label}`}
+        className={`ms-modal-dialog max-w-xl p-4 sm:p-5 space-y-3 overflow-y-auto ${
           settings.reduceMotion ? '' : 'animate-pop-in'
         }`}
         style={
@@ -550,57 +557,41 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
         {/* Header Seragam */}
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#EAE4D3]/15 pb-2.5">
           <div className="min-w-0">
-            <div className="text-xs font-mono text-[#4EF0D0] flex flex-wrap items-center gap-1.5">
-              <Icon className="w-3.5 h-3.5 shrink-0" />
+            <div className="ms-text-caption font-mono text-[#4EF0D0] flex flex-wrap items-center gap-1.5">
+              <Icon className="w-4 h-4 shrink-0" />
               <span>{definition.displayName}</span>
               {variantMeta && variantMeta.id !== 'CLASSIC' && (
-                <span className="px-1.5 py-0.5 rounded bg-[#1A3B3A] border border-[#4EF0D0]/45 text-[10px] text-[#4EF0D0]">
-                  {variantMeta.label}
-                </span>
+                <span className="ms-badge ms-tone-info">{variantMeta.label}</span>
               )}
               {spec.mutator && (
-                <span className="px-1.5 py-0.5 rounded bg-[#521C29] border border-[#E05A47]/70 text-[10px] text-[#FFC4A8]">
-                  Kondisi: {spec.mutator}
-                </span>
+                <span className="ms-badge ms-tone-danger">Kondisi: {spec.mutator}</span>
               )}
               {spec.nightGuestMutator && (
                 <span
-                  className="px-1.5 py-0.5 rounded bg-[#1E2346] border border-[#89DCEB]/60 text-[10px] text-[#89DCEB]"
+                  className="ms-badge ms-tone-info"
                   title={NIGHT_GUEST_MUTATOR_CATALOG[spec.nightGuestMutator].captionText}
                 >
                   02:00: {NIGHT_GUEST_MUTATOR_CATALOG[spec.nightGuestMutator].label}
                 </span>
               )}
-              <span className="px-1.5 py-0.5 rounded bg-[#161B2C] border border-[#EAE4D3]/20 text-[10px] text-[#EAE4D3]/80">
-                Peringkat {modMasteryRank}/5
-              </span>
+              <span className="ms-badge ms-tone-info">Peringkat {modMasteryRank}/5</span>
               {activeTech && (
-                <span className="px-1.5 py-0.5 rounded bg-[#272042] border border-[#B392F0]/50 text-[10px] text-[#E2CCFF]">
-                  Teknik: {activeTech.name}
-                </span>
+                <span className="ms-badge ms-tone-info">Teknik: {activeTech.name}</span>
               )}
               {isSpotlightModule && (
-                <span className="px-1.5 py-0.5 rounded bg-[#3A280A] border border-[#F5A623]/60 text-[10px] text-[#F5A623]">
-                  Sorotan +25% XP
-                </span>
+                <span className="ms-badge ms-tone-warning">Sorotan +25% XP</span>
               )}
               {!isPractice && momentumStreak > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-[#1E3B2E] border border-[#4EF0D0]/60 text-[10px] text-[#4EF0D0]">
+                <span className="ms-badge ms-tone-success">
                   Momentum ×{getMomentumMultiplier(momentumStreak).toFixed(1)}
                 </span>
               )}
-              {settings.zenMode && (
-                <span className="px-1.5 py-0.5 rounded bg-[#1E5631] border border-[#4EF0D0]/45 text-[10px] text-[#EAE4D3]">
-                  Zen
-                </span>
-              )}
-              {isPractice && (
-                <span className="px-1.5 py-0.5 rounded bg-[#28365C] border border-[#4EF0D0]/40 text-[10px] text-[#EAE4D3]">
-                  Latihan
-                </span>
-              )}
+              {settings.zenMode && <span className="ms-badge ms-tone-success">Zen</span>}
+              {isPractice && <span className="ms-badge ms-tone-info">Latihan</span>}
             </div>
-            <h3 className="text-base font-bold text-[#F5A623] truncate">{module.label}</h3>
+            <h3 className="ms-text-subtitle font-bold text-[#F5A623] truncate mt-0.5">
+              {module.label}
+            </h3>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -611,10 +602,10 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                 setIsPaused((p) => !p);
               }}
               disabled={Boolean(resultState)}
-              className="px-2 py-1 rounded border border-[#EAE4D3]/25 bg-[#19223B] hover:border-[#4EF0D0] text-[11px] font-mono text-[#EAE4D3] inline-flex items-center gap-1 disabled:opacity-40"
+              className="ms-btn ms-btn-ghost ms-text-caption font-mono"
               aria-label={isPaused ? 'Lanjut modul' : 'Jeda modul'}
             >
-              {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+              {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
               <span>{isPaused ? 'Lanjut' : 'Jeda'}</span>
             </button>
 
@@ -626,10 +617,10 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                 setResetNonce((n) => n + 1);
               }}
               disabled={Boolean(resultState)}
-              className="px-2 py-1 rounded border border-[#EAE4D3]/25 bg-[#19223B] hover:border-[#F5A623] text-[11px] font-mono text-[#EAE4D3] inline-flex items-center gap-1 disabled:opacity-40"
+              className="ms-btn ms-btn-ghost ms-text-caption font-mono"
               aria-label="Reset modul"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
             </button>
 
@@ -644,10 +635,8 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                 });
               }}
               disabled={Boolean(resultState)}
-              className={`px-2 py-1 rounded border text-[11px] font-mono inline-flex items-center gap-1 disabled:opacity-40 ${
-                localAssist
-                  ? 'bg-[#1E5631] border-[#4EF0D0] text-[#4EF0D0]'
-                  : 'bg-[#19223B] border-[#EAE4D3]/25 text-[#EAE4D3]/80 hover:border-[#4EF0D0]'
+              className={`ms-btn ms-text-caption font-mono ${
+                localAssist ? 'ms-tone-success' : 'ms-btn-ghost'
               }`}
               aria-pressed={localAssist}
             >
@@ -659,10 +648,10 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                 type="button"
                 onClick={handleSkip}
                 disabled={Boolean(resultState)}
-                className="px-2 py-1 rounded border border-[#F5A623]/40 bg-[#4D2D18]/60 hover:bg-[#4D2D18] text-[11px] font-mono text-[#FFE099] inline-flex items-center gap-1 disabled:opacity-40"
+                className="ms-btn ms-tone-warning ms-text-caption font-mono"
                 title={`Lewati modul (akurasi dibatasi maks ${MINIGAME_SHELL_BALANCE.skipMaxAccuracy}%)`}
               >
-                <SkipForward className="w-3 h-3" />
+                <SkipForward className="w-3.5 h-3.5" />
                 <span>Lewati</span>
               </button>
             )}
@@ -670,7 +659,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
             <button
               type="button"
               onClick={() => setShowTutorialTips((v) => !v)}
-              className="p-1 rounded border border-[#EAE4D3]/20 hover:border-[#4EF0D0] text-[#EAE4D3]/80"
+              className="ms-btn ms-btn-icon"
               aria-label="Panduan langkah modul"
               title="Panduan singkat modul"
             >
@@ -680,7 +669,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
             <button
               type="button"
               onClick={() => onCloseRef.current()}
-              className="p-1 rounded hover:bg-[#EAE4D3]/10 text-[#EAE4D3]"
+              className="ms-btn ms-btn-icon"
               aria-label="Tutup modul"
             >
               <X className="w-5 h-5" />
@@ -690,26 +679,29 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
 
         {/* Bar Kemajuan Seragam */}
         <div className="space-y-1">
-          <div className="h-1.5 w-full rounded-full bg-[#19223B] overflow-hidden border border-[#EAE4D3]/15">
+          <div className="ms-progress-track">
             <div
-              className="h-full bg-[#4EF0D0] transition-all duration-150"
-              style={{ width: `${Math.round(clamp(progress, 0, 1) * 100)}%` }}
+              className="ms-progress-fill"
+              style={{
+                width: `${Math.round(clamp(progress, 0, 1) * 100)}%`,
+                backgroundColor: 'var(--ms-cyan)',
+              }}
             />
           </div>
           <p
             aria-live="polite"
-            className={`text-xs font-mono min-h-[18px] ${statusToneClass}`}
+            className={`ms-text-caption font-mono min-h-[18px] ${statusToneClass}`}
           >
             {statusText}
           </p>
         </div>
 
         {showTutorialTips && definition.tutorialSteps.length > 0 && (
-          <div className="rounded-lg border border-[#4EF0D0]/35 bg-[#19223B]/90 px-3 py-2 text-xs text-[#EAE4D3] space-y-1">
-            <div className="font-mono font-bold text-[#4EF0D0]">
+          <div className="ms-panel ms-9slice-inset space-y-1">
+            <div className="font-mono font-bold ms-text-cyan ms-text-caption">
               Langkah Cepat:
             </div>
-            <ol className="list-decimal list-inside space-y-0.5 text-[11px] text-[#EAE4D3]/85">
+            <ol className="list-decimal list-inside space-y-0.5 ms-text-caption text-[#EAE4D3]">
               {definition.tutorialSteps.map((step, idx) => (
                 <li key={idx}>{step}</li>
               ))}
@@ -718,8 +710,8 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
         )}
 
         {settings.captionsEnabled && (audioCaption || spec.nightGuestMutator === 'SENYAP') && (
-          <div className="px-2.5 py-1 rounded bg-[#19223B] border border-[#4EF0D0]/35 text-[11px] font-mono text-[#4EF0D0] flex items-center gap-1.5">
-            <Volume2 className="w-3.5 h-3.5 shrink-0" />
+          <div className="px-3 py-1.5 rounded ms-tone-info border ms-text-caption font-mono flex items-center gap-1.5">
+            <Volume2 className="w-4 h-4 shrink-0" />
             <span>
               [Audio]{' '}
               {audioCaption ||
@@ -790,7 +782,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
             >
               {ghostDelta && (
                 <div
-                  className={`mb-1.5 px-2.5 py-1 rounded border text-[11px] font-mono flex items-center justify-between ${
+                  className={`mb-1.5 px-2.5 py-1 rounded border ms-text-caption font-mono flex items-center justify-between ${
                     ghostDelta.isAhead
                       ? 'bg-[#122D2D] border-[#4EF0D0]/60 text-[#4EF0D0]'
                       : 'bg-[#2A1D12] border-[#F5A623]/60 text-[#F5A623]'
@@ -803,7 +795,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                     <strong>{ghostDelta.label}</strong>
                   </span>
                   {settings.captionsEnabled && (
-                    <span className="text-[10px] opacity-85">{ghostDelta.caption}</span>
+                    <span className="ms-text-caption opacity-85">{ghostDelta.caption}</span>
                   )}
                 </div>
               )}
@@ -845,7 +837,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                     markHintSeen(introHintKey);
                     setIntroDismissed(true);
                   }}
-                  className="text-[11px] text-[#EAE4D3]/75 underline hover:text-[#4EF0D0]"
+                  className="ms-btn ms-btn-ghost ms-text-caption underline"
                 >
                   Lewati Panduan
                 </button>
@@ -912,7 +904,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                   SoundEngine.playSnapPart(2);
                   setUntangledWire(true);
                 }}
-                className="px-4 py-1.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-xs hover:brightness-110"
+                className="ms-btn ms-btn-primary ms-text-caption"
               >
                 Rapikan Simpul Kabel
               </button>
@@ -934,7 +926,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
               <div className="font-mono text-xs text-[#89DCEB] font-bold">
                 Nuansa 02:00: Kabel Silang
               </div>
-              <p className="text-[11px] text-[#EAE4D3]/80 max-w-xs">
+              <p className="ms-text-caption text-[#EAE4D3]/85 max-w-xs">
                 Rapikan 1 simpul kabel pelindung terlebih dahulu (otomatis dilewati jika Assist aktif).
               </p>
               <button
@@ -943,7 +935,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                   SoundEngine.playSnapPart(2);
                   setUntangledCrossWire(true);
                 }}
-                className="px-4 py-1.5 rounded-lg bg-[#89DCEB] text-[#0F1423] font-bold text-xs hover:brightness-110"
+                className="ms-btn ms-btn-secondary ms-text-caption"
               >
                 Urutkan Kabel Malam
               </button>
@@ -966,7 +958,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
             spec.nightGuestMutator !== 'KABUT' &&
             !resultState && (
               <div
-                className="mt-1 px-2 py-0.5 rounded bg-[#141B30]/90 border border-[#89DCEB]/35 text-[10px] font-mono text-[#89DCEB]/90 flex items-center justify-between gap-2"
+                className="mt-1 px-2 py-0.5 rounded bg-[#141B30]/90 border border-[#89DCEB]/35 ms-text-caption font-mono text-[#89DCEB] flex items-center justify-between gap-2"
                 aria-hidden="true"
               >
                 <span>
@@ -988,7 +980,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
 
           {spec.mutator === 'KOPI_TUMPAH' && !resultState && (
             <div
-              className="absolute top-2 right-2 w-12 h-10 rounded-full bg-[#4A2E20]/70 border border-[#8F5319] pointer-events-none flex items-center justify-center text-[9px] font-mono text-[#FFE099]/80"
+              className="absolute top-2 right-2 px-2 py-1 rounded-full bg-[#4A2E20]/80 border border-[#8F5319] pointer-events-none flex items-center justify-center ms-text-caption font-mono text-[#FFE099]"
               aria-hidden="true"
             >
               ☕ Noda
@@ -997,14 +989,14 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
 
           {isPaused && !resultState && (
             <div className="absolute inset-0 z-20 rounded-lg bg-[#080B14]/88 backdrop-blur-xs flex flex-col items-center justify-center gap-2 p-4 text-center border border-[#F5A623]/40">
-              <div className="font-mono text-sm font-bold text-[#F5A623]">MODUL DIJEDA</div>
-              <p className="text-xs text-[#EAE4D3]/80 max-w-xs">
+              <div className="font-mono ms-text-body font-bold text-[#F5A623]">MODUL DIJEDA</div>
+              <p className="ms-text-caption text-[#EAE4D3]/85 max-w-xs">
                 Istirahat sebentar, timer internal dan kesabaran bengkel tidak memaksamu terburu-buru.
               </p>
               <button
                 type="button"
                 onClick={() => setIsPaused(false)}
-                className="px-4 py-1.5 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-xs hover:brightness-110"
+                className="ms-btn ms-btn-secondary ms-text-caption"
               >
                 Lanjutkan Modul
               </button>
@@ -1031,23 +1023,23 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                   : `Selesai · Akurasi ${resultState.accuracy}%`}
               </div>
               {!resultState.skipped && resultState.accuracy >= 65 && (
-                <div className="px-2.5 py-0.5 rounded bg-[#142033] border border-[#4EF0D0]/45 text-[10px] font-mono text-[#4EF0D0]">
+                <div className="ms-badge ms-tone-info">
                   ✨ {activeFeel.outroSuccessStyle}
                 </div>
               )}
               {resultState.flawless && !resultState.skipped && (
-                <div className="px-2.5 py-0.5 rounded-full bg-[#1E5631] border border-[#4EF0D0] text-[11px] font-mono font-bold text-[#FFE099]">
+                <div className="ms-badge ms-tone-success">
                   MOMEN SEMPURNA · Tanpa Kesalahan (+2 XP)
                 </div>
               )}
               {ghostOutcomeBadge?.isNewBest && !resultState.skipped && (
-                <div className="px-2.5 py-0.5 rounded-full bg-[#3A270B] border border-[#F5A623] text-[11px] font-mono font-bold text-[#F5A623]">
+                <div className="ms-badge ms-tone-warning">
                   {ghostOutcomeBadge.beatGhost
                     ? 'REKOR BARU · Hantu Terkalahkan!'
                     : 'REKOR PRIBADI BARU!'}
                 </div>
               )}
-              <p className="text-[11px] text-[#EAE4D3]/80 italic max-w-xs">
+              <p className="ms-text-caption text-[#EAE4D3]/85 italic max-w-xs">
                 "
                 {!resultState.skipped && resultState.accuracy < 65
                   ? activeFeel.softFailCue
@@ -1061,7 +1053,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                     <span className="font-bold text-[#F5A623]">⚡ Gas Terus! (Opsional)</span>
                     <span className="text-[#4EF0D0]">+{GAS_TERUS_BALANCE.accuracyBonusOnSuccess}% / +{GAS_TERUS_BALANCE.xpBonusOnSuccess} XP</span>
                   </div>
-                  <p className="text-[11px] text-[#EAE4D3]/80">
+                  <p className="ms-text-caption text-[#EAE4D3]/85">
                     Selesaikan tes kilat ≤10 dtk. Gagal tidak mengurangi akurasi sebelumnya!
                   </p>
                   <div className="flex gap-2">
@@ -1071,14 +1063,14 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                         SoundEngine.playSwitchClick();
                         setGasTerusPhase('PLAYING');
                       }}
-                      className="flex-1 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs hover:brightness-110"
+                      className="ms-btn ms-btn-primary flex-1 ms-text-caption"
                     >
                       Coba (+Bonus)
                     </button>
                     <button
                       type="button"
                       onClick={() => setGasTerusPhase('IDLE')}
-                      className="px-3 py-1.5 rounded border border-[#EAE4D3]/25 text-xs font-mono text-[#EAE4D3]/80 hover:border-[#4EF0D0]"
+                      className="ms-btn ms-btn-ghost ms-text-caption font-mono"
                     >
                       Cukup
                     </button>
@@ -1088,7 +1080,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
 
               {gasTerusPhase === 'PLAYING' && (
                 <div className="w-full max-w-xs rounded-xl border border-[#4EF0D0] bg-[#161B2C] p-3 space-y-2">
-                  <div className="flex justify-between text-[11px] font-mono">
+                  <div className="flex justify-between ms-text-caption font-mono">
                     <span className="text-[#4EF0D0] font-bold">Tangkap Zona Hijau!</span>
                     <span className="text-[#F5A623]">{gasTimerSec.toFixed(1)}d</span>
                   </div>
@@ -1111,7 +1103,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                       setGasTerusPhase('DONE');
                       setResultState((prev) => (prev ? { ...prev, accuracy: updatedAcc } : prev));
                     }}
-                    className="w-full py-1.5 rounded bg-[#4EF0D0] text-[#0F1423] font-bold text-xs hover:brightness-110"
+                    className="ms-btn ms-btn-secondary w-full ms-text-caption"
                   >
                     TANGKAP! (Spasi)
                   </button>
@@ -1120,10 +1112,10 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
 
               {gasTerusPhase === 'DONE' && (
                 <div
-                  className={`text-xs font-mono px-2.5 py-1 rounded ${
+                  className={`ms-text-caption font-mono px-2.5 py-1 rounded ${
                     gasWon
                       ? 'bg-[#1E5631]/70 text-[#4EF0D0]'
-                      : 'bg-[#251A24] text-[#EAE4D3]/80'
+                      : 'bg-[#251A24] text-[#EAE4D3]/85'
                   }`}
                 >
                   {gasWon
@@ -1136,7 +1128,7 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
                 <button
                   type="button"
                   onClick={() => onCloseRef.current()}
-                  className="mt-1 px-4 py-1.5 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-xs hover:brightness-110"
+                  className="ms-btn ms-btn-primary ms-text-caption"
                 >
                   Lanjutkan (Enter)
                 </button>
@@ -1147,9 +1139,14 @@ export function MiniGameShell<TInstance = unknown, TRawInput = never>({
           );
         })()}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#EAE4D3]/60 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 ms-text-caption font-mono ms-text-secondary pt-2 border-t border-current/15">
           <span>{definition.captionAriaText}</span>
-          <span>Keyboard: Panah/WASD · Spasi/Enter · Q/E Putar · Esc Keluar</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <KeyHint keys={['WASD']} label="Arah" />
+            <KeyHint keys={['Q', 'E']} label="Putar" />
+            <KeyHint keys={['Spasi']} label="Aksi" />
+            <KeyHint keys={['Esc']} label="Tutup" />
+          </div>
         </div>
       </div>
     </div>

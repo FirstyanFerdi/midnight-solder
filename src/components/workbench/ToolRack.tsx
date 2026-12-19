@@ -83,10 +83,8 @@ export function ToolRack() {
         <button
           type="button"
           onClick={() => setArrangeMode((v) => !v)}
-          className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
-            arrangeMode
-              ? 'bg-[#F5A623] text-[#0F1423] border-[#F5A623] font-bold'
-              : 'bg-[#1A3B3A] border-[#4EF0D0]/30 text-[#4EF0D0]'
+          className={`ms-btn ms-text-caption font-mono ${
+            arrangeMode ? 'ms-btn-primary' : 'ms-btn-secondary'
           }`}
           title="Ubah urutan rak alat sesuai kenyamanan"
         >
@@ -167,18 +165,16 @@ export function ToolRack() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-semibold text-xs truncate">{displayName}</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#080B14] border border-[#F5A623]/40 text-[#F5A623]">
-                    {hotkey}
-                  </span>
+                  <span className="font-semibold ms-text-caption truncate">{displayName}</span>
+                  <span className="ms-kbd">{hotkey}</span>
                 </div>
-                <p className="text-[10px] leading-snug text-[#EAE4D3]/70 mt-0.5 line-clamp-2">
+                <p className="ms-text-caption leading-snug ms-text-secondary mt-0.5 line-clamp-2">
                   {meta.hint}
                 </p>
                 {(modCount > 0 || (loadout?.usesCount ?? 0) >= 15) && (
-                  <div className="flex items-center gap-1.5 mt-1 text-[9px] font-mono">
+                  <div className="flex items-center gap-1.5 mt-1 ms-text-caption font-mono">
                     {modCount > 0 && (
-                      <span className="px-1 rounded bg-[#080B14] border border-[#4EF0D0]/35 text-[#4EF0D0]">
+                      <span className="px-1.5 rounded bg-[#080B14] border border-[#4EF0D0]/35 text-[#4EF0D0]">
                         {modCount}/2 Mod
                       </span>
                     )}
@@ -190,7 +186,7 @@ export function ToolRack() {
               </div>
               {arrangeMode && (
                 <div
-                  className="flex flex-col gap-0.5 shrink-0"
+                  className="flex flex-col gap-1 shrink-0"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
@@ -198,18 +194,18 @@ export function ToolRack() {
                     disabled={idx === 0}
                     aria-label={`Naikkan ${displayName}`}
                     onClick={() => moveToolLayoutItem(idx, 'LEFT')}
-                    className="p-0.5 rounded bg-[#0F1423] border border-[#EAE4D3]/20 disabled:opacity-30 hover:border-[#4EF0D0]"
+                    className="ms-btn ms-btn-icon"
                   >
-                    <ArrowUp className="w-3 h-3 text-[#4EF0D0]" />
+                    <ArrowUp className="w-4 h-4 text-[#4EF0D0]" />
                   </button>
                   <button
                     type="button"
                     disabled={idx === renderedTools.length - 1}
                     aria-label={`Turunkan ${displayName}`}
                     onClick={() => moveToolLayoutItem(idx, 'RIGHT')}
-                    className="p-0.5 rounded bg-[#0F1423] border border-[#EAE4D3]/20 disabled:opacity-30 hover:border-[#4EF0D0]"
+                    className="ms-btn ms-btn-icon"
                   >
-                    <ArrowDown className="w-3 h-3 text-[#F5A623]" />
+                    <ArrowDown className="w-4 h-4 text-[#F5A623]" />
                   </button>
                 </div>
               )}

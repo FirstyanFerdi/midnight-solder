@@ -29,6 +29,11 @@ import {
 } from '../src/ui/kit';
 import { UiGalleryPage } from '../src/ui/UiGalleryPage';
 import {
+  DEFAULT_HUD_PINS,
+  resolveHudPins,
+  toggleHudPin,
+} from '../src/ui/hudPins';
+import {
   ANIMATION_TOKENS,
   computeContrastRatio,
   computeStageViewportMetrics,
@@ -283,5 +288,39 @@ describe('Sistem Desain Token, AppShell & Kontrak UI (Fase 14)', () => {
     const galleryHtml = renderToStaticMarkup(React.createElement(UiGalleryPage, { onExit: () => {} }));
     expect(galleryHtml).toContain('Galeri Komponen UI (?ui=1)');
     expect(galleryHtml).toContain('data-screen-id="UI_GALLERY"');
+  });
+
+  it('HUD Pins maks 6, TopBarHUD 3 zona, & MiniGameShell wajib trap fokus serta bebas mikro-teks <12px', async () => {
+    expect(DEFAULT_HUD_PINS).toHaveLength(6);
+    expect(resolveHudPins(['BOOK', 'BOOK', 'INVALID', 'SPEC'])).toEqual(['BOOK', 'SPEC']);
+    let pins = [...DEFAULT_HUD_PINS];
+    pins = toggleHudPin(pins, 'DECOR');
+    expect(pins).toHaveLength(6);
+    expect(pins).toContain('DECOR');
+    pins = toggleHudPin(['BOOK'], 'BOOK');
+    expect(pins).toEqual(['BOOK']);
+
+    const fsMod = (await import(/* @vite-ignore */ `node:${'fs'}`)) as NodeFsLike;
+    const pathMod = (await import(/* @vite-ignore */ `node:${'path'}`)) as NodePathLike;
+    const nodeProc = (globalThis as unknown as { process: { cwd(): string } }).process;
+    const root = nodeProc.cwd();
+
+    const hudSrc = fsMod.readFileSync(
+      pathMod.join(root, 'src', 'components', 'hud', 'TopBarHUD.tsx'),
+      'utf8'
+    );
+    expect(hudSrc).toContain('hud-zone-info');
+    expect(hudSrc).toContain('hud-zone-pins');
+    expect(hudSrc).toContain('hud-zone-actions');
+    expect(hudSrc).toContain('hud-status-tray');
+    expect(hudSrc).not.toMatch(/text-\[(8|9|10|11)px\]/);
+
+    const shellSrc = fsMod.readFileSync(
+      pathMod.join(root, 'src', 'components', 'minigames', 'core', 'MiniGameShell.tsx'),
+      'utf8'
+    );
+    expect(shellSrc).toContain('useModalFocusTrap(');
+    expect(shellSrc).toContain('role="dialog"');
+    expect(shellSrc).not.toMatch(/text-\[(8|9|10|11)px\]/);
   });
 });

@@ -40,6 +40,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { DecorSlot } from '../../types/game';
 import { CatBautWidget } from '../common/CatBautWidget';
 import { SpriteIcon } from '../common/SpriteIcon';
+import { KeyHint } from '../../ui/kit';
 import { CounterSceneCanvas } from './CounterSceneCanvas';
 import { CustomerSprite } from './CustomerSprite';
 import { DialogueBox } from './DialogueBox';
@@ -263,12 +264,12 @@ export function CounterView() {
                 onClick={() => setMailboxModalOpen(true)}
                 title="Kotak Surat Pintu Bengkel"
                 aria-label="Buka Kotak Surat Bengkel"
-                className="px-2.5 py-1.5 rounded-lg bg-[#0F1423]/85 border border-[#4EF0D0]/45 text-xs font-mono text-[#4EF0D0] inline-flex items-center gap-1.5 hover:border-[#F5A623]"
+                className="ms-btn ms-btn-ghost ms-text-caption font-mono"
               >
-                <Mail className="w-3.5 h-3.5" />
+                <Mail className="w-4 h-4 ms-text-cyan" aria-hidden="true" />
                 <span>Surat</span>
                 {unreadMailCount > 0 && (
-                  <span className="w-2 h-2 rounded-full bg-[#F5A623]" />
+                  <span className="ms-badge ms-tone-warning">Baru</span>
                 )}
               </button>
 
@@ -286,14 +287,14 @@ export function CounterView() {
                 </div>
                 <p className="mt-0.5 text-xs text-[#EAE4D3]/75">{ID_STRINGS.counter.idleSub}</p>
                 {offeredNightCase && (
-                  <div className="mt-2.5 p-2.5 rounded-lg bg-[#161B2C] border border-[#4EF0D0]/45 text-left space-y-1.5">
-                    <div className="text-[11px] font-mono font-bold text-[#4EF0D0] flex items-center gap-1.5">
-                      <FileSearch className="w-3.5 h-3.5" />
+                  <div className="mt-2.5 p-3 rounded-lg bg-[#161B2C] border border-[#4EF0D0]/45 text-left space-y-2">
+                    <div className="ms-text-caption font-mono font-bold text-[#4EF0D0] flex items-center gap-1.5">
+                      <FileSearch className="w-4 h-4" />
                       <span>
                         Berkas Gang (Opsional): {offeredNightCase.title}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#EAE4D3]/75">
+                    <p className="ms-text-caption text-[#EAE4D3]/85">
                       {offeredNightCase.customerName} menitipkan kasus unik jika kamu sempat menyelidiki gejalanya.
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -304,14 +305,14 @@ export function CounterView() {
                             setEvidenceModalOpen(true);
                           }
                         }}
-                        className="px-2.5 py-1 rounded bg-[#4EF0D0] text-[#0F1423] text-[11px] font-bold hover:brightness-110"
+                        className="ms-btn ms-btn-secondary ms-text-caption"
                       >
                         Terima &amp; Buka Papan Bukti
                       </button>
                       <button
                         type="button"
                         onClick={dismissNightCaseOffer}
-                        className="px-2.5 py-1 rounded border border-[#EAE4D3]/25 text-[#EAE4D3]/80 text-[11px] font-mono hover:border-[#F5A623]"
+                        className="ms-btn ms-btn-ghost ms-text-caption font-mono"
                       >
                         Lewati Halus
                       </button>
@@ -394,13 +395,13 @@ export function CounterView() {
 
                     {/* Bar kesabaran */}
                     <div className="w-full">
-                      <div className="flex justify-between text-[10px] font-mono text-[#EAE4D3]/70 mb-0.5">
+                      <div className="flex justify-between ms-text-caption font-mono text-[#EAE4D3]/85 mb-1">
                         <span>{ID_STRINGS.counter.patienceLabel}</span>
                         <span>
                           {settings.zenMode ? ID_STRINGS.counter.zenPatience : `${Math.ceil(qc.patience)}s`}
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-[#EAE4D3]/15 overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[#EAE4D3]/15 overflow-hidden">
                         <div
                           className={`h-full transition-all duration-150 ${
                             settings.zenMode ? 'bg-[#4EF0D0] w-full' : barColor
@@ -414,27 +415,27 @@ export function CounterView() {
                       <button
                         type="button"
                         onClick={() => openCustomerInspection(qc.queueId)}
-                        className="w-full min-h-[34px] px-3 py-1.5 rounded bg-[#4EF0D0] text-[#0F1423] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:brightness-110"
+                        className="ms-btn ms-btn-secondary w-full ms-text-caption font-bold"
                       >
-                        <Check className="w-3.5 h-3.5 shrink-0" />
+                        <Check className="w-4 h-4 shrink-0" />
                         <span>{ID_STRINGS.counter.handoverButton}</span>
                       </button>
                     ) : waitingOrder ? (
                       <button
                         type="button"
                         onClick={() => setViewMode('WORKBENCH')}
-                        className="w-full min-h-[34px] px-3 py-1.5 rounded bg-[#1A3B3A] border border-[#F5A623]/60 text-[#F5A623] font-semibold text-xs inline-flex items-center justify-center gap-1.5 hover:bg-[#1E5631]"
+                        className="ms-btn ms-btn-ghost w-full ms-text-caption font-semibold"
                       >
-                        <Wrench className="w-3.5 h-3.5 shrink-0" />
+                        <Wrench className="w-4 h-4 shrink-0 ms-text-amber" />
                         <span>Lanjut Servis</span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => openCustomerInspection(qc.queueId)}
-                        className="w-full min-h-[34px] px-3 py-1.5 rounded bg-[#F5A623] text-[#0F1423] font-bold text-xs inline-flex items-center justify-center gap-1.5 hover:brightness-110"
+                        className="ms-btn ms-btn-primary w-full ms-text-caption font-bold"
                       >
-                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <Eye className="w-4 h-4 shrink-0" />
                         <span>{ID_STRINGS.counter.inspectButton}</span>
                       </button>
                     )}
@@ -483,23 +484,23 @@ export function CounterView() {
           )}
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {activeCommissions.length > 0 && (
             <button
               type="button"
               onClick={() => setCommissionModalOpen(true)}
-              className="px-3.5 py-3 rounded-lg bg-[#161B2C] border border-[#F5A623]/70 text-[#F5A623] font-bold text-sm hover:bg-[#1A3B3A] inline-flex items-center gap-2 transition-colors"
+              className="ms-btn ms-btn-ghost ms-text-body"
             >
-              <Compass className="w-4 h-4" />
+              <Compass className="w-4 h-4 ms-text-amber" />
               <span>Pesanan ({activeCommissions.length})</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => setViewMode('WORKBENCH')}
-            className="px-4 py-3 rounded-lg bg-[#1A3B3A] border border-[#4EF0D0]/50 text-[#EAE4D3] font-semibold text-sm hover:bg-[#1E5631] inline-flex items-center gap-2 transition-colors"
+            className="ms-btn ms-btn-secondary ms-text-body"
           >
-            <Wrench className="w-4 h-4 text-[#4EF0D0]" />
+            <Wrench className="w-4 h-4 ms-text-cyan" />
             <span>{ID_STRINGS.hud.toWorkbench}</span>
           </button>
 
@@ -507,13 +508,26 @@ export function CounterView() {
             <button
               type="button"
               onClick={closeShopToLedger}
-              className="px-4 py-3 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-sm hover:brightness-110 inline-flex items-center gap-2 shadow-lg animate-pop-in"
+              className="ms-btn ms-btn-primary ms-text-body animate-pop-in"
             >
               <BookOpenCheck className="w-4 h-4" />
               <span>{ID_STRINGS.counter.closeShopNow}</span>
             </button>
           )}
         </div>
+      </div>
+
+      {/* Bilah Petunjuk Tombol 1 Baris */}
+      <div className="ms-shell-bottom-bar flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <KeyHint keys={['TAB']} label="Meja Kerja" />
+          <KeyHint keys={['Spasi']} label="Jeda / Lanjut" />
+          <KeyHint keys={['F']} label="Minum Kopi" />
+          <KeyHint keys={['B']} label="Buku Teknisi" />
+        </div>
+        <span className="ms-text-caption font-mono ms-text-secondary">
+          Konter Utama · Sentuh pelanggan untuk melayani
+        </span>
       </div>
       {commissionModalOpen && (
         <Suspense fallback={null}>

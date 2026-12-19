@@ -55,6 +55,7 @@ const HeirloomStationModal = lazy(() =>
 const EvidenceBoardModal = lazy(() =>
   import('./EvidenceBoardModal').then((m) => ({ default: m.EvidenceBoardModal }))
 );
+import { KeyHint } from '../../ui/kit';
 import { MiniGameShell } from '../minigames/core/MiniGameShell';
 import { ComponentDrawer } from './ComponentDrawer';
 import { DeviceBoardCanvas } from './DeviceBoardCanvas';
@@ -490,26 +491,26 @@ export function WorkbenchView() {
             <div className="flex flex-wrap lg:flex-nowrap items-start justify-between gap-3 shrink-0">
               <div className="flex-1 min-w-0 max-w-2xl rounded-lg bg-[#F5D67B] text-[#1D1B16] px-4 py-2.5 shadow-md border-l-4 border-[#B88218]">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="font-bold text-sm truncate">
+                  <div className="font-bold ms-text-body truncate">
                     {ID_STRINGS.workbench.stickyTitle}: {order.deviceName} ({order.customerName})
                   </div>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#1D1B16]/10 font-bold shrink-0">
+                  <span className="font-mono ms-text-caption px-2 py-0.5 rounded bg-[#1D1B16]/10 font-bold shrink-0">
                     {computeStageLabel(order)}
                   </span>
                 </div>
-                <p className="text-xs mt-0.5 italic">"{order.symptomText}"</p>
+                <p className="ms-text-caption mt-0.5 italic">"{order.symptomText}"</p>
                 {order.challenge && (
-                  <div className="mt-1 px-2 py-0.5 rounded bg-[#1D1B16]/12 text-[11px] font-mono">
+                  <div className="mt-1 px-2 py-0.5 rounded bg-[#1D1B16]/12 ms-text-caption font-mono">
                     Tantangan ({order.challenge.label}): {order.challenge.description}
                   </div>
                 )}
                 {order.mutator && (
-                  <div className="mt-1 px-2 py-0.5 rounded bg-[#521C29]/15 border border-[#942F36]/40 text-[11px] font-mono text-[#521C29]">
+                  <div className="mt-1 px-2 py-0.5 rounded bg-[#521C29]/15 border border-[#942F36]/40 ms-text-caption font-mono text-[#521C29]">
                     Kondisi Meja ({MUTATOR_CATALOG[order.mutator].name}):{' '}
                     {MUTATOR_CATALOG[order.mutator].description}
                   </div>
                 )}
-                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono">
+                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 ms-text-caption font-mono">
                   <span>
                     Baut: {order.screwsRemoved}/{order.screwsTotal}
                   </span>
@@ -702,7 +703,7 @@ export function WorkbenchView() {
                             <span>{mod.isCompleted ? '✓' : mod.isDiagnosed ? '▲' : '?'}</span>
                             <span>{mod.label}</span>
                           </div>
-                          <div className="text-[10px] opacity-85">
+                          <div className="ms-text-caption opacity-90">
                             {mod.isCompleted
                               ? `SELESAI · ${mod.accuracyScore}%`
                               : mod.isDiagnosed
@@ -729,16 +730,16 @@ export function WorkbenchView() {
             </div>
 
             {/* Footer Uji Nyala, Pratinjau Q & Kontrol Veteran */}
-            <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 bg-[#0F1423]/90 border border-[#EAE4D3]/15 rounded-xl px-4 py-2.5">
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 ms-panel px-4 py-2.5">
               <div className="space-y-0.5">
-                <div className="text-xs font-mono text-[#EAE4D3]/85">
+                <div className="ms-text-caption font-mono text-[#EAE4D3]">
                   {order.powerTested
                     ? ID_STRINGS.workbench.powerTestDone
                     : allModulesDone
                       ? 'Semua modul beres! Lakukan Uji Nyala sekarang.'
                       : ID_STRINGS.workbench.powerTestLocked}
                 </div>
-                <div className="text-[11px] font-mono text-[#4EF0D0]/90">
+                <div className="ms-text-caption font-mono text-[#4EF0D0]">
                   Pratinjau Q: {qEstimate.minQ === qEstimate.maxQ ? qEstimate.minQ : `${qEstimate.minQ}–${qEstimate.maxQ}`}{' '}
                   ({ID_STRINGS.qualityTiers[qEstimate.tierAtMax]})
                 </div>
@@ -750,7 +751,7 @@ export function WorkbenchView() {
                     type="button"
                     onClick={autoCompleteSelectedOrder}
                     title="Selesaikan modul Peringkat 5 ini otomatis (95% akurasi historis, ½ XP, 0 Penguasaan/Momentum)"
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#251D33] border border-[#C084FC]/60 text-[#EAE4D3] font-bold text-xs hover:brightness-110"
+                    className="ms-btn ms-btn-ghost ms-text-caption font-bold"
                   >
                     Selesai Otomatis (★5)
                   </button>
@@ -760,10 +761,10 @@ export function WorkbenchView() {
                   <button
                     type="button"
                     onClick={selectNextActiveOrder}
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#161B2C] border border-[#EAE4D3]/25 text-[#EAE4D3] font-mono text-xs hover:border-[#4EF0D0] inline-flex items-center gap-1"
+                    className="ms-btn ms-btn-ghost ms-text-caption font-mono"
                   >
                     <span>Order Berikutnya</span>
-                    <kbd className="text-[10px] px-1 rounded bg-[#080B14] border border-[#EAE4D3]/20">D</kbd>
+                    <kbd className="ms-kbd">D</kbd>
                   </button>
                 )}
 
@@ -771,7 +772,7 @@ export function WorkbenchView() {
                   <button
                     type="button"
                     onClick={() => setViewMode('COUNTER')}
-                    className="min-h-[36px] px-4 py-1.5 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-sm hover:brightness-110"
+                    className="ms-btn ms-btn-secondary ms-text-body"
                   >
                     Ke Konter &amp; Serahkan
                   </button>
@@ -781,21 +782,32 @@ export function WorkbenchView() {
                   type="button"
                   disabled={!allModulesDone || order.powerTested}
                   onClick={runPowerTestOnSelected}
-                  className={`min-h-[36px] px-4 py-1.5 rounded-lg font-bold text-sm inline-flex items-center gap-2 transition-all ${
+                  className={`ms-btn ms-text-body ${
                     order.powerTested
-                      ? 'bg-[#1E5631] text-[#4EF0D0] border border-[#4EF0D0]'
+                      ? 'ms-tone-success'
                       : allModulesDone
-                        ? 'bg-[#F5A623] text-[#0F1423] hover:brightness-110 shadow-lg'
-                        : 'bg-[#2C353D] text-[#EAE4D3]/40 cursor-not-allowed'
+                        ? 'ms-btn-primary shadow-lg'
+                        : 'ms-btn-ghost'
                   }`}
                 >
                   <Power className="w-4 h-4" />
                   <span>{ID_STRINGS.workbench.powerTestButton}</span>
-                  {allModulesDone && !order.powerTested && (
-                    <kbd className="text-[10px] font-mono px-1 rounded bg-[#0F1423]/15">R</kbd>
-                  )}
+                  {allModulesDone && !order.powerTested && <kbd className="ms-kbd">R</kbd>}
                 </button>
               </div>
+            </div>
+
+            {/* Bilah Petunjuk 1 Baris Meja Kerja */}
+            <div className="flex flex-wrap items-center justify-between gap-2 ms-shell-bottom-bar rounded-lg">
+              <div className="flex flex-wrap items-center gap-3">
+                <KeyHint keys={['1–6']} label="Pilih Alat" />
+                <KeyHint keys={['TAB']} label="Konter" />
+                <KeyHint keys={['D']} label="Order Lain" />
+                <KeyHint keys={['R']} label="Uji Nyala" />
+              </div>
+              <span className="ms-text-caption font-mono ms-text-secondary">
+                Meja Kerja · Klik/tahan modul PCB
+              </span>
             </div>
           </div>
         )}

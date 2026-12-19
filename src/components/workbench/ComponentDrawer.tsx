@@ -106,7 +106,7 @@ export function ComponentDrawer() {
                       <span>{isScrap ? '◆' : '●'}</span>
                       <span>{meta.shortName}</span>
                     </div>
-                    <div className="text-[10px] font-mono text-[#EAE4D3]/65">
+                    <div className="ms-text-caption font-mono ms-text-secondary">
                       {isScrap
                         ? `Scrap K=${PART_QUALITY_SCORES.scrap}`
                         : `Ori K=100 · ${formatRupiah(unitPrice)}`}
@@ -137,7 +137,7 @@ export function ComponentDrawer() {
               </div>
               <div>
                 <div className="font-semibold text-[#F5A623]">★ Langka</div>
-                <div className="text-[10px] font-mono text-[#EAE4D3]/65">K=100 · Bonus</div>
+                <div className="ms-text-caption font-mono ms-text-secondary">K=100 · Bonus</div>
               </div>
             </div>
             <span className="font-mono font-bold text-[#F5A623]">{rareParts}x</span>
@@ -146,10 +146,10 @@ export function ComponentDrawer() {
           <button
             type="button"
             onClick={() => setJunkOpen(true)}
-            className="w-full px-3 py-2 rounded-lg border-2 border-[#4EF0D0]/50 bg-[#1A3B3A]/80 hover:bg-[#1E5631] text-xs font-semibold flex items-center justify-between transition-colors shadow-[2px_2px_0_#080B14]"
+            className="ms-btn ms-btn-secondary w-full justify-between ms-text-caption font-semibold"
           >
             <span className="inline-flex items-center gap-1.5 text-[#4EF0D0]">
-              <Recycle className="w-3.5 h-3.5" />
+              <Recycle className="w-4 h-4" />
               <span>Bongkar Rongsokan</span>
             </span>
             <span className="font-mono text-[#F5A623]">{ownedJunkCount}</span>
@@ -184,7 +184,7 @@ export function ComponentDrawer() {
                       {order.deviceName}
                     </span>
                     <span
-                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                      className={`ms-text-caption font-mono px-1.5 py-0.5 rounded ${
                         order.status === 'READY'
                           ? 'bg-[#4EF0D0]/20 text-[#4EF0D0]'
                           : 'bg-[#F5A623]/20 text-[#F5A623]'
@@ -193,7 +193,7 @@ export function ComponentDrawer() {
                       {order.status === 'READY' ? 'SIAP' : 'PROSES'}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#EAE4D3]/65 mt-0.5">
+                  <div className="ms-text-caption ms-text-secondary mt-0.5">
                     {order.customerName}
                     {order.isCarryOver ? ' · Titipan' : ''}
                   </div>
