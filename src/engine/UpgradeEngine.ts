@@ -4,6 +4,7 @@ import {
   FOCUS_BALANCE,
   HIGH_POWER_CONFIG,
   LAYOUT_BALANCE,
+  NIGHT_CLASS_BALANCE,
   PERK_EFFECTS,
   RESEARCH_BALANCE,
   STORY_BALANCE,
@@ -44,6 +45,8 @@ export interface EffectiveStatsExtras {
   layoutRainPatienceBonus?: number;
   weather?: WeatherType;
   researchUnlockedNodeIds?: readonly string[];
+  classPatienceBonus?: number;
+  classXpBonusRate?: number;
 }
 
 export interface EffectiveStats {
@@ -179,6 +182,7 @@ export function getEffectiveStats(
     layoutRainPatience +
     styleMods.patienceDelta +
     clamp(resFx.patienceDelta, 0, RESEARCH_BALANCE.maxStatContributionCap) +
+    clamp(extras?.classPatienceBonus ?? 0, 0, NIGHT_CLASS_BALANCE.maxPassiveBonusCap) +
     (extras?.brewPatienceBonus ?? 0);
 
   const oscMult =
@@ -318,7 +322,14 @@ export function getEffectiveStats(
           1000
       ) / 1000,
     heirloomStageBonus: styleMods.heirloomStageBonus,
-    styleXpBonusMultiplier: Math.round((1 + styleMods.xpBonusRate + (jarotTip ? 0.05 : 0)) * 1000) / 1000,
+    styleXpBonusMultiplier:
+      Math.round(
+        (1 +
+          styleMods.xpBonusRate +
+          clamp(extras?.classXpBonusRate ?? 0, 0, NIGHT_CLASS_BALANCE.maxPassiveBonusCap) +
+          (jarotTip ? 0.05 : 0)) *
+          1000
+      ) / 1000,
     solderSpeedMultiplier: Math.max(
       0.7,
       Math.round(

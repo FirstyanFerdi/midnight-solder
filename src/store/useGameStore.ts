@@ -326,6 +326,11 @@ import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEn
 import { isTutorialPracticeMode } from '../engine/TutorialEngine';
 import { getEffectiveStats } from '../engine/UpgradeEngine';
 import {
+  computeClassPassiveBonuses,
+  runNightClassSession,
+  runStudentExamSimulation,
+} from '../engine/ClassEngine';
+import {
   advanceFestivalForMorning,
   completeFestivalActivity,
   contributeFestivalBoard,
@@ -399,6 +404,8 @@ import {
 import {
   CaseAudioHintId,
   CaseToolId,
+  ClassStudentId,
+  ClassTeachApproach,
   ComponentKey,
   CommissionDesignDraft,
   CommissionOrder,
@@ -880,6 +887,18 @@ export interface GameActions {
   startFestivalAction: (festivalId: FestivalId) => boolean;
   completeFestivalActivityAction: (activityId: string) => boolean;
   concludeActiveFestivalAction: () => boolean;
+  // Fase 14: Kelas Malam & Warga Terampil
+  runNightClassSessionAction: (params: {
+    studentId: ClassStudentId;
+    approach: ClassTeachApproach;
+    accuracy?: number;
+    guidanceChoiceId?: string;
+  }) => boolean;
+  runStudentExamSimAction: (studentId: ClassStudentId) => {
+    score: number;
+    passed: boolean;
+    summary: string;
+  } | null;
 }
 
 export type GameStore = GameState & GameActions;
@@ -1137,6 +1156,7 @@ function buildEffectiveStatsForState(
     | 'level'
     | 'toolLoadouts'
     | 'researchState'
+    | 'classState'
   > & {
     layout?: WorkshopLayoutState;
     shopTheme?: ShopThemeId;
@@ -1155,6 +1175,7 @@ function buildEffectiveStatsForState(
     state.layout && state.layout.placements.length > 0
       ? evaluateLayoutSynergies(state.layout.placements, state.shopTheme)
       : null;
+  const classBonuses = computeClassPassiveBonuses(state.classState);
   return getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
     perks: state.perks,
     difficultyPreset: state.difficultyPreset,
@@ -1174,6 +1195,8 @@ function buildEffectiveStatsForState(
     layoutRainPatienceBonus: layoutSyn?.rainPatienceBonus ?? 0,
     weather: state.weather,
     researchUnlockedNodeIds: state.researchState?.unlockedNodeIds ?? [],
+    classPatienceBonus: classBonuses.patienceBonus,
+    classXpBonusRate: classBonuses.xpBonusRate,
   });
 }
 
@@ -10295,6 +10318,94 @@ export const useGameStore = create<GameStore>()(
           'success'
         );
         return true;
+      },
+
+      runNightClassSessionAction: (params) => {
+        const state = get();
+        const outcome = runNightClassSession(state.classState, {
+          studentId: params.studentId,
+          approach: params.approach,
+          day: state.day,
+          accuracy: params.accuracy,
+          guidanceChoiceId: params.guidanceChoiceId,
+        });
+        if (!outcome) {
+          SoundEngine.playErrorBuzz();
+          get().pushFeedback('Kelas Malam sudah berlangsung 1 sesi hari ini — istirahat dulu ya.', 'info');
+          return false;
+        }
+        SoundEngine.playSuccessTing();
+        set((s) => {
+          const xpAward = applyXpAward(s.xp, s.level, s.skillPoints, outcome.xpGain);
+          const nextFlags = outcome.storyFlagUnlocked
+            ? {
+                ...s.storyFlags,
+                [STORY_FLAGS[outcome.storyFlagUnlocked as keyof typeof STORY_FLAGS]]: true,
+              }
+            : s.storyFlags;
+          const nextFurn =
+            outcome.rewardFurnitureId &&
+            !s.layout.ownedFurnitureIds.includes(outcome.rewardFurnitureId)
+              ? [...s.layout.ownedFurnitureIds, outcome.rewardFurnitureId]
+              : s.layout.ownedFurnitureIds;
+          const nextWarmth = applySpotWarmth(
+            s.neighborhoodWarmth,
+            params.studentId === 'stud_bayu' ? 'pos_ronda' : 'kios_fotokopi',
+            outcome.gangWarmthGain
+          );
+          const nextFestival =
+            s.festivalState.activeFestivalId && outcome.projectUnlockedId
+              ? contributeFestivalBoard(s.festivalState, 12)
+              : s.festivalState;
+          const nextResearch = awardResearchResources(s.researchState, {
+            notesDelta: outcome.newlyGraduated ? 2 : 1,
+            branchHint: 'KOMUNITAS',
+            seed: s.seed,
+            day: s.day,
+          }).nextState;
+
+          return {
+            classState: outcome.nextState,
+            xp: xpAward.nextXp,
+            level: xpAward.nextLevel,
+            skillPoints: xpAward.nextSkillPoints,
+            storyFlags: nextFlags,
+            neighborhoodWarmth: nextWarmth,
+            festivalState: nextFestival,
+            researchState: nextResearch,
+            ladderPoints: s.ladderPoints + (outcome.newlyGraduated ? 15 : 5),
+            layout: {
+              ...s.layout,
+              ownedFurnitureIds: nextFurn,
+            },
+          };
+        });
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(outcome.feedbackText, 'success');
+        return true;
+      },
+
+      runStudentExamSimAction: (studentId) => {
+        const state = get();
+        const res = runStudentExamSimulation(state.classState, studentId, state.seed, state.day);
+        if (res.passed) {
+          SoundEngine.playSuccessTing();
+        } else {
+          SoundEngine.playSwitchClick();
+        }
+        set((s) => ({
+          classState: res.nextState,
+          ladderPoints: s.ladderPoints + (res.passed ? 8 : 3),
+        }));
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(res.summary, res.passed ? 'success' : 'info');
+        return {
+          score: res.score,
+          passed: res.passed,
+          summary: res.summary,
+        };
       },
     }),
     {

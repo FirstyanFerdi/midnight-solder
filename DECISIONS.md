@@ -415,6 +415,11 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Melengkapi tiap festival dengan **5 Kenangan Polaroid** (total `30` entri baru di `memories.ts`), **6 dekorasi + 6 furnitur** dengan relasi `legacyDecorId` valid di `furniture.ts`, **6 trek kaset lo-fi festival** deterministik (`MusicGenerator.ts`), **2 babak pelanggan tematik**, serta koneksi lintas sistem ke *Pameran Gang* (`+5` bonus tema selaras), *Keliling Siang*, *Lomba Jarot*, *Berkas Gang*, dan *Mixtape Maker*.
     - Penuntasan atau partisipasi aktivitas festival selalu membuka hadiah & fragmen kenangan secara bertahap tanpa FOMO permanen maupun pengulangan wajib.
 
+101. **Kelas Malam & Warga Terampil tanpa Kegagalan (`ClassEngine.ts`, `src/data/students.ts`, `NightClassModal.tsx`)**
+    - Merancang **4 murid** (*Dimas*, *Sinta*, *Bayu*, *Bu Nisa*) dengan kelanjutan alami dari peran magang *Dimas* menjadi Asisten Pengajar (*Dimas TA Rank 0–3*) serta **3 metode mengajar setara** (`DEMONSTRASI`, `BIMBINGAN`, `PROYEK_KECIL`) yang seluruhnya memajukan kemahiran secara *fail-forward* (skor terendah tetap menambah kemahiran, nol siswa mundur/gagal).
+    - Memasang batas keras kolektif `NIGHT_CLASS_BALANCE.maxPassiveBonusCap = 0.08` (`+8%`) di `computeClassPassiveBonuses` dan `UpgradeEngine.getEffectiveStats`, serta merakit `NightClassModal.tsx` memakai komponen baku `src/ui/kit/` + sprite piksel 48×64 di `studentSprites.ts`.
+
+
 
 
 

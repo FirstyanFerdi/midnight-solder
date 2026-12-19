@@ -92,6 +92,11 @@ const FestivalModal = lazy(() =>
     default: m.FestivalModal,
   }))
 );
+const NightClassModal = lazy(() =>
+  import('./NightClassModal').then((m) => ({
+    default: m.NightClassModal,
+  }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -159,6 +164,8 @@ export function MorningPrepModal() {
   const [examOpen, setExamOpen] = useState(false);
   const [researchOpen, setResearchOpen] = useState(false);
   const [festivalOpen, setFestivalOpen] = useState(false);
+  const [classOpen, setClassOpen] = useState(false);
+  const classSkilledCount = useGameStore((s) => s.classState.skilledCitizensCount);
   const festivalState = useGameStore((s) => s.festivalState);
   const researchNotes = useGameStore((s) => s.researchState.notes);
   const researchUnlockedCount = useGameStore((s) => s.researchState.unlockedNodeIds.length);
@@ -205,6 +212,7 @@ export function MorningPrepModal() {
   const showExam = isFeatureUnlocked('CERTIFICATION_EXAM', unlockCheckState);
   const showResearchLab = isFeatureUnlocked('RESEARCH_LAB', unlockCheckState);
   const showFestivals = isFeatureUnlocked('GANG_FESTIVALS', unlockCheckState);
+  const showNightClass = isFeatureUnlocked('NIGHT_CLASS', unlockCheckState);
   const unseenFeatures = getUnseenUnlockedFeatures(unlockCheckState);
   const eligibleMomenOffer = pickEligibleMomenOrCrossScene({
     day,
@@ -254,6 +262,7 @@ export function MorningPrepModal() {
                     else if (id === 'MAIL') setMailboxOpen(true);
                     else if (id === 'RESEARCH') setResearchOpen(true);
                     else if (id === 'FESTIVAL') setFestivalOpen(true);
+                    else if (id === 'NIGHT_CLASS') setClassOpen(true);
                   };
                   return (
                     <button
@@ -663,6 +672,21 @@ export function MorningPrepModal() {
                 </button>
               )}
 
+              {showNightClass && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    pushRecentDest('NIGHT_CLASS', 'Kelas Malam', () => setClassOpen(true))
+                  }
+                  className="ms-btn ms-btn-ghost justify-between w-full ms-text-body"
+                >
+                  <span className="ms-text-cyan font-bold">🎓 Kelas Malam</span>
+                  <span className="ms-text-caption ms-text-amber">
+                    {classSkilledCount}/4 Lulus
+                  </span>
+                </button>
+              )}
+
               {showSeasons && (
                 <button
                   type="button"
@@ -912,6 +936,14 @@ export function MorningPrepModal() {
           <FestivalModal
             isOpen={festivalOpen}
             onClose={() => setFestivalOpen(false)}
+          />
+        </Suspense>
+      )}
+      {classOpen && (
+        <Suspense fallback={null}>
+          <NightClassModal
+            isOpen={classOpen}
+            onClose={() => setClassOpen(false)}
           />
         </Suspense>
       )}

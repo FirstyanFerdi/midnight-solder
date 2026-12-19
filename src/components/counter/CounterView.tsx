@@ -24,6 +24,11 @@ const FestivalModal = lazy(() =>
     default: m.FestivalModal,
   }))
 );
+const NightClassModal = lazy(() =>
+  import('../shop/NightClassModal').then((m) => ({
+    default: m.NightClassModal,
+  }))
+);
 import { BLUEPRINTS_BY_ID } from '../../data/blueprints';
 import { DECOR_SPRITE_BY_ID } from '../../art/sprites/decorSprites';
 import { TIME_BALANCE } from '../../data/balance';
@@ -77,6 +82,8 @@ export function CounterView() {
   const [mailboxModalOpen, setMailboxModalOpen] = useState(false);
   const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
   const [festivalModalOpen, setFestivalModalOpen] = useState(false);
+  const [nightClassModalOpen, setNightClassModalOpen] = useState(false);
+  const classUnlocked = day >= 6 || level >= 4 || Boolean(settings.showAllFeatures);
   const decorSlots = useGameStore((s) => s.decorSlots);
   const layout = useGameStore((s) => s.layout);
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
@@ -227,6 +234,15 @@ export function CounterView() {
                     🎊 {FESTIVALS_BY_ID[festivalState.activeFestivalId].name} (
                     {festivalState.communityBoardProgress}%) · Tugu {festivalState.landmarkStage}/6
                   </span>
+                </button>
+              )}
+              {classUnlocked && (
+                <button
+                  type="button"
+                  onClick={() => setNightClassModalOpen(true)}
+                  className="pointer-events-auto ms-btn ms-btn-ghost ms-text-caption font-mono"
+                >
+                  <span>🎓 Kelas Malam</span>
                 </button>
               )}
               {skyEventMeta && (
@@ -580,6 +596,14 @@ export function CounterView() {
           <FestivalModal
             isOpen={festivalModalOpen}
             onClose={() => setFestivalModalOpen(false)}
+          />
+        </Suspense>
+      )}
+      {nightClassModalOpen && (
+        <Suspense fallback={null}>
+          <NightClassModal
+            isOpen={nightClassModalOpen}
+            onClose={() => setNightClassModalOpen(false)}
           />
         </Suspense>
       )}
