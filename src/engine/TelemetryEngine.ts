@@ -176,18 +176,31 @@ export interface TelemetryFase13Summary {
   arsipSeberangCount: number;
 }
 
+export interface TelemetryFase14Summary {
+  researchNodesUnlockedCount: number;
+  eurekaCount: number;
+  schemasCount: number;
+  experimentsCompletedCount: number;
+  festivalsHeldCount: number;
+  tuguLandmarkStage: number;
+  nightClassSessionsTotal: number;
+  skilledCitizensCount: number;
+  dimasAssistantRank: number;
+}
+
 export function serializeTelemetryLogs(
   logs: readonly NightTelemetryEntry[],
   featureTelemetry?: FeatureTelemetryCounters,
   fase10Summary?: TelemetryFase10Summary,
   moduleTelemetry?: GameState['moduleTelemetry'],
   fase12Summary?: TelemetryFase12Summary,
-  fase13Summary?: TelemetryFase13Summary
+  fase13Summary?: TelemetryFase13Summary,
+  fase14Summary?: TelemetryFase14Summary
 ): string {
   return JSON.stringify(
     {
       app: 'Midnight Solder',
-      version: '1.8.0',
+      version: '1.9.0',
       anonymousLocalOnly: true,
       exportedAt: new Date().toISOString(),
       count: logs.length,
@@ -195,6 +208,7 @@ export function serializeTelemetryLogs(
       fase10Summary: fase10Summary ?? null,
       fase12Summary: fase12Summary ?? null,
       fase13Summary: fase13Summary ?? null,
+      fase14Summary: fase14Summary ?? null,
       moduleTelemetrySummary: summarizeModuleTelemetry(moduleTelemetry),
       entries: logs,
     },

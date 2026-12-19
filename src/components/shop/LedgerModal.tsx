@@ -95,6 +95,9 @@ export function LedgerModal() {
   const layout = useGameStore((s) => s.layout);
   const examState = useGameStore((s) => s.examState);
   const nightGuestState = useGameStore((s) => s.nightGuestState);
+  const researchState = useGameStore((s) => s.researchState);
+  const festivalState = useGameStore((s) => s.festivalState);
+  const classState = useGameStore((s) => s.classState);
   const showDaytime = useGameStore((s) => s.settings.showDaytime !== false);
   const reduceMotion = useGameStore((s) => s.settings.reduceMotion);
   const skipAnimations = useGameStore((s) => Boolean(s.settings.skipAnimations));
@@ -204,6 +207,9 @@ export function LedgerModal() {
     ambienceScore,
     dayPhaseEnabled: showDaytime,
     eligibleExamName: !examState.records.DASAR && level >= 3 ? 'Ujian Dasar' : null,
+    researchReadyHint: researchState.notes >= 3 && researchState.unlockedNodeIds.length === 0,
+    activeFestivalName: festivalState.activeFestivalId,
+    nightClassReady: classState.unlocked && classState.sessionsTodayDay <= day,
   });
   const activeHeirloomCountText =
     activeHeirloomIds.length > 0
@@ -445,6 +451,15 @@ export function LedgerModal() {
                 </span>
                 <span>
                   Tamu 02:00: {nightGuestState.guestsServedTotal} layanan · {nightGuestState.arsipSeberangUnlocked.length}/26 Arsip
+                </span>
+                <span>
+                  Papan Riset: {researchState.unlockedNodeIds.length}/45 simpul · {researchState.unlockedSchemaIds.length}/15 skema · {researchState.eurekaUnlockedIds.length} Eureka
+                </span>
+                <span>
+                  Festival &amp; Tugu: {festivalState.festivalsHeldCount} festival · Tugu Tahap {festivalState.landmarkStage}/6
+                </span>
+                <span>
+                  Kelas Malam: {classState.sessionsHeldTotal} sesi · {classState.skilledCitizensCount}/4 Warga Terampil · Dimas Asisten {classState.dimasAssistantRank}/3
                 </span>
               </div>
             </div>

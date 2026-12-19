@@ -1,6 +1,6 @@
-# Prinsip Desain & Etika — Midnight Solder (v1.8)
+# Prinsip Desain & Etika — Midnight Solder (v1.9)
 
-Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–13** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
+Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–14** agar permainan tetap hangat, cozy, bebas *dark pattern*, dan menghormati waktu pemain.
 
 ## 1. Tiga Lapis Tujuan Pemain
 - **Detik ke Menit**: Meter Aliran (*Flow Combo*), umpan balik audio-visual hangat, serta Tantangan Opsional per order.
@@ -50,3 +50,8 @@ Dokumen ini menjadi pegangan desain seluruh sistem **Fase 5–13** agar permaina
 2. **Tata Ruang Bebas Buntu**: `LayoutEngine` menjaga jalur BFS pintu→konter→meja kerja, menyediakan tombol *Susun Otomatis* 1 klik, serta mengonversi kepemilikan dekorasi/upgrade lama pada migrasi Save v14 tanpa kehilangan barang.
 3. **Ujian Sertifikasi Tanpa Tekanan**: 0 biaya daftar, pengulangan tak terbatas, *Latihan Ujian* berhantu gratis, serta togel *Ujian Ramah* (Assist diperbolehkan dengan penalti skala halus `×0.88`).
 4. **Jam Hantu Pukul `02:00` Berkendali Penuh Pemain**: kunjungan langka bersifat opsional, aman dilewati, twist modul langsung mati saat Assist/Zen aktif, isyarat pukul `02:00` bebas kilatan cepat, dan togel *"Tanpa unsur supranatural"* mengganti seluruh sapaan ke teks pendatang realistis dengan nol kata mistis.
+
+## 9. Aturan Etika Fase 14 (Riset, Festival Gang & Kelas Malam)
+1. **Laboratorium Riset Bebas Penguncian & Bebas *Power Creep***: pemain dapat melakukan **Riset Ulang gratis `1×/hari`** tanpa kehilangan Skema tercetak maupun catatan *"Eureka!"*, simulasi menjamin semua simpul terjangkau tanpa jalan buntu, dan total efek dibatasi keras `<= +20%` (`RESEARCH_BALANCE.maxStatContributionCap`).
+2. **Festival Gang Tanpa Rasa Bersalah & Tanpa Mengganggu Cerita**: siklus festival otomatis menunda hari cerita utama H1–H14, seluruh tema bersifat netral & inklusif, serta kontribusi sekecil `0%` (*"Ikut Sebisanya"*) tetap menutup festival secara hangat tanpa penalti reputasi ataupun FOMO.
+3. **Kelas Malam 100% *Fail-Forward***: tidak ada murid yang dapat gagal, dikeluarkan, atau kehilangan progres saat pemain absen; seluruh 3 metode mengajar memberi progres setara menuju *Warga Terampil* dengan bonus pasif berbatas keras `<= +8%` (`NIGHT_CLASS_BALANCE.maxPassiveBonusCap`).

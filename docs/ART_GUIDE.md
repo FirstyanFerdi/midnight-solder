@@ -29,7 +29,8 @@ Palet dasar berasal dari 7 warna resmi di `src/art/palette.ts`, masing-masing de
 - **Drop Shadow**: pada meja kerja, seluruh perangkat, alat, dan sekrup memiliki bayangan piksel konsisten ke arah kanan-bawah (`+2px, +2px`) dengan indigo transparan.
 
 ## 4. Ukuran Standar Sprite
-- **Karakter Utama (Counter View)**: `48 × 64` px (sprite badan penuh tampak atas-pinggang/counter), mencakup tokoh utama, Bang Jarot, **Pak Haji Teguh**, dan **10 Tamu Pukul 02:00** ([teguhAndNightSprites.ts](../src/art/sprites/teguhAndNightSprites.ts)).
+- **Karakter Utama (Counter View)**: `48 × 64` px (sprite badan penuh tampak atas-pinggang/counter), mencakup tokoh utama, Bang Jarot, **Pak Haji Teguh**, **10 Tamu Pukul 02:00** ([teguhAndNightSprites.ts](../src/art/sprites/teguhAndNightSprites.ts)), **Bu Dokter Laras** ([larasSprites.ts](../src/art/sprites/larasSprites.ts)), serta **4 Peserta Kelas Malam** ([studentSprites.ts](../src/art/sprites/studentSprites.ts)).
+- **Tugu Lampu Gang (Counter Window Landmark)**: dirender prosedural secara bertahap (`Tahap 0–6`) pada jendela `CounterSceneCanvas.tsx` bersama untai lampu hangat saat Festival Gang aktif tanpa kilatan agresif.
 - **Potret Dialog**: `64 × 64` px (ekspresi: netral, senang, sedih/cemas).
 - **Pelanggan Generik Modular**: disusun di atas kanvas `48 × 64` px (lapisan badan + baju + rambut + aksesori).
 - **Kucing Kampung "Baut"**: `32 × 24` px (multi-state: tidur, duduk, meregang, menjilat, mengamati hujan, kaget, mendengkur, berjalan) plus variasi kostum kosmetik.

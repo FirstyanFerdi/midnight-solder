@@ -1,4 +1,5 @@
 import { GameState } from '../types/game';
+import { RESEARCH_NODES_BY_ID } from './research';
 import { STORY_FLAGS } from './storyFlags';
 
 export interface AchievementDefinition {
@@ -1515,6 +1516,282 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     description: 'Membuka kaset khusus "Jam 2 Pagi" dan melayani twist malam tanpa Assist.',
     category: 'UNIK',
     rule: (s) => s.unlockedTracks.includes('jam_2_pagi') && s.nightGuestState.twistsCompletedCount >= 1,
+  },
+  // Fase 14 — Laboratorium Riset (12)
+  {
+    id: 'ach_f14_riset_first',
+    name: 'Coretan Skema Pertama',
+    description: 'Membuka simpul riset pertama di Papan Riset & Skema.',
+    category: 'BENGKEL',
+    rule: (s) => s.researchState.unlockedNodeIds.length >= 1,
+  },
+  {
+    id: 'ach_f14_riset_ten',
+    name: 'Pengkaji Tengah Malam',
+    description: 'Membuka minimal 10 simpul pada Papan Riset.',
+    category: 'BENGKEL',
+    rule: (s) => s.researchState.unlockedNodeIds.length >= 10,
+  },
+  {
+    id: 'ach_f14_riset_twenty',
+    name: 'Pustakawan Sirkuit',
+    description: 'Membuka minimal 20 simpul pada Papan Riset.',
+    category: 'KOLEKSI',
+    rule: (s) => s.researchState.unlockedNodeIds.length >= 20,
+  },
+  {
+    id: 'ach_f14_riset_thirty',
+    name: 'Arsitek Meja Kerja',
+    description: 'Membuka minimal 30 simpul pada Papan Riset.',
+    category: 'KOLEKSI',
+    rule: (s) => s.researchState.unlockedNodeIds.length >= 30,
+  },
+  {
+    id: 'ach_f14_riset_all_branches',
+    name: 'Lima Arah Rasa Ingin Tahu',
+    description: 'Menjamah minimal 1 simpul dari kelima cabang Papan Riset.',
+    category: 'UNIK',
+    rule: (s) => {
+      const branches = new Set(
+        s.researchState.unlockedNodeIds
+          .map((id) => RESEARCH_NODES_BY_ID[id]?.branchId)
+          .filter(Boolean)
+      );
+      return branches.size >= 5;
+    },
+  },
+  {
+    id: 'ach_f14_riset_respec',
+    name: 'Ubah Haluan Tanpa Sesal',
+    description: 'Mengatur ulang susunan simpul Papan Riset secara gratis.',
+    category: 'UNIK',
+    rule: (s) => s.researchState.lastRespecDay > 0,
+  },
+  {
+    id: 'ach_f14_riset_exp_1',
+    name: 'Percobaan Pertama Nyala',
+    description: 'Menyelesaikan 1 eksperimen modul di Papan Riset.',
+    category: 'BENGKEL',
+    rule: (s) => s.researchState.experimentsCompleted.length >= 1,
+  },
+  {
+    id: 'ach_f14_riset_exp_all',
+    name: 'Peneliti Semua Modul',
+    description: 'Menyelesaikan seluruh 10 eksperimen di Papan Riset.',
+    category: 'KOLEKSI',
+    rule: (s) => s.researchState.experimentsCompleted.length >= 10,
+  },
+  {
+    id: 'ach_f14_riset_schemas_5',
+    name: 'Kolektor Skema Rangkaian',
+    description: 'Membuka 5 Skema Rangkaian SVG di Papan Riset.',
+    category: 'KOLEKSI',
+    rule: (s) => s.researchState.unlockedSchemaIds.length >= 5,
+  },
+  {
+    id: 'ach_f14_riset_schemas_15',
+    name: 'Ensiklopedia Sirkuit Gang',
+    description: 'Melengkapi seluruh 15 Skema Rangkaian di Papan Riset.',
+    category: 'KOLEKSI',
+    rule: (s) => s.researchState.unlockedSchemaIds.length >= 15,
+  },
+  {
+    id: 'ach_f14_riset_eureka_25',
+    name: 'Dua Puluh Lima Aha',
+    description: 'Mencatat minimal 25 temuan Eureka di arsip riset.',
+    category: 'KOLEKSI',
+    rule: (s) => s.researchState.eurekaUnlockedIds.length >= 25,
+  },
+  {
+    id: 'ach_f14_riset_laras_done',
+    name: 'Kawan Diskusi Bu Laras',
+    description: 'Menyelesaikan 3 babak cerita peneliti tamu Bu Laras.',
+    category: 'CERITA',
+    rule: (s) => s.researchState.larasArcStage >= 3,
+  },
+  // Fase 14 — Festival Gang & Tugu Lampu Gang (12)
+  {
+    id: 'ach_f14_fest_first',
+    name: 'Lampion Pertama Gang',
+    description: 'Menyelenggarakan dan menutup 1 Festival Gang.',
+    category: 'CERITA',
+    rule: (s) => s.festivalState.festivalsHeldCount >= 1,
+  },
+  {
+    id: 'ach_f14_fest_three',
+    name: 'Panitia Sukarela Gang',
+    description: 'Berpartisipasi dalam 3 Festival Gang berbeda.',
+    category: 'CERITA',
+    rule: (s) => s.festivalState.completedFestivalIds.length >= 3,
+  },
+  {
+    id: 'ach_f14_fest_all_six',
+    name: 'Enam Musim Kebersamaan',
+    description: 'Menyelenggarakan seluruh 6 tema Festival Gang yang berbeda.',
+    category: 'KOLEKSI',
+    rule: (s) => s.festivalState.completedFestivalIds.length >= 6,
+  },
+  {
+    id: 'ach_f14_fest_board_full',
+    name: 'Papan Gotong Royong Penuh',
+    description: 'Mengisi papan gotong royong festival hingga 100% tanpa paksaan.',
+    category: 'BENGKEL',
+    rule: (s) =>
+      s.festivalState.communityBoardProgress >= s.festivalState.communityBoardTarget ||
+      (s.festivalState.lastFestivalSummary?.boardPercent ?? 0) >= 100,
+  },
+  {
+    id: 'ach_f14_fest_relaxed',
+    name: 'Ikut Sebisanya Tetap Hangat',
+    description: 'Menutup Festival Gang dengan santai tanpa rasa bersalah.',
+    category: 'UNIK',
+    rule: (s) =>
+      s.festivalState.festivalsHeldCount >= 1 &&
+      s.festivalState.lastFestivalSummary !== null &&
+      s.festivalState.lastFestivalSummary.boardPercent < 100,
+  },
+  {
+    id: 'ach_f14_fest_tugu_1',
+    name: 'Pondasi Tugu Lampu',
+    description: 'Mendirikan tahap pertama Tugu Lampu Gang.',
+    category: 'BENGKEL',
+    rule: (s) => s.festivalState.landmarkStage >= 1,
+  },
+  {
+    id: 'ach_f14_fest_tugu_3',
+    name: 'Lentera Tengah Malam Gang',
+    description: 'Menaikkan Tugu Lampu Gang hingga Tahap 3.',
+    category: 'BENGKEL',
+    rule: (s) => s.festivalState.landmarkStage >= 3,
+  },
+  {
+    id: 'ach_f14_fest_tugu_6',
+    name: 'Tugu Lampu Menyala Penuh',
+    description: 'Menyempurnakan Tugu Lampu Gang hingga Tahap 6.',
+    category: 'KOLEKSI',
+    rule: (s) => s.festivalState.landmarkStage >= 6,
+  },
+  {
+    id: 'ach_f14_fest_mem_5',
+    name: 'Catatan Pinggir Festival',
+    description: 'Mengumpulkan 5 fragmen Kenangan bertema Festival Gang.',
+    category: 'KOLEKSI',
+    rule: (s) =>
+      s.memoriesUnlocked.filter((id) => id.startsWith('mem_fest_')).length >= 5,
+  },
+  {
+    id: 'ach_f14_fest_mem_15',
+    name: 'Album Perayaan Gang',
+    description: 'Mengumpulkan 15 fragmen Kenangan bertema Festival Gang.',
+    category: 'KOLEKSI',
+    rule: (s) =>
+      s.memoriesUnlocked.filter((id) => id.startsWith('mem_fest_')).length >= 15,
+  },
+  {
+    id: 'ach_f14_fest_mem_30',
+    name: 'Arsip Lengkap Enam Pesta',
+    description: 'Mengumpulkan seluruh 30 fragmen Kenangan Festival Gang.',
+    category: 'KOLEKSI',
+    rule: (s) =>
+      s.memoriesUnlocked.filter((id) => id.startsWith('mem_fest_')).length >= 30,
+  },
+  {
+    id: 'ach_f14_fest_tracks',
+    name: 'Pemutar Kaset Panggung Gang',
+    description: 'Membuka minimal 3 kaset edisi Festival Gang.',
+    category: 'UNIK',
+    rule: (s) => s.festivalState.unlockedTapeTrackIds.length >= 3,
+  },
+  // Fase 14 — Kelas Malam Warga & Dimas TA (12)
+  {
+    id: 'ach_f14_class_first',
+    name: 'Papan Tulis Menyala',
+    description: 'Mengadakan 1 sesi Kelas Malam bersama warga gang.',
+    category: 'CERITA',
+    rule: (s) => s.classState.sessionsHeldTotal >= 1,
+  },
+  {
+    id: 'ach_f14_class_three_approaches',
+    name: 'Guru Banyak Cara',
+    description: 'Mencoba ketiga pendekatan mengajar (Demonstrasi, Bimbingan, Proyek Kecil).',
+    category: 'UNIK',
+    rule: (s) => {
+      const entries = Object.values(s.classState.students);
+      const demo = entries.some((e) => e.approachesUsed.DEMONSTRASI > 0);
+      const bimb = entries.some((e) => e.approachesUsed.BIMBINGAN > 0);
+      const proy = entries.some((e) => e.approachesUsed.PROYEK_KECIL > 0);
+      return demo && bimb && proy;
+    },
+  },
+  {
+    id: 'ach_f14_class_dimas_1',
+    name: 'Asisten Kecil di Sisi Kanan',
+    description: 'Membimbing Dimas hingga Peringkat Asisten 1.',
+    category: 'CERITA',
+    rule: (s) => s.classState.dimasAssistantRank >= 1,
+  },
+  {
+    id: 'ach_f14_class_dimas_3',
+    name: 'Tangan Kanan Bengkel Malam',
+    description: 'Membimbing Dimas hingga Peringkat Asisten 3.',
+    category: 'CERITA',
+    rule: (s) => s.classState.dimasAssistantRank >= 3,
+  },
+  {
+    id: 'ach_f14_class_sinta',
+    name: 'Lulusan Kelas Malam: Bu Sinta',
+    description: 'Membantu Bu Sinta menjadi Warga Terampil.',
+    category: 'CERITA',
+    rule: (s) => s.classState.students.stud_sinta.graduatedSkilledCitizen,
+  },
+  {
+    id: 'ach_f14_class_bayu',
+    name: 'Lulusan Kelas Malam: Bayu',
+    description: 'Membantu Bayu menjadi Warga Terampil.',
+    category: 'CERITA',
+    rule: (s) => s.classState.students.stud_bayu.graduatedSkilledCitizen,
+  },
+  {
+    id: 'ach_f14_class_nisa',
+    name: 'Lulusan Kelas Malam: Nisa',
+    description: 'Membantu Nisa menjadi Warga Terampil.',
+    category: 'CERITA',
+    rule: (s) => s.classState.students.stud_nisa.graduatedSkilledCitizen,
+  },
+  {
+    id: 'ach_f14_class_all_graduated',
+    name: 'Empat Warga Mandiri',
+    description: 'Meluluskan keempat peserta Kelas Malam sebagai Warga Terampil.',
+    category: 'KOLEKSI',
+    rule: (s) => s.classState.skilledCitizensCount >= 4,
+  },
+  {
+    id: 'ach_f14_class_proj_all',
+    name: 'Empat Karya Prakarya Gang',
+    description: 'Menyelesaikan keempat proyek kecil peserta Kelas Malam.',
+    category: 'KOLEKSI',
+    rule: (s) => s.classState.studentProjectsCompleted.length >= 4,
+  },
+  {
+    id: 'ach_f14_class_exam_1',
+    name: 'Gladi Bersih Sertifikasi',
+    description: 'Meloloskan 1 murid dalam simulasi ujian sertifikasi Kelas Malam.',
+    category: 'BENGKEL',
+    rule: (s) => s.classState.examSimulationsPassed >= 1,
+  },
+  {
+    id: 'ach_f14_class_exam_4',
+    name: 'Akademi Kecil Terpenuhi',
+    description: 'Meloloskan keempat peserta dalam simulasi ujian sertifikasi.',
+    category: 'BENGKEL',
+    rule: (s) => s.classState.examSimulationsPassed >= 4,
+  },
+  {
+    id: 'ach_f14_class_sessions_10',
+    name: 'Lampu Belajar Tak Pernah Padam',
+    description: 'Mengadakan 10 sesi Kelas Malam tanpa satu pun murid gugur.',
+    category: 'UNIK',
+    rule: (s) => s.classState.sessionsHeldTotal >= 10,
   },
 ];
 

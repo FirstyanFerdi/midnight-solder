@@ -147,7 +147,7 @@ describe('M11: Integrasi Lencana +36, Teknik SCAVENGE, Easter Egg, Teaser & Tele
         nightGuestsServedCount: number;
       } | null;
     };
-    expect(json.version).toBe('1.8.0');
+    expect(json.version).toBe('1.9.0');
     expect(json.fase13Summary).toBeDefined();
     expect(json.fase13Summary?.examsPassedCount).toBe(0);
   });

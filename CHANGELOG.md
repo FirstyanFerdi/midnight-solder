@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.9.0] — Fase 14: Perombakan Tata Letak UI & Pengembangan Fitur *(Dalam Pengerjaan)*
+## [1.9.0] — Fase 14: Perombakan Tata Letak UI, Riset, Festival & Kelas Malam
 
 ### Fondasi & Audit
 - **Audit UI Menyeluruh & Kontrak Fitur ([UI_AUDIT.md](docs/UI_AUDIT.md), [PLAN.md](docs/PLAN.md))**: inventaris lengkap `85` komponen antarmuka, pemetaan `3.061` hex hardcode, `39` wild `z-index`, `507` mikro-teks `<12px`, temuan fokus trap di `MiniGameShell.tsx` & `ClosingRitualOverlay.tsx`, prosedur verifikasi resolusi `1280×720–2560×1080` / skala `100–150%`, serta Kontrak Fitur & roadmap `M1–M12`.
@@ -17,6 +17,7 @@
 - **Festival Gang & Tugu Lampu Gang (`FestivalEngine.ts`, `src/data/festivals.ts`, `CounterSceneCanvas.tsx`, `AmbienceEngine.ts`)**: **6 festival budaya inklusif** dalam siklus 14 hari yang menghormati hari cerita utama H1–H14, **Papan Proyek Gotong Royong** anti-bersalah (*"Ikut Sebisanya"* tetap sah pada `0%`), gambar prosedural **Tugu Lampu Gang Tahap 0–6** di jendela konter, serta integrasi bonus Suasana `<= 8`.
 - **Layar & Konten Penuh Festival (`FestivalModal.tsx`, `memories.ts`, `decorations.ts`, `furniture.ts`, `musicTracks.ts`, `ExhibitionEngine.ts`, `DayPhaseView.tsx`)**: menambahkan **30 Kenangan Festival**, **6 dekorasi + 6 furnitur**, **6 kaset lo-fi festival** (`fest_*`), **2 babak pelanggan tematik** & 3 aktivitas tiap festival, antarmuka `FestivalModal.tsx` berbasis `src/ui/kit/`, serta sinergi ke Pameran Gang, Siang Hari, Rival, Berkas Gang, dan Mixtape Maker.
 - **Kelas Malam & Warga Terampil (`ClassEngine.ts`, `src/data/students.ts`, `studentSprites.ts`, `NightClassModal.tsx`, `ClassEngine.test.ts`)**: menghadirkan **4 murid** (*Dimas* TA, *Sinta*, *Bayu*, *Bu Nisa*) ber-3 babak cerita, 3 gaya bimbingan setara bebas gagal (*Demonstrasi*, *Bimbingan*, *Proyek Kecil*), simulasi ujian murid, 4 furnitur karya warga, sprite `48×64`, serta bonus pasif kolektif berbatas `<= +8%`.
+- **Integrasi Penutup, +36 Lencana (`244`), +3 Rahasia Gang (`20`), Telemetri `v1.9.0` & Simulasi (`TechnicianBookModal.tsx`, `QuickJumpPalette.tsx`, `App.tsx`, `LedgerModal.tsx`, `achievements.ts`, `easterEggs.ts`, `TelemetryEngine.ts`, `scripts/simulateEconomy.ts`)**: menambahkan 3 tab baru Buku Teknisi (*Riset & Skema*, *Festival & Tugu*, *Kelas Malam*), pintasan Lompat Cepat `Ctrl+K` terpasang global (`ACTION:RESEARCH`/`FESTIVAL`/`NIGHT_CLASS`), ringkasan malam & teaser besok `LedgerModal`, Telemetri `fase14Summary` (`v1.9.0`), badge layar judul `v1.9`, perluasan simulasi ekonomi `sim:economy 200` (`Ahli/Biasa 1,27×`, `4 Gaya 1,018×`), serta verifikasi `Playthrough14Days` + migrasi **Save `v14 -> v15`** (`90/90` file test / `380/380` test lulus, `check-secrets` `430` berkas bersih).
 
 ---
 

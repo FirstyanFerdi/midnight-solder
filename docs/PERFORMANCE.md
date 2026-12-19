@@ -65,6 +65,16 @@ Pengukuran langsung dijalankan pada keluaran `corepack.cmd pnpm run build` (`vit
   - Lazy UI baru & diperluas: `minigames-ui` `244,58 kB` (`79,05 kB` gzip), `TechnicianBookModal` `78,00 kB` (`18,29 kB` gzip), `LayoutEditorModal` `24,27 kB` (`7,18 kB` gzip), `LedgerModal` `21,44 kB` (`7,08 kB` gzip), `DayPhaseView` `19,54 kB` (`6,58 kB` gzip), `ExamModal` `11,91 kB` (`3,86 kB` gzip).
 - **Kanvas Siang & Isyarat `02:00`**: `LocationSceneCanvas` dan `CounterSceneCanvas` membersihkan seluruh `requestAnimationFrame` + event listener saat unmount serta menggunakan alpha lambat ramah fotosensitif tanpa alokasi hot-path per frame.
 
+### Pembaruan Terukur Fase 14 (`v1.9`)
+- **Total direktori `dist/` (`v1.9`)**: **2.785.951 byte (~2,66 MB)** across **55** berkas (`50` berkas JS = **2.689.881 byte**, `vite v6.4.6`, build `6,73s`, `0` TypeScript error, jauh di bawah target `< 5 MB`).
+- **JS Awal yang Dimuat `index.html` (`10` modul statis/preload)**: `638.785 byte` (~`623,8 kB` gzip, di bawah batas `<= 800 KB` gzip), dengan chunk UI baru terpisah lazy via `React.lazy`:
+  - `ResearchBoardModal`: `19,12 kB` (`5,96 kB` gzip)
+  - `FestivalModal`: `12,87 kB` (`3,78 kB` gzip)
+  - `NightClassModal`: `9,85 kB` (`3,19 kB` gzip)
+  - `TechnicianBookModal` (diperluas ke 27 tab): `85,18 kB` (`19,96 kB` gzip)
+  - `UiGalleryPage` (`?ui=1`): `7,95 kB` (`3,19 kB` gzip)
+- **Pengujian Skala & Kualitas Memori**: seluruh **90 file / 380 unit & integration test** lulus penuh termasuk `PerformanceAudit.test.ts`, `DesignTokensAndUiContract.test.ts`, dan `SpriteFactory.test.ts`.
+
 ## 2. Audit Kebocoran Memori, Canvas & Audio
 
 1. **`requestAnimationFrame` / `cancelAnimationFrame` (`src/components/**`)**:

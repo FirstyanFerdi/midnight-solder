@@ -140,6 +140,21 @@ const ExhibitionModal = lazy(() =>
     default: m.ExhibitionModal,
   }))
 );
+const ResearchBoardModal = lazy(() =>
+  import('./components/workbench/ResearchBoardModal').then((m) => ({
+    default: m.ResearchBoardModal,
+  }))
+);
+const FestivalModal = lazy(() =>
+  import('./components/shop/FestivalModal').then((m) => ({
+    default: m.FestivalModal,
+  }))
+);
+const NightClassModal = lazy(() =>
+  import('./components/shop/NightClassModal').then((m) => ({
+    default: m.NightClassModal,
+  }))
+);
 
 const TOOL_ORDER: readonly WorkbenchTool[] = [
   'SCREWDRIVER',
@@ -287,6 +302,9 @@ export function App() {
   const [rivalMatchOpen, setRivalMatchOpen] = useState(false);
   const [photoModeOpen, setPhotoModeOpen] = useState(false);
   const [exhibitionOpen, setExhibitionOpen] = useState(false);
+  const [researchBoardOpen, setResearchBoardOpen] = useState(false);
+  const [festivalBoardOpen, setFestivalBoardOpen] = useState(false);
+  const [nightClassBoardOpen, setNightClassBoardOpen] = useState(false);
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
 
@@ -313,6 +331,9 @@ export function App() {
     else if (destId === 'ACTION:DECOR') setDecorOpen(true);
     else if (destId === 'ACTION:AMBIENCE') setAmbienceOpen(true);
     else if (destId === 'ACTION:SHORTCUTS') setShortcutHelpOpen(true);
+    else if (destId === 'ACTION:RESEARCH') setResearchBoardOpen(true);
+    else if (destId === 'ACTION:FESTIVAL') setFestivalBoardOpen(true);
+    else if (destId === 'ACTION:NIGHT_CLASS') setNightClassBoardOpen(true);
   };
   const [safeModePrompt, setSafeModePrompt] = useState<{
     errorText: string;
@@ -919,6 +940,45 @@ export function App() {
               </Suspense>
             </ViewErrorBoundary>
           )}
+          {researchBoardOpen && (
+            <ViewErrorBoundary
+              viewName="MODAL_RESEARCH_BOARD"
+              onRecoverToMenu={() => setResearchBoardOpen(false)}
+            >
+              <Suspense fallback={null}>
+                <ResearchBoardModal
+                  isOpen={researchBoardOpen}
+                  onClose={() => setResearchBoardOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {festivalBoardOpen && (
+            <ViewErrorBoundary
+              viewName="MODAL_FESTIVAL"
+              onRecoverToMenu={() => setFestivalBoardOpen(false)}
+            >
+              <Suspense fallback={null}>
+                <FestivalModal
+                  isOpen={festivalBoardOpen}
+                  onClose={() => setFestivalBoardOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {nightClassBoardOpen && (
+            <ViewErrorBoundary
+              viewName="MODAL_NIGHT_CLASS"
+              onRecoverToMenu={() => setNightClassBoardOpen(false)}
+            >
+              <Suspense fallback={null}>
+                <NightClassModal
+                  isOpen={nightClassBoardOpen}
+                  onClose={() => setNightClassBoardOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
           {phase === 'NIGHT_SHIFT' && activeNightEventId && (
             <ViewErrorBoundary viewName="MODAL_NIGHT_EVENT">
               <Suspense fallback={null}>
@@ -955,7 +1015,7 @@ export function App() {
           <div className="relative z-10 my-auto retro-panel max-w-2xl w-full rounded-2xl p-6 sm:p-7 text-center space-y-4 animate-pop-in">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1A3B3A] border border-[#4EF0D0]/45 text-xs font-mono text-[#4EF0D0]">
               <CloudRain className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{ID_STRINGS.app.subtitle} · v1.4</span>
+              <span>{ID_STRINGS.app.subtitle} · v1.9</span>
             </div>
 
             <div className="flex flex-col items-center">

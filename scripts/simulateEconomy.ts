@@ -94,7 +94,25 @@ import {
   pickEligibleNightGuest,
   shouldTriggerNightGuestTonight,
 } from '../src/engine/NightGuestEngine';
-import { MiniGameType, UpgradeId, WorkshopStyleId } from '../src/types/game';
+import { RESEARCH_NODES } from '../src/data/research';
+import { FESTIVALS_BY_ID } from '../src/data/festivals';
+import {
+  awardResearchResources,
+  canUnlockResearchNode,
+  unlockResearchNode,
+} from '../src/engine/ResearchEngine';
+import {
+  advanceFestivalForMorning,
+  completeFestivalActivity,
+} from '../src/engine/FestivalEngine';
+import { computeClassPassiveBonuses, runNightClassSession } from '../src/engine/ClassEngine';
+import {
+  ClassStudentId,
+  ClassTeachApproach,
+  MiniGameType,
+  UpgradeId,
+  WorkshopStyleId,
+} from '../src/types/game';
 import { clamp } from '../src/utils/math';
 import { createSeededRng } from '../src/utils/rng';
 
@@ -185,6 +203,9 @@ export interface ProfileSimulationSummary {
   avgDayEarnings14d: number;
   avgExamsPassed21d: number;
   avgNightGuests21d: number;
+  avgResearchNodes14d: number;
+  avgFestivalsHeld21d: number;
+  avgClassSessions21d: number;
   minEndingMoney14d: number;
   maxEndingMoney14d: number;
 }
@@ -240,6 +261,9 @@ export function simulateProfileRuns(
   let sumDayEarnings14d = 0;
   let sumExamsPassed21d = 0;
   let sumNightGuests21d = 0;
+  let sumResearchNodes14d = 0;
+  let sumFestivalsHeld21d = 0;
+  let sumClassSessions21d = 0;
   let minEnd = Number.POSITIVE_INFINITY;
   let maxEnd = Number.NEGATIVE_INFINITY;
   const allowedModuleSet = new Set<MiniGameType>(ALL_WORKBENCH_MODULE_TYPES);
@@ -270,6 +294,53 @@ export function simulateProfileRuns(
       state.focus = FOCUS_BALANCE.startingNightFocus;
       state.displaySoldTonight = 0;
       let specialsTonight = 0;
+
+      // Fase 14: Majukan jadwal Festival Gang, Laboratorium Riset & Kelas Malam (non-blokir cerita)
+      const festMorning = advanceFestivalForMorning({
+        state: state.festivalState,
+        nextDay: day,
+        endlessMode: state.endlessMode,
+      });
+      state.festivalState = festMorning.nextState;
+      if (state.festivalState.activeFestivalId && profileId !== 'pemula') {
+        const fSpec = FESTIVALS_BY_ID[state.festivalState.activeFestivalId];
+        const nextAct = fSpec?.activities.find(
+          (a) => !state.festivalState.activitiesCompleted.includes(a.id)
+        );
+        if (nextAct) {
+          state.festivalState = completeFestivalActivity(state.festivalState, nextAct.id).nextState;
+        }
+      }
+      if (day >= 3 && profileId !== 'pemula') {
+        state.researchState = awardResearchResources(state.researchState, {
+          notesDelta: profileId === 'ahli' ? 2 : 1,
+          hoursDelta: profileId === 'ahli' ? 2 : 1,
+          seed,
+          day,
+          rollEureka: false,
+        }).nextState;
+        const candNode = RESEARCH_NODES.find(
+          (n) => canUnlockResearchNode(state.researchState, n.id, day).ok
+        );
+        if (candNode) {
+          state.researchState = unlockResearchNode(state.researchState, candNode.id, day).nextState;
+        }
+      }
+      if (day >= 6 && profileId !== 'pemula') {
+        const studentPool: ClassStudentId[] = ['stud_dimas', 'stud_sinta', 'stud_bayu', 'stud_nisa'];
+        const approachPool: ClassTeachApproach[] = ['DEMONSTRASI', 'BIMBINGAN', 'PROYEK_KECIL'];
+        const pickedStudent = studentPool[(day + runIdx) % studentPool.length]!;
+        const pickedApproach = approachPool[(day + runIdx) % approachPool.length]!;
+        const classRes = runNightClassSession(state.classState, {
+          studentId: pickedStudent,
+          approach: pickedApproach,
+          day,
+          accuracy: profileId === 'ahli' ? 92 : 78,
+        });
+        if (classRes) {
+          state.classState = classRes.nextState;
+        }
+      }
 
       // Fase 13: Simulasi Keliling Gang Siang opsional (Biasa & Ahli) dengan cap harian
       if (profileId !== 'pemula' && day >= 2) {
@@ -432,12 +503,16 @@ export function simulateProfileRuns(
       void computeHeirloomPassiveFocusBonus(state.heirlooms);
 
       const arrivals = generateDailyArrivals(day, seed, state.shoddyReturnQueue, { state });
+      const classPassives = computeClassPassiveBonuses(state.classState);
       const stats = getEffectiveStats(state.ownedUpgrades, state.coffeeBuffDaysRemaining, {
         perks: state.perks,
         difficultyPreset: state.difficultyPreset,
         workshopStyle: state.workshopStyle,
         level: state.level,
         toolLoadouts: state.toolLoadouts,
+        researchUnlockedNodeIds: state.researchState.unlockedNodeIds,
+        classPatienceBonus: classPassives.patienceBonus,
+        classXpBonusRate: classPassives.xpBonusRate,
       });
       const ambEval = computeLiveAmbience(state);
       state.ambienceScore = ambEval.score;
@@ -916,6 +991,7 @@ export function simulateProfileRuns(
         sumWarmth += computeNeighborhoodBonuses(state.neighborhoodWarmth).totalWarmth;
         sumCasesSolved14d += state.casesSolved.length;
         sumDayEarnings14d += dayEarnings14d;
+        sumResearchNodes14d += state.researchState.unlockedNodeIds.length;
         if (state.money < minEnd) minEnd = state.money;
         if (state.money > maxEnd) maxEnd = state.money;
       }
@@ -929,6 +1005,8 @@ export function simulateProfileRuns(
           (r) => r && r.passedDay !== null
         ).length;
         sumNightGuests21d += state.nightGuestState.guestsServedTotal;
+        sumFestivalsHeld21d += state.festivalState.festivalsHeldCount;
+        sumClassSessions21d += state.classState.sessionsHeldTotal;
         const rent21 = calculateRentDue(21, state.debt, true, state.difficultyPreset, 0);
         if (state.money >= rent21) {
           state.money -= rent21;
@@ -964,6 +1042,9 @@ export function simulateProfileRuns(
     avgDayEarnings14d: Math.round(sumDayEarnings14d / runs),
     avgExamsPassed21d: Math.round((sumExamsPassed21d / runs) * 10) / 10,
     avgNightGuests21d: Math.round((sumNightGuests21d / runs) * 10) / 10,
+    avgResearchNodes14d: Math.round((sumResearchNodes14d / runs) * 10) / 10,
+    avgFestivalsHeld21d: Math.round((sumFestivalsHeld21d / runs) * 10) / 10,
+    avgClassSessions21d: Math.round((sumClassSessions21d / runs) * 10) / 10,
     minEndingMoney14d: Number.isFinite(minEnd) ? minEnd : 0,
     maxEndingMoney14d: Number.isFinite(maxEnd) ? maxEnd : 0,
   };

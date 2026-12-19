@@ -48,7 +48,16 @@ import { NIGHT_EVENTS } from '../../data/nightEvents';
 import { NIGHT_GUESTS_CATALOG } from '../../data/nightGuests';
 import { MYSTERY_CASES_BY_ID, MYSTERY_CASES_CATALOG } from '../../data/cases';
 import { EXHIBITION_RIBBON_META } from '../../data/exhibitionTaste';
+import { FESTIVALS_BY_ID, FESTIVALS_CATALOG } from '../../data/festivals';
+import {
+  EUREKA_CATALOG,
+  RESEARCH_BRANCH_META,
+  RESEARCH_EXPERIMENTS,
+  RESEARCH_NODES,
+  RESEARCH_SCHEMAS,
+} from '../../data/research';
 import { SKY_EVENTS_CATALOG } from '../../data/skyEvents';
+import { CLASS_STUDENTS } from '../../data/students';
 import { SYNERGY_RULES } from '../../data/synergies';
 import { SCENARIOS_CATALOG } from '../../data/scenarios';
 import { TEGUH_EXAM_COMMENTS } from '../../data/teguhComments';
@@ -57,6 +66,7 @@ import { FLEA_STALL_META, FLEA_VENDORS } from '../../data/vendors';
 import { getDetectiveRankTitle } from '../../engine/CaseEngine';
 import { getFeatureLockHint, isFeatureUnlocked } from '../../engine/FeatureUnlockEngine';
 import { computeHeirloomPassiveFocusBonus } from '../../engine/HeirloomEngine';
+import { computeResearchLevel } from '../../engine/ResearchEngine';
 import { evaluateLayoutSynergies, WORKSHOP_ROOMS } from '../../engine/LayoutEngine';
 import { TECHNICIAN_TIPS, TOOL_SKIN_CATALOG } from '../../engine/MasteryEngine';
 import { getNightGuestDisplayCopy } from '../../engine/NightGuestEngine';
@@ -109,7 +119,10 @@ export type TechnicianBookTab =
   | 'DAY_PHASE'
   | 'LAYOUT'
   | 'EXAMS'
-  | 'NIGHT_GUESTS';
+  | 'NIGHT_GUESTS'
+  | 'RESEARCH'
+  | 'FESTIVALS'
+  | 'NIGHT_CLASS';
 
 export type TechnicianBookCategory = 'ALL' | 'TARGET' | 'PEOPLE' | 'COLLECTION' | 'MODES';
 
@@ -142,6 +155,9 @@ const BOOK_TABS: readonly TabMeta[] = [
   { id: 'LAYOUT', label: 'Denah', category: 'COLLECTION', requiresFeature: 'WORKSHOP_LAYOUT', icon: Store },
   { id: 'TIPS', label: 'Catatan Modul', category: 'MODES', icon: Wrench },
   { id: 'EXAMS', label: 'Sertifikasi', category: 'MODES', requiresFeature: 'CERTIFICATION_EXAM', icon: Award },
+  { id: 'RESEARCH', label: 'Riset & Skema', category: 'COLLECTION', requiresFeature: 'RESEARCH_LAB', icon: Sparkles },
+  { id: 'FESTIVALS', label: 'Festival & Tugu', category: 'PEOPLE', requiresFeature: 'GANG_FESTIVALS', icon: Award },
+  { id: 'NIGHT_CLASS', label: 'Kelas Malam', category: 'PEOPLE', requiresFeature: 'NIGHT_CLASS', icon: Users },
   { id: 'RIVAL', label: 'Rivalitas', category: 'MODES', requiresFeature: 'RIVAL_MATCH', icon: Swords },
   { id: 'RECORDS', label: 'Rekor & Hantu', category: 'MODES', icon: Trophy },
   { id: 'ACHIEVEMENTS', label: 'Lencana & Stats', category: 'MODES', icon: Award },
@@ -222,6 +238,9 @@ export function TechnicianBookModal({
   const dayPhaseState = useGameStore((s) => s.dayPhase);
   const layout = useGameStore((s) => s.layout);
   const nightGuestState = useGameStore((s) => s.nightGuestState);
+  const researchState = useGameStore((s) => s.researchState);
+  const festivalState = useGameStore((s) => s.festivalState);
+  const classState = useGameStore((s) => s.classState);
 
   const refreshTargetBoardOffers = useGameStore((s) => s.refreshTargetBoardOffers);
   const acceptTargetOffer = useGameStore((s) => s.acceptTargetOffer);
@@ -517,7 +536,10 @@ export function TechnicianBookModal({
                 (t.id === 'TARGETS' && hasClaimableTarget) ||
                 (t.id === 'LETTERS' && hasUnreadLetters) ||
                 (t.id === 'CASES' && activeCases.length > 0) ||
-                (t.id === 'NIGHT_GUESTS' && nightGuestState.activeGuestCueActive);
+                (t.id === 'NIGHT_GUESTS' && nightGuestState.activeGuestCueActive) ||
+                (t.id === 'RESEARCH' && researchState.notes >= 3 && researchState.unlockedNodeIds.length === 0) ||
+                (t.id === 'FESTIVALS' && festivalState.activeFestivalId !== null) ||
+                (t.id === 'NIGHT_CLASS' && classState.unlocked && classState.sessionsTodayDay < day);
               const active = tab === t.id;
               return (
                 <button
@@ -1987,6 +2009,201 @@ export function TechnicianBookModal({
                       </div>
                     );
                   })}
+              </div>
+            )}
+
+            {tab === 'RESEARCH' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#4EF0D0]/40 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold text-[#F5A623]">
+                      Laboratorium Riset &amp; Arsip Eureka · Lv.{computeResearchLevel(researchState.unlockedNodeIds)}
+                    </div>
+                    <p className="text-xs text-[#EAE4D3]/80">
+                      Catatan Lapangan: {researchState.notes} · Jam Riset: {researchState.researchHours} ·{' '}
+                      Simpul Terbuka: {researchState.unlockedNodeIds.length}/{RESEARCH_NODES.length} ·{' '}
+                      Skema: {researchState.unlockedSchemaIds.length}/{RESEARCH_SCHEMAS.length} ·{' '}
+                      Eureka: {researchState.eurekaUnlockedIds.length}/{EUREKA_CATALOG.length} ·{' '}
+                      Eksperimen: {researchState.experimentsCompleted.length}/{RESEARCH_EXPERIMENTS.length}
+                    </p>
+                  </div>
+                  <span className="ms-badge ms-tone-info">
+                    Bu Laras Babak {researchState.larasArcStage}/3
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {RESEARCH_BRANCH_META.map((b) => {
+                    const branchNodes = RESEARCH_NODES.filter((n) => n.branchId === b.id);
+                    const unlockedInBranch = branchNodes.filter((n) =>
+                      researchState.unlockedNodeIds.includes(n.id)
+                    );
+                    if (
+                      qLower &&
+                      !`${b.name} ${b.subtitle}`.toLowerCase().includes(qLower) &&
+                      !unlockedInBranch.some((n) => n.name.toLowerCase().includes(qLower))
+                    ) {
+                      return null;
+                    }
+                    return (
+                      <div
+                        key={b.id}
+                        className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between text-xs font-mono">
+                          <span className="font-bold text-[#4EF0D0]">
+                            {b.icon} {b.name}
+                          </span>
+                          <span className="text-[#F5A623]">
+                            {unlockedInBranch.length}/{branchNodes.length} simpul
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#EAE4D3]/75">{b.subtitle}</p>
+                        {unlockedInBranch.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {unlockedInBranch.slice(0, 4).map((n) => (
+                              <span
+                                key={n.id}
+                                className="px-1.5 py-0.5 rounded bg-[#0F1423] ms-text-caption font-mono text-[#EAE4D3]/85"
+                              >
+                                {n.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#F5A623]">
+                    Skema Rangkaian SVG Terbuka ({researchState.unlockedSchemaIds.length}/{RESEARCH_SCHEMAS.length})
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {RESEARCH_SCHEMAS.filter(
+                      (sc) =>
+                        !qLower || `${sc.title} ${sc.deviceFamily} ${sc.code}`.toLowerCase().includes(qLower)
+                    ).map((sc) => {
+                      const unlocked = researchState.unlockedSchemaIds.includes(sc.id);
+                      return (
+                        <div
+                          key={sc.id}
+                          className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3 space-y-1"
+                        >
+                          <div className="flex items-center justify-between text-xs font-mono">
+                            <span className={unlocked ? 'font-bold text-[#EAE4D3]' : 'text-[#EAE4D3]/50'}>
+                              {unlocked ? `${sc.code} · ${sc.title}` : `${sc.code} · ??? (Terkunci)`}
+                            </span>
+                            <span className={unlocked ? 'text-[#4EF0D0]' : 'text-[#EAE4D3]/45'}>
+                              {unlocked ? 'Terbuka' : 'Belum Dibuka'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#EAE4D3]/75">
+                            {unlocked ? sc.summary : `Dibuka lewat simpul riset cabang ${sc.branchId}.`}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tab === 'FESTIVALS' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#F5A623]/40 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold text-[#F5A623]">
+                      Festival Gang &amp; Tugu Lampu Gang (Tahap {festivalState.landmarkStage}/6)
+                    </div>
+                    <p className="text-xs text-[#EAE4D3]/80">
+                      Festival diselenggarakan: {festivalState.festivalsHeldCount}× · Selesai unik:{' '}
+                      {festivalState.completedFestivalIds.length}/{FESTIVALS_CATALOG.length} ·{' '}
+                      {festivalState.activeFestivalId
+                        ? `Aktif sekarang: ${FESTIVALS_BY_ID[festivalState.activeFestivalId]?.name ?? festivalState.activeFestivalId}`
+                        : `Berikutnya dijadwalkan Hari ${festivalState.scheduledNextDay}`}
+                    </p>
+                  </div>
+                  <span className="ms-badge ms-tone-warning">
+                    Gotong Royong {festivalState.communityBoardProgress}/{festivalState.communityBoardTarget}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {FESTIVALS_CATALOG.filter(
+                    (f) => !qLower || `${f.name} ${f.tagline} ${f.description}`.toLowerCase().includes(qLower)
+                  ).map((f) => {
+                    const done = festivalState.completedFestivalIds.includes(f.id);
+                    const isActive = festivalState.activeFestivalId === f.id;
+                    return (
+                      <div
+                        key={f.id}
+                        className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between text-xs font-mono">
+                          <span className="font-bold text-[#F5A623]">{f.name}</span>
+                          <span className={isActive ? 'text-[#4EF0D0] font-bold' : done ? 'text-[#4EF0D0]' : 'text-[#EAE4D3]/55'}>
+                            {isActive ? 'Aktif' : done ? 'Pernah Digelar' : 'Menunggu Giliran'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#EAE4D3]/80 italic">{f.tagline}</p>
+                        <p className="ms-text-caption text-[#EAE4D3]/70">
+                          {f.landmarkStageLabel} · Tema selaras: {f.suggestedThemeId}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {tab === 'NIGHT_CLASS' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#4EF0D0]/40 bg-[#161B2C] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold text-[#4EF0D0]">
+                      Kelas Malam Warga &amp; Asisten Dimas
+                    </div>
+                    <p className="text-xs text-[#EAE4D3]/80">
+                      Total Sesi Mengajar: {classState.sessionsHeldTotal} · Warga Terampil:{' '}
+                      {classState.skilledCitizensCount}/4 · Proyek Karya:{' '}
+                      {classState.studentProjectsCompleted.length}/4 · Simulasi Ujian Lolos:{' '}
+                      {classState.examSimulationsPassed}/4
+                    </p>
+                  </div>
+                  <span className="ms-badge ms-tone-success">
+                    Dimas Asisten Peringkat {classState.dimasAssistantRank}/3
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {CLASS_STUDENTS.filter(
+                    (st) =>
+                      !qLower ||
+                      `${st.name} ${st.role} ${st.project.title}`.toLowerCase().includes(qLower)
+                  ).map((st) => {
+                    const entry = classState.students[st.id];
+                    return (
+                      <div
+                        key={st.id}
+                        className="rounded-lg border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between text-xs font-mono">
+                          <span className="font-bold text-[#EAE4D3]">{st.name}</span>
+                          <span className={entry.graduatedSkilledCitizen ? 'text-[#4EF0D0] font-bold' : 'text-[#F5A623]'}>
+                            {entry.graduatedSkilledCitizen ? st.skilledTitle : `Babak ${entry.arcStage}/3`}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#EAE4D3]/75">{st.role}</p>
+                        <p className="ms-text-caption font-mono text-[#EAE4D3]/80">
+                          Poin Belajar: {entry.skillPoints} · Sesi: {entry.sessionsCount} · Proyek:{' '}
+                          {entry.projectCompletedId ? `${st.project.title} ✓` : 'Dalam bimbingan'}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

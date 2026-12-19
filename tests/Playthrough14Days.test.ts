@@ -151,6 +151,19 @@ import {
 } from '../src/engine/NightGuestEngine';
 import { SUPERNATURAL_FORBIDDEN_REGEX } from '../src/data/nightGuests';
 import { generateScavengeInstance, computeScavengeAccuracy } from '../src/engine/games/ScavengeEngine';
+import { RESEARCH_EXPERIMENTS as _RE, RESEARCH_NODES as _RN } from '../src/data/research';
+import {
+  awardResearchResources,
+  canUnlockResearchNode,
+  completeResearchExperiment,
+  unlockResearchNode,
+} from '../src/engine/ResearchEngine';
+import {
+  advanceFestivalForMorning,
+  completeFestivalActivity,
+  finishFestivalAndBuildOutcome,
+} from '../src/engine/FestivalEngine';
+import { runNightClassSession, runStudentExamSimulation } from '../src/engine/ClassEngine';
 import { createSeededRng } from '../src/utils/rng';
 
 describe('Playthrough 14 Hari & Performa Simulasi', () => {
@@ -718,7 +731,7 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     const achEval = evaluateAchievements(state);
     expect(achEval.nextUnlockedIds).toContain('ach_penjelajah_musim');
     const jsonLog = serializeTelemetryLogs([], state.featureTelemetry);
-    expect(jsonLog).toContain('"version": "1.8.0"');
+    expect(jsonLog).toContain('"version": "1.9.0"');
     expect(jsonLog).toContain('"featureTelemetry"');
 
     // 6. Simulasi anggaran performa partikel (< 20ms untuk 60 tick / frame budget)
@@ -1318,5 +1331,111 @@ describe('Playthrough 14 Hari & Performa Simulasi', () => {
     expect(migratedV14.save?.state.layout.placements.length).toBeGreaterThanOrEqual(0);
     expect(migratedV14.save?.state.examState).toBeDefined();
     expect(migratedV14.save?.state.nightGuestState).toBeDefined();
+  });
+
+  it('verifies Fase 14 (v1.9) Research, Festival & Tugu, Night Class, All 3 Endings Preserved & Save v14 -> v15 Migration', () => {
+    const st = createInitialGameState(2029);
+    st.level = 6;
+    st.ownedUpgrades = ['kucing_baut', 'lampu_amber', 'multimeter_digital'];
+    st.rentPaidDay7 = true;
+    st.rentPaidDay14 = true;
+
+    // 1. Papan Riset & Eksperimen (Hari 5..14)
+    st.researchState = awardResearchResources(st.researchState, {
+      notesDelta: 12,
+      hoursDelta: 12,
+      seed: 2029,
+      day: 10,
+      rollEureka: true,
+    }).nextState;
+    for (const node of _RN) {
+      if (canUnlockResearchNode(st.researchState, node.id, 10).ok) {
+        st.researchState = unlockResearchNode(st.researchState, node.id, 10).nextState;
+        if (st.researchState.unlockedNodeIds.length >= 6) break;
+      }
+    }
+    expect(st.researchState.unlockedNodeIds.length).toBeGreaterThanOrEqual(3);
+    const expRes = completeResearchExperiment(
+      st.researchState,
+      _RE[0]!.id,
+      90,
+      2029,
+      10
+    );
+    st.researchState = expRes.nextState;
+    expect(expRes.completed).toBe(true);
+
+    // 2. Uji bahwa Festival pada Hari 1..14 main arc otomatis tertunda agar cerita utama tak terganggu, lalu berjalan di Hari 15+ Endless
+    const arcCheckDay7 = advanceFestivalForMorning({
+      state: st.festivalState,
+      nextDay: 7,
+      endlessMode: false,
+    });
+    expect(arcCheckDay7.startedFestival).toBeNull();
+
+    st.endlessMode = true;
+    const festStart = advanceFestivalForMorning({
+      state: { ...st.festivalState, scheduledNextDay: 15 },
+      nextDay: 15,
+      endlessMode: true,
+    });
+    expect(festStart.startedFestival).not.toBeNull();
+    let fState = completeFestivalActivity(festStart.nextState, 'act_pasar_bohlam').nextState;
+    const festEnd = finishFestivalAndBuildOutcome(fState, 16);
+    expect(festEnd).not.toBeNull();
+    expect(festEnd?.landmarkStageAfter).toBe(1);
+    st.festivalState = festEnd!.nextState;
+
+    // 3. Kelas Malam Warga & Dimas TA + Simulasi Ujian
+    const c1 = runNightClassSession(st.classState, {
+      studentId: 'stud_dimas',
+      approach: 'DEMONSTRASI',
+      day: 8,
+      accuracy: 92,
+    });
+    expect(c1).not.toBeNull();
+    st.classState = c1!.nextState;
+    const cExam = runStudentExamSimulation(st.classState, 'stud_dimas', 2029, 9);
+    st.classState = cExam.nextState;
+    expect(st.classState.sessionsHeldTotal).toBe(1);
+
+    // 4. Cerita 3 Ending tetap utuh tanpa terganggu sistem Fase 14
+    st.day = 14;
+    st.reputation = 82;
+    st.storyFlags = {
+      [STORY_FLAGS.SARI_ALLIANCE]: true,
+      [STORY_FLAGS.K_TRUSTED_HIGH]: true,
+    };
+    st.customers.char_hendra = { ...st.customers.char_hendra, arcStage: 3, affinity: 9 };
+    st.customers.char_mira = { ...st.customers.char_mira, arcStage: 3, affinity: 9 };
+    st.customers.char_raka = { ...st.customers.char_raka, arcStage: 3, affinity: 9 };
+    st.customers.char_sari = { ...st.customers.char_sari, arcStage: 3, affinity: 10 };
+    expect(evaluateEnding(st)).toBe('A_LIGHTS_ON');
+    const cleanB = createInitialGameState(2029);
+    cleanB.day = 14;
+    cleanB.reputation = 75;
+    cleanB.rentPaidDay14 = true;
+    expect(evaluateEnding(cleanB)).toBe('B_PROFESSIONAL');
+    expect(evaluateEnding({ ...st, rentPaidDay14: false })).toBe('C_MOVE_ALLEY');
+
+    // 5. Migrasi Save v14 -> v15 (mengisi researchState, festivalState, classState default secara aman)
+    const {
+      researchState: _rs,
+      festivalState: _fs,
+      classState: _cs,
+      ...v14Only
+    } = st;
+    const migratedV15 = parseAndValidateSave(
+      JSON.stringify({ version: 14, savedAt: '2026-12-19T00:00:00Z', state: v14Only })
+    );
+    expect(migratedV15.ok).toBe(true);
+    expect(migratedV15.save?.version).toBe(SAVE_VERSION);
+    expect(SAVE_VERSION).toBe(15);
+    expect(migratedV15.save?.state.researchState).toBeDefined();
+    expect(migratedV15.save?.state.researchState.notes).toBe(0);
+    expect(migratedV15.save?.state.festivalState).toBeDefined();
+    expect(migratedV15.save?.state.festivalState.landmarkStage).toBe(0);
+    expect(migratedV15.save?.state.classState).toBeDefined();
+    expect(migratedV15.save?.state.classState.students.stud_dimas).toBeDefined();
   });
 });

@@ -7613,6 +7613,17 @@ export const useGameStore = create<GameStore>()(
             highestExamTitle: s.examState.highestTitle,
             nightGuestsServedCount: s.nightGuestState.guestsServedTotal,
             arsipSeberangCount: s.nightGuestState.arsipSeberangUnlocked.length,
+          },
+          {
+            researchNodesUnlockedCount: s.researchState.unlockedNodeIds.length,
+            eurekaCount: s.researchState.eurekaUnlockedIds.length,
+            schemasCount: s.researchState.unlockedSchemaIds.length,
+            experimentsCompletedCount: s.researchState.experimentsCompleted.length,
+            festivalsHeldCount: s.festivalState.festivalsHeldCount,
+            tuguLandmarkStage: s.festivalState.landmarkStage,
+            nightClassSessionsTotal: s.classState.sessionsHeldTotal,
+            skilledCitizensCount: s.classState.skilledCitizensCount,
+            dimasAssistantRank: s.classState.dimasAssistantRank,
           }
         );
       },

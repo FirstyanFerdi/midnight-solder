@@ -1,6 +1,6 @@
-# Midnight Solder — Bengkel Jam Malam (v1.8)
+# Midnight Solder — Bengkel Jam Malam (v1.9)
 
-Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal — kini hadir dalam edisi **v1.8 (*Siang Hari, Tata Ruang, Ujian & Jam Hantu*)** dengan **Keliling Gang (Fase Siang berbasis 9 simpul lokasi + 8 aktivitas termasuk modul ke-19 `SCAVENGE` + 32 kejadian siang opsional)**, **Tata Ruang Bengkel (*Mode Tata* denah grid 4 zona, 44 furnitur, 14 sinergi berbatas, kode `MSROOM-`, *Susun Otomatis* & koneksi visual konter)**, **Ujian Sertifikasi Teknisi (`DASAR..MASTER` ber-seed tetap bersama penguji *Pak Haji Teguh* + 84 komentar + mini-arc 2 babak + Kartu Nama Teknisi)**, **Jam Hantu Pukul `02:00` (10 tokoh × 2 babak + 26 *Arsip Seberang* + Kaset 5 *"Jam 2 Pagi"* + togel realistis `Tanpa Unsur Supranatural`)**, **4 tab baru Buku Teknisi (`B`)**, **208 Lencana**, **17 Rahasia Gang**, **51 Teknik Seimbang di seluruh 19 modul**, **Telemetri `v1.8.0`**, serta **Save v14** ber-checksum dengan 3-slot backup dan Mode Aman.
+Game simulasi bengkel elektronik tengah malam saat hujan yang berjalan 100% di browser tanpa backend maupun aset gambar/audio eksternal — kini hadir dalam edisi **v1.9 (*Perombakan Tata Letak UI, Riset, Festival & Kelas Malam*)** dengan **kerangka `AppShell` 16:9 (3 mode kepadatan + skala UI `90–150%`) + pustaka `src/ui/kit/` 17 komponen (`?ui=1`)**, **HUD 3-Zona (*HUD Pin maks 6* + *Tray Status*) & Lompat Cepat `Ctrl+K` / Papan Pintasan `?`**, **Laboratorium Riset (`ResearchBoardModal` 45 simpul, 5 cabang berpasangan, 15 Skema SVG, 10 Eksperimen, 125 Eureka, & Bu Dokter Laras)**, **Festival Gang & Tugu Lampu Gang Tahap 0–6 (6 festival inklusif, 30 Kenangan, 6 kaset, gotong royong bebas rasa bersalah)**, **Kelas Malam Warga (4 murid termasuk Asisten Dimas + 3 metode setara tanpa gagal)**, **Keliling Gang siang (9 simpul + `SCAVENGE`)**, **Mode Tata denah (`MSROOM-`)**, **Ujian Sertifikasi Pak Haji Teguh**, **Tamu 02:00**, **Buku Teknisi (`B`, 27 tab 2-tingkat)**, **244 Lencana**, **20 Rahasia Gang**, **Telemetri `v1.9.0`**, serta **Save v15** ber-checksum dengan 3-slot backup dan Mode Aman.
 
 ## Cara Menjalankan
 
@@ -51,12 +51,13 @@ corepack pnpm run sim:economy
   - `5`: Sedot Timah (buka **Component Swapping**, **Pemanasan Tabung**, & sortir **Pinset Rongsokan** opsional di Junk Bin)
   - `6`: Kabel Jumper (buka **PCB Trace Routing** & **Alur Arus**)
 - **`Space`** *(dapat diubah)*: Jeda / lanjutkan waktu saat Shift Malam.
-- **`Esc`**: Buka / tutup menu Pengaturan, Audio, Aksesibilitas (4 Preset 1-Klik + Pencarian + togel *Fase Siang*, *Ujian Ramah*, *Tanpa Unsur Supranatural*), Kustomisasi Tombol, Tutorial, Ekspor Telemetri v1.8.0, dan Ekspor/Impor/Backup Save JSON.
-- **`B`** *(di seluruh fase setelah Judul)*: Buka / tutup **Buku Teknisi** terpusat (Target Malam, Tangga & Kartu Nama Teknisi, Keliling Gang Siang, Tamu 02:00 *Seberang*, Denah Bengkel, Sertifikasi, Berkas Gang, Rivalitas, Pameran, Album Foto, Pengamat Langit, Pusaka, Kaset, Surat, Karakter, Kenangan, Rahasia Gang, Peta Gang, Rekor, Lencana, Malam Lain).
+- **`Esc`**: Buka / tutup menu Pengaturan, Audio, Kepadatan/Skala UI (*Nyaman/Standar/Ringkas*), Aksesibilitas (4 Preset 1-Klik + Pencarian + togel *Fase Siang*, *Ujian Ramah*, *Tanpa Unsur Supranatural*), Kustomisasi Tombol, Tutorial, Ekspor Telemetri v1.9.0, dan Ekspor/Impor/Backup Save JSON.
+- **`B`** *(di seluruh fase setelah Judul)*: Buka / tutup **Buku Teknisi** 2-tingkat (Target & Tangga, **Riset & Skema**, **Festival & Tugu**, **Kelas Malam**, Keliling Siang, Tamu 02:00 *Seberang*, Denah Bengkel, Sertifikasi, Berkas Gang, Rivalitas, Pameran, Album Foto, Pengamat Langit, Pusaka, Kaset, Surat, Tokoh, Kenangan, Peta Gang, Rekor & Rahasia, Lencana, Malam Lain).
+- **`Ctrl+K` / `?`**: Buka **Lompat Cepat (`Ctrl+K`)** ke seluruh tab Buku Teknisi maupun papan Riset/Festival/Kelas Malam/Pengaturan, serta **Papan Pintasan `?`** kontekstual per fase.
 - **Hotkey Veteran Tambahan**: `M` mute/unmute musik, `F` seduh kopi gratis/berbayar saat shift malam, `A`/`S` terima/titip cepat saat Inspeksi, `R` Uji Nyala di Meja Kerja, dan `D` lompat ke order berikutnya.
-- **`?gallery=1`** / **`?feel=1`**: buka **Galeri Aset Piksel** atau **Feel Lab** (pengujian hitstop, shake, partikel, dan mix audio 19 modul mini-game).
+- **`?ui=1` / `?gallery=1` / `?feel=1`**: buka **Galeri Komponen `src/ui/kit/`**, **Galeri Aset Piksel**, atau **Feel Lab** (pengujian hitstop, shake, partikel, dan mix audio 19 modul mini-game).
 
-## Struktur Proyek (v1.8)
+## Struktur Proyek (v1.9)
 
 ```text
 ├── dev.bat
@@ -171,13 +172,14 @@ corepack pnpm run sim:economy
 │   │   ├── WeatherEngine.ts
 │   │   └── games/ (BeltPulleyEngine, ClassicMiniGamesEngine, ColorCodeEngine, DischargeEngine, FlowTilesEngine, GearMeshEngine, LensWipeEngine, ProbeHuntEngine, ReflowEngine, TubeWarmupEngine, TunerDialEngine, TweezerSalvageEngine)
 │   ├── store/useGameStore.ts
+│   ├── ui/ (`tokens.ts`, `AppShell.tsx`, `QuickJumpPalette.tsx`, `ShortcutHelpModal.tsx`, `UiGalleryPage.tsx`, `ToastQueueView.tsx`, `hudPins.ts`, `pseudoloc.ts`, `kit/*`)
 │   └── components/
-│       ├── common/ (CatBautWidget, SpriteIcon)
-│       ├── dev/ (AssetGallery)
+│       ├── common/ (CatBautWidget, SpriteIcon, PhotoModeModal)
+│       ├── dev/ (AssetGallery, FeelLabPage)
 │       ├── day/ (DayPhaseView, LocationSceneCanvas)
-│       ├── counter/ (CounterView, CounterSceneCanvas, RainCanvas, CustomerSprite, DialogueBox, NightEventModal, RadioWidget, StorySceneOverlay)
-│       ├── workbench/ (WorkbenchView, DeviceBoardCanvas, ToolRack, ComponentDrawer, InspectionOverlay, CraftBenchModal, CommissionDesignModal, EvidenceBoardModal)
+│       ├── counter/ (CounterView, CounterSceneCanvas, RainCanvas, CustomerSprite, DialogueBox, NightEventModal, RadioWidget, StorySceneOverlay, ClosingRitualOverlay)
+│       ├── workbench/ (WorkbenchView, DeviceBoardCanvas, ToolRack, ComponentDrawer, InspectionOverlay, CraftBenchModal, CommissionDesignModal, EvidenceBoardModal, ResearchBoardModal)
 │       ├── minigames/ (SolderingGame, ComponentSwapGame, CircuitGridGame, OscilloscopeGame, ProbeHuntGame, ColorCodeGame, FlowTilesGame, BeltPulleyGame, GearMeshGame, TubeWarmupGame, DischargeGame, TunerDialGame, ReflowGame, LensWipeGame, TweezerSalvageGame, RustScrubGame, CoilWindingGame, BrewGame, ScavengeGame + core/)
-│       ├── shop/ (AchievementsStatsModal, AlbumModal, DailyShiftModal, DecorModal, EndingScene, ExamModal, FleaMarketModal, InternModal, JunkBinModal, LayoutEditorModal, LedgerModal, MailboxModal, MorningPrepModal, NeighborhoodMapModal, OtherNightsModal, PracticeRoomModal, RivalMatchModal, SeasonModal, SpecializationModal, SupplierCatalog, TapeDeckModal, TechnicianBookModal, TechnicianStyleModal)
+│       ├── shop/ (AchievementsStatsModal, AlbumModal, DailyShiftModal, DecorModal, EndingScene, ExamModal, FestivalModal, FleaMarketModal, HeirloomStationModal, InternModal, JunkBinModal, LayoutEditorModal, LedgerModal, MailboxModal, MorningPrepModal, NeighborhoodMapModal, NightClassModal, OtherNightsModal, PracticeRoomModal, RivalMatchModal, SeasonModal, SpecializationModal, SupplierCatalog, TapeDeckModal, TechnicianBookModal, TechnicianStyleModal)
 │       └── hud/ (AchievementToast, AmbiencePanelModal, AudioControls, BlackoutOverlay, ClockWidget, ContextualHintBanner, FocusCoffeeWidget, MemoryUnlockToast, SafeModeModal, TopBarHUD, TutorialOverlay)
-└── tests/ (85 test suites — 352 unit & integration tests Fase 1–13)
+└── tests/ (90 test suites — 380 unit & integration tests Fase 1–14)

@@ -102,3 +102,21 @@ Pemindaian ulang statis seluruh `98` berkas UI (`src/components/**` + `src/ui/**
 
 > Catatan kejujuran: sisa angka di komponen lama (seperti piksel prosedural internal kanvas atau modal sekunder lawas yang memakai gaya warisan non-blocking) dibiarkan agar tidak memicu regresi fungsional sebelum pengembangan fitur utama, dan seluruh komponen baru pada fase berikutnya wajib dibangun memakai `src/ui/kit/` (`0` pelanggaran token).
 
+---
+
+## 6. Verifikasi Statis Final Pasca-M12 (`v1.9.0` — 100 Berkas UI)
+
+Pemindaian penutup setelah seluruh fitur Fase 14 (`ResearchBoardModal`, `FestivalModal`, `NightClassModal`, integrasi tab `TechnicianBookModal` + `LedgerModal`) terpasang penuh:
+
+- **Total berkas UI terukur (`src/components/**` + `src/ui/**`, di luar `tokens.ts`)**: **`100` berkas**.
+- **Dialog tanpa `useModalFocusTrap` / `<Modal>`**: **`0` berkas (`MISSING_TRAP = 0`)**.
+- **Pelanggaran hex warna di `src/ui/**` (di luar `tokens.ts`) & modal kit baru (`ResearchBoardModal`, `FestivalModal`, `NightClassModal`)**: **`0`** (`tests/DesignTokensAndUiContract.test.ts` lulus 9/9).
+- **Angka statis agregat `src/components/** + src/ui/**` (termasuk kode warisan komponen lama Fase 1–13)**: `HEX = 4.692`, `Z_WILD = 43`, `MICRO_TEXT = 396`, `PX_RAW = 551`.
+- **Skor akhir kelompok UI pasca-perombakan (HV / KP / KN / NV / RS / KS)**:
+  - **Judul, Logo & `AppShell`**: `5 / 4 / 5 / 4 / 5 / 5`
+  - **HUD 3-Zona (`TopBarHUD` + Pin + Tray Status & Toasts)**: `4 / 4 / 5 / 5 / 4 / 4`
+  - **Konter, Meja Kerja & 19 `MiniGameShell`**: `4 / 4 / 4 / 5 / 4 / 5`
+  - **Meja Pagi & Buku Teknisi (2-Tingkat + `Ctrl+K`)**: `4 / 4 / 5 / 5 / 4 / 4`
+  - **Layar Baru `v1.9` (`ResearchBoardModal`, `FestivalModal`, `NightClassModal`, `QuickJumpPalette`, `ShortcutHelpModal`, `?ui=1`)**: `5 / 5 / 5 / 5 / 5 / 5` (100% di atas `src/ui/kit/` + token CSS `--ms-*`).
+- **Keterbukaan browser**: Lingkungan tetap tanpa `playwright`/`puppeteer`, sehingga verifikasi runtime visual antarpanduan di Bagian 4 dilakukan secara manual oleh pemain/reviewer di browser lokal tanpa klaim angka FPS atau tangkapan layar buatan.
+

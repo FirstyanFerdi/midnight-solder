@@ -419,6 +419,11 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Merancang **4 murid** (*Dimas*, *Sinta*, *Bayu*, *Bu Nisa*) dengan kelanjutan alami dari peran magang *Dimas* menjadi Asisten Pengajar (*Dimas TA Rank 0–3*) serta **3 metode mengajar setara** (`DEMONSTRASI`, `BIMBINGAN`, `PROYEK_KECIL`) yang seluruhnya memajukan kemahiran secara *fail-forward* (skor terendah tetap menambah kemahiran, nol siswa mundur/gagal).
     - Memasang batas keras kolektif `NIGHT_CLASS_BALANCE.maxPassiveBonusCap = 0.08` (`+8%`) di `computeClassPassiveBonuses` dan `UpgradeEngine.getEffectiveStats`, serta merakit `NightClassModal.tsx` memakai komponen baku `src/ui/kit/` + sprite piksel 48×64 di `studentSprites.ts`.
 
+102. **Integrasi Terpadu Fase 14 (`27` Tab Buku Teknisi, `244` Lencana, `20` Rahasia, Telemetri `v1.9.0`, & Verifikasi Penutup)**
+    - Menyatukan **Laboratorium Riset**, **Festival Gang & Tugu Lampu**, dan **Kelas Malam Warga** ke dalam `TechnicianBookModal` (total 27 tab 2-tingkat), `QuickJumpPalette` (`BOOK:*` + peluncur global `ACTION:RESEARCH`/`FESTIVAL`/`NIGHT_CLASS` di `App.tsx`), serta ringkasan malam & teaser `LedgerModal` / `LedgerSummaryEngine`.
+    - Menambahkan **+36 Lencana** (`208 -> 244` di `achievements.ts`), **+3 Rahasia Gang** (`17 -> 20` untuk Bu Laras, Dimas TA/Baut, & Tugu Tahap 6), serta `fase14Summary` lokal anonim di `TelemetryEngine` (`v1.9.0`) tanpa mengubah cerita utama 14 hari maupun 3 ending (`Playthrough14Days.test.ts` + migrasi `Save v14 -> v15`).
+    - Memvalidasi integrasi lintas-sistem ke `scripts/simulateEconomy.ts` (`sim:economy 200`: Pemula `95,5%` / Biasa `100%` / Ahli `100%`, `Ahli/Biasa 1,27×`, `4 Gaya 1,018×`) serta audit statis akhir (`MISSING_TRAP = 0` di 100 berkas UI, `0` hex/px/z di `src/ui/**`, `check-secrets --all` 430 berkas bersih).
+
 
 
 

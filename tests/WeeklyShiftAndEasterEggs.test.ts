@@ -284,7 +284,7 @@ describe('Fase 11 M7: Shift Mingguan (MSW-), 14 Easter Egg & Lencana Baru', () =
       fase10Summary: { weeklyShiftsCount: number; easterEggsCount: number };
       moduleTelemetrySummary: Record<string, { attempts: number; avgDurationSec: number }>;
     };
-    expect(tel.version).toBe('1.8.0');
+    expect(tel.version).toBe('1.9.0');
     expect(tel.anonymousLocalOnly).toBe(true);
     expect(tel.fase10Summary.weeklyShiftsCount).toBe(1);
     expect(tel.moduleTelemetrySummary.SOLDERING).toEqual({

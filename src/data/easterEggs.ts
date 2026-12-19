@@ -144,6 +144,30 @@ export const EASTER_EGGS_CATALOG: readonly EasterEggDefinition[] = [
     discoveryText: 'Lagu G Dorian lembut berpadu dengan langkah tamu larut malam terasa seperti penutup shift yang pas.',
     ladderBonus: 5,
   },
+  {
+    id: 'egg_laras_arsip_eureka',
+    title: 'Margin Buku Bu Laras',
+    subject: 'TOKOH',
+    clueText: 'Diskusi lebih jauh bersama Bu Laras sambil mencatat minimal 25 temuan Eureka di Papan Riset.',
+    discoveryText: 'Di pinggir kertas skema lama ada tulisan tangan Bu Laras: "Jangan percaya multimeter yang lebih lapar dari pemiliknya."',
+    ladderBonus: 5,
+  },
+  {
+    id: 'egg_dimas_kopi_kelas',
+    title: 'Rekap Kelas Bareng Baut',
+    subject: 'BAUT',
+    clueText: 'Bimbing Dimas hingga peringkat asisten 2 serta luluskan minimal 2 Warga Terampil sementara Baut ada di bengkel.',
+    discoveryText: 'Dimas membuatkan absensi kecil untuk Baut di papan tulis; Baut menanggapinya dengan tidur tepat di kolom tanda tangan.',
+    ladderBonus: 5,
+  },
+  {
+    id: 'egg_tugu_malam_puncak',
+    title: 'Sorot Tugu Lampu Gang',
+    subject: 'TOKO',
+    clueText: 'Sempurnakan Tugu Lampu Gang hingga Tahap 6 saat Suasana Toko mencapai minimal 80 (Nyaman).',
+    discoveryText: 'Cahaya kuning Tugu Lampu di sudut gang memantul ke kaca depan bengkel seolah seluruh blok ikut berjaga sampai pagi.',
+    ladderBonus: 5,
+  },
 ];
 
 export const EASTER_EGGS_BY_ID: Record<string, EasterEggDefinition> =

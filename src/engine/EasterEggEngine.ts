@@ -73,6 +73,9 @@ export function evaluatePassiveEasterEggs(
   > & {
     examState?: GameState['examState'];
     layout?: GameState['layout'];
+    researchState?: GameState['researchState'];
+    festivalState?: GameState['festivalState'];
+    classState?: GameState['classState'];
   },
   extra?: {
     lastQualityScore?: number;
@@ -193,6 +196,27 @@ export function evaluatePassiveEasterEggs(
   grantIf(
     'egg_jam_dua_kaset',
     state.selectedTrack === 'jam_2_pagi' && state.clockMinutes >= 300
+  );
+
+  // 18. Bu Laras arc >= 2 & >= 25 Eureka
+  grantIf(
+    'egg_laras_arsip_eureka',
+    (state.researchState?.larasArcStage ?? 0) >= 2 &&
+      (state.researchState?.eurekaUnlockedIds?.length ?? 0) >= 25
+  );
+
+  // 19. Dimas Asisten >= 2 + >= 2 Warga Terampil + Kucing Baut
+  grantIf(
+    'egg_dimas_kopi_kelas',
+    state.ownedUpgrades.includes('kucing_baut') &&
+      (state.classState?.dimasAssistantRank ?? 0) >= 2 &&
+      (state.classState?.skilledCitizensCount ?? 0) >= 2
+  );
+
+  // 20. Tugu Lampu Gang Tahap 6 + Suasana >= 80
+  grantIf(
+    'egg_tugu_malam_puncak',
+    (state.festivalState?.landmarkStage ?? 0) >= 6 && state.ambienceScore >= 80
   );
 
   if (newlyFoundIds.length === 0) {

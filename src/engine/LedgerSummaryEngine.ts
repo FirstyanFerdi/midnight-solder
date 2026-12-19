@@ -113,6 +113,9 @@ export function buildTomorrowTeaser(input: {
   ambienceScore?: number;
   eligibleExamName?: string | null;
   dayPhaseEnabled?: boolean;
+  researchReadyHint?: boolean;
+  activeFestivalName?: string | null;
+  nightClassReady?: boolean;
 }): string {
   const tomorrow = input.day + 1;
   const weather = getWeatherForDay(
@@ -153,6 +156,13 @@ export function buildTomorrowTeaser(input: {
     extraTeasers.push('Suasana toko sudah hangat: pintu tetap ramah bagi kunjungan larut pukul 02:00.');
   } else if (input.dayPhaseEnabled !== false && tomorrow >= 2) {
     extraTeasers.push('Keliling Gang siap dikunjungi siang hari atau dilewati kapan saja.');
+  }
+  if (input.activeFestivalName) {
+    extraTeasers.push(`${input.activeFestivalName} berlangsung di gang — ikut kegiatan sebisanya!`);
+  } else if (input.researchReadyHint) {
+    extraTeasers.push('Catatan Papan Riset siap dibuka dengan tenang besok.');
+  } else if (input.nightClassReady) {
+    extraTeasers.push('Bangku Kelas Malam terbuka bagi warga yang ingin belajar santai.');
   }
   const fase12Suffix = extraTeasers.length > 0 ? ` ${extraTeasers.join(' ')}` : '';
 

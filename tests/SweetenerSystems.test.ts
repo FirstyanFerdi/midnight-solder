@@ -270,11 +270,11 @@ describe('Paket Pemanis I: 8 Peristiwa Langit (M9)', () => {
       fase12Summary: { detectiveRank: number; bautPersonality: string } | null;
     };
     expect(parsed.app).toBe('Midnight Solder');
-    expect(parsed.version).toBe('1.8.0');
+    expect(parsed.version).toBe('1.9.0');
     expect(parsed.fase12Summary?.detectiveRank).toBe(1);
     expect(parsed.fase12Summary?.bautPersonality).toBeTruthy();
 
     const rawDirect = JSON.parse(serializeTelemetryLogs([])) as { version: string };
-    expect(rawDirect.version).toBe('1.8.0');
+    expect(rawDirect.version).toBe('1.9.0');
   });
 });

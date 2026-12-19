@@ -1,6 +1,6 @@
-# Audit Aksesibilitas — Midnight Solder (v1.8)
+# Audit Aksesibilitas — Midnight Solder (v1.9)
 
-Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 13 (`v1.8`)** yang mencakup seluruh UI bengkel, **19 mini-game pluggable** (termasuk `SCAVENGE` *Cari di Tumpukan*), **Keliling Gang (Siang Hari)**, **Mode Tata Denah (`MSROOM-`)**, **Ujian Sertifikasi Pak Haji Teguh**, **Jam Hantu Pukul `02:00` + Togel Non-Supranatural**, **Papan Bukti Kasus Misteri**, **Lomba Servis Bang Jarot**, **Mode Foto & Pameran Gang**, **Buku Teknisi (`B`) dengan 24 tab**, serta **4 Preset Aksesibilitas 1-Klik**.
+Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 14 (`v1.9`)** yang mencakup seluruh kerangka UI `AppShell` + `src/ui/kit/` (`?ui=1`), HUD 3-zona, **Papan Riset & Skema (`ResearchBoardModal`)**, **Festival Gang & Tugu Lampu (`FestivalModal`)**, **Kelas Malam Warga (`NightClassModal`)**, **Lompat Cepat `Ctrl+K` & Papan Pintasan `?`**, **19 mini-game pluggable**, serta **4 Preset Aksesibilitas 1-Klik**.
 
 ## Ringkasan Daftar Periksa Inti
 
@@ -45,3 +45,7 @@ Dokumen ini merangkum audit aksesibilitas dari Fase 4 hingga **Fase 13 (`v1.8`)*
   - **`DayPhaseView` & `ScavengeGame`**: seluruh 9 simpul lokasi dan 8 aktivitas siang dapat dipilih via keyboard (`Tab`/`Enter`), dilengkapi tombol bypassing **"Langsung ke Sore"** kapan saja, sedangkan `SCAVENGE` menampilkan penanda panas-dingin berbasis teks/bilah (`[bip cepat/sedang/pelan]`) + suara + dukungan `Arrow`/`WASD`/`Space`/`Q`/`E`.
   - **`LayoutEditorModal`**: setiap petak ruang memiliki sel fokus penuh via `Panah` + `Enter` taruh + `R` putar + `Delete` hapus (bukan seret mouse saja), indikator status sinergi memakai teks + label jelas di *"Kenapa bonus ini?"*, serta validator BFS mencegah jalur terblokir dengan pesan eksplisit.
   - **`ExamModal` & Jam Hantu `02:00`**: Ujian dilengkapi mode **Ujian Ramah (Boleh Assist)** & **Latihan Ujian** gratis, isyarat pukul `02:00` di Konter bersifat statis saat `reduceMotion` aktif (bebas kilatan berbahaya + banner `aria-live`), seluruh 10 mutator 02:00 langsung nonaktif ketika Assist/Zen aktif (`KABUT` mati di Kontras Tinggi), serta togel `noSupernatural` teruji bersih dari kata mistis.
+- **Fase 14 (`v1.9`) — Sistem Desain `src/ui/kit/`, Trap Fokus `0` Celah, Riset, Festival & Kelas Malam**:
+  - **Validasi Kontras & Trap Fokus (`MISSING_TRAP = 0`)**: seluruh `UI_SEMANTIC_TOKENS` memenuhi kontras matematis `>= 4.5:1` WCAG AA disertai simbol non-warna (`[i]`, `[✓]`, `[!]`, `[×]`, `[○]`), `MiniGameShell` & `ClosingRitualOverlay` telah mengunci fokus keyboard via `useModalFocusTrap`, dan tombol kontrol memenuhi target `>= 32×32 px` di ketiga kepadatan (*Nyaman* `40px`, *Standar* `36px`, *Ringkas* `32px`) + skala `90–150%`.
+  - **Navigasi Global & Skala Terpisah (`AppShell`)**: `Ctrl+K` (*Lompat Cepat*), `?` (*Papan Pintasan*), navigasi 2-tingkat Buku Teknisi (27 tab), jeda timer toast otomatis saat hover/fokus (`ToastQueueView`), dan *Pseudolocalization `+40%`* teruji otomatis.
+  - **`ResearchBoardModal`, `FestivalModal` & `NightClassModal`**: 100% memakai komponen baku `src/ui/kit/`, mendukung navigasi & pan/zoom papan riset penuh via keyboard (`Panah`/`+`/`-`/`0`), serta menggunakan mode fail-forward tanpa timer paksa maupun ketergantungan warna.
