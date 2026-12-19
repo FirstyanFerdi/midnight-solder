@@ -65,7 +65,18 @@ export type GraphicsQuality = 'LOW' | 'MEDIUM' | 'HIGH';
 export type ColorBlindMode = 'NORMAL' | 'PROTAN_DEUTAN' | 'TRITAN' | 'HIGH_CONTRAST';
 export type FontMode = 'PIXEL' | 'SIMPLE';
 export type DifficultyPreset = 'SANTAI' | 'NORMAL' | 'TEKNISI_SEJATI';
-export type MusicTrackId = 'hujan_pertama' | 'kopi_tubruk' | 'neon_basah' | 'jam_3_pagi' | 'jam_2_pagi';
+export type MusicTrackId =
+  | 'hujan_pertama'
+  | 'kopi_tubruk'
+  | 'neon_basah'
+  | 'jam_3_pagi'
+  | 'jam_2_pagi'
+  | 'fest_pasar_malam'
+  | 'fest_syukuran'
+  | 'fest_pesta_rakyat'
+  | 'fest_bazar_amal'
+  | 'fest_panen_hujan'
+  | 'fest_tutup_tahun';
 export type PerkBranch = 'TANGAN' | 'MATA' | 'HATI';
 export type PerkId =
   | 'tangan_dingin'

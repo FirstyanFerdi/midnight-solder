@@ -7,6 +7,7 @@ import {
   EXHIBITION_THEMES_BY_ID,
 } from '../data/exhibitionTaste';
 import { HEIRLOOMS_BY_ID } from '../data/heirlooms';
+import { FESTIVALS_BY_ID } from '../data/festivals';
 import {
   ExhibitionGuestSpec,
   ExhibitionResultEntry,
@@ -357,10 +358,16 @@ export function evaluateExhibitionShow(params: {
     });
   }
 
-  const avgScore =
+  const rawAvg =
     validSlots.length > 0
       ? Math.round((totalScore / validSlots.length) * 10) / 10
       : 0;
+  const activeFestSpec = params.state.festivalState?.activeFestivalId
+    ? FESTIVALS_BY_ID[params.state.festivalState.activeFestivalId]
+    : null;
+  const festExhibitionBonus =
+    activeFestSpec && activeFestSpec.suggestedThemeId === params.state.shopTheme ? 5 : 0;
+  const avgScore = clamp(rawAvg + festExhibitionBonus, 0, 100);
   const ribbonId = pickRibbonForExhibition(validSlots, avgScore);
   const ribbonMeta = EXHIBITION_RIBBON_META[ribbonId];
 

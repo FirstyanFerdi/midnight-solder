@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { COMPONENT_CATALOG } from '../../data/components';
 import { DAY_LOCATIONS_BY_ID } from '../../data/dayLocations';
+import { FESTIVALS_BY_ID } from '../../data/festivals';
 import {
   computeLocalShopPrice,
   DAY_ACTIVITY_META,
@@ -52,6 +53,7 @@ export function DayPhaseView() {
   const marketPriceMultiplier = useGameStore((s) => s.marketPriceMultiplier);
   const activeOrders = useGameStore((s) => s.activeOrders);
   const activeCases = useGameStore((s) => s.activeCases);
+  const festivalState = useGameStore((s) => s.festivalState);
   const dayPhase = useGameStore((s) => s.dayPhase);
   const visitDayNode = useGameStore((s) => s.visitDayNode);
   const skipDayPhaseToMorningPrep = useGameStore((s) => s.skipDayPhaseToMorningPrep);
@@ -236,6 +238,17 @@ export function DayPhaseView() {
           </button>
         </div>
       </header>
+
+      {festivalState?.activeFestivalId && FESTIVALS_BY_ID[festivalState.activeFestivalId] && (
+        <div className="w-full max-w-6xl mx-auto ms-panel ms-9slice-inset p-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="ms-text-body font-bold ms-text-amber">
+            🎊 {FESTIVALS_BY_ID[festivalState.activeFestivalId].name} Berlangsung
+          </span>
+          <span className="ms-text-caption ms-text-cream">
+            {FESTIVALS_BY_ID[festivalState.activeFestivalId].crossSystemLinks.dayPhaseHint}
+          </span>
+        </div>
+      )}
 
       <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[330px_1fr] gap-4 items-start">
         <aside

@@ -19,6 +19,11 @@ const MailboxModal = lazy(() =>
     default: m.MailboxModal,
   }))
 );
+const FestivalModal = lazy(() =>
+  import('../shop/FestivalModal').then((m) => ({
+    default: m.FestivalModal,
+  }))
+);
 import { BLUEPRINTS_BY_ID } from '../../data/blueprints';
 import { DECOR_SPRITE_BY_ID } from '../../art/sprites/decorSprites';
 import { TIME_BALANCE } from '../../data/balance';
@@ -28,6 +33,7 @@ import { DEVICES } from '../../data/devices';
 import { buildTechnicianPortraitSprite } from '../../engine/CosmeticEngine';
 import { mapLayoutToVisualAnchorSlots } from '../../engine/LayoutEngine';
 import { computeNeighborhoodBonuses } from '../../engine/NeighborhoodEngine';
+import { FESTIVALS_BY_ID } from '../../data/festivals';
 import {
   getNightGuestById,
   getNightGuestDisplayCopy,
@@ -70,6 +76,7 @@ export function CounterView() {
   const [commissionModalOpen, setCommissionModalOpen] = useState(false);
   const [mailboxModalOpen, setMailboxModalOpen] = useState(false);
   const [evidenceModalOpen, setEvidenceModalOpen] = useState(false);
+  const [festivalModalOpen, setFestivalModalOpen] = useState(false);
   const decorSlots = useGameStore((s) => s.decorSlots);
   const layout = useGameStore((s) => s.layout);
   const neighborhoodWarmth = useGameStore((s) => s.neighborhoodWarmth);
@@ -210,6 +217,18 @@ export function CounterView() {
                 </div>
               </div>
               <RadioWidget />
+              {festivalState.activeFestivalId && FESTIVALS_BY_ID[festivalState.activeFestivalId] && (
+                <button
+                  type="button"
+                  onClick={() => setFestivalModalOpen(true)}
+                  className="pointer-events-auto ms-btn ms-btn-ghost ms-text-caption font-mono"
+                >
+                  <span>
+                    🎊 {FESTIVALS_BY_ID[festivalState.activeFestivalId].name} (
+                    {festivalState.communityBoardProgress}%) · Tugu {festivalState.landmarkStage}/6
+                  </span>
+                </button>
+              )}
               {skyEventMeta && (
                 <div className="pointer-events-auto max-w-xs rounded-lg border border-[#4EF0D0]/45 bg-[#0F1423]/85 px-2.5 py-1.5 text-[11px] font-mono text-[#EAE4D3]">
                   <div className="font-bold text-[#4EF0D0]">
@@ -553,6 +572,14 @@ export function CounterView() {
           <EvidenceBoardModal
             isOpen={evidenceModalOpen}
             onClose={() => setEvidenceModalOpen(false)}
+          />
+        </Suspense>
+      )}
+      {festivalModalOpen && (
+        <Suspense fallback={null}>
+          <FestivalModal
+            isOpen={festivalModalOpen}
+            onClose={() => setFestivalModalOpen(false)}
           />
         </Suspense>
       )}

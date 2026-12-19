@@ -411,6 +411,11 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Merancang **6 festival budaya inklusif** (`PASAR_MALAM_GANG`, `MALAM_HAJATAN`, `LOMBA_AGUSTUSAN`, `BAZAR_AMAL`, `PANEN_HUJAN`, `PERGANTIAN_TAHUN`) yang otomatis ditunda oleh `advanceFestivalForMorning` bila bertepatan dengan hari arc utama H1–H14, dan berputar adil tiap 14 hari di pasca H14 / Mode Santai.
     - Menjamin partisipasi *"Ikut Sebisanya"* tetap sah bahkan pada `0%` kontribusi papan tanpa hukuman reputasi maupun rasa bersalah, selalu memajukan **Tugu Lampu Gang tahap 0–6** (`CounterSceneCanvas.tsx`) dan memberi bonus Suasana berbatas `FESTIVAL_BALANCE.ambienceMaxBonus = 8` via `AmbienceEngine.ts`.
 
+100. **Konten Festival Penuh, 30 Kenangan & Koneksi Lintas Sistem (`FestivalModal.tsx`, `memories.ts`, `musicTracks.ts`, `ExhibitionEngine.ts`)**
+    - Melengkapi tiap festival dengan **5 Kenangan Polaroid** (total `30` entri baru di `memories.ts`), **6 dekorasi + 6 furnitur** dengan relasi `legacyDecorId` valid di `furniture.ts`, **6 trek kaset lo-fi festival** deterministik (`MusicGenerator.ts`), **2 babak pelanggan tematik**, serta koneksi lintas sistem ke *Pameran Gang* (`+5` bonus tema selaras), *Keliling Siang*, *Lomba Jarot*, *Berkas Gang*, dan *Mixtape Maker*.
+    - Penuntasan atau partisipasi aktivitas festival selalu membuka hadiah & fragmen kenangan secara bertahap tanpa FOMO permanen maupun pengulangan wajib.
+
+
 
 
 

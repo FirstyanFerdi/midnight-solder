@@ -87,6 +87,11 @@ const ResearchBoardModal = lazy(() =>
     default: m.ResearchBoardModal,
   }))
 );
+const FestivalModal = lazy(() =>
+  import('./FestivalModal').then((m) => ({
+    default: m.FestivalModal,
+  }))
+);
 
 export function MorningPrepModal() {
   const day = useGameStore((s) => s.day);
@@ -153,6 +158,8 @@ export function MorningPrepModal() {
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [examOpen, setExamOpen] = useState(false);
   const [researchOpen, setResearchOpen] = useState(false);
+  const [festivalOpen, setFestivalOpen] = useState(false);
+  const festivalState = useGameStore((s) => s.festivalState);
   const researchNotes = useGameStore((s) => s.researchState.notes);
   const researchUnlockedCount = useGameStore((s) => s.researchState.unlockedNodeIds.length);
   const [brewOpenVariant, setBrewOpenVariant] = useState<BrewVariantId | null>(null);
@@ -197,6 +204,7 @@ export function MorningPrepModal() {
   const showLayout = isFeatureUnlocked('WORKSHOP_LAYOUT', unlockCheckState);
   const showExam = isFeatureUnlocked('CERTIFICATION_EXAM', unlockCheckState);
   const showResearchLab = isFeatureUnlocked('RESEARCH_LAB', unlockCheckState);
+  const showFestivals = isFeatureUnlocked('GANG_FESTIVALS', unlockCheckState);
   const unseenFeatures = getUnseenUnlockedFeatures(unlockCheckState);
   const eligibleMomenOffer = pickEligibleMomenOrCrossScene({
     day,
@@ -245,6 +253,7 @@ export function MorningPrepModal() {
                     else if (id === 'LAYOUT') setLayoutOpen(true);
                     else if (id === 'MAIL') setMailboxOpen(true);
                     else if (id === 'RESEARCH') setResearchOpen(true);
+                    else if (id === 'FESTIVAL') setFestivalOpen(true);
                   };
                   return (
                     <button
@@ -669,6 +678,23 @@ export function MorningPrepModal() {
                 </button>
               )}
 
+              {showFestivals && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    pushRecentDest('FESTIVAL', 'Festival Gang', () => setFestivalOpen(true))
+                  }
+                  className="ms-btn ms-btn-ghost justify-between w-full ms-text-body"
+                >
+                  <span className="ms-text-amber font-bold">🎊 Festival Gang</span>
+                  <span className="ms-text-caption ms-text-cyan">
+                    {festivalState.activeFestivalId
+                      ? `${festivalState.communityBoardProgress}%`
+                      : `Tugu ${festivalState.landmarkStage}/6`}
+                  </span>
+                </button>
+              )}
+
               {showMail && (
                 <button
                   type="button"
@@ -878,6 +904,14 @@ export function MorningPrepModal() {
           <ResearchBoardModal
             isOpen={researchOpen}
             onClose={() => setResearchOpen(false)}
+          />
+        </Suspense>
+      )}
+      {festivalOpen && (
+        <Suspense fallback={null}>
+          <FestivalModal
+            isOpen={festivalOpen}
+            onClose={() => setFestivalOpen(false)}
           />
         </Suspense>
       )}

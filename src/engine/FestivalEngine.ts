@@ -199,6 +199,24 @@ export function finishFestivalAndBuildOutcome(
   };
 }
 
+export function pickNextFestivalMemoryIds(
+  festivalId: FestivalId,
+  unlockedMemoryIds: readonly string[],
+  count = 1
+): string[] {
+  const spec = FESTIVALS_BY_ID[festivalId];
+  if (!spec) return [];
+  const seen = new Set(unlockedMemoryIds);
+  const picked: string[] = [];
+  for (const id of spec.rewardMemoryIds) {
+    if (!seen.has(id)) {
+      picked.push(id);
+      if (picked.length >= count) break;
+    }
+  }
+  return picked;
+}
+
 export function advanceFestivalForMorning(params: {
   state: FestivalRuntimeState;
   nextDay: number;

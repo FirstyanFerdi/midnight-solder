@@ -330,6 +330,7 @@ import {
   completeFestivalActivity,
   contributeFestivalBoard,
   finishFestivalAndBuildOutcome,
+  pickNextFestivalMemoryIds,
   startFestival,
 } from '../engine/FestivalEngine';
 import { FESTIVALS_BY_ID } from '../data/festivals';
@@ -5669,21 +5670,51 @@ export const useGameStore = create<GameStore>()(
           storyFlags: festivalAdvance.finishedOutcome
             ? { ...s.storyFlags, [STORY_FLAGS.FESTIVAL_FIRST_HELD]: true }
             : s.storyFlags,
+          ownedDecor: (() => {
+            let nextD =
+              completedSeasonDef && !s.ownedDecor.includes(completedSeasonDef.rewardDecorId)
+                ? [...s.ownedDecor, completedSeasonDef.rewardDecorId]
+                : s.ownedDecor;
+            const fDecor = festivalAdvance.finishedOutcome?.unlockedDecorId;
+            if (fDecor && !nextD.includes(fDecor)) nextD = [...nextD, fDecor];
+            return nextD;
+          })(),
+          unlockedTracks: (() => {
+            let nextT =
+              completedSeasonDef?.rewardTrackId &&
+              !s.unlockedTracks.includes(completedSeasonDef.rewardTrackId)
+                ? [...s.unlockedTracks, completedSeasonDef.rewardTrackId]
+                : s.unlockedTracks;
+            const fTrack = festivalAdvance.finishedOutcome?.unlockedTapeTrackId as
+              | MusicTrackId
+              | undefined;
+            if (fTrack && !nextT.includes(fTrack)) nextT = [...nextT, fTrack];
+            return nextT;
+          })(),
+          layout: (() => {
+            const fSpec = festivalAdvance.finishedOutcome
+              ? FESTIVALS_BY_ID[festivalAdvance.finishedOutcome.festivalId]
+              : null;
+            if (!fSpec || s.layout.ownedFurnitureIds.includes(fSpec.rewardFurnitureId)) {
+              return s.layout;
+            }
+            return {
+              ...s.layout,
+              ownedFurnitureIds: [...s.layout.ownedFurnitureIds, fSpec.rewardFurnitureId],
+            };
+          })(),
+          memoriesUnlocked: (() => {
+            const fOut = festivalAdvance.finishedOutcome;
+            if (!fOut) return s.memoriesUnlocked;
+            const addIds = pickNextFestivalMemoryIds(fOut.festivalId, s.memoriesUnlocked, 5);
+            return addIds.length > 0 ? [...s.memoriesUnlocked, ...addIds] : s.memoriesUnlocked;
+          })(),
           mailbox: mailDelivery.nextMailbox,
           featureTelemetry: {
             ...s.featureTelemetry,
             lettersReceived:
               s.featureTelemetry.lettersReceived + mailDelivery.newlyDelivered.length,
           },
-          ownedDecor:
-            completedSeasonDef && !s.ownedDecor.includes(completedSeasonDef.rewardDecorId)
-              ? [...s.ownedDecor, completedSeasonDef.rewardDecorId]
-              : s.ownedDecor,
-          unlockedTracks:
-            completedSeasonDef?.rewardTrackId &&
-            !s.unlockedTracks.includes(completedSeasonDef.rewardTrackId)
-              ? [...s.unlockedTracks, completedSeasonDef.rewardTrackId]
-              : s.unlockedTracks,
           rareParts:
             completedSeasonDef?.id === 'MATI_LAMPU' ? s.rareParts + 1 : s.rareParts,
           flow: getNextDayStartingFlow(s.flow),
@@ -10170,17 +10201,34 @@ export const useGameStore = create<GameStore>()(
 
       completeFestivalActivityAction: (activityId) => {
         const state = get();
+        const festId = state.festivalState.activeFestivalId;
         const res = completeFestivalActivity(state.festivalState, activityId);
-        if (!res.completed) return false;
+        if (!res.completed || !festId) return false;
         SoundEngine.playSuccessTing();
-        set((s) => ({
-          festivalState: res.nextState,
-          ladderPoints: s.ladderPoints + 4,
-          ambienceScore: computeLiveAmbience({
-            ...extractGameState(s),
+        set((s) => {
+          const newMemIds = pickNextFestivalMemoryIds(festId, s.memoriesUnlocked, 1);
+          const newMemObjs = newMemIds
+            .map((id) => MEMORIES_BY_ID[id])
+            .filter((m): m is NonNullable<typeof m> => Boolean(m));
+          return {
             festivalState: res.nextState,
-          }).score,
-        }));
+            ladderPoints: s.ladderPoints + 4,
+            xp: applyXpAward(s.xp, s.level, s.skillPoints, 6).nextXp,
+            memoriesUnlocked:
+              newMemIds.length > 0 ? [...s.memoriesUnlocked, ...newMemIds] : s.memoriesUnlocked,
+            newMemoriesTonight:
+              newMemObjs.length > 0
+                ? [...s.newMemoriesTonight, ...newMemObjs]
+                : s.newMemoriesTonight,
+            activeMemoryToast: newMemObjs[0] ?? s.activeMemoryToast,
+            ambienceScore: computeLiveAmbience({
+              ...extractGameState(s),
+              festivalState: res.nextState,
+              memoriesUnlocked:
+                newMemIds.length > 0 ? [...s.memoriesUnlocked, ...newMemIds] : s.memoriesUnlocked,
+            }).score,
+          };
+        });
         saveStateToLocalStorage(extractGameState(get()));
         get().pushFeedback(
           `Gotong royong +${res.pointsAdded} poin (${res.nextState.communityBoardProgress}/${res.nextState.communityBoardTarget})!`,
@@ -10193,23 +10241,57 @@ export const useGameStore = create<GameStore>()(
         const state = get();
         const outcome = finishFestivalAndBuildOutcome(state.festivalState, state.day);
         if (!outcome) return false;
+        const spec = FESTIVALS_BY_ID[outcome.festivalId];
         SoundEngine.playSuccessTing();
-        set((s) => ({
-          festivalState: outcome.nextState,
-          storyFlags: {
-            ...s.storyFlags,
-            [STORY_FLAGS.FESTIVAL_FIRST_HELD]: true,
-          },
-          ladderPoints: s.ladderPoints + 12,
-          ambienceScore: computeLiveAmbience({
-            ...extractGameState(s),
+        set((s) => {
+          const remainingMems = pickNextFestivalMemoryIds(
+            outcome.festivalId,
+            s.memoriesUnlocked,
+            5
+          );
+          const nextMemIds =
+            remainingMems.length > 0
+              ? [...s.memoriesUnlocked, ...remainingMems]
+              : s.memoriesUnlocked;
+          const nextDecor = s.ownedDecor.includes(outcome.unlockedDecorId)
+            ? s.ownedDecor
+            : [...s.ownedDecor, outcome.unlockedDecorId];
+          const trackId = outcome.unlockedTapeTrackId as MusicTrackId;
+          const nextTracks = s.unlockedTracks.includes(trackId)
+            ? s.unlockedTracks
+            : [...s.unlockedTracks, trackId];
+          const nextOwnedFurn =
+            spec?.rewardFurnitureId && !s.layout.ownedFurnitureIds.includes(spec.rewardFurnitureId)
+              ? [...s.layout.ownedFurnitureIds, spec.rewardFurnitureId]
+              : s.layout.ownedFurnitureIds;
+          const firstUnlockedMem = remainingMems[0] ? MEMORIES_BY_ID[remainingMems[0]] : undefined;
+          return {
             festivalState: outcome.nextState,
-          }).score,
-        }));
+            storyFlags: {
+              ...s.storyFlags,
+              [STORY_FLAGS.FESTIVAL_FIRST_HELD]: true,
+            },
+            ownedDecor: nextDecor,
+            unlockedTracks: nextTracks,
+            layout: {
+              ...s.layout,
+              ownedFurnitureIds: nextOwnedFurn,
+            },
+            memoriesUnlocked: nextMemIds,
+            activeMemoryToast: firstUnlockedMem ?? s.activeMemoryToast,
+            ladderPoints: s.ladderPoints + 12,
+            ambienceScore: computeLiveAmbience({
+              ...extractGameState(s),
+              festivalState: outcome.nextState,
+              ownedDecor: nextDecor,
+              memoriesUnlocked: nextMemIds,
+            }).score,
+          };
+        });
         get().refreshAchievements();
         saveStateToLocalStorage(extractGameState(get()));
         get().pushFeedback(
-          `${outcome.festivalName} selesai (${outcome.boardPercent}%)! Tugu Lampu Gang kini Tahap ${outcome.landmarkStageAfter}/6.`,
+          `${outcome.festivalName} selesai (${outcome.boardPercent}%)! Tugu Lampu Gang kini Tahap ${outcome.landmarkStageAfter}/6 & hadiah terbuka.`,
           'success'
         );
         return true;

@@ -4,7 +4,7 @@ import { MidnightSolderIcon } from '../common/MidnightSolderLogo';
 import { DEFAULT_SETTINGS, DIFFICULTY_PRESETS, UI_LAYOUT_BALANCE } from '../../data/balance';
 import { UI_DENSITY_PROFILES } from '../../ui/tokens';
 import { Badge, Button, Slider } from '../../ui/kit';
-import { MUSIC_CASSETTES } from '../../data/musicTracks';
+import { ALL_MUSIC_CASSETTES } from '../../data/musicTracks';
 import { evaluateAdaptiveDifficulty } from '../../engine/AdaptiveEngine';
 import { getGhostStorageStats } from '../../engine/GhostStorage';
 import { listBackupSlots } from '../../engine/SaveManager';
@@ -819,7 +819,7 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
                   )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {MUSIC_CASSETTES.map((cassette) => {
+                  {ALL_MUSIC_CASSETTES.map((cassette) => {
                     const isUnlocked = unlockedTracks.includes(cassette.id);
                     const isSelected = selectedTrack === cassette.id;
                     const canSwitch = isUnlocked && ownedUpgrades.includes('pemutar_lofi');

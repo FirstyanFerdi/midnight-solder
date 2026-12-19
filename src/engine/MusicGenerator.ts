@@ -84,7 +84,8 @@ export function generateProgression(
     isStorm ||
     trackId === 'neon_basah' ||
     trackId === 'jam_3_pagi' ||
-    trackId === 'jam_2_pagi'
+    trackId === 'jam_2_pagi' ||
+    trackId === 'fest_panen_hujan'
       ? MINOR_PROGRESSIONS
       : MAJOR_PROGRESSIONS;
   const chosenTemplate = templatePool[Math.floor(rng() * templatePool.length) % templatePool.length];
