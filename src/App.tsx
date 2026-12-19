@@ -9,6 +9,10 @@ import { ContextualHintBanner } from './components/hud/ContextualHintBanner';
 import { MemoryUnlockToast } from './components/hud/MemoryUnlockToast';
 import { TopBarHUD } from './components/hud/TopBarHUD';
 import { AppShell } from './ui/AppShell';
+import { QuickJumpPalette } from './ui/QuickJumpPalette';
+import { ShortcutHelpModal } from './ui/ShortcutHelpModal';
+import { ToastQueueView } from './ui/ToastQueueView';
+import type { ToastQueueEntry } from './ui/kit';
 import { TutorialOverlay } from './components/hud/TutorialOverlay';
 import { DIFFICULTY_PRESETS } from './data/balance';
 import { classifyAmbienceTier } from './engine/AmbienceEngine';
@@ -283,12 +287,32 @@ export function App() {
   const [rivalMatchOpen, setRivalMatchOpen] = useState(false);
   const [photoModeOpen, setPhotoModeOpen] = useState(false);
   const [exhibitionOpen, setExhibitionOpen] = useState(false);
+  const [quickJumpOpen, setQuickJumpOpen] = useState(false);
+  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
 
   const openBookTab = (
     targetTab: import('./components/shop/TechnicianBookModal').TechnicianBookTab
   ) => {
     setBookTab(targetTab);
     setBookOpen(true);
+  };
+
+  const handleQuickJumpSelect = (destId: string) => {
+    const curHist = settings.quickJumpHistory ?? [];
+    const nextHist = [destId, ...curHist.filter((d) => d !== destId)].slice(0, 8);
+    updateSettings({ quickJumpHistory: nextHist });
+    if (destId.startsWith('BOOK:')) {
+      const targetTab = destId.slice(5) as import('./components/shop/TechnicianBookModal').TechnicianBookTab;
+      setBookTab(targetTab);
+      setBookOpen(true);
+      return;
+    }
+    if (destId === 'ACTION:SETTINGS') setSettingsOpen(true);
+    else if (destId === 'ACTION:PRACTICE') setPracticeOpen(true);
+    else if (destId === 'ACTION:SPEC') setSpecOpen(true);
+    else if (destId === 'ACTION:DECOR') setDecorOpen(true);
+    else if (destId === 'ACTION:AMBIENCE') setAmbienceOpen(true);
+    else if (destId === 'ACTION:SHORTCUTS') setShortcutHelpOpen(true);
   };
   const [safeModePrompt, setSafeModePrompt] = useState<{
     errorText: string;
@@ -451,6 +475,20 @@ export function App() {
         e.target instanceof HTMLSelectElement ||
         (e.target instanceof HTMLElement && e.target.dataset.keybindCapture === '1')
       ) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          setQuickJumpOpen((prev) => !prev);
+        }
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickJumpOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault();
+        setShortcutHelpOpen((prev) => !prev);
         return;
       }
       const hasOpenDialog =
@@ -521,15 +559,6 @@ export function App() {
     const t = window.setTimeout(() => clearFeedback(), 3000);
     return () => window.clearTimeout(t);
   }, [feedback, clearFeedback]);
-
-  const toastToneClass =
-    feedback?.tone === 'success'
-      ? 'bg-[#1E5631] border-[#4EF0D0] text-[#4EF0D0]'
-      : feedback?.tone === 'warn'
-        ? 'bg-[#3D2E15] border-[#F5A623] text-[#F5A623]'
-        : feedback?.tone === 'error'
-          ? 'bg-[#3E1B18] border-[#E05A47] text-[#E05A47]'
-          : 'bg-[#161B2C] border-[#4EF0D0]/60 text-[#EAE4D3]';
 
   if (uiGalleryMode) {
     const exitUiGallery = () => {
@@ -645,6 +674,8 @@ export function App() {
             onOpenRival={() => setRivalMatchOpen(true)}
             onOpenPhotoMode={() => setPhotoModeOpen(true)}
             onOpenExhibition={() => setExhibitionOpen(true)}
+            onOpenQuickJump={() => setQuickJumpOpen(true)}
+            onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
           />
         ) : undefined
       }
@@ -658,35 +689,45 @@ export function App() {
           </div>
         ) : undefined
       }
-      toastLayer={
-        <>
-          {feedback && (
-            <div className="pointer-events-auto w-full flex justify-end">
-              <div
-                className={`px-4 py-2.5 rounded-lg border text-xs font-mono shadow-xl animate-pop-in ${toastToneClass}`}
-              >
-                {feedback.message}
-              </div>
-            </div>
-          )}
+      toastLayer={(() => {
+        const queuedFeedback: ToastQueueEntry[] = feedback
+          ? [
+              {
+                id: `fb_${feedback.id}`,
+                message: feedback.message,
+                tone:
+                  feedback.tone === 'error'
+                    ? 'danger'
+                    : feedback.tone === 'warn'
+                      ? 'warning'
+                      : feedback.tone === 'success'
+                        ? 'success'
+                        : 'info',
+              },
+            ]
+          : [];
+        return (
+          <>
+            <ToastQueueView items={queuedFeedback} onDismiss={clearFeedback} />
 
-          <MemoryUnlockToast
-            fragment={activeMemoryToast}
-            day={day}
-            reduceMotion={settings.reduceMotion}
-            onDismiss={dismissMemoryToast}
-            onOpenAlbum={() => openBookTab('MEMORIES')}
-          />
+            <MemoryUnlockToast
+              fragment={activeMemoryToast}
+              day={day}
+              reduceMotion={settings.reduceMotion}
+              onDismiss={dismissMemoryToast}
+              onOpenAlbum={() => openBookTab('MEMORIES')}
+            />
 
-          <AchievementToast
-            achievement={activeAchievementToast}
-            reduceMotion={settings.reduceMotion}
-            onDismiss={dismissAchievementToast}
-          />
+            <AchievementToast
+              achievement={activeAchievementToast}
+              reduceMotion={settings.reduceMotion}
+              onDismiss={dismissAchievementToast}
+            />
 
-          <LowFocusHintObserver />
-        </>
-      }
+            <LowFocusHintObserver />
+          </>
+        );
+      })()}
       modalLayer={
         <>
           {settingsOpen && (
@@ -720,8 +761,29 @@ export function App() {
                     setPracticeGhostTarget({ moduleType, variant, seedIndex: 0 });
                     setPracticeOpen(true);
                   }}
+                  onOpenQuickJump={() => setQuickJumpOpen(true)}
                 />
               </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {quickJumpOpen && (
+            <ViewErrorBoundary viewName="MODAL_QUICK_JUMP" onRecoverToMenu={() => setQuickJumpOpen(false)}>
+              <QuickJumpPalette
+                isOpen={quickJumpOpen}
+                recentIds={settings.quickJumpHistory ?? []}
+                onClose={() => setQuickJumpOpen(false)}
+                onSelect={handleQuickJumpSelect}
+              />
+            </ViewErrorBoundary>
+          )}
+          {shortcutHelpOpen && (
+            <ViewErrorBoundary viewName="MODAL_SHORTCUT_HELP" onRecoverToMenu={() => setShortcutHelpOpen(false)}>
+              <ShortcutHelpModal
+                isOpen={shortcutHelpOpen}
+                phase={phase}
+                keyBindings={keyBindings}
+                onClose={() => setShortcutHelpOpen(false)}
+              />
             </ViewErrorBoundary>
           )}
           {specOpen && (

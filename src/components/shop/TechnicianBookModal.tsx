@@ -153,13 +153,20 @@ export interface TechnicianBookModalProps {
   initialTab?: TechnicianBookTab;
   onClose: () => void;
   onLaunchGhostChallenge?: (moduleType: MiniGameType, variant: string) => void;
+  onOpenQuickJump?: () => void;
 }
+
+const DEFAULT_BOOK_CATEGORY_FOR_TAB = (tabId: TechnicianBookTab): Exclude<TechnicianBookCategory, 'ALL'> => {
+  const found = BOOK_TABS.find((t) => t.id === tabId);
+  return found?.category ?? 'TARGET';
+};
 
 export function TechnicianBookModal({
   isOpen,
   initialTab = 'MAIN',
   onClose,
   onLaunchGhostChallenge,
+  onOpenQuickJump,
 }: TechnicianBookModalProps) {
   const day = useGameStore((s) => s.day);
   const level = useGameStore((s) => s.level);
@@ -225,8 +232,17 @@ export function TechnicianBookModal({
   const updateSettings = useGameStore((s) => s.updateSettings);
 
   const [tab, setTab] = useState<TechnicianBookTab>(initialTab);
-  const [categoryFilter, setCategoryFilter] = useState<TechnicianBookCategory>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<TechnicianBookCategory>(() =>
+    DEFAULT_BOOK_CATEGORY_FOR_TAB(initialTab)
+  );
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setTab(initialTab);
+      setCategoryFilter(DEFAULT_BOOK_CATEGORY_FOR_TAB(initialTab));
+    }
+  }, [initialTab, isOpen]);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(isOpen, modalRef, onClose);
@@ -358,9 +374,22 @@ export function TechnicianBookModal({
   if (!isOpen) return null;
 
   const qLower = searchQuery.trim().toLowerCase();
-  const visibleTabs = BOOK_TABS.filter(
-    (t) => categoryFilter === 'ALL' || t.category === categoryFilter
+  const qBookLower = searchQuery.trim().toLowerCase();
+  const visibleTabs = BOOK_TABS.filter((t) =>
+    qBookLower.length > 0
+      ? t.label.toLowerCase().includes(qBookLower) || t.id.toLowerCase().includes(qBookLower)
+      : categoryFilter === 'ALL' || t.category === categoryFilter
   );
+
+  const selectBookCategory = (cat: TechnicianBookCategory) => {
+    setCategoryFilter(cat);
+    if (cat !== 'ALL') {
+      const firstInCat = BOOK_TABS.find((t) => t.category === cat);
+      if (firstInCat && !BOOK_TABS.some((t) => t.id === tab && t.category === cat)) {
+        setTab(firstInCat.id);
+      }
+    }
+  };
 
   const activeTabMeta = BOOK_TABS.find((t) => t.id === tab);
   const isCurrentTabLocked =
@@ -382,21 +411,33 @@ export function TechnicianBookModal({
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[#EAE4D3]/15 shrink-0">
           <div>
-            <h2 className="text-lg font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
+            <h2 className="ms-text-title font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
               <BookOpen className="w-5 h-5 text-[#4EF0D0]" aria-hidden="true" />
               <span>{ID_STRINGS.technicianBook.title}</span>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#161B2C] border border-[#F5A623]/35 text-[#F5A623]">
+              <span className="ms-badge ms-tone-warning">
                 {ladderInfo.current.title} · {ladderPoints} Poin
               </span>
             </h2>
-            <p className="text-xs text-[#EAE4D3]/70">
+            <p className="ms-text-caption text-[#EAE4D3]/80">
               {ID_STRINGS.technicianBook.subtitle}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenQuickJump && (
+              <button
+                type="button"
+                onClick={onOpenQuickJump}
+                className="ms-btn ms-btn-secondary ms-text-caption font-mono"
+                title={ID_STRINGS.uiShell.quickJumpTrigger}
+              >
+                <Search className="w-4 h-4 ms-text-cyan" aria-hidden="true" />
+                <span>Lompat Cepat</span>
+                <kbd className="ms-kbd">Ctrl+K</kbd>
+              </button>
+            )}
             <div className="relative">
               <Search
-                className="w-3.5 h-3.5 text-[#4EF0D0]/75 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#4EF0D0]/75 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -405,14 +446,14 @@ export function TechnicianBookModal({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={ID_STRINGS.technicianBook.searchPlaceholder}
                 aria-label="Cari di Buku Teknisi"
-                className="pl-8 pr-3 py-1.5 min-h-[34px] w-48 sm:w-56 rounded-lg bg-[#161B2C] border border-[#EAE4D3]/20 focus:border-[#4EF0D0] focus:outline-none text-xs text-[#EAE4D3]"
+                className="pl-9 pr-3 py-1.5 min-h-[36px] w-48 sm:w-56 rounded-lg bg-[#161B2C] border border-[#EAE4D3]/20 focus:border-[#4EF0D0] focus:outline-none ms-text-caption text-[#EAE4D3]"
               />
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Tutup Buku Teknisi"
-              className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded border border-[#EAE4D3]/25 hover:border-[#4EF0D0] text-[#EAE4D3]"
+              className="ms-btn ms-btn-ghost"
             >
               <X className="w-4 h-4" />
             </button>
@@ -421,9 +462,9 @@ export function TechnicianBookModal({
 
         {/* Rekomendasi Netral (opsional, tidak menekan) */}
         {settings.showNeutralRecommendation !== false && (
-          <div className="px-5 py-2 bg-[#141C2E] border-b border-[#EAE4D3]/10 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-            <div className="flex items-center gap-2 text-[#EAE4D3]/85">
-              <Sparkles className="w-3.5 h-3.5 text-[#4EF0D0] shrink-0" aria-hidden="true" />
+          <div className="px-5 py-2 bg-[#141C2E] border-b border-[#EAE4D3]/10 flex flex-wrap items-center justify-between gap-2 ms-text-caption shrink-0">
+            <div className="flex items-center gap-2 text-[#EAE4D3]/90">
+              <Sparkles className="w-4 h-4 text-[#4EF0D0] shrink-0" aria-hidden="true" />
               <span>
                 <strong className="text-[#4EF0D0] font-mono">
                   {ID_STRINGS.technicianBook.recommendationLabel}
@@ -434,33 +475,31 @@ export function TechnicianBookModal({
             <button
               type="button"
               onClick={() => updateSettings({ showNeutralRecommendation: false })}
-              className="text-[10px] font-mono text-[#EAE4D3]/45 hover:text-[#EAE4D3]/80"
+              className="ms-btn ms-btn-ghost ms-text-caption font-mono"
             >
               Sembunyikan
             </button>
           </div>
         )}
 
-        {/* Filter Kategori + Tab Bar */}
+        {/* Navigasi 2 Tingkat: Tingkat 1 Bab Induk -> Tingkat 2 Sub-Tab */}
         <div className="px-5 pt-2.5 pb-2 bg-[#161B2C] border-b border-[#EAE4D3]/10 space-y-2 shrink-0">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+          <div className="flex flex-wrap items-center gap-1.5 ms-text-caption font-mono">
             {(
               [
-                ['ALL', 'Semua Bab'],
-                ['TARGET', 'Target & Tangga'],
-                ['PEOPLE', 'Orang & Gang'],
+                ['TARGET', 'Ringkas & Target'],
+                ['PEOPLE', 'Warga & Gang'],
                 ['COLLECTION', 'Koleksi & Karya'],
-                ['MODES', 'Rekor & Mode'],
+                ['MODES', 'Ujian, Mode & Rekor'],
+                ['ALL', 'Semua Bab'],
               ] as [TechnicianBookCategory, string][]
             ).map(([cat, lbl]) => (
               <button
                 key={cat}
                 type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={`px-2.5 py-0.5 rounded-full border transition-colors ${
-                  categoryFilter === cat
-                    ? 'bg-[#F5A623]/20 border-[#F5A623] text-[#F5A623] font-bold'
-                    : 'bg-[#0F1423] border-[#EAE4D3]/15 text-[#EAE4D3]/65 hover:text-[#EAE4D3]'
+                onClick={() => selectBookCategory(cat)}
+                className={`ms-btn ms-text-caption font-mono ${
+                  categoryFilter === cat ? 'ms-btn-primary' : 'ms-btn-ghost'
                 }`}
               >
                 {lbl}
@@ -486,13 +525,16 @@ export function TechnicianBookModal({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setTab(t.id)}
-                  className={`min-h-[30px] px-2.5 py-1 rounded text-xs font-mono border inline-flex items-center gap-1.5 transition-colors ${
-                    active
-                      ? 'bg-[#4EF0D0] text-[#0F1423] border-[#4EF0D0] font-bold'
-                      : isLocked
-                        ? 'bg-[#0B0F1A] text-[#EAE4D3]/45 border-[#EAE4D3]/10 hover:border-[#EAE4D3]/25'
-                        : 'bg-[#0F1423] text-[#EAE4D3]/80 border-[#EAE4D3]/20 hover:border-[#4EF0D0]/60'
+                  onClick={() => {
+                    setTab(t.id);
+                    const nextRec = [
+                      `BOOK:${t.id}`,
+                      ...(settings.recentDestinations ?? []).filter((d) => d !== `BOOK:${t.id}`),
+                    ].slice(0, 3);
+                    updateSettings({ recentDestinations: nextRec });
+                  }}
+                  className={`ms-btn ms-text-caption font-mono ${
+                    active ? 'ms-tone-success' : isLocked ? 'ms-tone-disabled' : 'ms-btn-ghost'
                   }`}
                 >
                   {isLocked ? (

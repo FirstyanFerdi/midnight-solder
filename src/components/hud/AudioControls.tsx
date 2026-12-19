@@ -1,7 +1,9 @@
 import { ChangeEvent, useRef, useState } from 'react';
 import { Accessibility, Disc3, Download, HardDrive, Info, Lock, Play, RotateCcw, Search, Sliders, Sparkles, Upload, Volume2, X } from 'lucide-react';
 import { MidnightSolderIcon } from '../common/MidnightSolderLogo';
-import { DIFFICULTY_PRESETS } from '../../data/balance';
+import { DEFAULT_SETTINGS, DIFFICULTY_PRESETS, UI_LAYOUT_BALANCE } from '../../data/balance';
+import { UI_DENSITY_PROFILES } from '../../ui/tokens';
+import { Badge, Button, Slider } from '../../ui/kit';
 import { MUSIC_CASSETTES } from '../../data/musicTracks';
 import { evaluateAdaptiveDifficulty } from '../../engine/AdaptiveEngine';
 import { getGhostStorageStats } from '../../engine/GhostStorage';
@@ -9,7 +11,7 @@ import { listBackupSlots } from '../../engine/SaveManager';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { ID_STRINGS } from '../../i18n/id';
 import { useGameStore } from '../../store/useGameStore';
-import { ColorBlindMode, DifficultyPreset, GraphicsQuality } from '../../types/game';
+import { ColorBlindMode, DifficultyPreset, GraphicsQuality, UiDensityMode } from '../../types/game';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
 interface AudioControlsProps {
@@ -214,8 +216,98 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
         </div>
 
         <div className="mt-4 space-y-4 overflow-y-auto pr-1 flex-1">
-          {sectionVisible('GAMEPLAY', 'zen mode kualitas grafis film grain fitur bertahap tampilkan semua rekomendasi buku teknisi tanpa unsur supranatural jam hantu siang keliling gang ujian ramah assist') && (
+          {sectionVisible('GAMEPLAY', 'zen mode kualitas grafis film grain fitur bertahap tampilkan semua rekomendasi buku teknisi tanpa unsur supranatural jam hantu siang keliling gang ujian ramah assist kepadatan skala ui') && (
             <>
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <span className="ms-text-caption font-mono ms-text-secondary">
+                  Preferensi Alur &amp; Tata Letak
+                </span>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    updateSettings({
+                      zenMode: DEFAULT_SETTINGS.zenMode,
+                      qualityLevel: DEFAULT_SETTINGS.qualityLevel,
+                      filmGrain: DEFAULT_SETTINGS.filmGrain,
+                      gameSpeed: DEFAULT_SETTINGS.gameSpeed,
+                      skipAnimations: DEFAULT_SETTINGS.skipAnimations,
+                      autoCompleteEnabled: DEFAULT_SETTINGS.autoCompleteEnabled,
+                      showAllFeatures: DEFAULT_SETTINGS.showAllFeatures,
+                      compactInspection: DEFAULT_SETTINGS.compactInspection,
+                      showNeutralRecommendation: DEFAULT_SETTINGS.showNeutralRecommendation,
+                      rivalryEnabled: DEFAULT_SETTINGS.rivalryEnabled,
+                      showDaytime: DEFAULT_SETTINGS.showDaytime,
+                      noSupernatural: DEFAULT_SETTINGS.noSupernatural,
+                      examFriendlyMode: DEFAULT_SETTINGS.examFriendlyMode,
+                      uiDensity: DEFAULT_SETTINGS.uiDensity,
+                      uiScale: DEFAULT_SETTINGS.uiScale,
+                    });
+                    setImportMessage({ text: 'Kategori Gameplay dikembalikan ke default.', ok: true });
+                  }}
+                >
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                  <span>Kembalikan Default</span>
+                </Button>
+              </div>
+
+              {/* Kepadatan Tata Letak, Skala UI & Pratinjau Langsung */}
+              <div className="rounded-lg border border-[#F5A623]/35 bg-[#12192B] p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="ms-text-caption font-mono uppercase tracking-wider text-[#F5A623]">
+                    Tata Letak, Kepadatan &amp; Skala UI
+                  </div>
+                  <Badge tone="info">
+                    Target {UI_DENSITY_PROFILES[settings.uiDensity ?? 'STANDAR'].minTargetPx}px
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {(['NYAMAN', 'STANDAR', 'RINGKAS'] as UiDensityMode[]).map((dMode) => {
+                    const active = (settings.uiDensity ?? 'STANDAR') === dMode;
+                    return (
+                      <button
+                        key={dMode}
+                        type="button"
+                        onClick={() => updateSettings({ uiDensity: dMode })}
+                        className={`ms-btn ms-text-caption font-mono ${
+                          active ? 'ms-btn-primary' : 'ms-btn-ghost'
+                        }`}
+                      >
+                        {ID_STRINGS.uiShell.densityOptions[dMode]} ({UI_DENSITY_PROFILES[dMode].minTargetPx}px)
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Slider
+                  label={ID_STRINGS.uiShell.uiScaleLabel}
+                  value={settings.uiScale ?? 1}
+                  min={UI_LAYOUT_BALANCE.minUiScale}
+                  max={UI_LAYOUT_BALANCE.maxUiScale}
+                  step={0.05}
+                  valueDisplay={`${Math.round((settings.uiScale ?? 1) * 100)}%`}
+                  onChange={(val) => updateSettings({ uiScale: val })}
+                />
+
+                <div
+                  data-testid="settings-live-preview"
+                  className="ms-panel ms-9slice-inset flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="ms-text-body font-bold ms-text-cream">
+                      Pratinjau Langsung Panel &amp; Tombol
+                    </div>
+                    <div className="ms-text-caption ms-text-secondary">
+                      Kepadatan {ID_STRINGS.uiShell.densityOptions[settings.uiDensity ?? 'STANDAR']} · Skala{' '}
+                      {Math.round((settings.uiScale ?? 1) * 100)}%
+                    </div>
+                  </div>
+                  <span className="ms-btn ms-btn-secondary pointer-events-none ms-text-caption">
+                    Contoh Tombol
+                  </span>
+                </div>
+              </div>
+
               <div className="rounded-lg border border-[#4EF0D0]/30 bg-[#12192B] p-3 space-y-2.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
                   Kualitas Hidup &amp; Kontrol Veteran
@@ -602,6 +694,27 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
 
           {sectionVisible('AUDIO', 'audio suara volume musik ambience sfx mono jingle logo kaset lo-fi') && (
             <>
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <span className="ms-text-caption font-mono ms-text-secondary">
+                  Pengaturan Suara &amp; Musik
+                </span>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    updateSettings({
+                      volumeMusic: DEFAULT_SETTINGS.volumeMusic,
+                      volumeAmbience: DEFAULT_SETTINGS.volumeAmbience,
+                      volumeSfx: DEFAULT_SETTINGS.volumeSfx,
+                      monoAudio: DEFAULT_SETTINGS.monoAudio,
+                      logoJingleEnabled: DEFAULT_SETTINGS.logoJingleEnabled,
+                    });
+                    setImportMessage({ text: 'Kategori Audio dikembalikan ke default.', ok: true });
+                  }}
+                >
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                  <span>Kembalikan Default</span>
+                </Button>
+              </div>
               <div className="border-t border-[#EAE4D3]/15 pt-3 space-y-2.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0]">
                   {ID_STRINGS.settings.audioTitle}
@@ -873,6 +986,32 @@ export function AudioControls({ isOpen, onClose }: AudioControlsProps) {
 
           {sectionVisible('ACCESSIBILITY', 'aksesibilitas preset rendah gerak kontras tinggi keyboard saja fokus santai reduce motion toggle assist snap caption font dialog skala warna protan tritan tutorial tombol') && (
             <>
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <span className="ms-text-caption font-mono ms-text-secondary">
+                  Preset &amp; Preferensi Aksesibilitas
+                </span>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    updateSettings({
+                      reduceMotion: DEFAULT_SETTINGS.reduceMotion,
+                      highContrast: DEFAULT_SETTINGS.highContrast,
+                      toggleHoldMode: DEFAULT_SETTINGS.toggleHoldMode,
+                      assistMode: DEFAULT_SETTINGS.assistMode,
+                      snapRouting: DEFAULT_SETTINGS.snapRouting,
+                      colorMode: DEFAULT_SETTINGS.colorMode,
+                      fontMode: DEFAULT_SETTINGS.fontMode,
+                      dialogScale: DEFAULT_SETTINGS.dialogScale,
+                      captionsEnabled: DEFAULT_SETTINGS.captionsEnabled,
+                      hintsEnabled: DEFAULT_SETTINGS.hintsEnabled,
+                    });
+                    setImportMessage({ text: 'Kategori Aksesibilitas dikembalikan ke default.', ok: true });
+                  }}
+                >
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                  <span>Kembalikan Default</span>
+                </Button>
+              </div>
               {/* 4 Preset Aksesibilitas 1-Klik */}
               <div className="rounded-xl border border-[#4EF0D0]/35 bg-[#161B2C] p-3 space-y-2">
                 <div className="text-xs font-mono uppercase tracking-wider text-[#4EF0D0] inline-flex items-center gap-1.5">

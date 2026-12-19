@@ -332,8 +332,8 @@ export function LedgerModal() {
           <div className="space-y-3">
             {dailyStats.bestRepair ? (
               <div className="rounded-lg bg-[#0F1423] border border-[#F5A623]/40 p-3.5 space-y-1">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-[#F5A623] inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <div className="ms-text-caption font-mono uppercase tracking-wider text-[#F5A623] inline-flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />
                   <span>Highlight Malam · Q {dailyStats.bestRepair.qualityScore}</span>
                 </div>
                 <div className="text-sm font-bold text-[#EAE4D3]">
@@ -351,15 +351,15 @@ export function LedgerModal() {
 
             {newMemoriesTonight.length > 0 && (
               <div className="rounded-lg bg-[#1E5631]/40 border border-[#4EF0D0]/50 p-3 space-y-1">
-                <div className="text-[11px] font-mono text-[#4EF0D0] inline-flex items-center gap-1.5 font-bold">
-                  <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                <div className="ms-text-caption font-mono text-[#4EF0D0] inline-flex items-center gap-1.5 font-bold">
+                  <Camera className="w-4 h-4" aria-hidden="true" />
                   <span>Kenangan Baru ({newMemoriesTonight.length})</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {newMemoriesTonight.map((m) => (
                     <span
                       key={m.id}
-                      className="px-2 py-0.5 rounded bg-[#0F1423] border border-[#4EF0D0]/30 text-[11px] font-mono text-[#EAE4D3]"
+                      className="px-2 py-0.5 rounded bg-[#0F1423] border border-[#4EF0D0]/30 ms-text-caption font-mono text-[#EAE4D3]"
                     >
                       {m.title}
                     </span>
@@ -369,7 +369,7 @@ export function LedgerModal() {
             )}
 
             <div className="rounded-lg bg-[#0F1423] border border-[#EAE4D3]/15 p-3.5 space-y-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[#4EF0D0]">
+              <div className="ms-text-caption font-mono uppercase tracking-wider text-[#4EF0D0]">
                 Progres Terdekat
               </div>
               {closestTargets.map((t) => (
@@ -385,11 +385,11 @@ export function LedgerModal() {
               ))}
             </div>
 
-            <div className="rounded-lg bg-[#0F1423] border border-[#EAE4D3]/15 p-3 text-xs font-mono space-y-1.5">
-              <div className="text-[11px] uppercase tracking-wider text-[#F5A623] font-bold">
+            <div className="rounded-lg bg-[#0F1423] border border-[#EAE4D3]/15 p-3 ms-text-caption font-mono space-y-1.5">
+              <div className="ms-text-caption uppercase tracking-wider text-[#F5A623] font-bold">
                 Aktivitas Bengkel &amp; Kehidupan Gang
               </div>
-              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-[#EAE4D3]/85">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 ms-text-caption text-[#EAE4D3]/90">
                 <span>Wawancara tepat: {guessStats.correctGuesses}</span>
                 <span>Rakitan total: {featureTelemetry.craftedCount} (Terjual: {featureTelemetry.craftSoldCount})</span>
                 <span>Kejadian malam: {nightEventsShownTonight}</span>
@@ -449,8 +449,8 @@ export function LedgerModal() {
               </div>
             </div>
 
-            <div className="rounded-lg bg-[#F5D67B] text-[#1D1B16] p-3 border-l-4 border-[#B88218] text-xs leading-snug">
-              <span className="font-bold font-mono uppercase text-[10px] block text-[#8F5319]">
+            <div className="rounded-lg bg-[#F5D67B] text-[#1D1B16] p-3 border-l-4 border-[#B88218] ms-text-caption leading-snug">
+              <span className="font-bold font-mono uppercase ms-text-caption block text-[#8F5319]">
                 Teaser Besok
               </span>
               {tomorrowTeaser}

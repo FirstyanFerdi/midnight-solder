@@ -33,6 +33,10 @@ import {
   resolveHudPins,
   toggleHudPin,
 } from '../src/ui/hudPins';
+import { QUICK_JUMP_CATALOG, QuickJumpPalette } from '../src/ui/QuickJumpPalette';
+import { ShortcutHelpModal } from '../src/ui/ShortcutHelpModal';
+import { ToastQueueView } from '../src/ui/ToastQueueView';
+import { DEFAULT_KEYBINDINGS } from '../src/data/balance';
 import {
   ANIMATION_TOKENS,
   computeContrastRatio,
@@ -322,5 +326,54 @@ describe('Sistem Desain Token, AppShell & Kontrak UI (Fase 14)', () => {
     expect(shellSrc).toContain('useModalFocusTrap(');
     expect(shellSrc).toContain('role="dialog"');
     expect(shellSrc).not.toMatch(/text-\[(8|9|10|11)px\]/);
+  });
+
+  it('QuickJumpPalette (Ctrl+K), ShortcutHelpModal (?), & ToastQueueView merender bersih dan LedgerModal bebas mikro-teks', async () => {
+    expect(QUICK_JUMP_CATALOG.length).toBeGreaterThanOrEqual(20);
+    const qHtml = renderToStaticMarkup(
+      React.createElement(QuickJumpPalette, {
+        isOpen: true,
+        recentIds: ['BOOK:MEMORIES'],
+        onClose: () => {},
+        onSelect: () => {},
+      })
+    );
+    expect(qHtml).toContain('Album Kenangan Polaroid');
+    expect(qHtml).toContain('Baru dibuka');
+
+    const sHtml = renderToStaticMarkup(
+      React.createElement(ShortcutHelpModal, {
+        isOpen: true,
+        phase: 'NIGHT_SHIFT',
+        keyBindings: DEFAULT_KEYBINDINGS,
+        onClose: () => {},
+      })
+    );
+    expect(sHtml).toContain('Shift Malam (21:00–03:00)');
+    expect(sHtml).toContain('Ctrl');
+
+    const tHtml = renderToStaticMarkup(
+      React.createElement(ToastQueueView, {
+        items: [
+          { id: '1', message: 'A', tone: 'info' },
+          { id: '2', message: 'B', tone: 'success' },
+          { id: '3', message: 'C', tone: 'warning' },
+          { id: '4', message: 'D', tone: 'danger' },
+        ],
+        onDismiss: () => {},
+      })
+    );
+    expect(tHtml).not.toContain('>A<');
+    expect(tHtml).toContain('D');
+
+    const fsMod = (await import(/* @vite-ignore */ `node:${'fs'}`)) as NodeFsLike;
+    const pathMod = (await import(/* @vite-ignore */ `node:${'path'}`)) as NodePathLike;
+    const nodeProc = (globalThis as unknown as { process: { cwd(): string } }).process;
+    const root = nodeProc.cwd();
+    const ledgerSrc = fsMod.readFileSync(
+      pathMod.join(root, 'src', 'components', 'shop', 'LedgerModal.tsx'),
+      'utf8'
+    );
+    expect(ledgerSrc).not.toMatch(/text-\[(8|9|10|11)px\]/);
   });
 });
