@@ -8,6 +8,7 @@ import { AchievementToast } from './components/hud/AchievementToast';
 import { ContextualHintBanner } from './components/hud/ContextualHintBanner';
 import { MemoryUnlockToast } from './components/hud/MemoryUnlockToast';
 import { TopBarHUD } from './components/hud/TopBarHUD';
+import { AppShell } from './ui/AppShell';
 import { TutorialOverlay } from './components/hud/TutorialOverlay';
 import { DIFFICULTY_PRESETS } from './data/balance';
 import { classifyAmbienceTier } from './engine/AmbienceEngine';
@@ -577,36 +578,277 @@ export function App() {
         ? 'color-tritan'
         : '';
 
+  const shellRootClasses = [
+    settings.highContrast || settings.colorMode === 'HIGH_CONTRAST' ? 'high-contrast' : '',
+    colorModeClass,
+    settings.fontMode === 'SIMPLE' ? 'font-simple-ui' : '',
+    settings.reduceMotion ? 'reduce-motion' : '',
+    settings.skipAnimations ? 'skip-animations' : '',
+    feedback?.shake && !settings.reduceMotion && !settings.skipAnimations
+      ? 'animate-micro-shake'
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div
-      className={`h-screen w-full overflow-hidden flex flex-col bg-[#0F1423] text-[#EAE4D3] ${
-        settings.highContrast || settings.colorMode === 'HIGH_CONTRAST' ? 'high-contrast' : ''
-      } ${colorModeClass} ${settings.fontMode === 'SIMPLE' ? 'font-simple-ui' : ''} ${
-        settings.reduceMotion ? 'reduce-motion' : ''
-      } ${settings.skipAnimations ? 'skip-animations' : ''} ${
-        feedback?.shake && !settings.reduceMotion && !settings.skipAnimations
-          ? 'animate-micro-shake'
-          : ''
-      }`}
+    <AppShell
+      screenId={phase}
+      rootClassName={shellRootClasses}
+      constrainAspect16x9={phase !== 'TITLE'}
+      hud={
+        phase !== 'TITLE' && phase !== 'ENDING' ? (
+          <TopBarHUD
+            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenJournal={() => openBookTab('TARGETS')}
+            onOpenSpecialization={() => setSpecOpen(true)}
+            onOpenAlbum={() => openBookTab('MEMORIES')}
+            onOpenDecor={() => setDecorOpen(true)}
+            onOpenAchievements={() => openBookTab('ACHIEVEMENTS')}
+            onOpenPractice={() => setPracticeOpen(true)}
+            onOpenNeighborhood={() => openBookTab('GANG_MAP')}
+            onOpenTapeDeck={() => setTapeDeckOpen(true)}
+            onOpenAmbience={() => setAmbienceOpen(true)}
+            onOpenCases={() => setEvidenceBoardOpen(true)}
+            onOpenRival={() => setRivalMatchOpen(true)}
+            onOpenPhotoMode={() => setPhotoModeOpen(true)}
+            onOpenExhibition={() => setExhibitionOpen(true)}
+          />
+        ) : undefined
+      }
+      captionLayer={
+        settings.captionsEnabled && audioCaption ? (
+          <div
+            aria-live="polite"
+            className="px-3 py-1 rounded-full bg-[#080B14]/95 border border-[#4EF0D0]/60 text-xs font-mono text-[#4EF0D0] shadow-lg pointer-events-none"
+          >
+            {audioCaption}
+          </div>
+        ) : undefined
+      }
+      toastLayer={
+        <>
+          {feedback && (
+            <div className="pointer-events-auto w-full flex justify-end">
+              <div
+                className={`px-4 py-2.5 rounded-lg border text-xs font-mono shadow-xl animate-pop-in ${toastToneClass}`}
+              >
+                {feedback.message}
+              </div>
+            </div>
+          )}
+
+          <MemoryUnlockToast
+            fragment={activeMemoryToast}
+            day={day}
+            reduceMotion={settings.reduceMotion}
+            onDismiss={dismissMemoryToast}
+            onOpenAlbum={() => openBookTab('MEMORIES')}
+          />
+
+          <AchievementToast
+            achievement={activeAchievementToast}
+            reduceMotion={settings.reduceMotion}
+            onDismiss={dismissAchievementToast}
+          />
+
+          <LowFocusHintObserver />
+        </>
+      }
+      modalLayer={
+        <>
+          {settingsOpen && (
+            <ViewErrorBoundary viewName="MODAL_SETTINGS" onRecoverToMenu={() => setSettingsOpen(false)}>
+              <Suspense fallback={null}>
+                <AudioControls isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {(bookOpen || Boolean(lastScenarioOutcome)) && (
+            <ViewErrorBoundary
+              viewName="MODAL_TECHNICIAN_BOOK"
+              onRecoverToMenu={() => {
+                setBookOpen(false);
+                if (lastScenarioOutcome) {
+                  useGameStore.getState().dismissScenarioOutcome();
+                }
+              }}
+            >
+              <Suspense fallback={null}>
+                <TechnicianBookModal
+                  isOpen={bookOpen || Boolean(lastScenarioOutcome)}
+                  initialTab={lastScenarioOutcome ? 'OTHER_NIGHTS' : bookTab}
+                  onClose={() => {
+                    setBookOpen(false);
+                    if (lastScenarioOutcome) {
+                      useGameStore.getState().dismissScenarioOutcome();
+                    }
+                  }}
+                  onLaunchGhostChallenge={(moduleType, variant) => {
+                    setPracticeGhostTarget({ moduleType, variant, seedIndex: 0 });
+                    setPracticeOpen(true);
+                  }}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {specOpen && (
+            <ViewErrorBoundary viewName="MODAL_SPECIALIZATION" onRecoverToMenu={() => setSpecOpen(false)}>
+              <Suspense fallback={null}>
+                <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {decorOpen && (
+            <ViewErrorBoundary viewName="MODAL_DECOR" onRecoverToMenu={() => setDecorOpen(false)}>
+              <Suspense fallback={null}>
+                <DecorModal
+                  isOpen={decorOpen}
+                  onClose={() => setDecorOpen(false)}
+                  onOpenLayoutEditor={() => setLayoutOpen(true)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {layoutOpen && (
+            <ViewErrorBoundary viewName="MODAL_LAYOUT" onRecoverToMenu={() => setLayoutOpen(false)}>
+              <Suspense fallback={null}>
+                <LayoutEditorModal
+                  isOpen={layoutOpen}
+                  onClose={() => setLayoutOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {dailyShiftOpen && (
+            <ViewErrorBoundary
+              viewName="MODAL_DAILY_SHIFT"
+              onRecoverToMenu={() => setDailyShiftOpen(false)}
+            >
+              <Suspense fallback={null}>
+                <DailyShiftModal
+                  isOpen={dailyShiftOpen}
+                  onClose={() => setDailyShiftOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {practiceOpen && (
+            <ViewErrorBoundary
+              viewName="MODAL_PRACTICE_ROOM"
+              onRecoverToMenu={() => {
+                setPracticeOpen(false);
+                setPracticeGhostTarget(null);
+              }}
+            >
+              <Suspense fallback={null}>
+                <PracticeRoomModal
+                  isOpen={practiceOpen}
+                  initialGhostTarget={practiceGhostTarget}
+                  onClose={() => {
+                    setPracticeOpen(false);
+                    setPracticeGhostTarget(null);
+                  }}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {tapeDeckOpen && (
+            <ViewErrorBoundary viewName="MODAL_TAPE_DECK" onRecoverToMenu={() => setTapeDeckOpen(false)}>
+              <Suspense fallback={null}>
+                <TapeDeckModal
+                  isOpen={tapeDeckOpen}
+                  onClose={() => setTapeDeckOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {ambienceOpen && (
+            <ViewErrorBoundary viewName="MODAL_AMBIENCE" onRecoverToMenu={() => setAmbienceOpen(false)}>
+              <Suspense fallback={null}>
+                <AmbiencePanelModal
+                  isOpen={ambienceOpen}
+                  onClose={() => setAmbienceOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {evidenceBoardOpen && (
+            <ViewErrorBoundary
+              viewName="MODAL_EVIDENCE_BOARD"
+              onRecoverToMenu={() => setEvidenceBoardOpen(false)}
+            >
+              <Suspense fallback={null}>
+                <EvidenceBoardModal
+                  isOpen={evidenceBoardOpen}
+                  onClose={() => setEvidenceBoardOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {rivalMatchOpen && (
+            <ViewErrorBoundary
+              viewName="MODAL_RIVAL_MATCH"
+              onRecoverToMenu={() => setRivalMatchOpen(false)}
+            >
+              <Suspense fallback={null}>
+                <RivalMatchModal
+                  isOpen={rivalMatchOpen}
+                  onClose={() => setRivalMatchOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {photoModeOpen && (
+            <ViewErrorBoundary
+              viewName="MODAL_PHOTO_MODE"
+              onRecoverToMenu={() => setPhotoModeOpen(false)}
+            >
+              <Suspense fallback={null}>
+                <PhotoModeModal
+                  isOpen={photoModeOpen}
+                  onClose={() => setPhotoModeOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {exhibitionOpen && (
+            <ViewErrorBoundary
+              viewName="MODAL_EXHIBITION"
+              onRecoverToMenu={() => setExhibitionOpen(false)}
+            >
+              <Suspense fallback={null}>
+                <ExhibitionModal
+                  isOpen={exhibitionOpen}
+                  onClose={() => setExhibitionOpen(false)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {phase === 'NIGHT_SHIFT' && activeNightEventId && (
+            <ViewErrorBoundary viewName="MODAL_NIGHT_EVENT">
+              <Suspense fallback={null}>
+                <NightEventModal />
+              </Suspense>
+            </ViewErrorBoundary>
+          )}
+          {safeModePrompt && (
+            <ViewErrorBoundary viewName="MODAL_SAFE_MODE" onRecoverToMenu={() => setSafeModePrompt(null)}>
+              <SafeModeModal
+                isOpen={true}
+                errorText={safeModePrompt.errorText}
+                rawCorruptText={safeModePrompt.rawCorruptText}
+                backupSlots={safeModePrompt.backupSlots}
+                onRestoreBackup={(idx) => useGameStore.getState().restoreFromBackupSlot(idx)}
+                onImportJson={(txt) => useGameStore.getState().importSaveJson(txt)}
+                onStartFreshDefault={() => useGameStore.getState().startNewGame('NORMAL')}
+                onClose={() => setSafeModePrompt(null)}
+              />
+            </ViewErrorBoundary>
+          )}
+        </>
+      }
     >
-      {phase !== 'TITLE' && phase !== 'ENDING' && (
-        <TopBarHUD
-          onOpenSettings={() => setSettingsOpen(true)}
-          onOpenJournal={() => openBookTab('TARGETS')}
-          onOpenSpecialization={() => setSpecOpen(true)}
-          onOpenAlbum={() => openBookTab('MEMORIES')}
-          onOpenDecor={() => setDecorOpen(true)}
-          onOpenAchievements={() => openBookTab('ACHIEVEMENTS')}
-          onOpenPractice={() => setPracticeOpen(true)}
-          onOpenNeighborhood={() => openBookTab('GANG_MAP')}
-          onOpenTapeDeck={() => setTapeDeckOpen(true)}
-          onOpenAmbience={() => setAmbienceOpen(true)}
-          onOpenCases={() => setEvidenceBoardOpen(true)}
-          onOpenRival={() => setRivalMatchOpen(true)}
-          onOpenPhotoMode={() => setPhotoModeOpen(true)}
-          onOpenExhibition={() => setExhibitionOpen(true)}
-        />
-      )}
 
       {phase === 'TITLE' && (
         <ViewErrorBoundary viewName="TITLE">
@@ -890,236 +1132,8 @@ export function App() {
         {liveAnnouncement}
       </div>
 
-      {/* Keterangan Audio Visual opsional */}
-      {settings.captionsEnabled && audioCaption && (
-        <div
-          aria-live="polite"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3 py-1 rounded-full bg-[#080B14]/95 border border-[#4EF0D0]/60 text-xs font-mono text-[#4EF0D0] shadow-lg pointer-events-none"
-        >
-          {audioCaption}
-        </div>
-      )}
-
-      {/* Jalur Notifikasi Terpusat Sudut Kanan Atas agar tidak bertumpuk atau menutupi tombol bawah */}
-      <div className="fixed top-[72px] right-4 z-50 flex flex-col items-end gap-2.5 w-[min(22rem,calc(100vw-2rem))] pointer-events-none">
-        {feedback && (
-          <div className="pointer-events-auto w-full flex justify-end">
-            <div
-              className={`px-4 py-2.5 rounded-lg border text-xs font-mono shadow-xl animate-pop-in ${toastToneClass}`}
-            >
-              {feedback.message}
-            </div>
-          </div>
-        )}
-
-        <MemoryUnlockToast
-          fragment={activeMemoryToast}
-          day={day}
-          reduceMotion={settings.reduceMotion}
-          onDismiss={dismissMemoryToast}
-          onOpenAlbum={() => openBookTab('MEMORIES')}
-        />
-
-        <AchievementToast
-          achievement={activeAchievementToast}
-          reduceMotion={settings.reduceMotion}
-          onDismiss={dismissAchievementToast}
-        />
-
-        <LowFocusHintObserver />
-      </div>
       <NightShiftMusicSync galleryMode={galleryMode} />
-
-      {settingsOpen && (
-        <ViewErrorBoundary viewName="MODAL_SETTINGS" onRecoverToMenu={() => setSettingsOpen(false)}>
-          <Suspense fallback={null}>
-            <AudioControls isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {(bookOpen || Boolean(lastScenarioOutcome)) && (
-        <ViewErrorBoundary
-          viewName="MODAL_TECHNICIAN_BOOK"
-          onRecoverToMenu={() => {
-            setBookOpen(false);
-            if (lastScenarioOutcome) {
-              useGameStore.getState().dismissScenarioOutcome();
-            }
-          }}
-        >
-          <Suspense fallback={null}>
-            <TechnicianBookModal
-              isOpen={bookOpen || Boolean(lastScenarioOutcome)}
-              initialTab={lastScenarioOutcome ? 'OTHER_NIGHTS' : bookTab}
-              onClose={() => {
-                setBookOpen(false);
-                if (lastScenarioOutcome) {
-                  useGameStore.getState().dismissScenarioOutcome();
-                }
-              }}
-              onLaunchGhostChallenge={(moduleType, variant) => {
-                setPracticeGhostTarget({ moduleType, variant, seedIndex: 0 });
-                setPracticeOpen(true);
-              }}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {specOpen && (
-        <ViewErrorBoundary viewName="MODAL_SPECIALIZATION" onRecoverToMenu={() => setSpecOpen(false)}>
-          <Suspense fallback={null}>
-            <SpecializationModal isOpen={specOpen} onClose={() => setSpecOpen(false)} />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {decorOpen && (
-        <ViewErrorBoundary viewName="MODAL_DECOR" onRecoverToMenu={() => setDecorOpen(false)}>
-          <Suspense fallback={null}>
-            <DecorModal
-              isOpen={decorOpen}
-              onClose={() => setDecorOpen(false)}
-              onOpenLayoutEditor={() => setLayoutOpen(true)}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {layoutOpen && (
-        <ViewErrorBoundary viewName="MODAL_LAYOUT" onRecoverToMenu={() => setLayoutOpen(false)}>
-          <Suspense fallback={null}>
-            <LayoutEditorModal
-              isOpen={layoutOpen}
-              onClose={() => setLayoutOpen(false)}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {dailyShiftOpen && (
-        <ViewErrorBoundary
-          viewName="MODAL_DAILY_SHIFT"
-          onRecoverToMenu={() => setDailyShiftOpen(false)}
-        >
-          <Suspense fallback={null}>
-            <DailyShiftModal
-              isOpen={dailyShiftOpen}
-              onClose={() => setDailyShiftOpen(false)}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {practiceOpen && (
-        <ViewErrorBoundary
-          viewName="MODAL_PRACTICE_ROOM"
-          onRecoverToMenu={() => {
-            setPracticeOpen(false);
-            setPracticeGhostTarget(null);
-          }}
-        >
-          <Suspense fallback={null}>
-            <PracticeRoomModal
-              isOpen={practiceOpen}
-              initialGhostTarget={practiceGhostTarget}
-              onClose={() => {
-                setPracticeOpen(false);
-                setPracticeGhostTarget(null);
-              }}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {tapeDeckOpen && (
-        <ViewErrorBoundary viewName="MODAL_TAPE_DECK" onRecoverToMenu={() => setTapeDeckOpen(false)}>
-          <Suspense fallback={null}>
-            <TapeDeckModal
-              isOpen={tapeDeckOpen}
-              onClose={() => setTapeDeckOpen(false)}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {ambienceOpen && (
-        <ViewErrorBoundary viewName="MODAL_AMBIENCE" onRecoverToMenu={() => setAmbienceOpen(false)}>
-          <Suspense fallback={null}>
-            <AmbiencePanelModal
-              isOpen={ambienceOpen}
-              onClose={() => setAmbienceOpen(false)}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {evidenceBoardOpen && (
-        <ViewErrorBoundary
-          viewName="MODAL_EVIDENCE_BOARD"
-          onRecoverToMenu={() => setEvidenceBoardOpen(false)}
-        >
-          <Suspense fallback={null}>
-            <EvidenceBoardModal
-              isOpen={evidenceBoardOpen}
-              onClose={() => setEvidenceBoardOpen(false)}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {rivalMatchOpen && (
-        <ViewErrorBoundary
-          viewName="MODAL_RIVAL_MATCH"
-          onRecoverToMenu={() => setRivalMatchOpen(false)}
-        >
-          <Suspense fallback={null}>
-            <RivalMatchModal
-              isOpen={rivalMatchOpen}
-              onClose={() => setRivalMatchOpen(false)}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {photoModeOpen && (
-        <ViewErrorBoundary
-          viewName="MODAL_PHOTO_MODE"
-          onRecoverToMenu={() => setPhotoModeOpen(false)}
-        >
-          <Suspense fallback={null}>
-            <PhotoModeModal
-              isOpen={photoModeOpen}
-              onClose={() => setPhotoModeOpen(false)}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {exhibitionOpen && (
-        <ViewErrorBoundary
-          viewName="MODAL_EXHIBITION"
-          onRecoverToMenu={() => setExhibitionOpen(false)}
-        >
-          <Suspense fallback={null}>
-            <ExhibitionModal
-              isOpen={exhibitionOpen}
-              onClose={() => setExhibitionOpen(false)}
-            />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {phase === 'NIGHT_SHIFT' && activeNightEventId && (
-        <ViewErrorBoundary viewName="MODAL_NIGHT_EVENT">
-          <Suspense fallback={null}>
-            <NightEventModal />
-          </Suspense>
-        </ViewErrorBoundary>
-      )}
-      {safeModePrompt && (
-        <ViewErrorBoundary viewName="MODAL_SAFE_MODE" onRecoverToMenu={() => setSafeModePrompt(null)}>
-          <SafeModeModal
-            isOpen={true}
-            errorText={safeModePrompt.errorText}
-            rawCorruptText={safeModePrompt.rawCorruptText}
-            backupSlots={safeModePrompt.backupSlots}
-            onRestoreBackup={(idx) => useGameStore.getState().restoreFromBackupSlot(idx)}
-            onImportJson={(txt) => useGameStore.getState().importSaveJson(txt)}
-            onStartFreshDefault={() => useGameStore.getState().startNewGame('NORMAL')}
-            onClose={() => setSafeModePrompt(null)}
-          />
-        </ViewErrorBoundary>
-      )}
-    </div>
+    </AppShell>
   );
 }
 

@@ -308,4 +308,33 @@ export const ID_STRINGS = {
     SHODDY: 'Shoddy',
     BOTCHED: 'Botched',
   },
+  uiShell: {
+    densityLabel: 'Kepadatan Tata Letak',
+    densityOptions: {
+      NYAMAN: 'Nyaman',
+      STANDAR: 'Standar',
+      RINGKAS: 'Ringkas',
+    },
+    uiScaleLabel: 'Skala UI',
+    sidePanelTitle: 'Info Kontekstual',
+    trayStatusButton: 'Status & Pintasan',
+    hudPinTitle: 'Pin Cepat HUD (Maks 6)',
+    quickJumpTrigger: 'Lompat Cepat (Ctrl+K)',
+    shortcutHelpTitle: 'Papan Pintasan & Bantuan',
+  },
+  uiKit: {
+    modalClose: 'Tutup jendela',
+    emptyTitle: 'Belum Ada Isi',
+    emptyHint: 'Aktivitas bengkel akan mengisi bagian ini seiring berjalannya malam.',
+    loadingLabel: 'Memuat komponen...',
+    errorTitle: 'Ada gangguan kecil di tampilan ini',
+    retryButton: 'Coba Muat Ulang',
+    statusSymbols: {
+      info: '[i] Info',
+      success: '[✓] Berhasil',
+      warning: '[!] Perhatian',
+      danger: '[×] Gangguan',
+      disabled: '[○] Nonaktif',
+    },
+  },
 } as const;

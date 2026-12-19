@@ -39,3 +39,4 @@
 
 ## Log Progres Fase 14 (`v1.9` — Perombakan Tata Letak UI & Pengembangan Fitur)
 - **[Selesai] M1**: Menyelesaikan audit UI menyeluruh (`docs/UI_AUDIT.md`, `85` komponen, `3.061` hex, `39` wild z-index, `507` teks mikro, `2` celah `useModalFocusTrap`, prosedur verifikasi resolusi/skala), menyusun Kontrak Fitur D/E/F & jadwal `M1–M12` (`docs/PLAN.md`), serta membangun fondasi **Save `v15`** (`types/game.ts`, `balance.ts`, `featureUnlocks.ts`, `storyFlags.ts`, `SaveManager.ts`, `useGameStore.ts`, `SaveManager.test.ts`).
+- **[Selesai] M2**: Membangun sistem token desain terpusat (`src/ui/tokens.ts` + `--ms-*` CSS vars `src/index.css`), kerangka panggung `AppShell` (`16:9` aman ultrawide, 3 mode kepadatan, skala UI & lapisan modal/toast terpisah di `src/App.tsx`), kunci terpusat `ID_STRINGS.uiShell`/`uiKit`, serta test lint token/WCAG `>= 4.5:1` (`tests/DesignTokensAndUiContract.test.ts`).
