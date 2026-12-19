@@ -326,10 +326,14 @@ import { applyEffects, evaluateEnding, resolveDialogue } from '../engine/StoryEn
 import { isTutorialPracticeMode } from '../engine/TutorialEngine';
 import { getEffectiveStats } from '../engine/UpgradeEngine';
 import {
-  RESEARCH_EXPERIMENTS_BY_ID,
-  RESEARCH_NODES_BY_ID,
-  ResearchExperimentSpec,
-} from '../data/research';
+  advanceFestivalForMorning,
+  completeFestivalActivity,
+  contributeFestivalBoard,
+  finishFestivalAndBuildOutcome,
+  startFestival,
+} from '../engine/FestivalEngine';
+import { FESTIVALS_BY_ID } from '../data/festivals';
+import { RESEARCH_EXPERIMENTS_BY_ID, RESEARCH_NODES_BY_ID, ResearchExperimentSpec } from '../data/research';
 import {
   awardResearchResources,
   completeResearchExperiment,
@@ -404,6 +408,7 @@ import {
   DifficultyPreset,
   ExamGrade,
   ExamTierId,
+  FestivalId,
   GameSettings,
   GameState,
   InterviewAnswerEntry,
@@ -870,6 +875,10 @@ export interface GameActions {
   startResearchExperimentAction: (experimentId: string) => ResearchExperimentSpec | null;
   completeResearchExperimentAction: (experimentId: string, accuracy: number) => boolean;
   triggerLarasArcIfPending: () => boolean;
+  // Fase 14: Festival Gang & Gotong Royong
+  startFestivalAction: (festivalId: FestivalId) => boolean;
+  completeFestivalActivityAction: (activityId: string) => boolean;
+  concludeActiveFestivalAction: () => boolean;
 }
 
 export type GameStore = GameState & GameActions;
@@ -4238,6 +4247,14 @@ export const useGameStore = create<GameStore>()(
                   day: s.day,
                 })
               : { nextState: s.researchState, unlockedEureka: null };
+          const nextFestivalAfterHandover =
+            payout.resultTier !== 'BOTCHED' && s.festivalState?.activeFestivalId
+              ? contributeFestivalBoard(
+                  s.festivalState,
+                  payout.resultTier === 'MASTERWORK' ? 25 : 15,
+                  { servedThemedOrder: true }
+                )
+              : s.festivalState;
 
           return {
             money: Math.max(
@@ -4258,6 +4275,7 @@ export const useGameStore = create<GameStore>()(
             storyFlags: nextStoryFlagsAfter,
             nightGuestState: nextNightGuestStateAfter,
             researchState: handoverResAward.nextState,
+            festivalState: nextFestivalAfterHandover,
             displayShelf: nextDisplayShelf,
             craftedItems: nextCraftedItems,
             displaySoldTonight: nextDisplaySoldTonight,
@@ -4280,6 +4298,7 @@ export const useGameStore = create<GameStore>()(
               lastOrderCleanliness: clamp(100 - order.dustLevel, 0, 100),
               displayShelf: nextDisplayShelf,
               memoriesUnlocked: nextMemIds,
+              festivalState: nextFestivalAfterHandover,
             }).score,
             unlockedToolMods: computeUnlockedToolMods(s.unlockedToolMods, xpAward.nextLevel),
             xp: xpAward.nextXp,
@@ -5596,6 +5615,14 @@ export const useGameStore = create<GameStore>()(
             ? drawNightCardOffers(state.seed, nextDay, 3).map((c) => c.id)
             : [];
         const seasonAdvance = advanceSeasonAfterNight(state.seasonsProgress);
+        const festivalAdvance = advanceFestivalForMorning({
+          state: state.festivalState,
+          nextDay,
+          endlessMode: state.endlessMode,
+          isDailyShiftOrScenario: Boolean(
+            state.dailyShiftState?.active || state.activeScenarioRunId
+          ),
+        });
         const seasonWeather = getSeasonWeatherForNight(seasonAdvance.nextProgress);
         const effectiveWeather =
           shiftSetup?.weatherSequence[shiftNightIdx - 1] ?? seasonWeather ?? nextWeather;
@@ -5638,6 +5665,10 @@ export const useGameStore = create<GameStore>()(
           clockMinutes: 0,
           isPaused: false,
           seasonsProgress: seasonAdvance.nextProgress,
+          festivalState: festivalAdvance.nextState,
+          storyFlags: festivalAdvance.finishedOutcome
+            ? { ...s.storyFlags, [STORY_FLAGS.FESTIVAL_FIRST_HELD]: true }
+            : s.storyFlags,
           mailbox: mailDelivery.nextMailbox,
           featureTelemetry: {
             ...s.featureTelemetry,
@@ -10115,6 +10146,72 @@ export const useGameStore = create<GameStore>()(
           },
         }));
         get().triggerStoryScene(nodeId);
+        return true;
+      },
+
+      startFestivalAction: (festivalId) => {
+        const state = get();
+        if (state.festivalState.activeFestivalId) return false;
+        const spec = FESTIVALS_BY_ID[festivalId];
+        if (!spec) return false;
+        const nextFest = startFestival(state.festivalState, festivalId, state.day);
+        SoundEngine.playDoorBell();
+        set((s) => ({
+          festivalState: nextFest,
+          ambienceScore: computeLiveAmbience({
+            ...extractGameState(s),
+            festivalState: nextFest,
+          }).score,
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(`Festival dimulai: ${spec.name}! Tugu Gang ikut menyambut.`, 'success');
+        return true;
+      },
+
+      completeFestivalActivityAction: (activityId) => {
+        const state = get();
+        const res = completeFestivalActivity(state.festivalState, activityId);
+        if (!res.completed) return false;
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          festivalState: res.nextState,
+          ladderPoints: s.ladderPoints + 4,
+          ambienceScore: computeLiveAmbience({
+            ...extractGameState(s),
+            festivalState: res.nextState,
+          }).score,
+        }));
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          `Gotong royong +${res.pointsAdded} poin (${res.nextState.communityBoardProgress}/${res.nextState.communityBoardTarget})!`,
+          'success'
+        );
+        return true;
+      },
+
+      concludeActiveFestivalAction: () => {
+        const state = get();
+        const outcome = finishFestivalAndBuildOutcome(state.festivalState, state.day);
+        if (!outcome) return false;
+        SoundEngine.playSuccessTing();
+        set((s) => ({
+          festivalState: outcome.nextState,
+          storyFlags: {
+            ...s.storyFlags,
+            [STORY_FLAGS.FESTIVAL_FIRST_HELD]: true,
+          },
+          ladderPoints: s.ladderPoints + 12,
+          ambienceScore: computeLiveAmbience({
+            ...extractGameState(s),
+            festivalState: outcome.nextState,
+          }).score,
+        }));
+        get().refreshAchievements();
+        saveStateToLocalStorage(extractGameState(get()));
+        get().pushFeedback(
+          `${outcome.festivalName} selesai (${outcome.boardPercent}%)! Tugu Lampu Gang kini Tahap ${outcome.landmarkStageAfter}/6.`,
+          'success'
+        );
         return true;
       },
     }),

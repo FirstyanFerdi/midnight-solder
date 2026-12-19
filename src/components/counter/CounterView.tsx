@@ -82,6 +82,7 @@ export function CounterView() {
   const ambienceScore = useGameStore((s) => s.ambienceScore);
   const activeSkyEventId = useGameStore((s) => s.activeSkyEventId);
   const nightGuestState = useGameStore((s) => s.nightGuestState);
+  const festivalState = useGameStore((s) => s.festivalState);
   const skyEventMeta = getSkyEventMeta(activeSkyEventId);
   const equippedCosmetics = useGameStore((s) => s.equippedCosmetics);
   const lastHandoverMessage = useGameStore((s) => s.lastHandoverMessage);
@@ -176,6 +177,8 @@ export function CounterView() {
           hasTapeDeckPlaced={layoutMapped.hasTapeDeckPlaced}
           layoutPlacedCount={layoutMapped.placedIds.length}
           activeNightGuestCue={Boolean(nightGuestState.activeGuestCueActive)}
+          tuguLandmarkStage={festivalState?.landmarkStage ?? 0}
+          activeFestivalId={festivalState?.activeFestivalId ?? null}
           onLightning={() => {
             SoundEngine.playThunder();
             advanceCatBehavior(true);

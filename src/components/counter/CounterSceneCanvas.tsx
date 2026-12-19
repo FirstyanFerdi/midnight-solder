@@ -22,6 +22,7 @@ import { SHOP_THEMES_BY_ID } from '../../data/themes';
 import { WEATHER_BALANCE } from '../../data/balance';
 import { getQualityConfig } from '../../engine/QualityEngine';
 import {
+  FestivalId,
   GraphicsQuality,
   HeirloomProgressState,
   ShopThemeId,
@@ -53,6 +54,8 @@ export interface CounterSceneCanvasProps {
   hasTapeDeckPlaced?: boolean;
   layoutPlacedCount?: number;
   activeNightGuestCue?: boolean;
+  tuguLandmarkStage?: number;
+  activeFestivalId?: FestivalId | null;
   onLightning?: () => void;
 }
 
@@ -134,6 +137,8 @@ export function CounterSceneCanvas({
   hasTapeDeckPlaced = false,
   layoutPlacedCount = 0,
   activeNightGuestCue = false,
+  tuguLandmarkStage = 0,
+  activeFestivalId = null,
   onLightning,
 }: CounterSceneCanvasProps) {
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -166,6 +171,8 @@ export function CounterSceneCanvas({
     hasTapeDeckPlaced,
     layoutPlacedCount,
     activeNightGuestCue,
+    tuguLandmarkStage,
+    activeFestivalId,
   });
   propsRef.current = {
     weather,
@@ -189,6 +196,8 @@ export function CounterSceneCanvas({
     hasTapeDeckPlaced,
     layoutPlacedCount,
     activeNightGuestCue,
+    tuguLandmarkStage,
+    activeFestivalId,
   };
 
   const onLightningRef = useRef(onLightning);
@@ -624,6 +633,69 @@ export function CounterSceneCanvas({
         : 'rgba(78, 240, 208, 0.16)';
       ctx.fillRect(signX + 10, WIN_Y + WIN_H - 22, 62, 3);
       ctx.fillRect(signX + 18, WIN_Y + WIN_H - 14, 46, 2);
+
+      // === LAYER 2B: TUGU LAMPU GANG (TAHAP 0..6) & LAMPU FESTIVAL ===
+      const tuguStage = Math.max(0, Math.min(6, Math.round(cur.tuguLandmarkStage ?? 0)));
+      const tuguX = WIN_X + 26 + midShiftX;
+      const tuguBaseY = WIN_Y + WIN_H - 28;
+      // Tahap 0+: Pondasi batu & tonggak awal
+      ctx.fillStyle = PALETTE.indigo2;
+      ctx.fillRect(tuguX - 6, tuguBaseY - 5, 14, 5);
+      ctx.fillStyle = PALETTE.metal2;
+      ctx.fillRect(tuguX - 2, tuguBaseY - 12, 6, 7);
+      // Tahap 1+: Tiang vertikal berdiri
+      if (tuguStage >= 1) {
+        ctx.fillStyle = PALETTE.metal2;
+        ctx.fillRect(tuguX, tuguBaseY - 34, 2, 22);
+        ctx.fillStyle = PALETTE.wood2;
+        ctx.fillRect(tuguX - 3, tuguBaseY - 22, 8, 3);
+      }
+      // Tahap 2+: Rangka kubah lentera atas
+      if (tuguStage >= 2) {
+        ctx.fillStyle = PALETTE.wood3;
+        ctx.fillRect(tuguX - 4, tuguBaseY - 41, 10, 4);
+        ctx.fillStyle = PALETTE.indigo3;
+        ctx.fillRect(tuguX - 3, tuguBaseY - 37, 8, 4);
+      }
+      // Tahap 3+: Lentera inti amber menyala (redup saat blackout)
+      if (tuguStage >= 3 && !cur.blackoutActive) {
+        ctx.fillStyle = PALETTE.amber3;
+        ctx.fillRect(tuguX - 2, tuguBaseY - 36, 6, 3);
+        ctx.fillStyle = 'rgba(245, 166, 35, 0.16)';
+        ctx.fillRect(tuguX - 8, tuguBaseY - 42, 18, 15);
+      }
+      // Tahap 4+: Lampu pendamping cyan & umbul-umbul kecil
+      if (tuguStage >= 4) {
+        const sway = motionAllowed && Math.floor(elapsed * 2) % 2 === 1 ? 1 : 0;
+        ctx.fillStyle = cur.blackoutActive ? PALETTE.indigo3 : PALETTE.cyan3;
+        ctx.fillRect(tuguX - 4, tuguBaseY - 28, 3, 3);
+        ctx.fillStyle = PALETTE.coral2;
+        ctx.fillRect(tuguX + 4, tuguBaseY - 30 + sway, 4, 5);
+      }
+      // Tahap 5+: Plakat gang berkilau & untai lampu sisi kiri
+      if (tuguStage >= 5 && !cur.blackoutActive) {
+        ctx.fillStyle = PALETTE.amber4;
+        ctx.fillRect(tuguX - 2, tuguBaseY - 21, 6, 2);
+        for (let b = 0; b < 4; b += 1) {
+          ctx.fillStyle = b % 2 === 0 ? PALETTE.amber3 : PALETTE.cyan3;
+          ctx.fillRect(WIN_X + 6 + b * 6, WIN_Y + WIN_H - 42 + (b % 2), 2, 2);
+        }
+      }
+      // Tahap 6: Mahkota Tugu menyala penuh & pantulan lembut di aspal
+      if (tuguStage >= 6 && !cur.blackoutActive) {
+        ctx.fillStyle = PALETTE.amber4;
+        ctx.fillRect(tuguX - 1, tuguBaseY - 44, 4, 3);
+        ctx.fillStyle = 'rgba(78, 240, 208, 0.18)';
+        ctx.fillRect(tuguX - 10, WIN_Y + WIN_H - 18, 22, 3);
+      }
+      // Untai lampu festival di ambang atas jendela bila Festival Gang sedang berlangsung
+      if (cur.activeFestivalId && !cur.blackoutActive) {
+        for (let fx = WIN_X + 12; fx < WIN_X + WIN_W - 14; fx += 18) {
+          const fy = WIN_Y + 6 + (fx % 36 === 0 ? 1 : 0);
+          ctx.fillStyle = fx % 36 === 0 ? PALETTE.amber4 : PALETTE.cyan3;
+          ctx.fillRect(fx, fy, 2, 2);
+        }
+      }
 
       // === LAYER 3: KACA JENDELA, HUJAN, EMBUN USAP & PERCIKAN AMBANG ===
       const weatherDensity =

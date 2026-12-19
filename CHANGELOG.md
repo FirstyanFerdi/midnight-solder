@@ -14,6 +14,7 @@
 ### Laboratorium Riset, Festival Gang & Kelas Malam
 - **Logika Laboratorium Riset & Skema (`src/data/research.ts`, `src/engine/ResearchEngine.ts`, `UpgradeEngine.ts`, `ResearchEngine.test.ts`)**: menambahkan **45 simpul riset** dalam **5 cabang** dengan pilihan berpasangan eksklusif, **Riset Ulang gratis `1×/hari`**, **15 Skema tercetak**, **10 Eksperimen Kecil**, **125 catatan penemuan *"Eureka!"*** unik, perolehan organik *Catatan & Jam Riset* dari servis/wawancara/kasus/ujian, serta pembatasan keras efek `<= +20%` (`RESEARCH_BALANCE.maxStatContributionCap`) tervalidasi asiklik DAG + jangkauan `<= 30` hari.
 - **Layar Papan Riset & Bu Dokter Laras (`ResearchBoardModal.tsx`, `larasSprites.ts`, `laras.ts`, `MorningPrepModal.tsx`, `WorkbenchView.tsx`)**: antarmuka Papan Riset interaktif (pan/zoom keyboard & drag) memakai `src/ui/kit/`, tampilan *Skema Tercetak*, arsip *"Eureka!"*, peluncuran *Eksperimen Kecil* via `MiniGameShell`, serta tokoh opsional **Bu Dokter Laras** (`48×64` / `64×64` × 3 ekspresi) ber-3 babak dialog.
+- **Festival Gang & Tugu Lampu Gang (`FestivalEngine.ts`, `src/data/festivals.ts`, `CounterSceneCanvas.tsx`, `AmbienceEngine.ts`)**: **6 festival budaya inklusif** dalam siklus 14 hari yang menghormati hari cerita utama H1–H14, **Papan Proyek Gotong Royong** anti-bersalah (*"Ikut Sebisanya"* tetap sah pada `0%`), gambar prosedural **Tugu Lampu Gang Tahap 0–6** di jendela konter, serta integrasi bonus Suasana `<= 8`.
 
 ---
 

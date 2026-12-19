@@ -1,8 +1,9 @@
-import { AMBIENCE_BALANCE } from '../data/balance';
+import { AMBIENCE_BALANCE, FESTIVAL_BALANCE } from '../data/balance';
 import { COSMETICS_BY_ID } from '../data/cosmetics';
 import { DECOR_BY_ID } from '../data/decorations';
 import { MUSIC_CASSETTES_BY_ID } from '../data/musicTracks';
 import { SHOP_THEMES_BY_ID } from '../data/themes';
+import { computeFestivalAmbienceBonus } from './FestivalEngine';
 import { evaluateLayoutSynergies } from './LayoutEngine';
 import {
   AmbienceTierId,
@@ -75,6 +76,7 @@ export interface AmbienceEvalInput {
   activeSkyEventId?: SkyEventId | null;
   brewAmbienceBonus?: number;
   layoutAmbienceBonus?: number;
+  festivalAmbienceBonus?: number;
   zenMode?: boolean;
 }
 
@@ -303,7 +305,8 @@ export function evaluateShopAmbience(input: AmbienceEvalInput): AmbienceEvaluati
     craftShelfScore +
     getSkyEventAmbienceContribution(input.activeSkyEventId) +
     clamp(input.brewAmbienceBonus ?? 0, 0, 10) +
-    clamp(input.layoutAmbienceBonus ?? 0, 0, 12);
+    clamp(input.layoutAmbienceBonus ?? 0, 0, 12) +
+    clamp(input.festivalAmbienceBonus ?? 0, 0, FESTIVAL_BALANCE.ambienceMaxBonus);
 
   const totalScore = clamp(Math.round(rawTotal), 0, AMBIENCE_BALANCE.maxTotalScore);
   const tierId = classifyAmbienceTier(totalScore);
@@ -445,6 +448,7 @@ export function computeLiveAmbience(s: GameState): AmbienceEvaluation {
       12,
       evaluateLayoutSynergies(s.layout?.placements ?? [], s.shopTheme).ambienceBonus
     ),
+    festivalAmbienceBonus: computeFestivalAmbienceBonus(s.festivalState),
     zenMode: s.settings.zenMode,
   });
 }

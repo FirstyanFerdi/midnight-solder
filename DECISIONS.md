@@ -407,5 +407,10 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
     - Membangun `ResearchBoardModal.tsx` di atas pustaka `src/ui/kit/` dengan 0 hex/px/z mentah, mendukung geser (`Panah`/drag) dan zoom (`+`/`-`/`0`), inspektor simpul berpasangan, pratinjau *Skema SVG*, arsip *125 Eureka!*, serta peluncuran *Eksperimen Kecil* ke `MiniGameShell` secara eksklusif (hanya 1 dialog fokus aktif pada satu waktu).
     - Menambahkan tokoh sekunder opsional **Bu Dokter Laras** (`char_laras`, sprite `48×64`, potret `64×64` × 3 ekspresi tervalidasi di `SpriteFactory.test.ts`) dengan mini-arc 3 babak di `src/data/dialogue/laras.ts` yang menyinkronkan flag `LARAS_*` tanpa menyentuh alur cerita 14 hari.
 
+99. **Siklus Festival Gang Inklusif, Papan Gotong Royong Anti-Bersalah & Tugu Lampu Gang (`FestivalEngine.ts`, `src/data/festivals.ts`, `CounterSceneCanvas.tsx`)**
+    - Merancang **6 festival budaya inklusif** (`PASAR_MALAM_GANG`, `MALAM_HAJATAN`, `LOMBA_AGUSTUSAN`, `BAZAR_AMAL`, `PANEN_HUJAN`, `PERGANTIAN_TAHUN`) yang otomatis ditunda oleh `advanceFestivalForMorning` bila bertepatan dengan hari arc utama H1–H14, dan berputar adil tiap 14 hari di pasca H14 / Mode Santai.
+    - Menjamin partisipasi *"Ikut Sebisanya"* tetap sah bahkan pada `0%` kontribusi papan tanpa hukuman reputasi maupun rasa bersalah, selalu memajukan **Tugu Lampu Gang tahap 0–6** (`CounterSceneCanvas.tsx`) dan memberi bonus Suasana berbatas `FESTIVAL_BALANCE.ambienceMaxBonus = 8` via `AmbienceEngine.ts`.
+
+
 
 
