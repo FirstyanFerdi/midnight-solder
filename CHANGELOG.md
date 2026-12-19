@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.0] — Fase 14: Perombakan Tata Letak UI & Pengembangan Fitur *(Dalam Pengerjaan)*
+
+### Fondasi & Audit
+- **Audit UI Menyeluruh & Kontrak Fitur ([UI_AUDIT.md](docs/UI_AUDIT.md), [PLAN.md](docs/PLAN.md))**: inventaris lengkap `85` komponen antarmuka, pemetaan `3.061` hex hardcode, `39` wild `z-index`, `507` mikro-teks `<12px`, temuan fokus trap di `MiniGameShell.tsx` & `ClosingRitualOverlay.tsx`, prosedur verifikasi resolusi `1280×720–2560×1080` / skala `100–150%`, serta Kontrak Fitur & roadmap `M1–M12`.
+- **Save `v15` & Preferensi UI (`SaveManager.ts`, `types/game.ts`, `balance.ts`, `featureUnlocks.ts`, `storyFlags.ts`)**: menaikkan `SAVE_VERSION` ke `15`, menambahkan pengaturan tata letak (`uiDensity`, `uiScale`, `hudPins`, `recentDestinations`, `quickJumpHistory`), fondasi state `researchState`, `festivalState`, `classState`, aturan buka bertahap (`RESEARCH_LAB`, `NIGHT_CLASS`, `GANG_FESTIVALS`), serta uji migrasi `v14 -> v15` di `SaveManager.test.ts`.
+
+---
+
 ## [1.8.0] — Fase 13: Siang Hari, Tata Ruang, Ujian & Jam Hantu
 
 ### Ditambahkan

@@ -948,4 +948,49 @@ describe('SaveManager', () => {
     expect(cleanedRes.save?.state.layout.ownedFurnitureIds).toContain('furn_meja_aux_solder');
     expect(cleanedRes.save?.state.layout.placements).toEqual([]);
   });
+
+  it('migrates save v14 -> v15 cleanly populating Fase 14 defaults and clamping UI preferences', () => {
+    const base = createInitialGameState(14015);
+    const {
+      researchState: _rs,
+      festivalState: _fs,
+      classState: _cs,
+      ...v14Body
+    } = base;
+
+    const raw = JSON.stringify({
+      version: 14,
+      savedAt: '2026-12-18T21:00:00.000Z',
+      state: {
+        ...v14Body,
+        day: 10,
+        money: 950_000,
+        settings: {
+          ...v14Body.settings,
+          uiDensity: 'INVALID_DENSITY',
+          uiScale: 3.5,
+          hudPins: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+        },
+      },
+    });
+    const res = parseAndValidateSave(raw);
+    expect(res.ok).toBe(true);
+    expect(SAVE_VERSION).toBe(15);
+    expect(res.save?.version).toBe(15);
+    expect(res.save?.state.day).toBe(10);
+    expect(res.save?.state.money).toBe(950_000);
+    expect(res.save?.state.settings.uiDensity).toBe('STANDAR');
+    expect(res.save?.state.settings.uiScale).toBe(1.5);
+    expect(res.save?.state.settings.hudPins).toHaveLength(6);
+    expect(res.save?.state.researchState.unlockedNodeIds).toEqual([]);
+    expect(res.save?.state.researchState.larasArcStage).toBe(0);
+    expect(res.save?.state.festivalState.landmarkStage).toBe(0);
+    expect(res.save?.state.festivalState.scheduledNextDay).toBe(7);
+    expect(Object.keys(res.save?.state.classState.students ?? {})).toEqual([
+      'stud_dimas',
+      'stud_sinta',
+      'stud_bayu',
+      'stud_nisa',
+    ]);
+  });
 });

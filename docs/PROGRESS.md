@@ -34,3 +34,8 @@
 
 ## Arsip Fase 11 (`v1.6`) — SELESAI
 - Seluruh 12 slice Fase 11 (*Audit Menyeluruh & Penyempurnaan*) selesai pada commit `442f511` (`73/73` file test / `296/296` test lulus, `dist/` `1.953.800 byte` / 42 berkas, `sim:economy 200` seimbang).
+
+---
+
+## Log Progres Fase 14 (`v1.9` — Perombakan Tata Letak UI & Pengembangan Fitur)
+- **[Selesai] M1**: Menyelesaikan audit UI menyeluruh (`docs/UI_AUDIT.md`, `85` komponen, `3.061` hex, `39` wild z-index, `507` teks mikro, `2` celah `useModalFocusTrap`, prosedur verifikasi resolusi/skala), menyusun Kontrak Fitur D/E/F & jadwal `M1–M12` (`docs/PLAN.md`), serta membangun fondasi **Save `v15`** (`types/game.ts`, `balance.ts`, `featureUnlocks.ts`, `storyFlags.ts`, `SaveManager.ts`, `useGameStore.ts`, `SaveManager.test.ts`).

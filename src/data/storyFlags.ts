@@ -69,6 +69,16 @@ export const STORY_FLAGS = {
   TEGUH_ARC_2_DONE: 'Teguh_Arc2Done',
   DAY_FIRST_DELIVERY: 'Day_FirstDelivery',
   NIGHT_GUEST_SEEN: 'NightGuest_Seen',
+  // Fase 14: Bu Dokter Laras, Festival Gang, & Kelas Malam
+  LARAS_MET: 'Laras_Met',
+  LARAS_ARC_1_DONE: 'Laras_Arc1Done',
+  LARAS_ARC_2_DONE: 'Laras_Arc2Done',
+  LARAS_ARC_3_DONE: 'Laras_Arc3Done',
+  FESTIVAL_FIRST_HELD: 'Festival_FirstHeld',
+  MURID_SINTA_DONE: 'Murid_SintaDone',
+  MURID_BAYU_DONE: 'Murid_BayuDone',
+  MURID_NISA_DONE: 'Murid_NisaDone',
+  DIMAS_TA_CERTIFIED: 'Dimas_TaCertified',
 } as const;
 
 export type StoryFlag = (typeof STORY_FLAGS)[keyof typeof STORY_FLAGS];

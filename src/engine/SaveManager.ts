@@ -11,6 +11,7 @@ import {
   RADIO_BALANCE,
   SAVE_VERSION,
   STORAGE_KEY,
+  UI_LAYOUT_BALANCE,
 } from '../data/balance';
 import { GENERIC_CUSTOMERS, MAIN_CHARACTER_PROFILES } from '../data/customers';
 import { convertLegacyDecorToLayout } from './LayoutEngine';
@@ -557,6 +558,94 @@ export function createInitialGameState(seed = 20261201): GameState {
       arsipSeberangUnlocked: [],
       guestHistory: [],
     },
+    // Save v15 (Fase 14 - Riset, Festival Gang, & Kelas Malam)
+    researchState: {
+      notes: 0,
+      researchHours: 0,
+      unlockedNodeIds: [],
+      lockedExclusiveIds: [],
+      completedNodeDays: {},
+      activeExperimentId: null,
+      experimentsCompleted: [],
+      unlockedSchemaIds: [],
+      eurekaUnlockedIds: [],
+      lastRespecDay: 0,
+      larasMet: false,
+      larasArcStage: 0,
+      larasAffinity: 0,
+      researchLevelPeak: 0,
+    },
+    festivalState: {
+      activeFestivalId: null,
+      activeFestivalStartDay: 0,
+      scheduledNextDay: 7,
+      cycleIndex: 0,
+      festivalsHeldCount: 0,
+      completedFestivalIds: [],
+      landmarkStage: 0,
+      communityBoardProgress: 0,
+      communityBoardTarget: 100,
+      activitiesCompleted: [],
+      themedOrdersServed: 0,
+      unlockedDecorIds: [],
+      unlockedTapeTrackIds: [],
+      lastFestivalSummary: null,
+    },
+    classState: {
+      unlocked: false,
+      students: {
+        stud_dimas: {
+          studentId: 'stud_dimas',
+          skillPoints: 0,
+          arcStage: 0,
+          sessionsCount: 0,
+          approachesUsed: { DEMONSTRASI: 0, BIMBINGAN: 0, PROYEK_KECIL: 0 },
+          graduatedSkilledCitizen: false,
+          lastLessonDay: 0,
+          projectCompletedId: null,
+          examSimScore: 0,
+        },
+        stud_sinta: {
+          studentId: 'stud_sinta',
+          skillPoints: 0,
+          arcStage: 0,
+          sessionsCount: 0,
+          approachesUsed: { DEMONSTRASI: 0, BIMBINGAN: 0, PROYEK_KECIL: 0 },
+          graduatedSkilledCitizen: false,
+          lastLessonDay: 0,
+          projectCompletedId: null,
+          examSimScore: 0,
+        },
+        stud_bayu: {
+          studentId: 'stud_bayu',
+          skillPoints: 0,
+          arcStage: 0,
+          sessionsCount: 0,
+          approachesUsed: { DEMONSTRASI: 0, BIMBINGAN: 0, PROYEK_KECIL: 0 },
+          graduatedSkilledCitizen: false,
+          lastLessonDay: 0,
+          projectCompletedId: null,
+          examSimScore: 0,
+        },
+        stud_nisa: {
+          studentId: 'stud_nisa',
+          skillPoints: 0,
+          arcStage: 0,
+          sessionsCount: 0,
+          approachesUsed: { DEMONSTRASI: 0, BIMBINGAN: 0, PROYEK_KECIL: 0 },
+          graduatedSkilledCitizen: false,
+          lastLessonDay: 0,
+          projectCompletedId: null,
+          examSimScore: 0,
+        },
+      },
+      sessionsHeldTotal: 0,
+      sessionsTodayDay: 0,
+      dimasAssistantRank: 0,
+      skilledCitizensCount: 0,
+      studentProjectsCompleted: [],
+      examSimulationsPassed: 0,
+    },
   };
 }
 
@@ -1069,6 +1158,34 @@ export function migrateSave(raw: SaveFile): SaveFile {
     settings: {
       ...base.settings,
       ...(state.settings ?? {}),
+      uiDensity:
+        state.settings?.uiDensity === 'NYAMAN' ||
+        state.settings?.uiDensity === 'RINGKAS' ||
+        state.settings?.uiDensity === 'STANDAR'
+          ? state.settings.uiDensity
+          : 'STANDAR',
+      uiScale:
+        typeof state.settings?.uiScale === 'number' && !Number.isNaN(state.settings.uiScale)
+          ? Math.max(
+              UI_LAYOUT_BALANCE.minUiScale,
+              Math.min(UI_LAYOUT_BALANCE.maxUiScale, state.settings.uiScale)
+            )
+          : 1,
+      hudPins: Array.isArray(state.settings?.hudPins)
+        ? state.settings.hudPins
+            .filter((p): p is string => typeof p === 'string')
+            .slice(0, UI_LAYOUT_BALANCE.maxHudPins)
+        : [...(base.settings.hudPins ?? [])],
+      recentDestinations: Array.isArray(state.settings?.recentDestinations)
+        ? state.settings.recentDestinations
+            .filter((d): d is string => typeof d === 'string')
+            .slice(0, 3)
+        : [],
+      quickJumpHistory: Array.isArray(state.settings?.quickJumpHistory)
+        ? state.settings.quickJumpHistory
+            .filter((q): q is string => typeof q === 'string')
+            .slice(0, 8)
+        : [],
     },
     keyBindings: {
       ...base.keyBindings,
@@ -1555,6 +1672,107 @@ export function migrateSave(raw: SaveFile): SaveFile {
             : [],
         }
       : { ...base.nightGuestState },
+    researchState: isPlainObject(state.researchState)
+      ? {
+          ...base.researchState,
+          ...(state.researchState as Partial<GameState['researchState']>),
+          unlockedNodeIds: Array.isArray(state.researchState.unlockedNodeIds)
+            ? [...state.researchState.unlockedNodeIds]
+            : [],
+          lockedExclusiveIds: Array.isArray(state.researchState.lockedExclusiveIds)
+            ? [...state.researchState.lockedExclusiveIds]
+            : [],
+          completedNodeDays: isPlainObject(state.researchState.completedNodeDays)
+            ? { ...state.researchState.completedNodeDays }
+            : {},
+          experimentsCompleted: Array.isArray(state.researchState.experimentsCompleted)
+            ? [...state.researchState.experimentsCompleted]
+            : [],
+          unlockedSchemaIds: Array.isArray(state.researchState.unlockedSchemaIds)
+            ? [...state.researchState.unlockedSchemaIds]
+            : [],
+          eurekaUnlockedIds: Array.isArray(state.researchState.eurekaUnlockedIds)
+            ? [...state.researchState.eurekaUnlockedIds]
+            : [],
+        }
+      : { ...base.researchState },
+    festivalState: isPlainObject(state.festivalState)
+      ? {
+          ...base.festivalState,
+          ...(state.festivalState as Partial<GameState['festivalState']>),
+          completedFestivalIds: Array.isArray(state.festivalState.completedFestivalIds)
+            ? [...state.festivalState.completedFestivalIds]
+            : [],
+          activitiesCompleted: Array.isArray(state.festivalState.activitiesCompleted)
+            ? [...state.festivalState.activitiesCompleted]
+            : [],
+          unlockedDecorIds: Array.isArray(state.festivalState.unlockedDecorIds)
+            ? [...state.festivalState.unlockedDecorIds]
+            : [],
+          unlockedTapeTrackIds: Array.isArray(state.festivalState.unlockedTapeTrackIds)
+            ? [...state.festivalState.unlockedTapeTrackIds]
+            : [],
+        }
+      : { ...base.festivalState },
+    classState: isPlainObject(state.classState)
+      ? {
+          ...base.classState,
+          ...(state.classState as Partial<GameState['classState']>),
+          students: {
+            stud_dimas: {
+              ...base.classState.students.stud_dimas,
+              ...(isPlainObject(state.classState.students?.stud_dimas)
+                ? state.classState.students.stud_dimas
+                : {}),
+              approachesUsed: {
+                ...base.classState.students.stud_dimas.approachesUsed,
+                ...(isPlainObject(state.classState.students?.stud_dimas?.approachesUsed)
+                  ? state.classState.students.stud_dimas.approachesUsed
+                  : {}),
+              },
+            },
+            stud_sinta: {
+              ...base.classState.students.stud_sinta,
+              ...(isPlainObject(state.classState.students?.stud_sinta)
+                ? state.classState.students.stud_sinta
+                : {}),
+              approachesUsed: {
+                ...base.classState.students.stud_sinta.approachesUsed,
+                ...(isPlainObject(state.classState.students?.stud_sinta?.approachesUsed)
+                  ? state.classState.students.stud_sinta.approachesUsed
+                  : {}),
+              },
+            },
+            stud_bayu: {
+              ...base.classState.students.stud_bayu,
+              ...(isPlainObject(state.classState.students?.stud_bayu)
+                ? state.classState.students.stud_bayu
+                : {}),
+              approachesUsed: {
+                ...base.classState.students.stud_bayu.approachesUsed,
+                ...(isPlainObject(state.classState.students?.stud_bayu?.approachesUsed)
+                  ? state.classState.students.stud_bayu.approachesUsed
+                  : {}),
+              },
+            },
+            stud_nisa: {
+              ...base.classState.students.stud_nisa,
+              ...(isPlainObject(state.classState.students?.stud_nisa)
+                ? state.classState.students.stud_nisa
+                : {}),
+              approachesUsed: {
+                ...base.classState.students.stud_nisa.approachesUsed,
+                ...(isPlainObject(state.classState.students?.stud_nisa?.approachesUsed)
+                  ? state.classState.students.stud_nisa.approachesUsed
+                  : {}),
+              },
+            },
+          },
+          studentProjectsCompleted: Array.isArray(state.classState.studentProjectsCompleted)
+            ? [...state.classState.studentProjectsCompleted]
+            : [],
+        }
+      : { ...base.classState },
   };
 
   const completedHeirloomsCount = Object.values(mergedState.heirlooms ?? {}).filter(

@@ -1180,6 +1180,8 @@ export interface CatRuntimeState {
   linesShownTonight: number;
 }
 
+export type UiDensityMode = 'NYAMAN' | 'STANDAR' | 'RINGKAS';
+
 export interface GameSettings {
   zenMode: boolean;
   volumeMusic: number;
@@ -1211,6 +1213,11 @@ export interface GameSettings {
   showDaytime?: boolean;
   noSupernatural?: boolean;
   examFriendlyMode?: boolean;
+  uiDensity?: UiDensityMode;
+  uiScale?: number;
+  hudPins?: string[];
+  recentDestinations?: string[];
+  quickJumpHistory?: string[];
 }
 
 export interface DailyStats {
@@ -1469,6 +1476,10 @@ export interface GameState {
   layout: WorkshopLayoutState;
   examState: ExamRuntimeState;
   nightGuestState: NightGuestRuntimeState;
+  // Save v15 (Fase 14 - Perombakan UI, Riset, Festival & Kelas Malam)
+  researchState: ResearchRuntimeState;
+  festivalState: FestivalRuntimeState;
+  classState: ClassRuntimeState;
 }
 
 export type ShopThemeId =
@@ -2111,4 +2122,89 @@ export interface NightGuestRuntimeState {
     day: number;
     qualityTier: QualityTier;
   }>;
+}
+
+// ============================================================
+// Fase 14 (Save v15): Laboratorium Riset, Festival Gang, Kelas Malam
+// ============================================================
+
+export type ResearchBranchId =
+  | 'PRESISI'
+  | 'DIAGNOSTIK'
+  | 'EKONOMI_SUMBER'
+  | 'ERGONOMI'
+  | 'KOMUNITAS';
+
+export interface ResearchRuntimeState {
+  notes: number;
+  researchHours: number;
+  unlockedNodeIds: string[];
+  lockedExclusiveIds: string[];
+  completedNodeDays: Record<string, number>;
+  activeExperimentId: string | null;
+  experimentsCompleted: string[];
+  unlockedSchemaIds: string[];
+  eurekaUnlockedIds: string[];
+  lastRespecDay: number;
+  larasMet: boolean;
+  larasArcStage: 0 | 1 | 2 | 3;
+  larasAffinity: number;
+  researchLevelPeak: number;
+}
+
+export type FestivalId =
+  | 'PASAR_MALAM_GANG'
+  | 'MALAM_HAJATAN'
+  | 'LOMBA_AGUSTUSAN'
+  | 'BAZAR_AMAL'
+  | 'PANEN_HUJAN'
+  | 'PERGANTIAN_TAHUN';
+
+export interface FestivalRuntimeState {
+  activeFestivalId: FestivalId | null;
+  activeFestivalStartDay: number;
+  scheduledNextDay: number;
+  cycleIndex: number;
+  festivalsHeldCount: number;
+  completedFestivalIds: FestivalId[];
+  landmarkStage: number; // 0..6 Tugu Lampu Gang
+  communityBoardProgress: number;
+  communityBoardTarget: number;
+  activitiesCompleted: string[];
+  themedOrdersServed: number;
+  unlockedDecorIds: string[];
+  unlockedTapeTrackIds: string[];
+  lastFestivalSummary: {
+    festivalId: FestivalId;
+    dayEnded: number;
+    boardPercent: number;
+    landmarkStage: number;
+  } | null;
+}
+
+export type ClassStudentId = 'stud_dimas' | 'stud_sinta' | 'stud_bayu' | 'stud_nisa';
+
+export type ClassTeachApproach = 'DEMONSTRASI' | 'BIMBINGAN' | 'PROYEK_KECIL';
+
+export interface StudentProgressEntry {
+  studentId: ClassStudentId;
+  skillPoints: number;
+  arcStage: 0 | 1 | 2 | 3;
+  sessionsCount: number;
+  approachesUsed: Record<ClassTeachApproach, number>;
+  graduatedSkilledCitizen: boolean;
+  lastLessonDay: number;
+  projectCompletedId: string | null;
+  examSimScore: number;
+}
+
+export interface ClassRuntimeState {
+  unlocked: boolean;
+  students: Record<ClassStudentId, StudentProgressEntry>;
+  sessionsHeldTotal: number;
+  sessionsTodayDay: number;
+  dimasAssistantRank: number; // 0..3
+  skilledCitizensCount: number;
+  studentProjectsCompleted: string[];
+  examSimulationsPassed: number;
 }

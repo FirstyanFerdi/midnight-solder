@@ -32,7 +32,7 @@ export const REGISTERED_MINI_GAME_TYPES: readonly MiniGameType[] = [
   'SCAVENGE',
 ] as const;
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 export const LEGACY_STORAGE_KEY = 'korslet_kenangan_save_v1';
 export const STORAGE_KEY = 'midnight_solder_save_v1';
 export const LEGACY_SHIFT_BACKUP_KEY = 'korslet_kenangan_shift_backup_v1';
@@ -357,6 +357,11 @@ export const DEFAULT_SETTINGS = {
   showDaytime: true,
   noSupernatural: false,
   examFriendlyMode: false,
+  uiDensity: 'STANDAR' as const,
+  uiScale: 1,
+  hudPins: ['BOOK', 'PRACTICE', 'SPEC', 'AMBIENCE', 'GANG_MAP', 'SETTINGS'] as string[],
+  recentDestinations: [] as string[],
+  quickJumpHistory: [] as string[],
 } as const;
 
 export const FLOW_BALANCE = {
@@ -919,4 +924,52 @@ export const NIGHT_GUEST_BALANCE = {
   totalGuestsCount: 10,
   minArsipFragments: 25,
   tapeId: 'jam_2_pagi',
+} as const;
+
+// ============================================================
+// Fase 14 (v1.9): UI Layout, Laboratorium Riset, Festival & Kelas Malam
+// ============================================================
+
+export const UI_LAYOUT_BALANCE = {
+  minInteractivePx: 32,
+  minBodyFontPx: 12,
+  minHudFontPx: 14,
+  maxModalStack: 2,
+  maxToastQueue: 3,
+  maxHudPins: 6,
+  minUiScale: 0.9,
+  maxUiScale: 1.5,
+  minDialogScale: 1.0,
+  maxDialogScale: 1.5,
+} as const;
+
+export const RESEARCH_BALANCE = {
+  unlockDay: 4,
+  unlockAltLevel: 3,
+  totalNodesTargetMin: 40,
+  totalNodesTargetMax: 50,
+  branchesCount: 5,
+  maxStatContributionCap: 0.2, // Efek pasif pohon riset dibatasi keras +20%
+  freeRespecsPerDay: 1,
+  eurekaStringsMin: 120,
+} as const;
+
+export const FESTIVAL_BALANCE = {
+  unlockAfterDay: 7,
+  cycleIntervalDays: 14,
+  durationDays: 2,
+  totalFestivals: 6,
+  landmarkMaxStage: 6,
+  minMemoriesPerFestival: 5,
+  ambienceMaxBonus: 8,
+} as const;
+
+export const NIGHT_CLASS_BALANCE = {
+  unlockDay: 6,
+  unlockAltLevel: 4,
+  studentsCount: 4,
+  sessionsPerNightMax: 1,
+  sessionMinutes: 15,
+  maxPassiveBonusCap: 0.08, // Efek pasif kolektif Warga Terampil dibatasi +8%
+  graduatedThresholdSkill: 30,
 } as const;

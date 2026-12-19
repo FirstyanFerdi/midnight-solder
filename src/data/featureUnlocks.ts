@@ -30,7 +30,10 @@ export type FeatureId =
   | 'DAY_PHASE'
   | 'WORKSHOP_LAYOUT'
   | 'CERTIFICATION_EXAM'
-  | 'NIGHT_GUESTS';
+  | 'NIGHT_GUESTS'
+  | 'RESEARCH_LAB'
+  | 'GANG_FESTIVALS'
+  | 'NIGHT_CLASS';
 
 export interface FeatureUnlockRule {
   id: FeatureId;
@@ -275,6 +278,29 @@ export const FEATURE_UNLOCK_RULES: readonly FeatureUnlockRule[] = [
     minDay: 9,
     category: 'KOTA',
     introHint: 'Pelanggan bernostalgia dari pukul 02:00 sesekali mampir di malam hujan (bisa diatur tanpa unsur supranatural).',
+  },
+  {
+    id: 'RESEARCH_LAB',
+    title: 'Laboratorium Riset & Skema',
+    minDay: 4,
+    altMinLevel: 3,
+    category: 'BENGKEL',
+    introHint: 'Ubah Catatan Riset menjadi cabang teknik unik di Papan Riset; reset cabang gratis setiap hari.',
+  },
+  {
+    id: 'NIGHT_CLASS',
+    title: 'Kelas Malam & Warga Terampil',
+    minDay: 6,
+    altMinLevel: 4,
+    category: 'KOTA',
+    introHint: 'Bimbing Dimas dan warga sekitar lewat demonstrasi, obrolan santai, atau proyek kecil tanpa batas gagal.',
+  },
+  {
+    id: 'GANG_FESTIVALS',
+    title: 'Festival Gang & Gotong Royong',
+    minDay: 7,
+    category: 'KOTA',
+    introHint: 'Acara komunal gang berkala dengan Tugu Lampu Gang yang menyala makin terang tanpa paksaan.',
   },
 ];
 

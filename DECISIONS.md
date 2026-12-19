@@ -373,3 +373,13 @@ Dokumen ini mencatat keputusan yang diambil untuk mengisi bagian yang ambigu pad
 
 89. **Integrasi Buku Teknisi (+4 Tab), Rekap Malam, +36 Lencana (`208`) & Telemetri `v1.8.0`**
     - Buku Teknisi (`B`) menambahkan 4 tab terintegrasi (*Siang*, *Denah*, *Sertifikasi*, *Seberang*), `LedgerModal` merangkum aktivitas Fase 13 & teaser besok, `ACHIEVEMENTS` bertambah 36 lencana (`172 -> 208`), `EASTER_EGGS_CATALOG` bertambah 3 item (`14 -> 17`), dan `TelemetryEngine` (`v1.8.0`) menambahkan `fase13Summary` secara lokal anonim.
+
+---
+
+## Keputusan Fase 14 — Perombakan Tata Letak UI & Pengembangan Fitur (v1.9)
+
+90. **Kebijakan "Rapikan UI Dulu, Baru Tambah Fitur" & Kejujuran Pengukuran Browser (`docs/UI_AUDIT.md`, `docs/PLAN.md`)**
+    - Perombakan sistem desain, `AppShell` (`16:9` + `3` kepadatan *Nyaman/Standar/Ringkas*), pustaka `src/ui/kit/`, perombakan HUD 3-zona + `MiniGameShell` (`useModalFocusTrap`), serta penyederhanaan Buku Teknisi (`2` tingkat + `Ctrl+K`) & Meja Pagi dikunci pada `M1–M6` sebelum menambahkan *Laboratorium Riset*, *Festival Gang*, dan *Kelas Malam* pada `M7–M12`.
+    - Karena `package.json` tidak menyertakan `playwright`/`puppeteer` dan lingkungan sandbox memblokir spawn server preview eksternal via `Start-Process`, audit baseline memakai pengukuran kode statis nyata (`85` berkas, `3.061` hex, `39` wild z-index, `507` mikro-teks `< 12px`, `677` px mentah) + test Vitest otomatis + prosedur verifikasi browser manual berurutan pada `1280×720` s.d. `2560×1080` & skala teks `100–150%` (tanpa mengklaim tangkapan layar atau FPS yang tidak diukur).
+91. **Skema Save `v15` & Migrasi Berantai `v1..v14 -> v15` (`SaveManager.ts`, `types/game.ts`, `balance.ts`)**
+    - `SAVE_VERSION` dinaikkan dari `14` ke `15` untuk menampung preferensi UI (`uiDensity`, `uiScale`, `hudPins` maks `6`, `recentDestinations`, `quickJumpHistory`) beserta state runtime Fase 14 (`researchState`, `festivalState`, `classState`), `FEATURE_UNLOCK_RULES` baru (`RESEARCH_LAB`, `NIGHT_CLASS`, `GANG_FESTIVALS`), serta konstanta penyeimbang `UI_LAYOUT_BALANCE`, `RESEARCH_BALANCE`, `FESTIVAL_BALANCE`, dan `NIGHT_CLASS_BALANCE`. Migrasi `v14 -> v15` menjaga kompatibilitas penuh seluruh save lama dan meng-clamp `uiScale` (`0.9–1.5`) serta `hudPins` (`<= 6`) secara aman.

@@ -1043,6 +1043,9 @@ function extractGameState(store: GameStore): GameState {
     layout: store.layout,
     examState: store.examState,
     nightGuestState: store.nightGuestState,
+    researchState: store.researchState,
+    festivalState: store.festivalState,
+    classState: store.classState,
   };
 }
 
