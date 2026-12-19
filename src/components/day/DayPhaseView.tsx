@@ -201,10 +201,10 @@ export function DayPhaseView() {
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto bg-[#0F1423] px-4 sm:px-6 lg:px-8 py-4 flex flex-col gap-4">
-      <header className="w-full max-w-6xl mx-auto rounded-xl border border-[#4EF0D0]/35 bg-[#161B2C] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header className="w-full max-w-6xl mx-auto ms-panel flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#F5A623]">
+            <span className="inline-flex items-center gap-1.5 ms-text-body font-bold text-[#F5A623]">
               {dayPhase.weather === 'CERAH' || dayPhase.weather === 'MENDUNG' ? (
                 <Sun className="w-4 h-4 text-[#F5A623]" aria-hidden="true" />
               ) : (
@@ -212,18 +212,16 @@ export function DayPhaseView() {
               )}
               <span>Keliling Gang (Siang · Hari ke-{day})</span>
             </span>
-            <span className="px-2 py-0.5 rounded bg-[#0F1423] border border-[#4EF0D0]/40 text-[11px] font-mono text-[#4EF0D0]">
-              {weatherMeta.label}
-            </span>
+            <span className="ms-badge ms-tone-info">{weatherMeta.label}</span>
           </div>
-          <p className="text-xs font-mono text-[#EAE4D3]/75">
+          <p className="ms-text-caption font-mono text-[#EAE4D3]/80">
             {weatherMeta.shortNote} · Fase ini 100% opsional tanpa penalti bila dilewati.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="px-3 py-1.5 rounded-lg bg-[#0F1423] border border-[#F5A623]/40 text-xs font-mono">
-            <span className="text-[#EAE4D3]/70">Jatah Siang: </span>
+          <div className="px-3 py-1.5 rounded-lg bg-[#0F1423] border border-[#F5A623]/40 ms-text-caption font-mono">
+            <span className="text-[#EAE4D3]/80">Jatah Siang: </span>
             <strong className="text-[#F5A623]">
               {slotsLeft}/{dayPhase.slotsMax} Slot
             </strong>
@@ -231,7 +229,7 @@ export function DayPhaseView() {
           <button
             type="button"
             onClick={skipDayPhaseToMorningPrep}
-            className="min-h-[38px] px-4 py-2 rounded-lg bg-[#F5A623] text-[#0F1423] font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 hover:brightness-110 shadow"
+            className="ms-btn ms-btn-primary ms-text-body shadow"
           >
             <span>Langsung ke Sore</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -242,14 +240,14 @@ export function DayPhaseView() {
       <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[330px_1fr] gap-4 items-start">
         <aside
           aria-label="Simpul lokasi gang siang hari"
-          className="rounded-xl border border-[#EAE4D3]/15 bg-[#161B2C] p-3.5 space-y-2"
+          className="ms-panel p-3.5 space-y-2"
         >
-          <div className="flex items-center justify-between text-xs font-mono text-[#4EF0D0] pb-1 border-b border-[#EAE4D3]/10">
+          <div className="flex items-center justify-between ms-text-caption font-mono text-[#4EF0D0] pb-1 border-b border-[#EAE4D3]/10">
             <span className="inline-flex items-center gap-1.5 font-bold">
-              <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+              <Compass className="w-4 h-4" aria-hidden="true" />
               <span>Sudut Gang ({locations.length} Lokasi)</span>
             </span>
-            <span className="text-[10px] text-[#EAE4D3]/65">Kunjungan Gratis</span>
+            <span className="ms-text-caption text-[#EAE4D3]/75">Kunjungan Gratis</span>
           </div>
 
           <div className="space-y-1.5 max-h-[460px] overflow-y-auto pr-1">

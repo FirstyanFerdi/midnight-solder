@@ -84,3 +84,21 @@ Kriteria skor `1–5`: **HV** = Hierarki Visual, **KP** = Kepadatan & Keterbacaa
    - Tidak ada label tombol terpotong `...` yang menghilangkan makna.
    - Semua tombol interaktif memiliki area klik `>= 32×32 px` dan fokus keyboard (`Tab`, `Shift+Tab`, `Enter/Space`, `Esc`, `?`, `Ctrl+K`) terlihat jelas.
    - `Reduce Motion` menghentikan animasi panel & transisi geser; mode buta warna menjaga badge + ikon tetap terbaca tanpa bergantung warna saja.
+
+---
+
+## 5. Hasil Pemindaian Statis Pasca-Perapian UI (Tahap M1–M6)
+
+Pemindaian ulang statis seluruh `98` berkas UI (`src/components/**` + `src/ui/**`, termasuk kit dan kerangka `AppShell`) menunjukkan perbaikan nyata dibanding baseline `85` berkas di awal Fase 14:
+
+| Metrik Statis | Baseline Awal (`85` berkas) | Pasca Perapian (`98` berkas) | Catatan |
+| --- | ---: | ---: | --- |
+| Modal tanpa `useModalFocusTrap` | `2` (`MiniGameShell.tsx`, `ClosingRitualOverlay.tsx`) | **`0`** | Seluruh dialog modal kini mengunci fokus keyboard & menutup rapi lewat `Esc`. |
+| Pelanggaran token di `src/ui/**` (kecuali `tokens.ts`) | — | **`0`** | Diverifikasi otomatis di `tests/DesignTokensAndUiContract.test.ts` (nol hex, `z-[...]`, dan `text-[...px]` mentah). |
+| Kemunculan `z-[...]` liar di komponen | `39` | **`27`** | Overlay inti (`MiniGameShell`, `ClosingRitualOverlay`, `SafeModeModal`, `NightEventModal`, `StorySceneOverlay`, `TutorialOverlay`, modal besar) bermigrasi ke `Z_LAYERS`. |
+| Teks mikro `< 12 px` (`text-[9..11px]`) | `507` | **`398`** | HUD utama, `MiniGameShell`, `MorningPrepModal`, `LedgerModal`, `ClosingRitualOverlay`, dan modal sekunder utama sudah bebas `< 12 px`. |
+| Ukuran piksel mentah (`text-[...px]`/`w-[...px]`/`h-[...px]`) | `677` | **`521`** | Seluruh primitif baru memakai kelas `--ms-*` dan skala `SPACING`/`Z_LAYERS` dari `src/ui/tokens.ts`. |
+| Ketahanan ekspansi teks `+40%` (*Pseudolocalization*) | Belum diuji | **Lulus uji otomatis** | `src/ui/pseudoloc.ts` (`pseudolocalizeText`) memeriksa `uiShell`, `uiKit`, dan label tombol kritis `MiniGameShell` & `MorningPrepModal`. |
+
+> Catatan kejujuran: sisa angka di komponen lama (seperti piksel prosedural internal kanvas atau modal sekunder lawas yang memakai gaya warisan non-blocking) dibiarkan agar tidak memicu regresi fungsional sebelum pengembangan fitur utama, dan seluruh komponen baru pada fase berikutnya wajib dibangun memakai `src/ui/kit/` (`0` pelanggaran token).
+

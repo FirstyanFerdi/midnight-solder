@@ -110,9 +110,9 @@ export class ViewErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={this.handleResetView}
-              className="retro-btn px-3.5 py-2 rounded-lg bg-[#4EF0D0] text-[#0F1423] text-xs font-bold inline-flex items-center gap-1.5"
+              className="ms-btn ms-btn-secondary ms-text-caption"
             >
-              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
               <span>Muat Ulang Tampilan</span>
             </button>
             {this.props.onRecoverToMenu && (
@@ -122,18 +122,18 @@ export class ViewErrorBoundary extends React.Component<
                   this.handleResetView();
                   this.props.onRecoverToMenu?.();
                 }}
-                className="retro-btn px-3.5 py-2 rounded-lg bg-[#1A3B3A] border border-[#F5A623]/60 text-[#F5A623] text-xs font-bold inline-flex items-center gap-1.5"
+                className="ms-btn ms-btn-primary ms-text-caption"
               >
-                <Home className="w-3.5 h-3.5" aria-hidden="true" />
+                <Home className="w-4 h-4" aria-hidden="true" />
                 <span>Kembali ke Layar Judul</span>
               </button>
             )}
             <button
               type="button"
               onClick={this.handleExportLog}
-              className="retro-btn px-3.5 py-2 rounded-lg bg-[#0F1423] border border-[#EAE4D3]/25 text-[#EAE4D3] text-xs font-mono inline-flex items-center gap-1.5"
+              className="ms-btn ms-btn-ghost ms-text-caption font-mono"
             >
-              <Download className="w-3.5 h-3.5 text-[#4EF0D0]" aria-hidden="true" />
+              <Download className="w-4 h-4 text-[#4EF0D0]" aria-hidden="true" />
               <span>Ekspor Log Error (.json)</span>
             </button>
           </div>

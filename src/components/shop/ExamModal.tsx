@@ -195,25 +195,25 @@ export function ExamModal({ isOpen, onClose }: ExamModalProps) {
     session && session.stage === 'MINI_CASE' ? EXAM_MINI_CASES[session.examId] : undefined;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/82 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="ms-modal-backdrop" style={{ zIndex: 50 }}>
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="exam-modal-title"
-        className="w-full max-w-4xl max-h-[92vh] flex flex-col retro-panel rounded-xl border-2 border-[#F5A623] bg-[#0F1423] shadow-2xl overflow-hidden"
+        className="ms-modal-dialog max-w-4xl"
       >
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-[#EAE4D3]/15 bg-[#121829]">
           <div>
             <h2
               id="exam-modal-title"
-              className="text-base sm:text-lg font-bold text-[#F5A623] font-pixel-heading inline-flex items-center gap-2"
+              className="ms-text-subtitle font-bold text-[#F5A623] font-pixel-heading inline-flex items-center gap-2"
             >
               <Award className="w-5 h-5 text-[#4EF0D0]" aria-hidden="true" />
               <span>Ujian Sertifikasi Teknisi · Pak Haji Teguh</span>
             </h2>
-            <p className="text-xs font-mono text-[#EAE4D3]/75 mt-0.5">
+            <p className="ms-text-caption font-mono text-[#EAE4D3]/80 mt-0.5">
               Gelar Aktif: <strong className="text-[#4EF0D0]">{examState.highestTitle ?? 'Belum Bersertifikat'}</strong> · Ulang tak terbatas tanpa penalti uang maupun reputasi.
             </p>
           </div>
@@ -221,7 +221,7 @@ export function ExamModal({ isOpen, onClose }: ExamModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Tutup Ujian Sertifikasi"
-            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded border border-[#EAE4D3]/25 hover:border-[#4EF0D0]"
+            className="ms-btn ms-btn-ghost"
           >
             <X className="w-4 h-4" />
           </button>

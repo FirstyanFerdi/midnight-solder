@@ -4,6 +4,8 @@ import { CLOSING_RITUAL_BALANCE } from '../../data/balance';
 import { CLOSING_LINES_BY_ID } from '../../data/closingLines';
 import { SoundEngine } from '../../engine/SoundEngine';
 import { useGameStore } from '../../store/useGameStore';
+import { Z_LAYERS } from '../../ui/tokens';
+import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
 export function ClosingRitualOverlay() {
   const settings = useGameStore((s) => s.settings);
@@ -25,6 +27,7 @@ export function ClosingRitualOverlay() {
   const [doorLocked, setDoorLocked] = useState(false);
   const [catAsleep, setCatAsleep] = useState(false);
   const doneRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const finishOnce = useCallback(
     (watchedFull: boolean) => {
@@ -65,7 +68,9 @@ export function ClosingRitualOverlay() {
     return () => window.clearTimeout(autoTimer);
   }, [finishOnce]);
 
-  // Tombol Space / Escape melompati seketika
+  // Tombol Space / Escape melompati seketika + jebak fokus keyboard
+  useModalFocusTrap(true, dialogRef, () => finishOnce(false));
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === ' ' || e.key === 'Escape') {
@@ -82,23 +87,25 @@ export function ClosingRitualOverlay() {
 
   return (
     <div
-      className={`fixed inset-0 z-[70] flex items-center justify-center p-4 transition-colors duration-700 ${
-        doorLocked ? 'bg-[#04060B]/98' : 'bg-[#080B14]/92'
-      }`}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Penutup Malam — Ritual Tutup Bengkel"
+      className="ms-modal-backdrop transition-colors duration-700"
+      style={{ zIndex: Z_LAYERS.modalTop }}
     >
-      <div className="w-full max-w-lg rounded-2xl border-2 border-[#F5A623]/55 bg-[#0F1423] p-5 sm:p-6 shadow-2xl space-y-4 text-center">
-        <div className="flex items-center justify-between text-xs font-mono text-[#EAE4D3]/70">
-          <span className="inline-flex items-center gap-1.5 text-[#4EF0D0]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Penutup Malam — Ritual Tutup Bengkel"
+        className="ms-modal-dialog max-w-lg p-5 sm:p-6 space-y-4 text-center"
+      >
+        <div className="flex items-center justify-between ms-text-caption font-mono ms-text-secondary">
+          <span className="inline-flex items-center gap-1.5 ms-text-cyan">
             <Moon className="w-4 h-4" />
             <span>03:00 WIB · Waktunya Tutup Toko</span>
           </span>
           <button
             type="button"
             onClick={() => finishOnce(false)}
-            className="px-2.5 py-1 rounded border border-[#EAE4D3]/25 hover:border-[#4EF0D0] text-[#EAE4D3]/85"
+            className="ms-btn ms-btn-ghost ms-text-caption"
           >
             Lewati (Spasi)
           </button>

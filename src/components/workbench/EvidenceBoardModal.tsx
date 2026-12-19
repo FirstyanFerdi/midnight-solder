@@ -283,13 +283,13 @@ export function EvidenceBoardModal({ isOpen, onClose }: EvidenceBoardModalProps)
   )?.audioClueId;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#080B14]/85 flex items-center justify-center p-3 sm:p-5">
+    <div className="ms-modal-backdrop" style={{ zIndex: 50 }}>
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-label="Papan Bukti — Berkas Gang"
-        className="w-full max-w-5xl max-h-[92vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl animate-pop-in overflow-hidden"
+        className="ms-modal-dialog max-w-5xl animate-pop-in"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-[#EAE4D3]/15 bg-[#13192D] shrink-0">
           <div>

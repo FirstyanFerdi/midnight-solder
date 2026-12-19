@@ -428,21 +428,21 @@ export function PhotoModeModal({
   const completedReqCount = exhibitionState.completedPhotoRequests.length;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="ms-modal-backdrop" style={{ zIndex: 50 }}>
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-label="Mode Foto Midnight Solder"
-        className="w-full max-w-5xl max-h-[92vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl overflow-hidden"
+        className="ms-modal-dialog max-w-5xl"
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#EAE4D3]/15 shrink-0">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
+            <h2 className="ms-text-subtitle font-bold text-[#F5A623] flex items-center gap-2 font-pixel-heading">
               <Camera className="w-5 h-5 text-[#4EF0D0]" aria-hidden="true" />
               Mode Foto Bengkel · Studio Polaroid
             </h2>
-            <p className="text-xs text-[#EAE4D3]/75 mt-0.5 font-mono">
+            <p className="ms-text-caption text-[#EAE4D3]/80 mt-0.5 font-mono">
               Tersimpan: {photoAlbum.length}/{PHOTO_MODE_BALANCE.maxSavedPhotos} · Permintaan Foto: {completedReqCount}/{PHOTO_REQUESTS.length}
             </p>
           </div>
@@ -450,7 +450,7 @@ export function PhotoModeModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup Mode Foto"
-            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded border border-[#EAE4D3]/25 hover:border-[#4EF0D0] text-[#EAE4D3]"
+            className="ms-btn ms-btn-ghost"
           >
             <X className="w-4 h-4" />
           </button>

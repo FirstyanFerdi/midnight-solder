@@ -375,25 +375,25 @@ export function LayoutEditorModal({ isOpen, onClose }: LayoutEditorModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/82 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div className="ms-modal-backdrop" style={{ zIndex: 50 }}>
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="layout-editor-title"
-        className="w-full max-w-6xl max-h-[94vh] flex flex-col retro-panel rounded-xl border-2 border-[#4EF0D0] bg-[#0F1423] shadow-2xl overflow-hidden"
+        className="ms-modal-dialog max-w-6xl"
       >
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[#EAE4D3]/15 bg-[#121829]">
           <div>
             <h2
               id="layout-editor-title"
-              className="text-base sm:text-lg font-bold text-[#4EF0D0] font-pixel-heading inline-flex items-center gap-2"
+              className="ms-text-subtitle font-bold text-[#4EF0D0] font-pixel-heading inline-flex items-center gap-2"
             >
               <Grid className="w-5 h-5 text-[#F5A623]" aria-hidden="true" />
               <span>Mode Tata Bengkel (Denah &amp; Sinergi)</span>
             </h2>
-            <p className="text-[11px] font-mono text-[#EAE4D3]/75 mt-0.5">
+            <p className="ms-text-caption font-mono text-[#EAE4D3]/80 mt-0.5">
               Kas: {formatRupiah(money)} · ★ {starsWorkshop} · Terpasang: {layout.placements.length} · Bonus Suasana Denah: +{evalResult.ambienceBonus}
             </p>
           </div>
@@ -401,7 +401,7 @@ export function LayoutEditorModal({ isOpen, onClose }: LayoutEditorModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Tutup Mode Tata Bengkel"
-            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded border border-[#EAE4D3]/25 hover:border-[#4EF0D0]"
+            className="ms-btn ms-btn-ghost"
           >
             <X className="w-4 h-4" />
           </button>

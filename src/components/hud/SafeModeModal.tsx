@@ -2,6 +2,7 @@ import { ChangeEvent, useRef, useState } from 'react';
 import { AlertTriangle, Download, RotateCcw, ShieldCheck, Upload, X } from 'lucide-react';
 import { ID_STRINGS } from '../../i18n/id';
 import { SaveBackupSlot } from '../../types/game';
+import { Z_LAYERS } from '../../ui/tokens';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
 interface SafeModeModalProps {
@@ -64,13 +65,13 @@ export function SafeModeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="ms-modal-backdrop" style={{ zIndex: Z_LAYERS.system }}>
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-label="Mode Aman Pemulihan Save"
-        className="w-full max-w-xl retro-panel rounded-xl border-2 border-[#E05A47] bg-[#0F1423] p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+        className="ms-modal-dialog max-w-xl p-5 sm:p-6 space-y-4 overflow-y-auto"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#EAE4D3]/15 pb-3">
           <div className="flex items-center gap-2.5 text-[#F5A623]">
@@ -117,7 +118,7 @@ export function SafeModeModal({
                     <div className="text-[#EAE4D3] font-bold">
                       Slot #{slot.slotIndex} · Hari {slot.day} ({slot.phase})
                     </div>
-                    <div className="text-[11px] text-[#EAE4D3]/65">
+                    <div className="ms-text-caption ms-text-secondary">
                       {slot.reason} · Checksum {slot.checksum}
                     </div>
                   </div>
@@ -131,7 +132,7 @@ export function SafeModeModal({
                         setStatusMsg({ text: 'Slot backup ini rusak.', ok: false });
                       }
                     }}
-                    className="px-3 py-1.5 rounded bg-[#4EF0D0] text-[#0F1423] font-bold inline-flex items-center gap-1 hover:brightness-110"
+                    className="ms-btn ms-btn-secondary ms-text-caption"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Pulihkan 1-Klik</span>

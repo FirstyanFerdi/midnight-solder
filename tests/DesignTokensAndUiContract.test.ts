@@ -36,6 +36,7 @@ import {
 import { QUICK_JUMP_CATALOG, QuickJumpPalette } from '../src/ui/QuickJumpPalette';
 import { ShortcutHelpModal } from '../src/ui/ShortcutHelpModal';
 import { ToastQueueView } from '../src/ui/ToastQueueView';
+import { pseudolocalizeText } from '../src/ui/pseudoloc';
 import { DEFAULT_KEYBINDINGS } from '../src/data/balance';
 import {
   ANIMATION_TOKENS,
@@ -375,5 +376,54 @@ describe('Sistem Desain Token, AppShell & Kontrak UI (Fase 14)', () => {
       'utf8'
     );
     expect(ledgerSrc).not.toMatch(/text-\[(8|9|10|11)px\]/);
+  });
+
+  it('uji ketahanan pseudolokalisasi (+40% panjang teks) & penutup celah trap fokus ClosingRitualOverlay', async () => {
+    const sample = 'Buku Teknisi & Target';
+    const expanded = pseudolocalizeText(sample, 0.4);
+    expect(expanded.length).toBeGreaterThanOrEqual(Math.ceil(sample.length * 1.4));
+
+    const longTitle = pseudolocalizeText(ID_STRINGS.technicianBook.title);
+    const longSubtitle = pseudolocalizeText(ID_STRINGS.technicianBook.subtitle);
+    const longHint = pseudolocalizeText(ID_STRINGS.uiKit.emptyHint);
+
+    const stressMarkup = renderToStaticMarkup(
+      React.createElement(AppShell, {
+        screenId: 'PSEUDO_STRESS',
+        hud: React.createElement(
+          Panel,
+          { title: longTitle, subtitle: longSubtitle, children: longHint }
+        ),
+        bottomBar: React.createElement(KeyHint, {
+          keys: ['Ctrl+K'],
+          label: pseudolocalizeText(ID_STRINGS.uiShell.quickJumpTrigger),
+        }),
+        children: React.createElement(Card, {
+          title: longTitle,
+          subtitle: longSubtitle,
+          badge: React.createElement(Badge, { tone: 'warning', children: pseudolocalizeText('Siap') }),
+          children: React.createElement(DialogBox, {
+            speaker: pseudolocalizeText('Pak Hendra'),
+            role: pseudolocalizeText('Kolektor Radio Antik'),
+            text: longHint,
+            actions: React.createElement(Button, { variant: 'primary' }, pseudolocalizeText('Terima & Kerjakan')),
+          }),
+        }),
+      })
+    );
+    expect(stressMarkup).toContain(longTitle);
+    expect(stressMarkup).toContain(longHint);
+    expect(stressMarkup).toContain('ms-stage-16x9');
+
+    const fsMod = (await import(/* @vite-ignore */ `node:${'fs'}`)) as NodeFsLike;
+    const pathMod = (await import(/* @vite-ignore */ `node:${'path'}`)) as NodePathLike;
+    const nodeProc = (globalThis as unknown as { process: { cwd(): string } }).process;
+    const root = nodeProc.cwd();
+    const closingSrc = fsMod.readFileSync(
+      pathMod.join(root, 'src', 'components', 'counter', 'ClosingRitualOverlay.tsx'),
+      'utf8'
+    );
+    expect(closingSrc).toContain('useModalFocusTrap(');
+    expect(closingSrc).toContain('role="dialog"');
   });
 });

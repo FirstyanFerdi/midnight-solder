@@ -3,6 +3,7 @@ import { getCustomerProfile } from '../../data/customers';
 import { STORY_DIALOGUES } from '../../data/dialogue';
 import { resolveDialogue } from '../../engine/StoryEngine';
 import { useGameStore } from '../../store/useGameStore';
+import { Z_LAYERS } from '../../ui/tokens';
 import { QualityTier } from '../../types/game';
 import { CustomerSprite } from './CustomerSprite';
 import { DialogueBox } from './DialogueBox';
@@ -59,10 +60,13 @@ export function StorySceneOverlay() {
       : node.lines;
 
   return (
-    <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+    <div
+      className="ms-modal-backdrop"
+      style={{ zIndex: Z_LAYERS.overlay }}
+    >
       <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto flex flex-col items-center gap-4 p-1 animate-pop-in">
         {state.ngPlusCount > 0 && (
-          <div className="px-3 py-0.5 rounded-full bg-[#3D2E15] border border-[#F5A623]/60 text-[11px] font-mono text-[#F5A623]">
+          <div className="ms-badge ms-tone-warning">
             New Game+ #{state.ngPlusCount} · Dialog Ringkas
           </div>
         )}

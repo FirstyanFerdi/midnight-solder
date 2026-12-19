@@ -545,7 +545,7 @@ export function EndingScene() {
               SoundEngine.setEndingSilence(false);
               enterEndlessMode();
             }}
-            className="flex-1 py-3 px-4 rounded-xl bg-[#4EF0D0] text-[#0F1423] font-bold text-sm hover:brightness-110 inline-flex items-center justify-center gap-2 transition-transform active:scale-95"
+            className="ms-btn ms-btn-secondary flex-1 ms-text-body"
           >
             <Sparkles className="w-4 h-4" />
             <span>Lanjut ke Mode Santai</span>
@@ -558,7 +558,7 @@ export function EndingScene() {
               startNewGamePlus();
             }}
             title="Ulangi 14 hari dengan tantangan ekstra, simpan album & dekorasi"
-            className="py-3 px-4 rounded-xl border-2 border-[#F5A623] bg-[#3D2E15]/60 text-[#F5A623] font-bold text-sm hover:bg-[#3D2E15] inline-flex items-center justify-center gap-2 transition-transform active:scale-95"
+            className="ms-btn ms-btn-primary ms-text-body"
           >
             <RotateCcw className="w-4 h-4" />
             <span>New Game+</span>
@@ -567,7 +567,7 @@ export function EndingScene() {
           <button
             type="button"
             onClick={handleDownloadSave}
-            className="py-3 px-4 rounded-xl border border-[#EAE4D3]/25 bg-[#0F1423] text-[#EAE4D3] font-bold text-xs hover:border-[#4EF0D0] hover:text-[#4EF0D0] inline-flex items-center justify-center gap-2"
+            className="ms-btn ms-btn-ghost ms-text-caption"
           >
             <Download className="w-4 h-4" />
             <span>Ekspor Save</span>
@@ -583,10 +583,8 @@ export function EndingScene() {
               SoundEngine.setEndingSilence(false);
               startNewGame();
             }}
-            className={`py-3 px-4 rounded-xl border font-bold text-xs inline-flex items-center justify-center gap-2 ${
-              confirmNewGame
-                ? 'border-[#E05A47] bg-[#E05A47] text-[#0F1423]'
-                : 'border-[#EAE4D3]/25 bg-[#0F1423] text-[#EAE4D3] hover:border-[#F5A623] hover:text-[#F5A623]'
+            className={`ms-btn ms-text-caption ${
+              confirmNewGame ? 'ms-btn-danger' : 'ms-btn-ghost'
             }`}
           >
             <RotateCcw className="w-4 h-4" />

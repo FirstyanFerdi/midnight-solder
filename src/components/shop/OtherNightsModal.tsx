@@ -306,9 +306,9 @@ export function OtherNightsModal({
                         <button
                           type="button"
                           onClick={() => toggleHint(spec.id)}
-                          className="px-2.5 py-1.5 rounded border border-[#EAE4D3]/25 bg-[#0F1423] text-[11px] font-mono text-[#EAE4D3]/85 hover:border-[#4EF0D0] inline-flex items-center gap-1"
+                          className="ms-btn ms-btn-ghost ms-text-caption font-mono"
                         >
-                          <HelpCircle className="w-3 h-3" />
+                          <HelpCircle className="w-4 h-4" />
                           <span>{showHint ? 'Tutup' : 'Petunjuk'}</span>
                         </button>
                         <button
@@ -317,9 +317,9 @@ export function OtherNightsModal({
                             onClose();
                             startScenarioRun(spec.id);
                           }}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#4EF0D0] text-[#0F1423] font-bold text-xs inline-flex items-center gap-1 hover:brightness-110"
+                          className="ms-btn ms-btn-secondary ms-text-caption font-bold"
                         >
-                          <Play className="w-3.5 h-3.5" />
+                          <Play className="w-4 h-4" />
                           <span>{stars > 0 ? 'Main Lagi' : 'Mulai'}</span>
                         </button>
                       </div>
@@ -337,7 +337,8 @@ export function OtherNightsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      className="ms-modal-backdrop"
+      style={{ zIndex: 50 }}
       role="dialog"
       aria-modal="true"
       aria-label="Mode Malam Lain"

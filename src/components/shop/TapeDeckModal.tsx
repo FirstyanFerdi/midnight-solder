@@ -205,13 +205,13 @@ export function TapeDeckModal({ isOpen, onClose }: TapeDeckModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div className="ms-modal-backdrop" style={{ zIndex: 50 }}>
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tapedeck-modal-title"
-        className="w-full max-w-5xl max-h-[92vh] flex flex-col rounded-xl border-2 border-[#4EF0D0]/75 bg-[#0F1423] shadow-2xl overflow-hidden animate-pop-in"
+        className="ms-modal-dialog max-w-5xl animate-pop-in"
       >
         {/* Header */}
         <div className="px-5 py-3.5 bg-[#161B2C] border-b border-[#EAE4D3]/15 flex items-center justify-between gap-3 shrink-0">
@@ -224,11 +224,11 @@ export function TapeDeckModal({ isOpen, onClose }: TapeDeckModalProps) {
             <div>
               <h2
                 id="tapedeck-modal-title"
-                className="text-base sm:text-lg font-bold text-[#4EF0D0] truncate"
+                className="ms-text-subtitle font-bold text-[#4EF0D0] truncate"
               >
                 Tape Deck · Studio Kaset Pita
               </h2>
-              <p className="text-[11px] font-mono text-[#EAE4D3]/70">
+              <p className="ms-text-caption font-mono text-[#EAE4D3]/80">
                 Rakit soundtrack lo-fi sendiri, bagikan lewat kode MSTAPE-, atau hadiahkan ke pelanggan
               </p>
             </div>
@@ -241,7 +241,7 @@ export function TapeDeckModal({ isOpen, onClose }: TapeDeckModalProps) {
               onClose();
             }}
             aria-label="Tutup Tape Deck"
-            className="p-2 rounded-lg border border-[#EAE4D3]/20 text-[#EAE4D3]/80 hover:text-white"
+            className="ms-btn ms-btn-ghost"
           >
             <X className="w-4 h-4" />
           </button>

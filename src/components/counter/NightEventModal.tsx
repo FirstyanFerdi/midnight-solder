@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Bell, CheckCircle2, CloudRain, Sparkles } from 'lucide-react';
 import { NIGHT_EVENTS_BY_ID } from '../../data/nightEvents';
 import { useGameStore } from '../../store/useGameStore';
+import { Z_LAYERS } from '../../ui/tokens';
 import { useModalFocusTrap } from '../../utils/useModalFocusTrap';
 
 export function NightEventModal() {
@@ -27,17 +28,17 @@ export function NightEventModal() {
   if (!ev) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="ms-modal-backdrop" style={{ zIndex: Z_LAYERS.modalBase }}>
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Kejadian Malam: ${ev.title}`}
-        className="w-full max-w-lg rounded-xl border-2 border-[#F5A623] bg-[#0F1423] shadow-2xl p-5 space-y-4 animate-pop-in"
+        className="ms-modal-dialog max-w-lg p-5 space-y-4 animate-pop-in"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#4EF0D0]">
+            <div className="inline-flex items-center gap-1.5 ms-text-caption font-mono uppercase tracking-wider text-[#4EF0D0]">
               {ev.category === 'CUACA' ? (
                 <CloudRain className="w-3.5 h-3.5" aria-hidden="true" />
               ) : ev.positive ? (
@@ -51,9 +52,7 @@ export function NightEventModal() {
               {ev.title}
             </h2>
           </div>
-          <span className="px-2 py-0.5 rounded bg-[#161B2C] border border-[#EAE4D3]/20 text-[10px] font-mono text-[#EAE4D3]/75">
-            Jam Berhenti Sejenak
-          </span>
+          <span className="ms-badge ms-tone-info">Jam Berhenti Sejenak</span>
         </div>
 
         <p className="text-sm text-[#EAE4D3]/90 leading-relaxed bg-[#161B2C] rounded-lg border border-[#EAE4D3]/15 p-3.5">
