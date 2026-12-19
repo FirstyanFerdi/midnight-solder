@@ -26,6 +26,9 @@ import { ID_STRINGS } from './i18n/id';
 import { useGameStore } from './store/useGameStore';
 import { DifficultyPreset, MiniGameType, WorkbenchTool } from './types/game';
 
+const UiGalleryPage = lazy(() =>
+  import('./ui/UiGalleryPage').then((m) => ({ default: m.UiGalleryPage }))
+);
 const AssetGallery = lazy(() =>
   import('./components/dev/AssetGallery').then((m) => ({ default: m.AssetGallery }))
 );
@@ -312,6 +315,11 @@ export function App() {
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('feel') === '1'
   );
+  const [uiGalleryMode, setUiGalleryMode] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('ui') === '1'
+  );
 
   const hasSavedGame = hasAnySavedGameInStorage();
 
@@ -522,6 +530,30 @@ export function App() {
         : feedback?.tone === 'error'
           ? 'bg-[#3E1B18] border-[#E05A47] text-[#E05A47]'
           : 'bg-[#161B2C] border-[#4EF0D0]/60 text-[#EAE4D3]';
+
+  if (uiGalleryMode) {
+    const exitUiGallery = () => {
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('ui');
+        window.history.replaceState({}, '', url.toString());
+      }
+      setUiGalleryMode(false);
+    };
+    return (
+      <ViewErrorBoundary viewName="UI_GALLERY" onRecoverToMenu={exitUiGallery}>
+        <Suspense
+          fallback={
+            <div className="ms-shell-root flex items-center justify-center p-8 font-mono ms-text-body ms-text-cyan">
+              {ID_STRINGS.uiKit.loadingLabel}
+            </div>
+          }
+        >
+          <UiGalleryPage onExit={exitUiGallery} />
+        </Suspense>
+      </ViewErrorBoundary>
+    );
+  }
 
   if (feelMode) {
     const exitFeelLab = () => {

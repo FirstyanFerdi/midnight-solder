@@ -5,6 +5,30 @@ import { UI_LAYOUT_BALANCE } from '../src/data/balance';
 import { ID_STRINGS } from '../src/i18n/id';
 import { AppShell } from '../src/ui/AppShell';
 import {
+  Badge,
+  Button,
+  Card,
+  DialogBox,
+  EmptyState,
+  enqueueToastItem,
+  ErrorState,
+  KeyHint,
+  ListItem,
+  LoadingState,
+  MAX_MODAL_STACK,
+  MAX_TOAST_VISIBLE,
+  Modal,
+  Panel,
+  ProgressBar,
+  pushModalStack,
+  Slider,
+  Tab,
+  Toast,
+  Toggle,
+  Tooltip,
+} from '../src/ui/kit';
+import { UiGalleryPage } from '../src/ui/UiGalleryPage';
+import {
   ANIMATION_TOKENS,
   computeContrastRatio,
   computeStageViewportMetrics,
@@ -196,5 +220,68 @@ describe('Sistem Desain Token, AppShell & Kontrak UI (Fase 14)', () => {
       expect(val.trim().length).toBeGreaterThan(2);
       expect(val).not.toMatch(/\{[a-z_]+\}/i);
     }
+  });
+
+  it('pustaka komponen src/ui/kit & Galeri UI (?ui=1) merender bersih dengan aksesibilitas, batas tumpukan, & antrean toast', () => {
+    // 1. Batas tumpukan modal <= 2 & antrean toast <= 3
+    expect(MAX_MODAL_STACK).toBe(2);
+    expect(MAX_TOAST_VISIBLE).toBe(3);
+
+    let stack: string[] = [];
+    stack = pushModalStack(stack, 'm1');
+    stack = pushModalStack(stack, 'm2');
+    stack = pushModalStack(stack, 'm3');
+    expect(stack).toEqual(['m2', 'm3']);
+
+    let q = enqueueToastItem([], { id: 't1', message: 'Satu', tone: 'info' });
+    q = enqueueToastItem(q, { id: 't2', message: 'Dua', tone: 'success' });
+    q = enqueueToastItem(q, { id: 't3', message: 'Tiga', tone: 'warning' });
+    q = enqueueToastItem(q, { id: 't4', message: 'Empat', tone: 'danger' });
+    expect(q.map((i) => i.id)).toEqual(['t2', 't3', 't4']);
+
+    // 2. Render seluruh 17 komponen kit + Galeri UI via React SSR
+    const kitMarkup = renderToStaticMarkup(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(Panel, { title: 'Panel Uji', subtitle: 'Sub', children: 'Isi' }),
+        React.createElement(Button, { variant: 'primary', keyHint: 'B' }, 'Aksi'),
+        React.createElement(Badge, { tone: 'success', children: 'Sukses' }),
+        React.createElement(KeyHint, { keys: ['Esc'], label: 'Tutup' }),
+        React.createElement(ProgressBar, { label: 'Progres', value: 50, max: 100, striped: true }),
+        React.createElement(Tooltip, {
+          content: 'Info tooltip',
+          children: React.createElement('span', null, 'Target'),
+        }),
+        React.createElement(Toggle, { label: 'Zen', checked: true, onChange: () => {} }),
+        React.createElement(Slider, { label: 'Skala', value: 1, min: 0.9, max: 1.5, onChange: () => {} }),
+        React.createElement(Tab, {
+          items: [{ id: 'a', label: 'Tab A', hasDot: true }, { id: 'b', label: 'Tab B' }],
+          activeId: 'a',
+          ariaLabel: 'Uji Tab',
+          onSelect: () => {},
+        }),
+        React.createElement(ListItem, { title: 'Baris', subtitle: 'Detail', active: true, onClick: () => {} }),
+        React.createElement(Card, { title: 'Kartu', subtitle: 'Sub', children: 'Konten' }),
+        React.createElement(DialogBox, { speaker: 'Pak Hendra', role: 'Warga', text: 'Halo bengkel' }),
+        React.createElement(Toast, { message: 'Notif uji', tone: 'warning' }),
+        React.createElement(Modal, { isOpen: true, title: 'Modal Uji', onClose: () => {}, children: 'Isi modal' }),
+        React.createElement(EmptyState, { actionLabel: 'Muat Ulang', onAction: () => {} }),
+        React.createElement(ErrorState, { message: 'Galat uji', onRetry: () => {} }),
+        React.createElement(LoadingState, null)
+      )
+    );
+    expect(kitMarkup).toContain('role="switch"');
+    expect(kitMarkup).toContain('role="progressbar"');
+    expect(kitMarkup).toContain('role="tooltip"');
+    expect(kitMarkup).toContain('role="tablist"');
+    expect(kitMarkup).toContain('role="dialog"');
+    expect(kitMarkup).toContain('role="alert"');
+    expect(kitMarkup).toContain('data-stack-level="1"');
+    expect(kitMarkup).toContain('ms-progress-pattern');
+
+    const galleryHtml = renderToStaticMarkup(React.createElement(UiGalleryPage, { onExit: () => {} }));
+    expect(galleryHtml).toContain('Galeri Komponen UI (?ui=1)');
+    expect(galleryHtml).toContain('data-screen-id="UI_GALLERY"');
   });
 });
